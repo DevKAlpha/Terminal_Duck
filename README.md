@@ -14,14 +14,14 @@ Terminal de escritorio ligera para Windows, Linux y macOS. Pensada para trabajar
 
 ## Instalar
 
-Hay dos formas en cada sistema: con un comando o con un instalador. Las dos instalan lo mismo, completo: la aplicación y lo que necesita para funcionar. Los archivos están en la página de [versiones](https://github.com/DevKAlpha/Proyect_2/releases/latest).
+Hay dos formas en cada sistema: con un comando o con un instalador. Las dos instalan lo mismo, completo: la aplicación y lo que necesita para funcionar. Los archivos están en la página de [versiones](https://github.com/DevKAlpha/Terminal_Duck/releases/latest).
 
 ### Windows
 
 Con un comando, en PowerShell:
 
 ```powershell
-irm https://raw.githubusercontent.com/DevKAlpha/Proyect_2/main/install/install.ps1 | iex
+irm https://raw.githubusercontent.com/DevKAlpha/Terminal_Duck/main/install/install.ps1 | iex
 ```
 
 O con el instalador: descarga `terminal-duck-setup-x64.exe` y ábrelo.
@@ -36,7 +36,7 @@ O con el instalador: descarga `terminal-duck-setup-x64.exe` y ábrelo.
 Con un comando:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/DevKAlpha/Proyect_2/main/install/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/DevKAlpha/Terminal_Duck/main/install/install.sh | sh
 ```
 
 El comando elige el paquete de tu distribución y lo instala con tu gestor de paquetes, que añade las dependencias (WebKitGTK y GTK):
