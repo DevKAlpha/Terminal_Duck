@@ -96,7 +96,7 @@ instalador. Descarga los dos a la misma carpeta y compara.
 Los comandos de instalación (install.ps1, install.sh) hacen esta
 comprobación solos y no instalan nada si no coincide.
 
-Versiones:  https://github.com/DevKAlpha/Proyect_2/releases
+Versiones:  https://github.com/DevKAlpha/Terminal_Duck/releases
 
 
 6. DESINSTALAR
