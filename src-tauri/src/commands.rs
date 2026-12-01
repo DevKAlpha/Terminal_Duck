@@ -144,7 +144,7 @@ pub struct Pasted {
     text: Option<String>,
     /// Files on the clipboard, or the file a picture was just saved to.
     paths: Vec<String>,
-    /// Whether the clipboard holds a picture, saved to a file or not.
+    /// Whether the clipboard held a picture, now saved to the file in `paths`.
     picture: bool,
 }
 
@@ -166,13 +166,11 @@ pub fn sweep_pasted_pictures() {
 
 /// Reads the clipboard for a paste. Text comes back as text. Files come
 /// back as their paths, and a picture is saved to a file first: a terminal
-/// only takes characters, and programs take files by path.
-///
-/// `save_picture` is false when the program in the terminal reads pictures
-/// from the clipboard by itself (an AI agent): the picture is then only
-/// reported, and no copy of it is left on disk.
+/// only takes characters, and programs take files by path. The saved file
+/// is also what the thumbnail of the paste is drawn from, even when an AI
+/// agent takes the picture from the clipboard by itself.
 #[tauri::command(async)]
-pub fn clipboard_paste(save_picture: bool) -> Result<Pasted, String> {
+pub fn clipboard_paste() -> Result<Pasted, String> {
     let as_text = |path: std::path::PathBuf| path.to_string_lossy().into_owned();
     Ok(match term_paste::read_clipboard()? {
         Clip::Text(text) => Pasted {
@@ -184,11 +182,6 @@ pub fn clipboard_paste(save_picture: bool) -> Result<Pasted, String> {
             text: None,
             paths: files.into_iter().map(as_text).collect(),
             picture: false,
-        },
-        Clip::Picture(_) if !save_picture => Pasted {
-            text: None,
-            paths: Vec::new(),
-            picture: true,
         },
         Clip::Picture(picture) => {
             let folder = pasted_folder().ok_or("this system has no folder for application data")?;
@@ -603,6 +596,42 @@ pub fn reveal_path(
         app.opener().reveal_item_in_dir(&path)
     };
     shown.map_err(|error| error.to_string())
+}
+
+/// The bytes of a picture named in the terminal of session `id`, for a
+/// thumbnail: a picture just pasted, or an image path a program printed.
+///
+/// The same rules as a link apply (`printed_path`: a file of this machine
+/// that exists), plus two of its own: only the picture types the web view
+/// draws as plain images (never SVG, which can carry scripts), and no more
+/// than the size of a background picture. The bytes are only drawn.
+#[tauri::command(async)]
+pub fn image_preview(
+    state: State<'_, AppState>,
+    id: u32,
+    shell_id: String,
+    text: String,
+) -> Result<Response, String> {
+    let path = printed_path(&state, id, &shell_id, &text)
+        .filter(|path| path.is_file())
+        .ok_or("that is not a file of this machine")?;
+    let extension = path
+        .extension()
+        .and_then(|extension| extension.to_str())
+        .map(str::to_ascii_lowercase)
+        .unwrap_or_default();
+    if !IMAGE_EXTENSIONS.contains(&extension.as_str()) {
+        return Err("that is not a PNG, JPG, WebP or GIF picture".to_owned());
+    }
+    let size = std::fs::metadata(&path)
+        .map_err(|error| error.to_string())?
+        .len();
+    if size > MAX_IMAGE_BYTES {
+        return Err("the picture is larger than 25 MB".to_owned());
+    }
+    std::fs::read(&path)
+        .map(Response::new)
+        .map_err(|error| error.to_string())
 }
 
 #[tauri::command]

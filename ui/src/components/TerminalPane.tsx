@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { readText, writeText } from '@tauri-apps/plugin-clipboard-manager';
 import { FitAddon } from '@xterm/addon-fit';
 import { Unicode11Addon } from '@xterm/addon-unicode11';
@@ -7,6 +7,7 @@ import { WebglAddon } from '@xterm/addon-webgl';
 import { Terminal, type ITerminalOptions } from '@xterm/xterm';
 import {
   clipboardPaste,
+  imagePreview,
   killPty,
   onFilesDropped,
   openExternal,
@@ -22,7 +23,7 @@ import {
 } from '../ipc';
 import type { Hint } from '../stores/guide';
 import { useHistory } from '../stores/history';
-import { nativeImagePaste, pathsToInput, planPaste } from '../stores/paste';
+import { isPicture, nativeImagePaste, pathsToInput, planPaste } from '../stores/paste';
 import { opensLink } from '../stores/pathLinks';
 import { usePrograms } from '../stores/programs';
 import { useRemote } from '../stores/remote';
@@ -31,6 +32,7 @@ import { useTabs, type Tab } from '../stores/tabs';
 import { showsWorking } from '../stores/working';
 import { terminalTheme } from '../stores/theme';
 import { HintBar } from './HintBar';
+import { HoveredPicture, PastedPictures } from './PicturePreview';
 import { attachPathLinks } from './pathLinks';
 import { attachPromptAssist, type PromptAssist } from './promptAssist';
 import { StatusBar } from './StatusBar';
@@ -140,6 +142,20 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
   const [working, setWorking] = useState<number | null>(null);
   // A paste of several lines that waits for the user's yes.
   const [pendingPaste, setPendingPaste] = useState<{ text: string; lines: number } | null>(null);
+  // Pictures just pasted or dropped, shown as thumbnails until the next command.
+  const [pasted, setPasted] = useState<{ paths: string[]; note: string } | null>(null);
+  // The picture whose path is under the pointer.
+  const [hovered, setHovered] = useState<{ path: string; x: number; y: number } | null>(null);
+  /** Reads a picture named in this terminal, for its thumbnail. */
+  const loadPicture = useCallback(
+    (path: string) => {
+      const id = sessionRef.current;
+      return id === null
+        ? Promise.reject(new Error('the shell has not started'))
+        : imagePreview(id, tab.shellId, path);
+    },
+    [tab.shellId],
+  );
   /** Answers the question about a paste and gives the keyboard back. */
   const endPaste = (accepted: boolean) => {
     if (accepted && pendingPaste) termRef.current?.paste(pendingPaste.text);
@@ -176,7 +192,13 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       // Needed by the Unicode addon below.
       allowProposedApi: true,
       // Links that programs mark themselves (OSC 8), common in agent output.
-      linkHandler: { activate: (event, url) => openLink(event, url) },
+      linkHandler: {
+        activate: (event, url) => openLink(event, url),
+        hover: (event, url) => {
+          if (/^file:/i.test(url)) hoverLink(event, url);
+        },
+        leave: () => leaveLink(),
+      },
     });
     // Agents draw their screens with emoji and wide characters. Without the
     // current width tables the cursor drifts and boxes break.
@@ -281,16 +303,29 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       if (plan.lines > 1) setPendingPaste(plan);
       else if (plan.text) term.paste(plan.text);
     };
+    /** Shows real thumbnails of the pictures among `paths`, until the next command. */
+    const showPictures = (paths: string[], note: string) => {
+      const pictures = paths.filter(isPicture);
+      if (pictures.length > 0) setPasted({ paths: pictures, note });
+    };
     const paste = () => {
-      // An agent that reads pictures from the clipboard itself is sent its
-      // own paste key for a picture, and no copy of the picture is saved.
-      const native = nativeImagePaste(running, navigator.userAgent.includes('Windows'));
-      clipboardPaste(native === null)
+      clipboardPaste()
         .then((pasted) => {
           if (disposed) return;
-          if (pasted.text) pasteText(pasted.text);
-          else if (pasted.picture && native) send(native);
-          else insertFiles(pasted.paths);
+          if (pasted.text) return pasteText(pasted.text);
+          // An AI agent that reads pictures from the clipboard by itself is
+          // sent its own paste key: it attaches the picture as an image. A
+          // path would not do, it does not read files outside its folders.
+          const native = pasted.picture
+            ? nativeImagePaste(running, navigator.userAgent.includes('Windows'))
+            : null;
+          if (native) {
+            send(native.keys);
+            showPictures(pasted.paths, `Adjuntada a ${native.agent}`);
+          } else {
+            insertFiles(pasted.paths);
+            showPictures(pasted.paths, 'Pegada como ruta');
+          }
         })
         // The clipboard could not be read in full: text alone still can be.
         .catch(() => void readText().then((text) => text && !disposed && pasteText(text)));
@@ -309,14 +344,23 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       if (!/^file:/i.test(url)) return followLink(event, url);
       if (follows(event)) reveal(url);
     }
+    // The pointer on the path of a picture shows the picture.
+    const hoverLink = (event: MouseEvent, path: string) => {
+      if (isPicture(path)) setHovered({ path, x: event.clientX, y: event.clientY });
+    };
+    const leaveLink = () => setHovered(null);
     const pathLinks = attachPathLinks(term, {
       exist: (paths) =>
         sessionId === null ? Promise.resolve([]) : pathsExist(sessionId, tab.shellId, paths),
       follows,
       reveal,
+      hover: hoverLink,
+      leave: leaveLink,
     });
     const dropped = onFilesDropped((paths) => {
-      if (activeRef.current) insertFiles(paths);
+      if (!activeRef.current) return;
+      insertFiles(paths);
+      showPictures(paths, 'Soltada como ruta');
     });
     term.attachCustomKeyEventHandler(terminalKeys(term, assist, paste));
     // A program installed a moment ago starts to work in this new terminal,
@@ -358,6 +402,8 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       // The line is read from the screen before Enter makes the shell move on.
       assist.beforeInput(data);
       send(data);
+      // The pasted pictures went with the command they were pasted into.
+      if (data.includes('\r')) setPasted(null);
     });
     // A program the user types into is talking with them, not working on
     // its own (a question, a console). Neither is one that takes the whole
@@ -434,6 +480,20 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       }}
     >
       <div ref={hostRef} className="min-h-0 w-full flex-1" />
+      {pasted && (
+        <PastedPictures
+          paths={pasted.paths}
+          note={pasted.note}
+          load={loadPicture}
+          onClose={() => {
+            setPasted(null);
+            termRef.current?.focus();
+          }}
+        />
+      )}
+      {hovered && (
+        <HoveredPicture path={hovered.path} x={hovered.x} y={hovered.y} load={loadPicture} />
+      )}
       {pendingPaste && (
         <div
           role="alertdialog"
