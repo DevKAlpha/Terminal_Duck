@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findPaths } from './pathLinks';
+import { findPaths, opensLink } from './pathLinks';
 
 /** The paths found in a line, and the text each one covers on screen. */
 const paths = (line: string) => findPaths(line).map((found) => found.path);
@@ -62,5 +62,17 @@ describe('findPaths', () => {
   it('is nothing for an empty line', () => {
     expect(findPaths('')).toEqual([]);
     expect(findPaths('     ')).toEqual([]);
+  });
+});
+
+describe('opensLink', () => {
+  it('a plain click opens the link, like on a web page', () => {
+    expect(opensLink({ button: 0, detail: 1 }, false)).toBe(true);
+  });
+
+  it('a click that ends a selection, a double click or another button does not', () => {
+    expect(opensLink({ button: 0, detail: 1 }, true)).toBe(false);
+    expect(opensLink({ button: 0, detail: 2 }, false)).toBe(false);
+    expect(opensLink({ button: 2, detail: 1 }, false)).toBe(false);
   });
 });

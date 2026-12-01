@@ -18,13 +18,13 @@
   instalar sin conexión).
 
 .EXAMPLE
-  irm https://raw.githubusercontent.com/DevKAlpha/Proyect_2/main/install/install.ps1 | iex
+  irm https://raw.githubusercontent.com/DevKAlpha/Terminal_Duck/main/install/install.ps1 | iex
 
 .EXAMPLE
   .\install.ps1 -Source C:\Descargas\terminal
 #>
 param(
-    [string]$Source = 'https://github.com/DevKAlpha/Proyect_2/releases/latest/download'
+    [string]$Source = 'https://github.com/DevKAlpha/Terminal_Duck/releases/latest/download'
 )
 
 # Los textos que se muestran no llevan tildes a propósito: Windows PowerShell

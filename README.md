@@ -14,14 +14,14 @@ Terminal de escritorio ligera para Windows, Linux y macOS. Pensada para trabajar
 
 ## Instalar
 
-Hay dos formas en cada sistema: con un comando o con un instalador. Las dos instalan lo mismo, completo: la aplicación y lo que necesita para funcionar. Los archivos están en la página de [versiones](https://github.com/DevKAlpha/Proyect_2/releases/latest).
+Hay dos formas en cada sistema: con un comando o con un instalador. Las dos instalan lo mismo, completo: la aplicación y lo que necesita para funcionar. Los archivos están en la página de [versiones](https://github.com/DevKAlpha/Terminal_Duck/releases/latest).
 
 ### Windows
 
 Con un comando, en PowerShell:
 
 ```powershell
-irm https://raw.githubusercontent.com/DevKAlpha/Proyect_2/main/install/install.ps1 | iex
+irm https://raw.githubusercontent.com/DevKAlpha/Terminal_Duck/main/install/install.ps1 | iex
 ```
 
 O con el instalador: descarga `terminal-duck-setup-x64.exe` y ábrelo.
@@ -36,7 +36,7 @@ O con el instalador: descarga `terminal-duck-setup-x64.exe` y ábrelo.
 Con un comando:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/DevKAlpha/Proyect_2/main/install/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/DevKAlpha/Terminal_Duck/main/install/install.sh | sh
 ```
 
 El comando elige el paquete de tu distribución y lo instala con tu gestor de paquetes, que añade las dependencias (WebKitGTK y GTK):
@@ -125,8 +125,8 @@ Ejecutar un comando descargado de internet merece desconfianza, también este. L
 | `Ctrl+Inicio` / `Ctrl+Fin`      | Seleccionar hasta el principio / el final del comando            |
 | `Supr` o `Retroceso`            | Borrar lo seleccionado del comando                               |
 | `Shift+Enter`                   | Línea nueva sin enviar, en agentes de IA                         |
-| `Ctrl+clic` en un enlace        | Abrir una dirección web en el navegador                          |
-| `Ctrl+clic` en una ruta         | Mostrar el archivo o la carpeta en el explorador de archivos     |
+| Clic en un enlace               | Abrir una dirección web en el navegador                          |
+| Clic en una ruta                | Mostrar el archivo o la carpeta en el explorador de archivos     |
 | `F2` o doble clic en un nombre  | Cambiar el nombre de un proyecto o de una terminal               |
 
 ## Proyectos
@@ -276,7 +276,7 @@ En PowerShell, `ls`, `cat`, `rm`, `cp` y `mv` son nombres de comandos propios de
 
 ## Enlaces y rutas
 
-Lo que un programa imprime y se puede abrir queda subrayado al pasar el ratón. `Ctrl+clic` lo abre según lo que sea:
+Lo que un programa imprime y se puede abrir queda subrayado al pasar el ratón, con el puntero de mano. Un clic lo abre, como en una página web (`Ctrl+clic` también sirve), según lo que sea:
 
 - **Una dirección web** (`https://...`) se abre en tu navegador.
 - **Una carpeta** se abre en el explorador de archivos.
@@ -287,15 +287,18 @@ Se reconocen rutas completas (`C:\Users\ana\notas.txt`, `/etc/hosts`), desde tu 
 - Solo se subraya lo que existe en tu equipo. Una palabra que parece una ruta y no lo es no se convierte en enlace.
 - Un archivo nunca se ejecuta ni se abre con su programa: solo se muestra en el explorador. Lo que imprime un programa no es de fiar, y abrir así un ejecutable lo pondría en marcha.
 - Las rutas de otro equipo (`\\servidor\carpeta`) no se abren.
-- Una ruta que no cabe en una fila y sigue en la siguiente no se reconoce.
+- Arrastrar sobre un enlace selecciona su texto sin abrirlo, y un doble clic selecciona una palabra sin abrirlo.
+- Los programas que marcan sus enlaces (OSC 8), como Claude Code, los abren con un clic aunque ocupen varias filas. La terminal anuncia que los muestra con la variable `FORCE_HYPERLINK=1` en cada shell; si ya la tienes definida, se respeta tu valor.
+- Una ruta sin marcar que no cabe en una fila y sigue en la siguiente no se reconoce.
 - En WSL las rutas son de Linux y no se pueden mostrar desde aquí.
 
 ## Pegar archivos e imágenes
 
-Una terminal solo recibe texto, así que un archivo entra como su ruta. Es lo que esperan los programas, y sobre todo los agentes de IA: pega la ruta de una captura en Claude Code y la adjunta.
+Una terminal solo recibe texto, así que un archivo entra como su ruta. Es lo que esperan los programas, y la mayoría de los agentes de IA adjuntan la imagen cuya ruta reciben.
 
 - **Archivos copiados** en el explorador: `Ctrl+V` escribe sus rutas, separadas por espacios.
 - **Una imagen** del portapapeles (una captura de pantalla, una imagen copiada de una web): `Ctrl+V` la guarda como archivo PNG y escribe la ruta de ese archivo.
+- **Una imagen en Claude Code:** si en la terminal está abierto Claude Code, `Ctrl+V` le pasa la imagen directamente y aparece como `[Image #1]`. La terminal le envía la tecla con la que Claude pega imágenes (`Alt+V` en Windows, también dentro de WSL; `Ctrl+V` en Linux y macOS), Claude lee el portapapeles y no queda ninguna copia en disco. Una ruta no bastaría: Claude no lee archivos fuera de las carpetas que tiene permitidas (por ejemplo con `blockReadsOutsideWorkingDirectories`), y la imagen guardada por la terminal está fuera de tu proyecto. La terminal sabe que Claude está abierto por el comando que lanzaste (`claude`, desde el menú o escrito en el prompt) hasta que vuelve el prompt del shell.
 - **Arrastrar y soltar** archivos sobre la ventana hace lo mismo, en la terminal que tienes abierta.
 - **Texto**: se pega como siempre.
 
@@ -468,7 +471,7 @@ Terminal_Duck es una aplicación [Tauri 2](https://tauri.app): un proceso nativo
 
 En Windows, ConPTY pregunta la posición del cursor al arrancar (`ESC [ 6 n`) y el shell no empieza hasta recibir respuesta. xterm.js responde; lo que se teclea antes de conocer el id de sesión se guarda y se envía en orden.
 
-Cada sesión arranca con `TERM=xterm-256color` y `COLORTERM=truecolor`.
+Cada sesión arranca con `TERM=xterm-256color`, `COLORTERM=truecolor` y `FORCE_HYPERLINK=1` (esta última solo si no la tienes ya definida).
 
 ### Marcas de prompt
 
@@ -492,7 +495,7 @@ Cualquier programa, o un archivo mostrado con `cat`, puede imprimir secuencias d
 - **Carpeta anunciada** (`local_folder`): solo se acepta una ruta local con letra de unidad (o absoluta en Unix). Nunca una ruta de red (`\\equipo\recurso`). Además debe existir. Dentro de WSL la ruta solo se muestra: no se abre.
 - **Rutas impresas** (`local_path`): absolutas, relativas a la carpeta del shell, `~` o `file://`. Se descartan los textos de más de 1024 caracteres o con caracteres de control, y solo se subrayan las rutas que existen. Como mucho se comprueban 32 por línea.
 - **Abrir**: una carpeta se abre en el explorador y un archivo se muestra seleccionado en su carpeta. Nunca se abre un archivo con su programa: si fuera un ejecutable, se ejecutaría.
-- **Enlaces web**: solo `http` y `https`, y con `Ctrl` pulsado. La restricción está en los permisos de la ventana, no solo en la interfaz.
+- **Enlaces web**: solo `http` y `https`. La restricción está en los permisos de la ventana, no solo en la interfaz. Se abren con un clic, salvo que el clic esté seleccionando texto (`opensLink`).
 
 ### Comandos IPC
 
@@ -665,7 +668,7 @@ cargo test --workspace
 
 ## Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 230 de la interfaz (Vitest) y 156 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 234 de la interfaz (Vitest) y 156 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
 - **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas, el rótulo y los fotogramas del patito que nada.

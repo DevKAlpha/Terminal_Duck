@@ -1,7 +1,7 @@
 #!/bin/sh
 # Instala Terminal_Duck en Linux desde la línea de comandos.
 #
-#   curl -fsSL https://raw.githubusercontent.com/DevKAlpha/Proyect_2/main/install/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/DevKAlpha/Terminal_Duck/main/install/install.sh | sh
 #
 # Elige el paquete de tu distribución, comprueba que llegó entero (SHA-256)
 # y lo instala con el gestor de paquetes, que añade las dependencias:
@@ -19,7 +19,7 @@
 # No instala nada más y no cambia ajustes del sistema.
 set -eu
 
-SOURCE="https://github.com/DevKAlpha/Proyect_2/releases/latest/download"
+SOURCE="https://github.com/DevKAlpha/Terminal_Duck/releases/latest/download"
 FORCE_APPIMAGE=0
 
 while [ $# -gt 0 ]; do

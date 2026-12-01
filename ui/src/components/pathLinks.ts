@@ -4,6 +4,8 @@ import { findPaths } from '../stores/pathLinks';
 export interface PathLinksOptions {
   /** Asks which of these pieces of text are paths that exist. */
   exist: (paths: string[]) => Promise<boolean[]>;
+  /** Whether a click on a link should open it (see `opensLink`). */
+  follows: (event: MouseEvent) => boolean;
   /** Shows a path in the file manager of the system. */
   reveal: (path: string) => void;
 }
@@ -31,8 +33,8 @@ function rowText(line: IBufferLine, cols: number) {
 }
 
 /**
- * Makes the paths printed in a terminal clickable: Ctrl+click shows the file
- * or folder in the file manager. Only paths that exist become links, so the
+ * Makes the paths printed in a terminal clickable: a click shows the file or
+ * folder in the file manager. Only paths that exist become links, so the
  * disk is asked once per row the pointer rests on.
  *
  * A path is looked for within one row: one that wraps onto the next row is
@@ -59,10 +61,8 @@ export function attachPathLinks(term: Terminal, options: PathLinksOptions): IDis
                 end: { x: columns[candidate.end - 1]![1] + 1, y },
               },
               text: candidate.path,
-              // Ctrl (or Cmd) must be held, as for web links: a plain click
-              // is how text is selected.
               activate: (event, path) => {
-                if (event.ctrlKey || event.metaKey) options.reveal(path);
+                if (options.follows(event)) options.reveal(path);
               },
             }));
           callback(links.length > 0 ? links : undefined);

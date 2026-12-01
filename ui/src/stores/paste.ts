@@ -6,6 +6,25 @@
  * itself is read on the Rust side.
  */
 import { familyOf } from './guideData';
+import { programOf } from './working';
+
+/**
+ * Keys that make an AI agent take the picture on the clipboard by itself,
+ * for the program `command` started (`null`: no program, or a shell at its
+ * prompt). `null` when the program takes pictures as file paths, which is
+ * what the terminal does for everyone else.
+ *
+ * A path is not enough for Claude Code: it reads a pasted path only inside
+ * the folders it may read, and a picture saved by the terminal is outside
+ * them. Its own paste reads the clipboard and attaches the picture. Its key
+ * is Alt+V on Windows (also for Claude inside WSL) and Ctrl+V elsewhere.
+ * Only agents checked by hand are listed.
+ */
+export function nativeImagePaste(command: string | null, windows: boolean): string | null {
+  if (!command) return null;
+  if (programOf(command) === 'claude') return windows ? '\x1bv' : '\x16';
+  return null;
+}
 
 /** File endings of videos. They are left out of a paste for now. */
 const VIDEO_ENDINGS = new Set([

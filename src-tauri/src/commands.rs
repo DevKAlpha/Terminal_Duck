@@ -144,6 +144,8 @@ pub struct Pasted {
     text: Option<String>,
     /// Files on the clipboard, or the file a picture was just saved to.
     paths: Vec<String>,
+    /// Whether the clipboard holds a picture, saved to a file or not.
+    picture: bool,
 }
 
 /// Pictures pasted more than this long ago are deleted at start.
@@ -165,17 +167,28 @@ pub fn sweep_pasted_pictures() {
 /// Reads the clipboard for a paste. Text comes back as text. Files come
 /// back as their paths, and a picture is saved to a file first: a terminal
 /// only takes characters, and programs take files by path.
+///
+/// `save_picture` is false when the program in the terminal reads pictures
+/// from the clipboard by itself (an AI agent): the picture is then only
+/// reported, and no copy of it is left on disk.
 #[tauri::command(async)]
-pub fn clipboard_paste() -> Result<Pasted, String> {
+pub fn clipboard_paste(save_picture: bool) -> Result<Pasted, String> {
     let as_text = |path: std::path::PathBuf| path.to_string_lossy().into_owned();
     Ok(match term_paste::read_clipboard()? {
         Clip::Text(text) => Pasted {
             text: Some(text),
             paths: Vec::new(),
+            picture: false,
         },
         Clip::Files(files) => Pasted {
             text: None,
             paths: files.into_iter().map(as_text).collect(),
+            picture: false,
+        },
+        Clip::Picture(_) if !save_picture => Pasted {
+            text: None,
+            paths: Vec::new(),
+            picture: true,
         },
         Clip::Picture(picture) => {
             let folder = pasted_folder().ok_or("this system has no folder for application data")?;
@@ -188,11 +201,13 @@ pub fn clipboard_paste() -> Result<Pasted, String> {
             Pasted {
                 text: None,
                 paths: vec![as_text(path)],
+                picture: true,
             }
         }
         Clip::Empty => Pasted {
             text: None,
             paths: Vec::new(),
+            picture: false,
         },
     })
 }
@@ -379,6 +394,13 @@ pub fn pty_spawn(
     let mut args = shell.args.clone();
     args.extend(marks.args);
     let mut env = marks.env;
+    // Programs that can mark their links (OSC 8) only do it when the
+    // terminal says it shows them; Claude Code and many other Node.js
+    // programs read this variable. A marked link opens with a click even
+    // when it wraps onto the next row. A value the user set is kept.
+    if std::env::var_os("FORCE_HYPERLINK").is_none() {
+        env.push(("FORCE_HYPERLINK".to_owned(), "1".to_owned()));
+    }
     if let Some(path) = search_path(&state, shell) {
         env.push(("PATH".to_owned(), path.to_string_lossy().into_owned()));
     }
