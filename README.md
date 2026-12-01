@@ -285,6 +285,7 @@ Lo que un programa imprime y se puede abrir queda subrayado al pasar el ratón, 
 Se reconocen rutas completas (`C:\Users\ana\notas.txt`, `/etc/hosts`), desde tu carpeta personal (`~/web`), relativas a la carpeta en la que estás (`src/app.ts`, `README.md`) y direcciones `file://`. Una ruta con espacios se reconoce si va entre comillas. El número de línea que añaden los compiladores (`src/app.ts:12:5`) se ignora.
 
 - Solo se subraya lo que existe en tu equipo. Una palabra que parece una ruta y no lo es no se convierte en enlace.
+- Al pasar el ratón sobre la ruta de una imagen (PNG, JPG, WebP o GIF), la imagen real aparece junto al puntero.
 - Un archivo nunca se ejecuta ni se abre con su programa: solo se muestra en el explorador. Lo que imprime un programa no es de fiar, y abrir así un ejecutable lo pondría en marcha.
 - Las rutas de otro equipo (`\\servidor\carpeta`) no se abren.
 - Arrastrar sobre un enlace selecciona su texto sin abrirlo, y un doble clic selecciona una palabra sin abrirlo.
@@ -298,7 +299,18 @@ Una terminal solo recibe texto, así que un archivo entra como su ruta. Es lo qu
 
 - **Archivos copiados** en el explorador: `Ctrl+V` escribe sus rutas, separadas por espacios.
 - **Una imagen** del portapapeles (una captura de pantalla, una imagen copiada de una web): `Ctrl+V` la guarda como archivo PNG y escribe la ruta de ese archivo.
-- **Una imagen en Claude Code:** si en la terminal está abierto Claude Code, `Ctrl+V` le pasa la imagen directamente y aparece como `[Image #1]`. La terminal le envía la tecla con la que Claude pega imágenes (`Alt+V` en Windows, también dentro de WSL; `Ctrl+V` en Linux y macOS), Claude lee el portapapeles y no queda ninguna copia en disco. Una ruta no bastaría: Claude no lee archivos fuera de las carpetas que tiene permitidas (por ejemplo con `blockReadsOutsideWorkingDirectories`), y la imagen guardada por la terminal está fuera de tu proyecto. La terminal sabe que Claude está abierto por el comando que lanzaste (`claude`, desde el menú o escrito en el prompt) hasta que vuelve el prompt del shell.
+- **Una imagen en un agente de IA:** si en la terminal está abierto un agente que lee imágenes del portapapeles, `Ctrl+V` se la pasa directamente y el agente la adjunta como imagen (`[Image #1]` en Claude Code, `[Image 1]` en OpenCode). La terminal le envía la tecla con la que ese agente pega imágenes y el agente lee el portapapeles por su cuenta:
+
+  | Agente      | Tecla que recibe                                                      | Comprobado             |
+  | ----------- | --------------------------------------------------------------------- | ---------------------- |
+  | Claude Code | `Alt+V` en Windows (también dentro de WSL), `Ctrl+V` en Linux y macOS | En su código y en vivo |
+  | OpenCode    | `Ctrl+V`                                                              | En su código y en vivo |
+  | Codex       | `Ctrl+V`                                                              | Según su documentación |
+  | Gemini CLI  | `Ctrl+V`                                                              | Según su documentación |
+
+  Una ruta no bastaría: un agente no lee archivos fuera de las carpetas que tiene permitidas (en Claude Code, por ejemplo, con `blockReadsOutsideWorkingDirectories`), y la imagen guardada por la terminal está fuera de tu proyecto. La terminal sabe qué agente está abierto por el comando que lanzaste (desde el menú o escrito en el prompt), hasta que vuelve el prompt del shell. Con cualquier otro programa, la imagen entra como ruta.
+
+- **Miniatura:** al pegar o soltar una imagen, una tarjeta sobre la terminal muestra la imagen real, con su nombre y a dónde fue (adjuntada a un agente o pegada como ruta). Se va con el siguiente comando o con su botón ×.
 - **Arrastrar y soltar** archivos sobre la ventana hace lo mismo, en la terminal que tienes abierta.
 - **Texto**: se pega como siempre.
 
@@ -501,24 +513,25 @@ Cualquier programa, o un archivo mostrado con `cat`, puede imprimir secuencias d
 
 La ventana solo puede llamar a estos comandos. La regla común: envía identificadores, nunca rutas ni programas.
 
-| Comando                                           | Qué hace                                                  | Qué impide                                                                               |
-| ------------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `list_shells`, `list_tools`, `list_agents`        | Lo detectado en el equipo                                 |                                                                                          |
-| `list_programs(shell_id)`                         | Programas del `PATH` de ese shell, para la línea de ayuda |                                                                                          |
-| `pty_spawn(shell_id, project_id, cols, rows)`     | Arranca un shell y devuelve el id de sesión               | Solo shells detectados, y solo en la carpeta de un proyecto registrado o en la de inicio |
-| `pty_write`, `pty_resize`, `pty_kill`             | Entrada, tamaño y fin de una sesión                       | Una sesión que ya no existe se ignora                                                    |
-| `session_place(id)`                               | Carpeta y rama de Git de la sesión                        |                                                                                          |
-| `open_folder(id)`                                 | Abre en el explorador la carpeta de la sesión             | Solo carpetas que existen; nunca un archivo                                              |
-| `paths_exist`, `reveal_path`                      | Enlaces de rutas impresas                                 | Las reglas de `local_path`                                                               |
-| `get_config`, `open_config_file`                  | La configuración y su archivo                             |                                                                                          |
-| `list_templates`, `apply_template(id)`            | Plantillas de aspecto                                     | Copia antes el archivo como `config.backup.toml`                                         |
-| `read_background`                                 | Los bytes de la imagen de fondo                           | Solo el archivo de tu configuración: PNG, JPG, WebP o GIF, hasta 25 MB                   |
-| `load_workspace`, `save_workspace`, `pick_folder` | Proyectos guardados y diálogo de carpeta del sistema      |                                                                                          |
-| `history_list`, `history_add`, `history_clear`    | Comandos recordados                                       | El filtro de `crates/history`                                                            |
-| `clipboard_paste`                                 | Texto, archivos o imagen del portapapeles                 |                                                                                          |
-| `ssh_status`                                      | Si hay `ssh` y los equipos de `~/.ssh/config`             | Lee nombres, nunca claves; como mucho 1 MB                                               |
-| `browser_status`, `browser_open`, `browser_close` | Navegador de pruebas                                      | Solo arranca cuando lo pides; no arranca si el puerto está ocupado                       |
-| `open_app_folder(which)`                          | Abre la carpeta de programa, configuración o datos        | Un nombre de tres posibles, nunca una ruta                                               |
+| Comando                                           | Qué hace                                                           | Qué impide                                                                               |
+| ------------------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `list_shells`, `list_tools`, `list_agents`        | Lo detectado en el equipo                                          |                                                                                          |
+| `list_programs(shell_id)`                         | Programas del `PATH` de ese shell, para la línea de ayuda          |                                                                                          |
+| `pty_spawn(shell_id, project_id, cols, rows)`     | Arranca un shell y devuelve el id de sesión                        | Solo shells detectados, y solo en la carpeta de un proyecto registrado o en la de inicio |
+| `pty_write`, `pty_resize`, `pty_kill`             | Entrada, tamaño y fin de una sesión                                | Una sesión que ya no existe se ignora                                                    |
+| `session_place(id)`                               | Carpeta y rama de Git de la sesión                                 |                                                                                          |
+| `open_folder(id)`                                 | Abre en el explorador la carpeta de la sesión                      | Solo carpetas que existen; nunca un archivo                                              |
+| `paths_exist`, `reveal_path`                      | Enlaces de rutas impresas                                          | Las reglas de `local_path`                                                               |
+| `image_preview`                                   | Los bytes de una imagen nombrada en la terminal, para su miniatura | Las reglas de `local_path`; solo PNG, JPG, WebP o GIF (nunca SVG), hasta 25 MB           |
+| `get_config`, `open_config_file`                  | La configuración y su archivo                                      |                                                                                          |
+| `list_templates`, `apply_template(id)`            | Plantillas de aspecto                                              | Copia antes el archivo como `config.backup.toml`                                         |
+| `read_background`                                 | Los bytes de la imagen de fondo                                    | Solo el archivo de tu configuración: PNG, JPG, WebP o GIF, hasta 25 MB                   |
+| `load_workspace`, `save_workspace`, `pick_folder` | Proyectos guardados y diálogo de carpeta del sistema               |                                                                                          |
+| `history_list`, `history_add`, `history_clear`    | Comandos recordados                                                | El filtro de `crates/history`                                                            |
+| `clipboard_paste`                                 | Texto, archivos o imagen del portapapeles                          |                                                                                          |
+| `ssh_status`                                      | Si hay `ssh` y los equipos de `~/.ssh/config`                      | Lee nombres, nunca claves; como mucho 1 MB                                               |
+| `browser_status`, `browser_open`, `browser_close` | Navegador de pruebas                                               | Solo arranca cuando lo pides; no arranca si el puerto está ocupado                       |
+| `open_app_folder(which)`                          | Abre la carpeta de programa, configuración o datos                 | Un nombre de tres posibles, nunca una ruta                                               |
 
 Eventos hacia la ventana: `config-changed`, con la configuración nueva tras guardar el archivo, y `config-error`, con el motivo si el archivo tiene un error.
 
@@ -576,7 +589,8 @@ Los datos están en la carpeta local del equipo, no en la que se sincroniza con 
 | `stores/inputLine`, `promptAssist`                                                   | Leen de la pantalla la línea que se escribe, a partir de la marca del prompt                                                                                     |
 | `stores/guide`, `guideData`                                                          | Línea de ayuda: qué hace un comando, si es de otro sistema, erratas (dos letras cambiadas de sitio, o una letra de diferencia en nombres largos) y su corrección |
 | `stores/history`                                                                     | Sugerencia: el comando recordado más reciente que empieza igual                                                                                                  |
-| `stores/paste`                                                                       | Qué entra al pegar: limpieza de caracteres de control, confirmación de varias líneas, comillas de cada shell                                                     |
+| `stores/paste`                                                                       | Qué entra al pegar: limpieza de caracteres de control, confirmación de varias líneas, comillas de cada shell, qué agentes reciben la imagen por su propia tecla  |
+| `components/PicturePreview`                                                          | Miniaturas reales de las imágenes pegadas y de la ruta bajo el puntero                                                                                           |
 | `stores/pathLinks`, `components/pathLinks`                                           | Rutas impresas convertidas en enlaces                                                                                                                            |
 | `stores/remote`                                                                      | El único sitio que construye un comando `ssh`, con el nombre de equipo validado                                                                                  |
 | `stores/shortcuts`                                                                   | Una tabla decide qué tecla es un atajo y alimenta el panel de `F1`                                                                                               |
@@ -668,7 +682,7 @@ cargo test --workspace
 
 ## Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 234 de la interfaz (Vitest) y 156 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 237 de la interfaz (Vitest) y 156 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
 - **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas, el rótulo y los fotogramas del patito que nada.
