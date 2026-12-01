@@ -8,6 +8,10 @@ export interface PathLinksOptions {
   follows: (event: MouseEvent) => boolean;
   /** Shows a path in the file manager of the system. */
   reveal: (path: string) => void;
+  /** The pointer rests on the path (to show a thumbnail of a picture). */
+  hover: (event: MouseEvent, path: string) => void;
+  /** The pointer left it. */
+  leave: () => void;
 }
 
 /**
@@ -64,6 +68,8 @@ export function attachPathLinks(term: Terminal, options: PathLinksOptions): IDis
               activate: (event, path) => {
                 if (options.follows(event)) options.reveal(path);
               },
+              hover: (event, path) => options.hover(event, path),
+              leave: () => options.leave(),
             }));
           callback(links.length > 0 ? links : undefined);
         })

@@ -8,22 +8,47 @@
 import { familyOf } from './guideData';
 import { programOf } from './working';
 
+/** Ctrl+V and Alt+V, as a terminal sends them to a program. */
+const CTRL_V = '\x16';
+const ALT_V = '\x1bv';
+
 /**
- * Keys that make an AI agent take the picture on the clipboard by itself,
- * for the program `command` started (`null`: no program, or a shell at its
- * prompt). `null` when the program takes pictures as file paths, which is
- * what the terminal does for everyone else.
+ * AI agents that read a picture from the clipboard by themselves, with
+ * their name and the key they read it on.
  *
- * A path is not enough for Claude Code: it reads a pasted path only inside
+ * A path is not enough for them: an agent reads a pasted path only inside
  * the folders it may read, and a picture saved by the terminal is outside
- * them. Its own paste reads the clipboard and attaches the picture. Its key
- * is Alt+V on Windows (also for Claude inside WSL) and Ctrl+V elsewhere.
- * Only agents checked by hand are listed.
+ * them. Their own paste attaches the picture as an image.
+ *
+ * - Claude Code: Alt+V on Windows (also inside WSL), Ctrl+V elsewhere. Seen
+ *   in its code and tried by hand.
+ * - OpenCode: Ctrl+V on every system. Seen in its code.
+ * - Codex and Gemini CLI: Ctrl+V, as their documentation says.
  */
-export function nativeImagePaste(command: string | null, windows: boolean): string | null {
-  if (!command) return null;
-  if (programOf(command) === 'claude') return windows ? '\x1bv' : '\x16';
-  return null;
+const AGENTS_WITH_IMAGE_PASTE: Record<string, { name: string; key: (windows: boolean) => string }> =
+  {
+    claude: { name: 'Claude Code', key: (windows) => (windows ? ALT_V : CTRL_V) },
+    opencode: { name: 'OpenCode', key: () => CTRL_V },
+    codex: { name: 'Codex', key: () => CTRL_V },
+    gemini: { name: 'Gemini CLI', key: () => CTRL_V },
+  };
+
+/**
+ * What a picture pasted while `command` runs should become: the keys and
+ * the name of an agent that takes it from the clipboard itself, or `null`
+ * for a path (no command, a shell at its prompt, any other program).
+ */
+export function nativeImagePaste(
+  command: string | null,
+  windows: boolean,
+): { keys: string; agent: string } | null {
+  const agent = command ? AGENTS_WITH_IMAGE_PASTE[programOf(command)] : undefined;
+  return agent ? { keys: agent.key(windows), agent: agent.name } : null;
+}
+
+/** Whether `path` names a picture the terminal can show as a thumbnail. */
+export function isPicture(path: string): boolean {
+  return /\.(png|jpe?g|gif|webp)$/i.test(path.replace(/["']+$/, ''));
 }
 
 /** File endings of videos. They are left out of a paste for now. */

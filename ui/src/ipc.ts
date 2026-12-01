@@ -163,17 +163,23 @@ export interface Pasted {
   text: string | null;
   /** Files on the clipboard, or the file a picture was just saved to. */
   paths: string[];
-  /** Whether the clipboard holds a picture, saved to a file or not. */
+  /** Whether the clipboard held a picture, now saved to the file in `paths`. */
   picture: boolean;
 }
 
 /**
  * Reads the clipboard for a paste. A picture has no path of its own, so the
- * Rust side saves it to a file and answers with that path, unless
- * `savePicture` is false: the program reads the picture itself.
+ * Rust side saves it to a file and answers with that path.
  */
-export const clipboardPaste = (savePicture: boolean) =>
-  invoke<Pasted>('clipboard_paste', { savePicture });
+export const clipboardPaste = () => invoke<Pasted>('clipboard_paste');
+
+/**
+ * The bytes of a picture named in the terminal of session `id` (pasted, or
+ * printed by a program), for a thumbnail. The Rust side applies the rules
+ * of links: only a picture file of this machine that exists.
+ */
+export const imagePreview = (id: number, shellId: string, text: string) =>
+  invoke<ArrayBuffer>('image_preview', { id, shellId, text });
 
 /** Runs `handler` with the paths of the files the user drops on the window. */
 export const onFilesDropped = (handler: (paths: string[]) => void): Promise<UnlistenFn> =>
