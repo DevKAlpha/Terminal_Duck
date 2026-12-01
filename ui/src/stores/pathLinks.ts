@@ -74,3 +74,13 @@ export function findPaths(line: string): PathCandidate[] {
   }
   return found.sort((a, b) => a.start - b.start);
 }
+
+/**
+ * Whether a click on a link should open it. A plain click opens it, as on a
+ * web page; Ctrl+click too, as in other terminals. A click that ends a
+ * selection (`selecting`) or the second click of a double click, which
+ * selects a word, does not: the user wants the text, not the link.
+ */
+export function opensLink(click: { button: number; detail: number }, selecting: boolean): boolean {
+  return click.button === 0 && click.detail <= 1 && !selecting;
+}

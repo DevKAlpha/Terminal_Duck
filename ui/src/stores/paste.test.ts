@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { isVideo, pastedText, pathsToInput, planPaste, quotePath } from './paste';
+import { isVideo, nativeImagePaste, pastedText, pathsToInput, planPaste, quotePath } from './paste';
+
+describe('nativeImagePaste', () => {
+  it('Claude Code takes the picture itself: Alt+V on Windows, Ctrl+V elsewhere', () => {
+    expect(nativeImagePaste('claude', true)).toBe('\x1bv');
+    expect(nativeImagePaste('claude --continue', true)).toBe('\x1bv');
+    expect(nativeImagePaste('C:\\Users\\ana\\.local\\bin\\claude.exe', true)).toBe('\x1bv');
+    expect(nativeImagePaste('claude', false)).toBe('\x16');
+  });
+
+  it('a shell at its prompt or another program gets the picture as a path', () => {
+    expect(nativeImagePaste(null, true)).toBeNull();
+    expect(nativeImagePaste('npm run dev', true)).toBeNull();
+    expect(nativeImagePaste('codex', true)).toBeNull();
+  });
+});
 
 describe('pastedText', () => {
   it('keeps text, tabs and line ends', () => {
