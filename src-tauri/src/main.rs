@@ -73,6 +73,7 @@ fn main() {
             commands::open_folder,
             commands::paths_exist,
             commands::reveal_path,
+            commands::image_preview,
         ])
         .build(tauri::generate_context!())
         .expect("the application failed to start");

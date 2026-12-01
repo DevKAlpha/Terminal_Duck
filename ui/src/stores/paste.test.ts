@@ -1,18 +1,51 @@
 import { describe, expect, it } from 'vitest';
-import { isVideo, nativeImagePaste, pastedText, pathsToInput, planPaste, quotePath } from './paste';
+import {
+  isPicture,
+  isVideo,
+  nativeImagePaste,
+  pastedText,
+  pathsToInput,
+  planPaste,
+  quotePath,
+} from './paste';
 
 describe('nativeImagePaste', () => {
   it('Claude Code takes the picture itself: Alt+V on Windows, Ctrl+V elsewhere', () => {
-    expect(nativeImagePaste('claude', true)).toBe('\x1bv');
-    expect(nativeImagePaste('claude --continue', true)).toBe('\x1bv');
-    expect(nativeImagePaste('C:\\Users\\ana\\.local\\bin\\claude.exe', true)).toBe('\x1bv');
-    expect(nativeImagePaste('claude', false)).toBe('\x16');
+    const claude = { keys: '\x1bv', agent: 'Claude Code' };
+    expect(nativeImagePaste('claude', true)).toEqual(claude);
+    expect(nativeImagePaste('claude --continue', true)).toEqual(claude);
+    expect(nativeImagePaste('C:\\Users\\ana\\.local\\bin\\claude.exe', true)).toEqual(claude);
+    expect(nativeImagePaste('claude', false)?.keys).toBe('\x16');
+  });
+
+  it('the other agents that read the clipboard take Ctrl+V on every system', () => {
+    for (const [command, agent] of [
+      ['opencode', 'OpenCode'],
+      ['codex --model o4', 'Codex'],
+      ['gemini', 'Gemini CLI'],
+    ]) {
+      expect(nativeImagePaste(command!, true), command).toEqual({ keys: '\x16', agent });
+    }
   });
 
   it('a shell at its prompt or another program gets the picture as a path', () => {
     expect(nativeImagePaste(null, true)).toBeNull();
     expect(nativeImagePaste('npm run dev', true)).toBeNull();
-    expect(nativeImagePaste('codex', true)).toBeNull();
+    expect(nativeImagePaste('python ver.py', true)).toBeNull();
+  });
+});
+
+describe('isPicture', () => {
+  it('knows the pictures the terminal can draw', () => {
+    expect(isPicture('C:\\capturas\\pantalla.PNG')).toBe(true);
+    expect(isPicture('/home/ana/foto.jpeg')).toBe(true);
+    expect(isPicture('"C:\\mis fotos\\gato.webp"')).toBe(true);
+  });
+
+  it('leaves out everything else, also SVG', () => {
+    for (const path of ['informe.pdf', 'logo.svg', 'video.mp4', 'png', 'carpeta.png\\nota.txt']) {
+      expect(isPicture(path), path).toBe(false);
+    }
   });
 });
 
