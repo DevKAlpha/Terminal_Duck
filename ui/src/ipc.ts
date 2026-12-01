@@ -163,13 +163,17 @@ export interface Pasted {
   text: string | null;
   /** Files on the clipboard, or the file a picture was just saved to. */
   paths: string[];
+  /** Whether the clipboard holds a picture, saved to a file or not. */
+  picture: boolean;
 }
 
 /**
  * Reads the clipboard for a paste. A picture has no path of its own, so the
- * Rust side saves it to a file and answers with that path.
+ * Rust side saves it to a file and answers with that path, unless
+ * `savePicture` is false: the program reads the picture itself.
  */
-export const clipboardPaste = () => invoke<Pasted>('clipboard_paste');
+export const clipboardPaste = (savePicture: boolean) =>
+  invoke<Pasted>('clipboard_paste', { savePicture });
 
 /** Runs `handler` with the paths of the files the user drops on the window. */
 export const onFilesDropped = (handler: (paths: string[]) => void): Promise<UnlistenFn> =>

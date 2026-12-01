@@ -64,14 +64,21 @@ const CONSOLES = new Set([
   'zsh',
 ]);
 
-/** Whether the duck should swim while `command` runs. */
-export function showsWorking(command: string): boolean {
-  const words = command.trim().split(/\s+/);
-  // `C:\Tools\vim.exe` and `./vim` are vim too.
-  const program = (words[0] ?? '')
+/**
+ * The program `command` starts, by its plain name: `C:\Tools\vim.exe` and
+ * `./vim` are `vim`. Empty for an empty command.
+ */
+export function programOf(command: string): string {
+  return (command.trim().split(/\s+/)[0] ?? '')
     .replace(/^.*[\\/]/, '')
     .replace(/\.(exe|cmd|bat|ps1)$/i, '')
     .toLowerCase();
+}
+
+/** Whether the duck should swim while `command` runs. */
+export function showsWorking(command: string): boolean {
+  const words = command.trim().split(/\s+/);
+  const program = programOf(command);
   if (!program || INTERACTIVE.has(program)) return false;
   if (CONSOLES.has(program) && words.length === 1) return false;
   // `docker run -it`, `docker exec -it`: a shell inside a container.

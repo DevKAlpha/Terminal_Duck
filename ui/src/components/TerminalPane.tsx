@@ -22,7 +22,8 @@ import {
 } from '../ipc';
 import type { Hint } from '../stores/guide';
 import { useHistory } from '../stores/history';
-import { pathsToInput, planPaste } from '../stores/paste';
+import { nativeImagePaste, pathsToInput, planPaste } from '../stores/paste';
+import { opensLink } from '../stores/pathLinks';
 import { usePrograms } from '../stores/programs';
 import { useRemote } from '../stores/remote';
 import { effectiveFontSize, loadFonts, useSettings } from '../stores/settings';
@@ -33,14 +34,6 @@ import { HintBar } from './HintBar';
 import { attachPathLinks } from './pathLinks';
 import { attachPromptAssist, type PromptAssist } from './promptAssist';
 import { StatusBar } from './StatusBar';
-
-/**
- * Opens a link from the terminal. Ctrl (or Cmd) must be held, as in other
- * terminals: a plain click is how text is selected and must not leave the app.
- */
-function followLink(event: MouseEvent, url: string) {
-  if (event.ctrlKey || event.metaKey) void openExternal(url);
-}
 
 /**
  * The part of the user's configuration that xterm.js draws. `seeThrough`
@@ -171,6 +164,12 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     // while a picture is set pay for it.
     const seeThrough = initial.backgroundUrl !== null;
     seeThroughRef.current = seeThrough;
+    // A link opens with a click, as on a web page, unless the click was
+    // for selecting text (see `opensLink`).
+    const follows = (event: MouseEvent) => opensLink(event, term.hasSelection());
+    const followLink = (event: MouseEvent, url: string) => {
+      if (follows(event)) void openExternal(url);
+    };
     const term = new Terminal({
       ...terminalOptions(initial.config, initial.zoom, seeThrough),
       allowTransparency: seeThrough,
@@ -211,6 +210,11 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       if (sessionId === null) earlyInput += data;
       else void writePty(sessionId, data);
     };
+    // The command running in the shell now, `null` at a prompt. Known only
+    // through the prompt marks: without them it stays `null`.
+    let running: string | null = null;
+    // The command the tab was opened with, until the shell starts it.
+    let startCommand = tab.initialCommand ?? null;
 
     // Asks where the shell is now. A command may have changed the folder or
     // the branch, so this runs at every prompt.
@@ -237,9 +241,15 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
         programs: usePrograms.getState().byShell[tab.shellId] ?? null,
       }),
       onHint: setHint,
-      onRun: (command) => setWorking(showsWorking(command) ? Date.now() : null),
-      // The prompt is back: the command finished.
+      onRun: (command) => {
+        running = command;
+        setWorking(showsWorking(command) ? Date.now() : null);
+      },
+      // The prompt is back: the command finished. The first prompt is also
+      // when the shell runs the command the tab was opened with.
       onPrompt: () => {
+        running = startCommand;
+        startCommand = null;
         setWorking(null);
         refreshPlace();
       },
@@ -250,8 +260,8 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     assistRef.current = assist;
 
     // Files go into a terminal as their paths, written for its shell. That
-    // is how programs take them, AI agents included: a pasted picture path
-    // becomes an attached picture.
+    // is how programs take them, most AI agents included: a pasted picture
+    // path becomes an attached picture.
     const insertFiles = (paths: string[]) => {
       const { text, skipped } = pathsToInput(paths, tab.shellId);
       if (text) term.paste(text);
@@ -272,10 +282,14 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       else if (plan.text) term.paste(plan.text);
     };
     const paste = () => {
-      clipboardPaste()
+      // An agent that reads pictures from the clipboard itself is sent its
+      // own paste key for a picture, and no copy of the picture is saved.
+      const native = nativeImagePaste(running, navigator.userAgent.includes('Windows'));
+      clipboardPaste(native === null)
         .then((pasted) => {
           if (disposed) return;
           if (pasted.text) pasteText(pasted.text);
+          else if (pasted.picture && native) send(native);
           else insertFiles(pasted.paths);
         })
         // The clipboard could not be read in full: text alone still can be.
@@ -293,11 +307,12 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     };
     function openLink(event: MouseEvent, url: string) {
       if (!/^file:/i.test(url)) return followLink(event, url);
-      if (event.ctrlKey || event.metaKey) reveal(url);
+      if (follows(event)) reveal(url);
     }
     const pathLinks = attachPathLinks(term, {
       exist: (paths) =>
         sessionId === null ? Promise.resolve([]) : pathsExist(sessionId, tab.shellId, paths),
+      follows,
       reveal,
     });
     const dropped = onFilesDropped((paths) => {
