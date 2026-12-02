@@ -80,7 +80,7 @@ Ejecutar un comando descargado de internet merece desconfianza, también este. L
 - Borra parte de un comando seleccionándola con el ratón o con el teclado.
 - Aspecto de consola de router por defecto: blanco sobre negro, con color solo donde hace falta distinguir algo.
 - Personalizable: temas, colores, fuente, cursor e imagen de fondo.
-- Letra de píxeles de terminal antigua (VT323) en el aspecto por defecto, y JetBrains Mono en las demás plantillas; las dos incluidas, texto nítido en pantallas de alta densidad y zoom con el teclado.
+- Letra de píxeles de las consolas antiguas (Unifont, a 16 px) en el aspecto por defecto, y JetBrains Mono en las demás plantillas; las dos incluidas, texto nítido en pantallas de alta densidad y zoom con el teclado.
 - Avisa si faltan Node.js o Docker y los instala con un clic, en una pestaña donde ves el comando.
 - Pega y suelta archivos e imágenes: entran en la terminal como rutas, que es como los agentes de IA reciben una captura o un documento.
 - Plantillas de aspecto, sencillas y detalladas, para cambiar el look con un clic y aprender a personalizarlo.
@@ -339,6 +339,13 @@ name = "Aider"
 command = "aider"
 ```
 
+### Líneas que un agente oculta
+
+Claude Code pliega lo largo para que quepa en pantalla, y la línea de ayuda explica cómo verlo:
+
+- **«(ctrl+o to expand)»**: `Ctrl+O` muestra todo lo plegado y `Ctrl+O` otra vez vuelve a la conversación. La terminal no usa `Ctrl+O` para nada: llega siempre a Claude.
+- **«✂ N lines hidden»**: Claude recorta la vista previa de un cambio a las filas que caben en la ventana, y ninguna tecla la despliega. Más filas muestran más líneas: `F11` (pantalla completa), `Ctrl -` (letra más pequeña) u ocultar la barra lateral (`Ctrl+Shift+B`). Con la letra por defecto, una ventana de 960 × 600 tiene 25 filas.
+
 ## Navegador de pruebas
 
 Sirve para que un agente abra tu aplicación web, la lea, haga clic y compruebe que funciona.
@@ -539,27 +546,27 @@ Eventos hacia la ventana: `config-changed`, con la configuración nueva tras gua
 
 Un archivo TOML legible. Todas las claves son opcionales: la que falta toma su valor por defecto, y una clave desconocida se ignora. Se vigila la carpeta, no el archivo, porque muchos editores sustituyen el archivo al guardar. Un archivo con error no se aplica: se conserva la configuración anterior y la ventana muestra el motivo.
 
-| Clave                        | Por defecto                | Qué controla                                                               |
-| ---------------------------- | -------------------------- | -------------------------------------------------------------------------- |
-| `version`                    | `1`                        | Formato del archivo. Un archivo de versión mayor se rechaza con un aviso   |
-| `default_shell`              | el primero detectado       | `pwsh`, `powershell`, `cmd`, `git-bash`, `wsl`, `bash`, `zsh` o `fish`     |
-| `scrollback`                 | `5000`                     | Líneas de historial por pestaña                                            |
-| `padding`                    | `8`                        | Margen entre el texto y el borde, en píxeles                               |
-| `linux_commands`             | `true`                     | En Windows, añade las herramientas Unix de Git al final del `PATH`         |
-| `[font] family`              | `VT323, JetBrains Mono, …` | Lista CSS: gana la primera fuente disponible                               |
-| `[font] size`                | `20`                       | Tamaño base. El zoom se suma sin guardarse (de 6 a 48)                     |
-| `[font] line_height`         | `1.0`                      | Alto de línea, como múltiplo del tamaño                                    |
-| `[cursor] style`, `blink`    | `block`, `true`            | `block`, `bar` o `underline`                                               |
-| `[theme] preset`             | `console`                  | `console`, `dark`, `light` o `high-contrast`                               |
-| `[theme]` colores            | los del tema               | `background`, `foreground`, `cursor`, `selection`, `accent`                |
-| `[theme.ansi]`               | los del tema               | Los 16 colores numerados: `black`…`white` y `bright_black`…`bright_white`  |
-| `[background] image`, `dim`  | `""`, `0.75`               | Imagen de fondo y cuánto la tapa el color de fondo                         |
-| `[browser] port`             | `9333`                     | Puerto local del navegador de pruebas                                      |
-| `[input] suggestions`        | `true`                     | Sugerencia en gris tras el cursor                                          |
-| `[input] hints`              | `true`                     | Línea de ayuda bajo la terminal                                            |
-| `[input] history_size`       | `1000`                     | Comandos recordados. `0` no recuerda ninguno                               |
-| `[input] select_with`        | `ctrl`                     | Tecla que, con las flechas, selecciona texto del comando: `ctrl` o `shift` |
-| `[[agents]] name`, `command` | ninguno                    | Entradas propias del menú de pestaña nueva                                 |
+| Clave                        | Por defecto                  | Qué controla                                                               |
+| ---------------------------- | ---------------------------- | -------------------------------------------------------------------------- |
+| `version`                    | `1`                          | Formato del archivo. Un archivo de versión mayor se rechaza con un aviso   |
+| `default_shell`              | el primero detectado         | `pwsh`, `powershell`, `cmd`, `git-bash`, `wsl`, `bash`, `zsh` o `fish`     |
+| `scrollback`                 | `5000`                       | Líneas de historial por pestaña                                            |
+| `padding`                    | `8`                          | Margen entre el texto y el borde, en píxeles                               |
+| `linux_commands`             | `true`                       | En Windows, añade las herramientas Unix de Git al final del `PATH`         |
+| `[font] family`              | `Unifont, JetBrains Mono, …` | Lista CSS: gana la primera fuente disponible                               |
+| `[font] size`                | `16`                         | Tamaño base. El zoom se suma sin guardarse (de 6 a 48)                     |
+| `[font] line_height`         | `1.0`                        | Alto de línea, como múltiplo del tamaño                                    |
+| `[cursor] style`, `blink`    | `block`, `true`              | `block`, `bar` o `underline`                                               |
+| `[theme] preset`             | `console`                    | `console`, `dark`, `light` o `high-contrast`                               |
+| `[theme]` colores            | los del tema                 | `background`, `foreground`, `cursor`, `selection`, `accent`                |
+| `[theme.ansi]`               | los del tema                 | Los 16 colores numerados: `black`…`white` y `bright_black`…`bright_white`  |
+| `[background] image`, `dim`  | `""`, `0.75`                 | Imagen de fondo y cuánto la tapa el color de fondo                         |
+| `[browser] port`             | `9333`                       | Puerto local del navegador de pruebas                                      |
+| `[input] suggestions`        | `true`                       | Sugerencia en gris tras el cursor                                          |
+| `[input] hints`              | `true`                       | Línea de ayuda bajo la terminal                                            |
+| `[input] history_size`       | `1000`                       | Comandos recordados. `0` no recuerda ninguno                               |
+| `[input] select_with`        | `ctrl`                       | Tecla que, con las flechas, selecciona texto del comando: `ctrl` o `shift` |
+| `[[agents]] name`, `command` | ninguno                      | Entradas propias del menú de pestaña nueva                                 |
 
 Un tema parte de un `preset` y cualquier color escrito lo sustituye. xterm.js sube el contraste del texto hasta 4,5:1 (WCAG AA) cuando un programa imprime gris sobre el fondo.
 
@@ -682,7 +689,7 @@ cargo test --workspace
 
 ## Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 237 de la interfaz (Vitest) y 156 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 240 de la interfaz (Vitest) y 157 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
 - **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas, el rótulo y los fotogramas del patito que nada.
