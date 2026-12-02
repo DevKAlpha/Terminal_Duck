@@ -96,7 +96,7 @@ Ejecutar un comando descargado de internet merece desconfianza, también este. L
 
 | Atajo                           | Acción                                                           |
 | ------------------------------- | ---------------------------------------------------------------- |
-| `Ctrl+Shift+T`                  | Nueva pestaña                                                    |
+| `Ctrl+Shift+T`                  | Nueva pestaña con el shell predeterminado, sin preguntar         |
 | `Ctrl+Shift+W`                  | Cerrar pestaña                                                   |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab`   | Pestaña siguiente / anterior, dentro del proyecto                |
 | `Ctrl+Shift+B`                  | Mostrar u ocultar la barra de proyectos                          |
@@ -331,7 +331,7 @@ Sirve cualquier tipo de archivo (imágenes, PDF, documentos, hojas de cálculo, 
 
 ## Agentes de IA
 
-La flecha junto al `+` abre el menú de pestaña nueva, con cuatro grupos: shells, agentes instalados, agentes que se pueden instalar y navegador de pruebas. Un agente se abre en una pestaña normal del shell por defecto: al salir del agente, el shell sigue ahí.
+El `+` de la barra de pestañas, y el `+` de cada proyecto en la barra lateral, abren el menú de pestaña nueva para elegir qué será, con cuatro grupos: shells, agentes instalados, agentes que se pueden instalar y navegador de pruebas. Un agente se abre en una pestaña normal del shell por defecto: al salir del agente, el shell sigue ahí.
 
 Para añadir un agente o herramienta que la terminal no conoce, edita el archivo de configuración:
 
@@ -609,7 +609,7 @@ Los datos están en la carpeta local del equipo, no en la que se sincroniza con 
 | `components/Sidebar`, `SidebarIcon`                                                  | Barra lateral e iconos propios                                                                                                                                   |
 | `components/StatusBar`, `HintBar`, `TabBar`, `ToolsBar`, `Divider`, `ShortcutsPanel` | Las demás piezas de la ventana                                                                                                                                   |
 
-Las pestañas inactivas siguen montadas y ocultas: su pantalla y su historial sobreviven al cambio de pestaña, y el shell vive lo mismo que la pestaña. xterm.js usa las tablas de anchura de Unicode 11, para que emojis y caracteres anchos no desplacen el cursor en las pantallas de los agentes.
+Las pestañas inactivas siguen montadas y ocultas: su pantalla y su historial sobreviven al cambio de pestaña, y el shell vive lo mismo que la pestaña. Solo las terminales a la vista dibujan con WebGL: una oculta vuelve al dibujo por DOM, que no dibuja nada mientras no se ve, y recibe un WebGL nuevo al mostrarse. Todas comparten una caché de letras dibujadas, y una oculta con WebGL se quedaba con una copia vieja de ella (letras equivocadas al volver); además así no se agotan los contextos WebGL que admite una página. xterm.js usa las tablas de anchura de Unicode 11, para que emojis y caracteres anchos no desplacen el cursor en las pantallas de los agentes.
 
 `Shift+Enter` se envía como `ESC` + `Enter`: es lo que los agentes de IA leen como «línea nueva, no enviar todavía».
 
