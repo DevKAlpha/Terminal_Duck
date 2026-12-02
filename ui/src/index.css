@@ -85,3 +85,10 @@ body {
   overflow: hidden;
   vertical-align: top;
 }
+
+/* Setting the width of the scroll bar (overviewRuler in TerminalPane) also
+   turns on xterm.js's overview ruler, which draws a line down the side of
+   the text. The app puts no marks on it, so it stays hidden. */
+.xterm-decoration-overview-ruler {
+  display: none;
+}

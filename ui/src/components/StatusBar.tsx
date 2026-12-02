@@ -3,6 +3,8 @@ import type { Place, SshHost } from '../ipc';
 import { sshCommand } from '../stores/remote';
 
 interface StatusBarProps {
+  /** The help line: what the command being typed does, or the duck while a command runs. */
+  help?: ReactNode;
   /** Where the terminal is. `null` until its shell has started. */
   place: Place | null;
   /** Something the user should know about the last action, for example a folder that is gone. */
@@ -193,16 +195,19 @@ function RemoteControl({ available, hosts, onConnect, onCancel }: RemoteControlP
  * shell: after every command the place is asked again.
  */
 export function StatusBar(props: StatusBarProps) {
-  const { place, notice, remoteAvailable, hosts, onOpenFolder, onConnect, onCancel } = props;
+  const { help, place, notice, remoteAvailable, hosts, onOpenFolder, onConnect, onCancel } = props;
   const branch = place?.branch;
 
   return (
     <footer
       aria-label="Carpeta, rama y acciones de esta terminal"
-      className="@container mt-1 flex h-7 shrink-0 items-center gap-3 border-t border-fg/10 pt-1 text-xs text-fg/70"
+      className="@container flex h-7 shrink-0 items-center gap-3 border-t border-fg/10 text-xs text-fg/70"
     >
       {place && (
-        <span className="flex min-w-0 items-center gap-1.5" title={`Carpeta: ${place.path}`}>
+        <span
+          className="flex max-w-[40%] min-w-0 items-center gap-1.5"
+          title={`Carpeta: ${place.path}`}
+        >
           <FolderIcon />
           {/* Right to left only to cut a long path at its start: the end,
               the folder the user is in, is the part worth keeping. */}
@@ -231,6 +236,8 @@ export function StatusBar(props: StatusBarProps) {
           {notice}
         </span>
       )}
+
+      {help}
 
       <div className="ml-auto flex shrink-0 items-center gap-1">
         <RemoteControl
