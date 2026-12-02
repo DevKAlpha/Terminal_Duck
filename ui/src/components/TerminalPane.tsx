@@ -56,6 +56,8 @@ function terminalOptions(config: Config, zoom: number, seeThrough: boolean): ITe
     // one (the symbols AI agents draw). Squeezed into its cell, it cannot
     // spill over the next one.
     rescaleOverlappingGlyphs: true,
+    // A thin scroll bar: the columns it does not take go to the text.
+    overviewRuler: { width: 8 },
     scrollback: config.scrollback,
     cursorStyle: config.cursor.style,
     cursorBlink: config.cursor.blink,
@@ -171,6 +173,8 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
   // when a screen opens, so it is remembered for later theme changes.
   const seeThroughRef = useRef(false);
   const config = useSettings((state) => state.config);
+  // Space between the text and the edges of the window, from the configuration.
+  const padding = config?.padding ?? 4;
   const zoom = useSettings((state) => state.zoom);
   const remoteAvailable = useRemote((state) => state.available);
   const hosts = useRemote((state) => state.hosts);
@@ -507,7 +511,9 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
           ? `absolute inset-y-0 flex flex-col ${marked ? 'shadow-[inset_0_2px_0_var(--term-accent)]' : ''}`
           : 'hidden'
       }
-      style={{ padding: config?.padding ?? 8, ...frame }}
+      // The margin is on the sides, with half of it on top. The bar under
+      // the terminal reaches the bottom edge: no row of the window is lost.
+      style={{ padding: `${Math.round(padding / 2)}px ${padding}px 0`, ...frame }}
       // In a split, a click on the other half gives it the keyboard.
       onMouseDownCapture={() => {
         if (!active) useTabs.getState().activate(tab.id);
@@ -559,18 +565,21 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
           </button>
         </div>
       )}
-      {config?.input.hints && (
-        <HintBar
-          hint={hint}
-          working={working}
-          ansi={config.theme.ansi}
-          visible={frame !== null}
-          // The fourth numbered colour is yellow.
-          warningColor={config.theme.ansi[3] ?? config.theme.foreground}
-          onFix={() => assistRef.current?.applyFix()}
-        />
-      )}
       <StatusBar
+        help={
+          config && (
+            <HintBar
+              // The swimming duck stays when hints are turned off.
+              hint={config.input.hints ? hint : null}
+              working={working}
+              ansi={config.theme.ansi}
+              visible={frame !== null}
+              // The fourth numbered colour is yellow.
+              warningColor={config.theme.ansi[3] ?? config.theme.foreground}
+              onFix={() => assistRef.current?.applyFix()}
+            />
+          )
+        }
         place={place}
         notice={notice}
         remoteAvailable={remoteAvailable}

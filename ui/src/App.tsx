@@ -449,6 +449,7 @@ export function App() {
             fontSize={config.font.size}
             ansi={config.theme.ansi}
             plain={config.theme.preset === 'console'}
+            padding={config.padding}
           />
         )}
 
