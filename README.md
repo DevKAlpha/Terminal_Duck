@@ -150,13 +150,15 @@ La ventana tiene tres partes, y tú decides cuánto ocupa cada una:
 - **La terminal.**
 - **Una segunda terminal**, a su lado, con la vista dividida.
 
+**Espacio para el texto.** La terminal ocupa todo lo que queda bajo el rótulo: margen de 4 px a los lados (2 px arriba), una barra de desplazamiento fina de 8 px que solo se ve al pasar el ratón, y la línea de ayuda dentro de la barra inferior en lugar de en una fila propia. Con la letra por defecto, una ventana de 960 × 600 con la barra lateral abierta tiene 84 columnas y 28 filas.
+
 **Vista dividida.** El botón de la derecha de la barra de pestañas, o `Ctrl+Shift+D`, pone dos terminales del proyecto lado a lado. Si solo hay una, abre otra.
 
 - Arrastra la línea que las separa para repartir el espacio. Ninguna mitad baja del 20 %.
 - Un clic en una mitad le da el teclado. Una línea de color arriba marca cuál lo tiene.
 - Elegir otra pestaña la pone en la mitad que tiene el teclado; la otra mitad se queda como está.
 - Cerrar una de las dos deja a la otra con toda la ventana.
-- Cada mitad tiene su propia línea de ayuda y su barra de carpeta y rama. Si la mitad es estrecha, los botones de la barra quedan solo con su icono.
+- Cada mitad tiene su propia barra de carpeta y rama, con su línea de ayuda dentro. Si la mitad es estrecha, los botones de la barra quedan solo con su icono.
 - La vista dividida es de cada proyecto y no se guarda al cerrar. Los tamaños que elijas sí se recuerdan.
 
 Los divisores también se mueven con el teclado: lleva el foco a uno con `Tab` y usa las flechas izquierda y derecha.
@@ -165,7 +167,7 @@ Los divisores también se mueven con el teclado: lleva el foco a uno con `Tab` y
 
 **Sugerencias.** La terminal recuerda los comandos que ejecutas. Al escribir, muestra en gris el más reciente que empieza igual; la flecha derecha lo completa. Si ninguno empieza así, sugiere un comando habitual (`gi` propone `git`), solo de programas que tienes instalados.
 
-**Línea de ayuda.** Bajo la terminal, una línea habla del comando que escribes:
+**Línea de ayuda.** En la barra bajo la terminal, junto a la carpeta, una línea habla del comando que escribes:
 
 - Qué hace: `git commit` «Guarda los cambios preparados en el historial».
 - Si es de otro sistema y aquí no existe: `cls` en Linux propone `clear`; `ipconfig` propone `ip addr`.
@@ -227,7 +229,7 @@ Un comando que tarda deja la pantalla quieta, y una pantalla quieta parece colga
 - **Si escribes en el programa** (responder a una pregunta, una contraseña), el patito se va hasta el próximo comando: el programa está hablando contigo.
 - **Colores.** Los del patito del rótulo, sacados de la plantilla en uso; el agua usa el cian de la plantilla.
 - **Movimiento.** Un fotograma cada 140 ms. Si el sistema pide reducir el movimiento, nada a un tercio de esa velocidad: sigue moviéndose porque su trabajo es mostrar que algo pasa.
-- Vive en la línea de ayuda: con `hints = false` en `[input]` no aparece.
+- Vive en la barra bajo la terminal, en el sitio de la línea de ayuda, y aparece también con `hints = false`.
 
 Un programa que espera tu respuesta sin que hayas escrito nada todavía (una pregunta de `Read-Host`, por ejemplo) se ve igual que uno que trabaja: el patito sigue nadando hasta que escribes.
 
@@ -546,27 +548,27 @@ Eventos hacia la ventana: `config-changed`, con la configuración nueva tras gua
 
 Un archivo TOML legible. Todas las claves son opcionales: la que falta toma su valor por defecto, y una clave desconocida se ignora. Se vigila la carpeta, no el archivo, porque muchos editores sustituyen el archivo al guardar. Un archivo con error no se aplica: se conserva la configuración anterior y la ventana muestra el motivo.
 
-| Clave                        | Por defecto                  | Qué controla                                                               |
-| ---------------------------- | ---------------------------- | -------------------------------------------------------------------------- |
-| `version`                    | `1`                          | Formato del archivo. Un archivo de versión mayor se rechaza con un aviso   |
-| `default_shell`              | el primero detectado         | `pwsh`, `powershell`, `cmd`, `git-bash`, `wsl`, `bash`, `zsh` o `fish`     |
-| `scrollback`                 | `5000`                       | Líneas de historial por pestaña                                            |
-| `padding`                    | `8`                          | Margen entre el texto y el borde, en píxeles                               |
-| `linux_commands`             | `true`                       | En Windows, añade las herramientas Unix de Git al final del `PATH`         |
-| `[font] family`              | `Unifont, JetBrains Mono, …` | Lista CSS: gana la primera fuente disponible                               |
-| `[font] size`                | `16`                         | Tamaño base. El zoom se suma sin guardarse (de 6 a 48)                     |
-| `[font] line_height`         | `1.0`                        | Alto de línea, como múltiplo del tamaño                                    |
-| `[cursor] style`, `blink`    | `block`, `true`              | `block`, `bar` o `underline`                                               |
-| `[theme] preset`             | `console`                    | `console`, `dark`, `light` o `high-contrast`                               |
-| `[theme]` colores            | los del tema                 | `background`, `foreground`, `cursor`, `selection`, `accent`                |
-| `[theme.ansi]`               | los del tema                 | Los 16 colores numerados: `black`…`white` y `bright_black`…`bright_white`  |
-| `[background] image`, `dim`  | `""`, `0.75`                 | Imagen de fondo y cuánto la tapa el color de fondo                         |
-| `[browser] port`             | `9333`                       | Puerto local del navegador de pruebas                                      |
-| `[input] suggestions`        | `true`                       | Sugerencia en gris tras el cursor                                          |
-| `[input] hints`              | `true`                       | Línea de ayuda bajo la terminal                                            |
-| `[input] history_size`       | `1000`                       | Comandos recordados. `0` no recuerda ninguno                               |
-| `[input] select_with`        | `ctrl`                       | Tecla que, con las flechas, selecciona texto del comando: `ctrl` o `shift` |
-| `[[agents]] name`, `command` | ninguno                      | Entradas propias del menú de pestaña nueva                                 |
+| Clave                        | Por defecto                  | Qué controla                                                                   |
+| ---------------------------- | ---------------------------- | ------------------------------------------------------------------------------ |
+| `version`                    | `1`                          | Formato del archivo. Un archivo de versión mayor se rechaza con un aviso       |
+| `default_shell`              | el primero detectado         | `pwsh`, `powershell`, `cmd`, `git-bash`, `wsl`, `bash`, `zsh` o `fish`         |
+| `scrollback`                 | `5000`                       | Líneas de historial por pestaña                                                |
+| `padding`                    | `4`                          | Margen entre el texto y los lados de la ventana, en píxeles (arriba, la mitad) |
+| `linux_commands`             | `true`                       | En Windows, añade las herramientas Unix de Git al final del `PATH`             |
+| `[font] family`              | `Unifont, JetBrains Mono, …` | Lista CSS: gana la primera fuente disponible                                   |
+| `[font] size`                | `16`                         | Tamaño base. El zoom se suma sin guardarse (de 6 a 48)                         |
+| `[font] line_height`         | `1.0`                        | Alto de línea, como múltiplo del tamaño                                        |
+| `[cursor] style`, `blink`    | `block`, `true`              | `block`, `bar` o `underline`                                                   |
+| `[theme] preset`             | `console`                    | `console`, `dark`, `light` o `high-contrast`                                   |
+| `[theme]` colores            | los del tema                 | `background`, `foreground`, `cursor`, `selection`, `accent`                    |
+| `[theme.ansi]`               | los del tema                 | Los 16 colores numerados: `black`…`white` y `bright_black`…`bright_white`      |
+| `[background] image`, `dim`  | `""`, `0.75`                 | Imagen de fondo y cuánto la tapa el color de fondo                             |
+| `[browser] port`             | `9333`                       | Puerto local del navegador de pruebas                                          |
+| `[input] suggestions`        | `true`                       | Sugerencia en gris tras el cursor                                              |
+| `[input] hints`              | `true`                       | Línea de ayuda bajo la terminal                                                |
+| `[input] history_size`       | `1000`                       | Comandos recordados. `0` no recuerda ninguno                                   |
+| `[input] select_with`        | `ctrl`                       | Tecla que, con las flechas, selecciona texto del comando: `ctrl` o `shift`     |
+| `[[agents]] name`, `command` | ninguno                      | Entradas propias del menú de pestaña nueva                                     |
 
 Un tema parte de un `preset` y cualquier color escrito lo sustituye. xterm.js sube el contraste del texto hasta 4,5:1 (WCAG AA) cuando un programa imprime gris sobre el fondo.
 
@@ -689,7 +691,7 @@ cargo test --workspace
 
 ## Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 240 de la interfaz (Vitest) y 157 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 240 de la interfaz (Vitest) y 160 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
 - **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas, el rótulo y los fotogramas del patito que nada.
