@@ -107,9 +107,9 @@ pub struct CustomAgent {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Font {
-    /// CSS font list: the first available family wins. VT323 (the pixel
-    /// letters of an old terminal) and JetBrains Mono ship
-    /// with the app, so it is available on every system.
+    /// CSS font list: the first available family wins. Unifont (the pixel
+    /// letters of old consoles, with nearly every character) and JetBrains
+    /// Mono ship with the app, so they are available on every system.
     pub family: String,
     pub size: u16,
     /// Height of a row as a multiple of the font size.
@@ -174,9 +174,10 @@ impl Default for Font {
     fn default() -> Self {
         Self {
             family:
-                "VT323, JetBrains Mono, Cascadia Code, Consolas, Menlo, DejaVu Sans Mono, monospace"
+                "Unifont, JetBrains Mono, Cascadia Code, Consolas, Menlo, DejaVu Sans Mono, monospace"
                     .into(),
-            size: 20,
+            // Unifont is drawn on a grid of 16 pixels: sharp at 16 and 32.
+            size: 16,
             line_height: 1.0,
         }
     }
@@ -291,8 +292,10 @@ const OLD_FONT_LINES: [&str; 7] = [
     "# Alto de cada línea, como múltiplo del tamaño de la fuente.",
     "line_height = 1.2",
 ];
-/// What replaces them: the lines of the file written today.
-const FONT_LINES: [&str; 11] = [
+/// The font lines of the file version 0.1A wrote: VT323 at 20 pixels. Too
+/// large, and short of the characters AI agents draw, which then came from
+/// a wider font and spilled over the next cell.
+const VT323_FONT_LINES: [&str; 11] = [
     "# Se usa la primera fuente de la lista que esté disponible. VT323 (letra de",
     "# píxeles, como la de una terminal antigua) y JetBrains Mono vienen incluidas",
     "# en la terminal; las demás deben estar instaladas en el equipo.",
@@ -305,12 +308,27 @@ const FONT_LINES: [&str; 11] = [
     "# Alto de cada línea, como múltiplo del tamaño de la fuente.",
     "line_height = 1.0",
 ];
+/// What replaces them: the lines of the file written today.
+const FONT_LINES: [&str; 11] = [
+    "# Se usa la primera fuente de la lista que esté disponible. Unifont (letra de",
+    "# píxeles de las consolas antiguas, con casi todos los caracteres) y JetBrains",
+    "# Mono vienen incluidas en la terminal; las demás deben estar instaladas.",
+    "family = \"Unifont, JetBrains Mono, Cascadia Code, Consolas, Menlo, DejaVu Sans Mono, monospace\"",
+    "# Unifont se ve nítida en 16 y en 32. Para una letra moderna, cambia la línea",
+    "# de family por esta, con size = 14 y line_height = 1.2:",
+    "# family = \"JetBrains Mono, Cascadia Code, Consolas, Menlo, DejaVu Sans Mono, monospace\"",
+    "# Tamaño base. Ctrl + y Ctrl - lo cambian mientras trabajas; Ctrl 0 vuelve a este valor.",
+    "size = 16",
+    "# Alto de cada línea, como múltiplo del tamaño de la fuente.",
+    "line_height = 1.0",
+];
 
 /// The same for the letter: `text` with the pixel font of today, when it
 /// still carries, whole and untouched, the font lines an older build wrote.
 /// One changed value (a size the user liked) and the file is left alone.
 pub fn adopt_default_font(text: &str) -> Option<String> {
     replace_lines(text, &OLD_FONT_LINES, &FONT_LINES)
+        .or_else(|| replace_lines(text, &VT323_FONT_LINES, &FONT_LINES))
 }
 
 /// `text` with every default an older build wrote brought up to date, or
@@ -566,6 +584,20 @@ preset = 'neon'
             format!("[font]\n{}\n", OLD_FONT_LINES.join("\n")).replace("size = 14", "size = 16");
 
         assert_eq!(adopt_defaults(&old), None);
+
+        let pixel =
+            format!("[font]\n{}\n", VT323_FONT_LINES.join("\n")).replace("size = 20", "size = 24");
+        assert_eq!(adopt_defaults(&pixel), None);
+    }
+
+    #[test]
+    fn the_pixel_font_of_0_1a_moves_to_unifont() {
+        let old = format!("[font]\n{}\n\n[cursor]\n", VT323_FONT_LINES.join("\n"));
+
+        let updated = adopt_defaults(&old).unwrap();
+
+        assert_eq!(Config::parse(&updated).unwrap().font, Font::default());
+        assert_eq!(adopt_defaults(&updated), None);
     }
 
     #[test]
