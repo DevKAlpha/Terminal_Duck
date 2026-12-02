@@ -30,6 +30,7 @@ import { useRemote } from '../stores/remote';
 import { effectiveFontSize, loadFonts, useSettings } from '../stores/settings';
 import { useTabs, type Tab } from '../stores/tabs';
 import { showsWorking } from '../stores/working';
+import { agentTip } from '../stores/agentTips';
 import { terminalTheme } from '../stores/theme';
 import { HintBar } from './HintBar';
 import { HoveredPicture, PastedPictures } from './PicturePreview';
@@ -51,6 +52,10 @@ function terminalOptions(config: Config, zoom: number, seeThrough: boolean): ITe
     // Programs often print dim grey on dark; this lifts such text to a
     // readable contrast (WCAG AA) without touching colours that already pass.
     minimumContrastRatio: 4.5,
+    // A character the font lacks comes from another font, often a wider
+    // one (the symbols AI agents draw). Squeezed into its cell, it cannot
+    // spill over the next one.
+    rescaleOverlappingGlyphs: true,
     scrollback: config.scrollback,
     cursorStyle: config.cursor.style,
     cursorBlink: config.cursor.blink,
@@ -238,6 +243,25 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     // The command the tab was opened with, until the shell starts it.
     let startCommand = tab.initialCommand ?? null;
 
+    // What an AI agent prints is read for a tip about it (see `agentTip`):
+    // only while one runs, and the same tip is not set again on every
+    // redraw of the agent's screen. A tip leaves after a while.
+    const decoder = new TextDecoder();
+    let tipShown: string | null = null;
+    let tipTimer = 0;
+    const readAgentOutput = (bytes: Uint8Array) => {
+      if (running === null) return;
+      const tip = agentTip(running, decoder.decode(bytes, { stream: true }));
+      if (!tip || tip.text === tipShown) return;
+      tipShown = tip.text;
+      setHint(tip);
+      window.clearTimeout(tipTimer);
+      tipTimer = window.setTimeout(() => {
+        tipShown = null;
+        setHint((current) => (current === tip ? null : current));
+      }, 20_000);
+    };
+
     // Asks where the shell is now. A command may have changed the folder or
     // the branch, so this runs at every prompt.
     const refreshPlace = () => {
@@ -273,6 +297,12 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
         running = startCommand;
         startCommand = null;
         setWorking(null);
+        // A tip about the agent goes with the agent.
+        if (tipShown) {
+          tipShown = null;
+          window.clearTimeout(tipTimer);
+          setHint(null);
+        }
         refreshPlace();
       },
     });
@@ -372,7 +402,10 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       projectId: tab.projectId,
       cols: term.cols,
       rows: term.rows,
-      onData: (bytes) => term.write(bytes),
+      onData: (bytes) => {
+        term.write(bytes);
+        readAgentOutput(bytes);
+      },
       // A pane that is already gone killed its own shell (see the cleanup
       // below); that exit must not close the tab a second time.
       onExit: () => {
@@ -425,6 +458,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
 
     return () => {
       disposed = true;
+      window.clearTimeout(tipTimer);
       observer.disconnect();
       window.removeEventListener('focus', refreshPlace);
       void dropped.then((stop) => stop()).catch(() => {});
