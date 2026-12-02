@@ -157,7 +157,7 @@ impl Default for Config {
             version: CURRENT_VERSION,
             default_shell: None,
             scrollback: 5000,
-            padding: 8,
+            padding: 4,
             linux_commands: true,
             font: Font::default(),
             cursor: Cursor::default(),
@@ -334,9 +334,34 @@ pub fn adopt_default_font(text: &str) -> Option<String> {
 /// `text` with every default an older build wrote brought up to date, or
 /// `None` when there is nothing to change.
 pub fn adopt_defaults(text: &str) -> Option<String> {
-    let theme = adopt_default_theme(text);
-    let font = adopt_default_font(theme.as_deref().unwrap_or(text));
-    font.or(theme)
+    let mut updated: Option<String> = None;
+    for adopt in [
+        adopt_default_theme,
+        adopt_default_font,
+        adopt_default_padding,
+    ] {
+        if let Some(next) = adopt(updated.as_deref().unwrap_or(text)) {
+            updated = Some(next);
+        }
+    }
+    updated
+}
+
+/// The margin older builds wrote: 8 pixels, which left an empty band around
+/// the terminal.
+const OLD_PADDING_LINES: [&str; 2] = [
+    "# Margen entre el texto y el borde de la ventana, en píxeles.",
+    "padding = 8",
+];
+/// What replaces it: the lines of the file written today.
+const PADDING_LINES: [&str; 2] = [
+    "# Margen entre el texto y el borde de la ventana, en píxeles.",
+    "padding = 4",
+];
+
+/// The same for the margin around the terminal.
+pub fn adopt_default_padding(text: &str) -> Option<String> {
+    replace_lines(text, &OLD_PADDING_LINES, &PADDING_LINES)
 }
 
 /// `text` with the lines `old`, found together and in order, replaced by
@@ -588,6 +613,36 @@ preset = 'neon'
         let pixel =
             format!("[font]\n{}\n", VT323_FONT_LINES.join("\n")).replace("size = 20", "size = 24");
         assert_eq!(adopt_defaults(&pixel), None);
+    }
+
+    #[test]
+    fn a_margin_the_user_changed_is_kept() {
+        let margin = OLD_PADDING_LINES
+            .join("\n")
+            .replace("padding = 8", "padding = 12");
+
+        assert_eq!(adopt_defaults(&margin), None);
+    }
+
+    #[test]
+    fn every_old_default_moves_at_once() {
+        let old = format!(
+            "{}\n\n[font]\n{}\n",
+            OLD_PADDING_LINES.join("\n"),
+            VT323_FONT_LINES.join("\n")
+        );
+
+        let config = Config::parse(&adopt_defaults(&old).unwrap()).unwrap();
+
+        assert_eq!(config.padding, Config::default().padding);
+        assert_eq!(config.font, Font::default());
+    }
+
+    #[test]
+    fn the_lines_written_today_are_the_ones_of_the_default_file() {
+        assert!(DEFAULT_TOML
+            .replace("\r\n", "\n")
+            .contains(&PADDING_LINES.join("\n")));
     }
 
     #[test]

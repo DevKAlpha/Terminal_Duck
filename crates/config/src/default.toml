@@ -12,7 +12,7 @@ version = 1
 scrollback = 5000
 
 # Margen entre el texto y el borde de la ventana, en píxeles.
-padding = 8
+padding = 4
 
 # Solo en Windows: comandos de Linux (grep, ls, cat, touch, sed, head, tail...)
 # también en PowerShell y cmd. Usa los que trae Git para Windows. Su carpeta se
