@@ -34,10 +34,10 @@ function openTab(shell?: ShellProfile, options?: TabOptions) {
   if (target) useTabs.getState().open(target, options);
 }
 
-/** Opens a default terminal in the given project. */
-function openTabIn(projectId: string | null) {
+/** Opens a terminal of the kind chosen in the menu, in the given project. */
+function openTabIn(projectId: string | null, item: MenuItem) {
   useTabs.getState().selectProject(projectId);
-  openTab();
+  openTab(item.shell, item.options);
 }
 
 /** Installs a missing tool in a tab of its own, so the user sees every step. */
@@ -375,7 +375,8 @@ export function App() {
             onAddProject={() => void addProject()}
             onRenameProject={store.renameProject}
             onRemoveProject={store.removeProject}
-            onNewTab={openTabIn}
+            menu={menu}
+            onPickIn={openTabIn}
             onActivateTab={store.activate}
             onRenameTab={store.rename}
             onCloseTab={store.close}

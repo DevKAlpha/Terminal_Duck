@@ -1,6 +1,8 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { AppFolder, BrowserStatus, Template } from '../ipc';
+import type { MenuGroup, MenuItem } from '../stores/menu';
 import { tabsOf, type Project, type Tab } from '../stores/tabs';
+import { NewTabMenu } from './NewTabMenu';
 import { SidebarIcon, type SidebarIconName } from './SidebarIcon';
 
 interface SidebarProps {
@@ -16,8 +18,10 @@ interface SidebarProps {
   onAddProject: () => void;
   onRenameProject: (id: string, name: string) => void;
   onRemoveProject: (id: string) => void;
-  /** Opens a new terminal in the given project. */
-  onNewTab: (projectId: string | null) => void;
+  /** What a new terminal can be: shells, agents, installs. */
+  menu: MenuGroup[];
+  /** Opens a new terminal of the chosen kind in the given project. */
+  onPickIn: (projectId: string | null, item: MenuItem) => void;
   onActivateTab: (id: number) => void;
   onRenameTab: (id: number, title: string) => void;
   onCloseTab: (id: number) => void;
@@ -242,15 +246,15 @@ export function Sidebar(props: SidebarProps) {
             {name}
           </button>
         )}
-        <button
-          type="button"
-          aria-label={`Nueva terminal en ${name}`}
-          title="Nueva terminal aquí"
-          onClick={() => props.onNewTab(projectId)}
+        <NewTabMenu
+          menu={props.menu}
+          onPick={(item) => props.onPickIn(projectId, item)}
+          label={`Nueva terminal en ${name}`}
+          title="Nueva terminal aquí: elige un shell o un agente de IA"
           className={`${smallButton} hidden border border-fg/20 group-focus-within:grid group-hover:grid`}
         >
           <SidebarIcon name="plus" size={0.9} />
-        </button>
+        </NewTabMenu>
         {projectId !== null && (
           <button
             type="button"

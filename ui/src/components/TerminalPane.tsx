@@ -218,15 +218,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     const fit = new FitAddon();
     term.loadAddon(fit);
     term.open(host);
-    try {
-      const webgl = new WebglAddon();
-      // The GPU can drop the context (sleep, driver update); xterm.js then
-      // falls back to its DOM renderer.
-      webgl.onContextLoss(() => webgl.dispose());
-      term.loadAddon(webgl);
-    } catch {
-      // No WebGL2 on this machine: the DOM renderer is already active.
-    }
+    // The GPU renderer is loaded while the pane is on screen (see below).
     fit.fit();
     termRef.current = term;
     fitRef.current = fit;
@@ -495,6 +487,36 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       fitRef.current?.fit();
     });
   }, [config, zoom]);
+
+  // Only a terminal on screen draws with the GPU (WebGL). All terminals
+  // share one cache of drawn letters; a hidden one kept a stale copy of it
+  // and, back on screen, drew wrong letters. A hidden one also held one of
+  // the few WebGL contexts a page may have. So the GPU renderer goes when
+  // the pane is hidden, and a fresh one comes when it is shown again.
+  const onScreen = frame !== null;
+  useEffect(() => {
+    const term = termRef.current;
+    if (!term || !onScreen) return;
+    let webgl: WebglAddon | null = null;
+    try {
+      webgl = new WebglAddon();
+      // The GPU can drop the context (sleep, driver update); xterm.js then
+      // falls back to its DOM renderer.
+      webgl.onContextLoss(() => {
+        webgl?.dispose();
+        webgl = null;
+      });
+      term.loadAddon(webgl);
+    } catch {
+      // No WebGL2 on this machine: the DOM renderer is already active.
+      webgl = null;
+    }
+    fitRef.current?.fit();
+    return () => {
+      // Back to the DOM renderer, which draws nothing while hidden.
+      webgl?.dispose();
+    };
+  }, [onScreen, tab.id, tab.shellId, tab.projectId, tab.initialCommand]);
 
   useEffect(() => {
     activeRef.current = active;
