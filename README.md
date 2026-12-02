@@ -344,7 +344,7 @@ command = "aider"
 Claude Code pliega lo largo para que quepa en pantalla, y la línea de ayuda explica cómo verlo:
 
 - **«(ctrl+o to expand)»**: `Ctrl+O` muestra todo lo plegado y `Ctrl+O` otra vez vuelve a la conversación. La terminal no usa `Ctrl+O` para nada: llega siempre a Claude.
-- **«✂ N lines hidden»**: Claude recorta la vista previa de un cambio a las filas que caben en la ventana, y ninguna tecla la despliega. Más filas muestran más líneas: `F11` (pantalla completa), `Ctrl -` (letra más pequeña) u ocultar la barra lateral (`Ctrl+Shift+B`). Con la letra por defecto, una ventana de 960 × 600 tiene 25 filas.
+- **«✂ N lines hidden»**: Claude recorta la vista previa de un cambio a las filas que caben en la ventana, y ninguna tecla la despliega. Más filas muestran más líneas: `F11` (pantalla completa) o `Ctrl -` (letra más pequeña). Con la letra por defecto, una ventana de 960 × 600 tiene 25 filas.
 
 ## Navegador de pruebas
 
