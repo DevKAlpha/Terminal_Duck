@@ -1,5 +1,6 @@
 import type { MenuGroup, MenuItem } from '../stores/menu';
 import type { Split, Tab } from '../stores/tabs';
+import { NewTabMenu } from './NewTabMenu';
 
 interface TabBarProps {
   tabs: Tab[];
@@ -83,42 +84,28 @@ export function TabBar(props: TabBarProps) {
         })}
       </div>
 
-      <button
-        type="button"
-        aria-label="Nueva pestaña"
-        title="Nueva pestaña (Ctrl+Shift+T)"
-        onClick={onNew}
-        className={`w-9 text-lg text-fg/60 hover:bg-fg/10 hover:text-fg ${focusRing}`}
-      >
-        +
-      </button>
-
-      {items.length > 1 && (
-        // A native select: keyboard and screen-reader support for free.
-        <select
-          data-menu="new-tab"
-          aria-label="Nueva pestaña con un shell o un agente"
-          title="Nueva pestaña con un shell o un agente (Ctrl+Shift+M)"
-          value=""
-          onChange={(event) => {
-            const item = items.find((candidate) => candidate.key === event.target.value);
-            if (item) onPick(item);
-          }}
-          className={`w-6 cursor-pointer appearance-none bg-transparent text-center text-fg/60 hover:bg-fg/10 hover:text-fg ${focusRing}`}
+      {items.length > 1 ? (
+        <NewTabMenu
+          menu={menu}
+          onPick={onPick}
+          name="new-tab"
+          label="Nueva pestaña: elige un shell o un agente"
+          title="Nueva pestaña: elige un shell o un agente de IA (Ctrl+Shift+M). Ctrl+Shift+T abre el shell predeterminado."
+          className="grid w-9 place-items-center text-lg text-fg/60 hover:bg-fg/10 hover:text-fg"
         >
-          <option value="" disabled hidden>
-            ▾
-          </option>
-          {menu.map((group) => (
-            <optgroup key={group.label} label={group.label} className="bg-bg text-fg">
-              {group.items.map((item) => (
-                <option key={item.key} value={item.key} className="bg-bg text-fg">
-                  {item.label}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
+          <span aria-hidden>+</span>
+        </NewTabMenu>
+      ) : (
+        <button
+          type="button"
+          aria-label="Nueva pestaña"
+          title="Nueva pestaña (Ctrl+Shift+T)"
+          // Called without the click: onNew takes an optional shell.
+          onClick={() => onNew()}
+          className={`w-9 text-lg text-fg/60 hover:bg-fg/10 hover:text-fg ${focusRing}`}
+        >
+          +
+        </button>
       )}
 
       <button

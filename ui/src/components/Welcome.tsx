@@ -23,6 +23,8 @@ interface WelcomeProps {
   ansi: string[];
   /** Whether the look is the plain console one: its name is white, not coloured. */
   plain: boolean;
+  /** Margin on the sides, the same as the terminal's, in pixels. */
+  padding: number;
 }
 
 /**
@@ -34,14 +36,16 @@ interface WelcomeProps {
  * screen when it starts, and a program that clears the screen later would
  * take the banner with it.
  */
-export function Welcome({ fontFamily, fontSize, ansi, plain }: WelcomeProps) {
+export function Welcome({ fontFamily, fontSize, ansi, plain, padding }: WelcomeProps) {
   // Each part of the duck takes a colour of the look in use.
   const colours = duckColours(ansi);
   const ink = plain ? 'var(--term-fg)' : 'var(--term-accent)';
   return (
     <section
       aria-label={`Terminal_Duck ${VERSION}`}
-      className="px-3 pt-2 [container-type:inline-size]"
+      className="pt-1 [container-type:inline-size]"
+      // Lined up with the text of the terminal under it.
+      style={{ paddingInline: padding }}
     >
       <div
         className="flex items-center gap-[1.5em] select-none"

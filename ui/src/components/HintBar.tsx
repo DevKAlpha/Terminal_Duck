@@ -20,16 +20,16 @@ interface HintBarProps {
  * The line under a terminal that talks about the command being typed: what
  * it does, a mistake it may hold, a warning. Presentational only.
  *
- * It keeps its row also when it has nothing to say. A line that came and
- * went would resize the terminal each time, and the shell redraws its
- * prompt on every resize.
+ * It lives in the bar under the terminal, so it costs no row of its own,
+ * and saying something or nothing never resizes the terminal: the shell
+ * redraws its prompt on every resize.
  */
 export function HintBar({ hint, working, ansi, visible, warningColor, onFix }: HintBarProps) {
   return (
     <div
       role="status"
       aria-live="polite"
-      className="flex h-6 shrink-0 items-center gap-2 overflow-hidden pt-1 text-xs text-fg/70"
+      className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden"
     >
       {working !== null ? (
         <DuckWorking since={working} ansi={ansi} visible={visible} />

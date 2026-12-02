@@ -30,6 +30,7 @@ import { useRemote } from '../stores/remote';
 import { effectiveFontSize, loadFonts, useSettings } from '../stores/settings';
 import { useTabs, type Tab } from '../stores/tabs';
 import { showsWorking } from '../stores/working';
+import { agentTip } from '../stores/agentTips';
 import { terminalTheme } from '../stores/theme';
 import { HintBar } from './HintBar';
 import { HoveredPicture, PastedPictures } from './PicturePreview';
@@ -51,6 +52,12 @@ function terminalOptions(config: Config, zoom: number, seeThrough: boolean): ITe
     // Programs often print dim grey on dark; this lifts such text to a
     // readable contrast (WCAG AA) without touching colours that already pass.
     minimumContrastRatio: 4.5,
+    // A character the font lacks comes from another font, often a wider
+    // one (the symbols AI agents draw). Squeezed into its cell, it cannot
+    // spill over the next one.
+    rescaleOverlappingGlyphs: true,
+    // A thin scroll bar: the columns it does not take go to the text.
+    overviewRuler: { width: 8 },
     scrollback: config.scrollback,
     cursorStyle: config.cursor.style,
     cursorBlink: config.cursor.blink,
@@ -166,6 +173,8 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
   // when a screen opens, so it is remembered for later theme changes.
   const seeThroughRef = useRef(false);
   const config = useSettings((state) => state.config);
+  // Space between the text and the edges of the window, from the configuration.
+  const padding = config?.padding ?? 4;
   const zoom = useSettings((state) => state.zoom);
   const remoteAvailable = useRemote((state) => state.available);
   const hosts = useRemote((state) => state.hosts);
@@ -209,15 +218,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     const fit = new FitAddon();
     term.loadAddon(fit);
     term.open(host);
-    try {
-      const webgl = new WebglAddon();
-      // The GPU can drop the context (sleep, driver update); xterm.js then
-      // falls back to its DOM renderer.
-      webgl.onContextLoss(() => webgl.dispose());
-      term.loadAddon(webgl);
-    } catch {
-      // No WebGL2 on this machine: the DOM renderer is already active.
-    }
+    // The GPU renderer is loaded while the pane is on screen (see below).
     fit.fit();
     termRef.current = term;
     fitRef.current = fit;
@@ -237,6 +238,25 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     let running: string | null = null;
     // The command the tab was opened with, until the shell starts it.
     let startCommand = tab.initialCommand ?? null;
+
+    // What an AI agent prints is read for a tip about it (see `agentTip`):
+    // only while one runs, and the same tip is not set again on every
+    // redraw of the agent's screen. A tip leaves after a while.
+    const decoder = new TextDecoder();
+    let tipShown: string | null = null;
+    let tipTimer = 0;
+    const readAgentOutput = (bytes: Uint8Array) => {
+      if (running === null) return;
+      const tip = agentTip(running, decoder.decode(bytes, { stream: true }));
+      if (!tip || tip.text === tipShown) return;
+      tipShown = tip.text;
+      setHint(tip);
+      window.clearTimeout(tipTimer);
+      tipTimer = window.setTimeout(() => {
+        tipShown = null;
+        setHint((current) => (current === tip ? null : current));
+      }, 20_000);
+    };
 
     // Asks where the shell is now. A command may have changed the folder or
     // the branch, so this runs at every prompt.
@@ -273,6 +293,12 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
         running = startCommand;
         startCommand = null;
         setWorking(null);
+        // A tip about the agent goes with the agent.
+        if (tipShown) {
+          tipShown = null;
+          window.clearTimeout(tipTimer);
+          setHint(null);
+        }
         refreshPlace();
       },
     });
@@ -372,7 +398,10 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       projectId: tab.projectId,
       cols: term.cols,
       rows: term.rows,
-      onData: (bytes) => term.write(bytes),
+      onData: (bytes) => {
+        term.write(bytes);
+        readAgentOutput(bytes);
+      },
       // A pane that is already gone killed its own shell (see the cleanup
       // below); that exit must not close the tab a second time.
       onExit: () => {
@@ -425,6 +454,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
 
     return () => {
       disposed = true;
+      window.clearTimeout(tipTimer);
       observer.disconnect();
       window.removeEventListener('focus', refreshPlace);
       void dropped.then((stop) => stop()).catch(() => {});
@@ -458,6 +488,36 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     });
   }, [config, zoom]);
 
+  // Only a terminal on screen draws with the GPU (WebGL). All terminals
+  // share one cache of drawn letters; a hidden one kept a stale copy of it
+  // and, back on screen, drew wrong letters. A hidden one also held one of
+  // the few WebGL contexts a page may have. So the GPU renderer goes when
+  // the pane is hidden, and a fresh one comes when it is shown again.
+  const onScreen = frame !== null;
+  useEffect(() => {
+    const term = termRef.current;
+    if (!term || !onScreen) return;
+    let webgl: WebglAddon | null = null;
+    try {
+      webgl = new WebglAddon();
+      // The GPU can drop the context (sleep, driver update); xterm.js then
+      // falls back to its DOM renderer.
+      webgl.onContextLoss(() => {
+        webgl?.dispose();
+        webgl = null;
+      });
+      term.loadAddon(webgl);
+    } catch {
+      // No WebGL2 on this machine: the DOM renderer is already active.
+      webgl = null;
+    }
+    fitRef.current?.fit();
+    return () => {
+      // Back to the DOM renderer, which draws nothing while hidden.
+      webgl?.dispose();
+    };
+  }, [onScreen, tab.id, tab.shellId, tab.projectId, tab.initialCommand]);
+
   useEffect(() => {
     activeRef.current = active;
     if (active) termRef.current?.focus();
@@ -473,7 +533,9 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
           ? `absolute inset-y-0 flex flex-col ${marked ? 'shadow-[inset_0_2px_0_var(--term-accent)]' : ''}`
           : 'hidden'
       }
-      style={{ padding: config?.padding ?? 8, ...frame }}
+      // The margin is on the sides, with half of it on top. The bar under
+      // the terminal reaches the bottom edge: no row of the window is lost.
+      style={{ padding: `${Math.round(padding / 2)}px ${padding}px 0`, ...frame }}
       // In a split, a click on the other half gives it the keyboard.
       onMouseDownCapture={() => {
         if (!active) useTabs.getState().activate(tab.id);
@@ -525,18 +587,21 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
           </button>
         </div>
       )}
-      {config?.input.hints && (
-        <HintBar
-          hint={hint}
-          working={working}
-          ansi={config.theme.ansi}
-          visible={frame !== null}
-          // The fourth numbered colour is yellow.
-          warningColor={config.theme.ansi[3] ?? config.theme.foreground}
-          onFix={() => assistRef.current?.applyFix()}
-        />
-      )}
       <StatusBar
+        help={
+          config && (
+            <HintBar
+              // The swimming duck stays when hints are turned off.
+              hint={config.input.hints ? hint : null}
+              working={working}
+              ansi={config.theme.ansi}
+              visible={frame !== null}
+              // The fourth numbered colour is yellow.
+              warningColor={config.theme.ansi[3] ?? config.theme.foreground}
+              onFix={() => assistRef.current?.applyFix()}
+            />
+          )
+        }
         place={place}
         notice={notice}
         remoteAvailable={remoteAvailable}

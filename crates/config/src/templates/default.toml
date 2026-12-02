@@ -4,15 +4,15 @@
 # Vuelve aquí cuando quieras empezar de nuevo.
 
 [font]
-# Se usa la primera fuente de la lista que esté disponible. VT323 (letra de
-# píxeles, como la de una terminal antigua) y JetBrains Mono vienen incluidas
-# en la terminal; las demás deben estar instaladas en el equipo.
-family = "VT323, JetBrains Mono, Cascadia Code, Consolas, Menlo, DejaVu Sans Mono, monospace"
-# Para una letra moderna, cambia la línea de arriba por esta, con size = 14
-# y line_height = 1.2:
+# Se usa la primera fuente de la lista que esté disponible. Unifont (letra de
+# píxeles de las consolas antiguas, con casi todos los caracteres) y JetBrains
+# Mono vienen incluidas en la terminal; las demás deben estar instaladas.
+family = "Unifont, JetBrains Mono, Cascadia Code, Consolas, Menlo, DejaVu Sans Mono, monospace"
+# Unifont se ve nítida en 16 y en 32. Para una letra moderna, cambia la línea
+# de family por esta, con size = 14 y line_height = 1.2:
 # family = "JetBrains Mono, Cascadia Code, Consolas, Menlo, DejaVu Sans Mono, monospace"
 # Tamaño base. Ctrl + y Ctrl - lo cambian mientras trabajas; Ctrl 0 vuelve a este valor.
-size = 20
+size = 16
 # Alto de cada línea, como múltiplo del tamaño de la fuente.
 line_height = 1.0
 
