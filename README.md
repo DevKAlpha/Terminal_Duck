@@ -165,7 +165,7 @@ Los divisores también se mueven con el teclado: lleva el foco a uno con `Tab` y
 
 ## Mientras escribes un comando
 
-**Sugerencias.** La terminal recuerda los comandos que ejecutas. Al escribir, muestra en gris el más reciente que empieza igual; la flecha derecha lo completa. Si ninguno empieza así, sugiere un comando habitual (`gi` propone `git`), solo de programas que tienes instalados.
+**Sugerencias.** La terminal recuerda los comandos que ejecutas. Al escribir, muestra en gris el más reciente que empieza igual; `Tab` (o la flecha derecha) lo completa. Donde el shell dibuja su propia sugerencia (PowerShell, fish), `Tab` también la acepta. Sin nada en gris, `Tab` sigue siendo el autocompletado del shell. Si ninguno empieza así, sugiere un comando habitual (`gi` propone `git`), solo de programas que tienes instalados.
 
 **Línea de ayuda.** En la barra bajo la terminal, junto a la carpeta, una línea habla del comando que escribes:
 
@@ -210,7 +210,7 @@ select_with = "shift"
 - No se guardan los comandos que parecen llevar una credencial (contienen `password`, `token`, `secret`, `apikey` y similares).
 - No se guarda un comando que empieza por un espacio. Úsalo cuando no quieras dejar rastro.
 - No se guarda lo que escribes dentro de un programa, ni las contraseñas que un programa te pide: la terminal lee el comando de la pantalla, y una contraseña no se muestra.
-- «Olvidar comandos recordados», en la barra lateral, los borra todos.
+- Para olvidarlos todos, borra ese archivo (o vacíalo): la terminal empieza de cero.
 - `history_size = 0` en `[input]` desactiva el recuerdo; `suggestions = false` oculta las sugerencias; `hints = false` quita la línea de ayuda.
 
 El filtro de credenciales reduce el riesgo, no lo elimina: un secreto escrito de otra forma sí se guardaría.
@@ -404,17 +404,21 @@ La imagen de fondo se ve en las pestañas abiertas después de ponerla.
 
 «Plantillas», en la barra lateral, cambia colores, fuente y cursor por un aspecto ya hecho. Sirven para dos cosas: cambiar el look con un clic y ver cómo se escribe una personalización. Después de aplicar una, «Personalizar» abre tu archivo con el texto de la plantilla, comentado, para que lo cambies a tu gusto.
 
-| Plantilla      | Tipo      | Qué enseña                                                               |
-| -------------- | --------- | ------------------------------------------------------------------------ |
-| Predeterminada | Sencilla  | El aspecto de fábrica (consola de router), con todas las opciones a mano |
-| Oscura         | Sencilla  | Una sola línea (`preset`) cambia todos los colores                       |
-| Clara          | Sencilla  | Otro tema ya hecho: fondo claro y tinta gris                             |
-| Alto contraste | Sencilla  | Un tema ya hecho y una letra más grande                                  |
-| Ámbar          | Sencilla  | Retocar tres colores de un tema sin escribirlo entero                    |
-| Nórdica        | Detallada | Todos los colores, la fuente y el cursor, en azules                      |
-| Drácula        | Detallada | Los 16 colores de los programas, muy vivos                               |
-| Papel          | Detallada | Un tema claro escrito color a color                                      |
-| Fósforo verde  | Detallada | Un solo color en varios tonos, como un monitor antiguo                   |
+Cada plantilla tiene su propio carácter: letra, colores y un patito con su sombrero y sus letras.
+
+| Plantilla  | Tipo      | Letra                      | Patito: sombrero, letras       | Qué enseña                                                  |
+| ---------- | --------- | -------------------------- | ------------------------------ | ----------------------------------------------------------- |
+| Original   | Sencilla  | Unifont                    | blanco con cinta azul, blancas | El aspecto de fábrica (consola de router), con todo a mano  |
+| Medianoche | Sencilla  | IBM Plex Mono              | azul con cinta dorada, azules  | `preset` cambia todos los colores; pocas líneas retocan     |
+| Nube       | Sencilla  | Fira Code                  | celeste, azules                | Un tema claro con cursor de barra                           |
+| Faro       | Sencilla  | Atkinson Hyperlegible Mono | amarillo, amarillas            | Alto contraste y letra grande, para leer sin esfuerzo       |
+| Ámbar      | Sencilla  | VT323                      | ámbar, ámbar                   | Retocar unos pocos colores de un tema sin escribirlo entero |
+| Fiordo     | Detallada | Red Hat Mono               | de nieve con cinta azul, frías | Todos los colores, la fuente y el cursor, en azules fríos   |
+| Vampiro    | Detallada | Victor Mono                | morado con cinta roja, rosas   | Los 16 colores de los programas, muy vivos                  |
+| Pergamino  | Detallada | Courier Prime              | de cuero, ocres                | Un tema claro escrito color a color, como a máquina         |
+| Fósforo    | Detallada | Share Tech Mono            | verde, verdes                  | Un solo color en varios tonos, como un monitor antiguo      |
+
+Todas las letras vienen incluidas en la terminal. Las paletas de Fiordo, Vampiro y Pergamino parten de Nord, Dracula y Solarized.
 
 - Una plantilla solo sustituye las secciones `[font]`, `[cursor]` y `[theme]` de tu archivo. El shell, los agentes, la imagen de fondo y el resto de tus ajustes quedan como estaban.
 - Lo que tuvieras escrito en esas tres secciones se reemplaza. Antes de cambiar nada, tu archivo se copia como `config.backup.toml` en la misma carpeta. Solo se guarda una copia: la del último cambio.
@@ -561,6 +565,7 @@ Un archivo TOML legible. Todas las claves son opcionales: la que falta toma su v
 | `[cursor] style`, `blink`    | `block`, `true`              | `block`, `bar` o `underline`                                                   |
 | `[theme] preset`             | `console`                    | `console`, `dark`, `light` o `high-contrast`                                   |
 | `[theme]` colores            | los del tema                 | `background`, `foreground`, `cursor`, `selection`, `accent`                    |
+| `[theme]` patito             | los del tema                 | `hat` (sombrero), `hat_band` (su cinta) y `title` (letras de TERMINAL_DUCK)    |
 | `[theme.ansi]`               | los del tema                 | Los 16 colores numerados: `black`…`white` y `bright_black`…`bright_white`      |
 | `[background] image`, `dim`  | `""`, `0.75`                 | Imagen de fondo y cuánto la tapa el color de fondo                             |
 | `[browser] port`             | `9333`                       | Puerto local del navegador de pruebas                                          |
@@ -691,7 +696,7 @@ cargo test --workspace
 
 ## Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 240 de la interfaz (Vitest) y 160 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 239 de la interfaz (Vitest) y 161 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
 - **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas, el rótulo y los fotogramas del patito que nada.
