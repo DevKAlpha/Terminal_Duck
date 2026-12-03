@@ -4,6 +4,7 @@ import type { MenuGroup, MenuItem } from '../stores/menu';
 import { tabsOf, type Project, type Tab } from '../stores/tabs';
 import { NewTabMenu } from './NewTabMenu';
 import { SidebarIcon, type SidebarIconName } from './SidebarIcon';
+import { TemplateMenu } from './TemplateMenu';
 
 interface SidebarProps {
   projects: Project[];
@@ -38,9 +39,11 @@ interface SidebarProps {
   fontSize: number;
   /** Ready-made looks: colours, font and cursor. */
   templates: Template[];
-  /** Name of the template applied a moment ago, if any. */
-  appliedTemplate: string | null;
+  /** Id of the template the configuration looks like now, if any. */
+  currentTemplate: string | null;
   onApplyTemplate: (id: string) => void;
+  /** A menu of the sidebar closed: the keyboard goes back to the terminal. */
+  onMenuDone: () => void;
 }
 
 /** Sizes of the sidebar text, in pixels: readable with any font of a look. */
@@ -386,37 +389,13 @@ export function Sidebar(props: SidebarProps) {
           </p>
         )}
         {props.templates.length > 0 && (
-          <Menu
-            icon="templates"
-            label="Plantillas"
-            menu="templates"
-            title="Plantillas de aspecto. (Ctrl+Shift+P) Cambia colores, fuente y cursor por un aspecto ya hecho. Lo demás de tu configuración no cambia, y se guarda una copia de la anterior."
+          <TemplateMenu
+            templates={props.templates}
+            current={props.currentTemplate}
             onPick={props.onApplyTemplate}
-          >
-            {[false, true].map((detailed) => (
-              <optgroup
-                key={String(detailed)}
-                label={
-                  detailed ? 'Detalladas: todos los colores escritos' : 'Sencillas: pocas líneas'
-                }
-                className="bg-bg text-fg"
-              >
-                {props.templates
-                  .filter((template) => template.detailed === detailed)
-                  .map((template) => (
-                    <option key={template.id} value={template.id} className="bg-bg text-fg">
-                      {template.name}. {template.about}
-                    </option>
-                  ))}
-              </optgroup>
-            ))}
-          </Menu>
-        )}
-        {props.appliedTemplate && (
-          <p role="status" className={`${note} select-text`}>
-            Plantilla «{props.appliedTemplate}» aplicada. Ábrela con «Personalizar» para ver cómo
-            está hecha. Tu configuración anterior quedó en config.backup.toml.
-          </p>
+            onDone={props.onMenuDone}
+            rowClass={`${quietRow} ${focusRing}`}
+          />
         )}
         <button
           type="button"

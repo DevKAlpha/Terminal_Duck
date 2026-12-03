@@ -150,6 +150,8 @@ export interface Template {
   about: string;
   /** Whether it writes every colour, or only a few lines. */
   detailed: boolean;
+  /** What it looks like once applied: its colours (the duck's included) and its letter. */
+  look: { theme: Config['theme']; font_family: string } | null;
 }
 
 export const listTemplates = () => invoke<Template[]>('list_templates');

@@ -13,7 +13,9 @@ import {
   pickFolder,
   saveWorkspace,
   toggleFullscreen,
+  type Config,
   type ShellProfile,
+  type Template,
   type ToolStatus,
 } from './ipc';
 import { useHistory } from './stores/history';
@@ -118,6 +120,23 @@ function toggleSplit() {
 const SIDEBAR_STEP = 16;
 const SPLIT_STEP = 0.02;
 
+/**
+ * The template the configuration looks like now: the same letter, background,
+ * hat and name colour. `null` when it was changed by hand.
+ */
+function currentTemplate(templates: Template[], config: Config | null): string | null {
+  if (!config) return null;
+  const same = templates.find(
+    ({ look }) =>
+      look !== null &&
+      look.font_family === config.font.family &&
+      look.theme.background === config.theme.background &&
+      look.theme.hat === config.theme.hat &&
+      look.theme.title === config.theme.title,
+  );
+  return same?.id ?? null;
+}
+
 /** Gives the keyboard back to the terminal on screen. */
 function focusTerminal() {
   const id = useTabs.getState().activeId;
@@ -140,8 +159,12 @@ function openMenu(name: 'new-tab' | 'templates' | 'folders' | 'remote') {
       name === 'remote'
         ? document.getElementById(`panel-${useTabs.getState().activeId}`)
         : document;
-    const menu = scope?.querySelector<HTMLSelectElement>(`select[data-menu="${name}"]`);
-    if (!menu) return;
+    const target = scope?.querySelector<HTMLElement>(`[data-menu="${name}"]`);
+    if (!target) return;
+    // A menu of the app's own (the looks) opens with its button and gives
+    // the keyboard back by itself.
+    if (!(target instanceof HTMLSelectElement)) return target.click();
+    const menu = target;
     menu.focus();
     const back = (event: Event) => {
       if (event instanceof KeyboardEvent && event.key !== 'Escape') return;
@@ -282,7 +305,6 @@ export function App() {
   const backgroundUrl = useSettings((state) => state.backgroundUrl);
   const sidebarOpen = useSettings((state) => state.sidebarOpen);
   const templates = useSettings((state) => state.templates);
-  const appliedTemplate = useSettings((state) => state.appliedTemplate);
   const applyTemplate = useSettings((state) => state.applyTemplate);
   const toggleSidebar = useSettings((state) => state.toggleSidebar);
   const sidebarWidth = useSettings((state) => state.sidebarWidth);
@@ -386,7 +408,8 @@ export function App() {
             fontFamily={config.font.family}
             fontSize={config.font.size}
             templates={templates}
-            appliedTemplate={appliedTemplate}
+            currentTemplate={currentTemplate(templates, config)}
+            onMenuDone={focusTerminal}
             onApplyTemplate={(id) => void applyTemplate(id)}
           />
           <Divider

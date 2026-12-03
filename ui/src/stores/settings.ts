@@ -81,8 +81,6 @@ interface SettingsState {
   setSplitRatio: (ratio: number) => void;
   /** Ready-made looks the user can apply. */
   templates: Template[];
-  /** Name of the template applied a moment ago, to tell the user about the copy kept. */
-  appliedTemplate: string | null;
   /**
    * Gives the configuration file the look of a template. The new look
    * arrives like any edit of the file; a failure is shown where
@@ -165,15 +163,13 @@ export const useSettings = create<SettingsState>((set, get) => {
       set({ splitRatio });
     },
     templates: [],
-    appliedTemplate: null,
 
     applyTemplate: async (id) => {
       try {
         await applyTemplate(id);
-        const template = get().templates.find((candidate) => candidate.id === id);
-        set({ appliedTemplate: template?.name ?? id, configError: null });
+        set({ configError: null });
       } catch (error) {
-        set({ appliedTemplate: null, configError: String(error) });
+        set({ configError: String(error) });
       }
     },
 
