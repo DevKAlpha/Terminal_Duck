@@ -389,7 +389,7 @@ export const DANGERS: readonly { match: RegExp; text: string }[] = [
  */
 export const TIPS: readonly string[] = [
   'Escribe un comando y pulsa Enter. Mientras escribes, esta línea te dice qué hace.',
-  'La flecha → completa el comando sugerido en gris.',
+  'Tab (o la flecha →) completa el comando sugerido en gris.',
   'La tecla Tab completa nombres de archivos y carpetas.',
   'La flecha ↑ recupera el comando anterior.',
   'Ctrl+C detiene el programa en marcha.',

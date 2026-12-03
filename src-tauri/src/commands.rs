@@ -310,11 +310,6 @@ pub fn history_add(state: State<'_, AppState>, command: String) -> Vec<String> {
     state.record_command(&command)
 }
 
-#[tauri::command]
-pub fn history_clear(state: State<'_, AppState>) {
-    state.clear_history();
-}
-
 /// What the UI needs to know about the test browser.
 #[derive(Serialize)]
 pub struct BrowserStatus {

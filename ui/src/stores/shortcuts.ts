@@ -98,7 +98,7 @@ export const SHORTCUT_GROUPS: readonly { title: string; shortcuts: readonly Shor
   {
     title: 'Al escribir',
     shortcuts: [
-      { keys: '→', what: 'Aceptar el comando sugerido en gris' },
+      { keys: 'Tab o →', what: 'Aceptar el comando sugerido en gris' },
       { keys: 'Ctrl+.', what: 'Aplicar el cambio que propone la línea de ayuda' },
       { keys: 'Ctrl+C', what: 'Copiar si hay texto seleccionado; si no, interrumpir' },
       { keys: 'Ctrl+V', what: 'Pegar texto, archivos o una imagen (también en Claude Code)' },
