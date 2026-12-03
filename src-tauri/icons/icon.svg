@@ -42,16 +42,24 @@
       <stop offset="1" stop-color="#c63e00" />
     </linearGradient>
     <linearGradient id="hat" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#b4bfd2" />
-      <stop offset="0.28" stop-color="#ffffff" />
-      <stop offset="0.6" stop-color="#eef2f8" />
-      <stop offset="1" stop-color="#93a0b8" />
+      <stop offset="0" stop-color="#5b5451" />
+      <stop offset="0.3" stop-color="#8d8681" />
+      <stop offset="0.65" stop-color="#655e5a" />
+      <stop offset="1" stop-color="#3a3532" />
+    </linearGradient>
+    <linearGradient id="lid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9a928d" />
+      <stop offset="1" stop-color="#4b4542" />
     </linearGradient>
     <linearGradient id="band" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#3d4a66" />
-      <stop offset="0.3" stop-color="#b7c4dc" />
-      <stop offset="1" stop-color="#2f3a54" />
+      <stop offset="0" stop-color="#0d0c0c" />
+      <stop offset="0.3" stop-color="#4a4442" />
+      <stop offset="1" stop-color="#0b0a0a" />
     </linearGradient>
+    <radialGradient id="ghost" cx="0.4" cy="0.3" r="0.9">
+      <stop offset="0" stop-color="#ffffff" />
+      <stop offset="1" stop-color="#d6d8de" />
+    </radialGradient>
     <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#ffffff" stop-opacity="0.34" />
       <stop offset="1" stop-color="#ffffff" stop-opacity="0" />
@@ -75,7 +83,7 @@
     </g>
     <g id="tophat">
       <ellipse cx="308" cy="198" rx="112" ry="22" transform="rotate(-9 308 198)" />
-      <path d="M244 204 L228 102 Q266 76 322 88 Q352 94 370 84 L384 182 Q314 216 244 204 Z" />
+      <path d="M246 204 L236 124 Q236 110 250 108 Q306 100 370 112 Q382 114 382 128 L386 182 Q314 216 246 204 Z" />
     </g>
     <g id="whole">
       <use href="#duck" fill="url(#body)" />
@@ -121,15 +129,24 @@
   <circle cx="352" cy="249" r="7" fill="#ffffff" />
   <circle cx="340" cy="263" r="3.5" fill="#ffffff" opacity="0.65" />
 
-  <!-- White top hat, a little battered. -->
-  <use href="#tophat" fill="#1c2436" opacity="0.5" filter="url(#soft)" transform="translate(0 6)" />
-  <use href="#tophat" fill="#56627a" stroke="#56627a" stroke-width="6" stroke-linejoin="round" />
+  <!-- A battered grey top hat: its lid folds forward, and a little ghost
+       with a bow tie looks out from under it. -->
+  <use href="#tophat" fill="#120f0e" opacity="0.5" filter="url(#soft)" transform="translate(0 6)" />
+  <use href="#tophat" fill="#221e1c" stroke="#221e1c" stroke-width="6" stroke-linejoin="round" />
   <use href="#tophat" fill="url(#hat)" />
+  <path d="M262 126 L272 184" fill="none" stroke="#a39b96" stroke-width="10" stroke-linecap="round" opacity="0.55" />
   <path d="M241 188 Q314 200 382 166 L384 182 Q314 216 244 204 Z" fill="url(#band)" />
-  <path d="M228 102 Q266 76 322 88 Q352 94 370 84" fill="none" stroke="#e6ebf3" stroke-width="7" stroke-linecap="round" />
-  <path d="M262 104 L273 182" fill="none" stroke="#ffffff" stroke-width="14" stroke-linecap="round" opacity="0.95" />
-  <path d="M352 100 L362 170" fill="none" stroke="#8a97b0" stroke-width="8" stroke-linecap="round" opacity="0.5" />
-
+  <path d="M250 196 Q314 206 378 176" fill="none" stroke="#6d6562" stroke-width="3" stroke-linecap="round" opacity="0.8" />
+  <!-- The opening and the ghost in it. -->
+  <ellipse cx="338" cy="136" rx="36" ry="20" fill="#141110" />
+  <path d="M312 170 Q308 128 338 122 Q368 128 364 170 Q358 176 352 170 Q346 164 340 172 Q334 164 326 172 Q318 176 312 170 Z" fill="url(#ghost)" stroke="#b9bcc4" stroke-width="2" />
+  <ellipse cx="329" cy="142" rx="5" ry="7" fill="#141416" />
+  <ellipse cx="348" cy="142" rx="5" ry="7" fill="#141416" />
+  <path d="M328 158 L338 163 L328 168 Z M348 158 L338 163 L348 168 Z" fill="#141416" />
+  <circle cx="338" cy="163" r="2.5" fill="#141416" />
+  <!-- The lid, folded over the opening. -->
+  <path d="M226 108 Q258 70 328 80 Q384 88 408 114 Q402 128 376 126 Q330 116 274 124 Q238 128 226 108 Z" fill="url(#lid)" stroke="#221e1c" stroke-width="5" stroke-linejoin="round" />
+  <path d="M244 100 Q282 82 330 88" fill="none" stroke="#c2bab4" stroke-width="5" stroke-linecap="round" opacity="0.7" />
   <!-- The Aero shine: a bright curved band over the top half of the glass. -->
   <path d="M126 36 H386 A90 90 0 0 1 476 126 V200 Q256 268 36 200 V126 A90 90 0 0 1 126 36 Z" fill="url(#shine)" opacity="0.62" />
   <rect x="30" y="30" width="452" height="452" rx="96" fill="none" stroke="#ffffff" stroke-width="3" opacity="0.7" />
