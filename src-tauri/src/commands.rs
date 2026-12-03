@@ -9,7 +9,7 @@ use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use term_browser::Connector;
-use term_config::{Config, Template, Workspace};
+use term_config::{Config, OfferedTemplate, Workspace};
 use term_context::GitBranch;
 use term_paste::Clip;
 use term_pty::{PtySession, SpawnOptions};
@@ -112,10 +112,10 @@ pub fn get_config(state: State<'_, AppState>) -> Config {
     state.config()
 }
 
-/// The ready-made looks the user can apply.
+/// The ready-made looks the user can apply, each with what it looks like.
 #[tauri::command]
-pub fn list_templates() -> &'static [Template] {
-    term_config::templates()
+pub fn list_templates() -> Vec<OfferedTemplate> {
+    term_config::offered_templates()
 }
 
 /// Gives the configuration file the look of template `id`.

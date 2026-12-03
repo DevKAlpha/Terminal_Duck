@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DUCK, dotsPath, marksOf, textDots } from './banner';
+import { DUCK, dotsPath, duckGrid, hatOf, marksOf, textDots } from './banner';
 
 describe('textDots', () => {
   it('puts the letters side by side with one empty column between them', () => {
@@ -45,5 +45,28 @@ describe('the duck', () => {
 
   it('has a hat with its band, a body, a beak and an eye', () => {
     expect(marksOf(DUCK).sort()).toEqual(['B', 'D', 'E', 'H', 'K', 'O', 'P', 'S', 'W', 'Y']);
+  });
+});
+
+describe('the hats', () => {
+  it('the Original look wears the battered hat with a ghost, the others the plain one', () => {
+    expect(hatOf('console')).toBe('gibus');
+    expect(hatOf('dark')).toBe('top');
+    expect(hatOf('high-contrast')).toBe('top');
+  });
+
+  it('every hat fits the duck: same width, same height', () => {
+    const top = duckGrid('top');
+    const gibus = duckGrid('gibus');
+    expect(gibus).toHaveLength(top.length);
+    expect(new Set(gibus.map((row) => row.length))).toEqual(new Set([top[0]!.length]));
+    // The body is the same under both.
+    expect(gibus.slice(6)).toEqual(top.slice(6));
+  });
+
+  it('the ghost has two eyes', () => {
+    const ghost = duckGrid('gibus').slice(0, 6).join('\n');
+    expect(ghost).toContain('G');
+    expect(ghost.match(/K/g)).toHaveLength(2);
   });
 });

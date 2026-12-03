@@ -27,17 +27,50 @@ const LETTERS: Record<string, string[]> = {
 };
 
 /**
- * The duck: a rubber duck that looks right, under a white top hat.
- * `W` hat, `S` its shaded side, `B` its band, `Y` body, `H` shine, `D`
- * shade, `O` beak, `P` its lower half, `K` eye, `E` the glint in it.
+ * The hats the duck can wear, 6 rows of the same width as its body. `W`
+ * hat, `S` its shaded side, `B` its band, `G` a ghost, `K` its eyes.
  */
-export const DUCK = [
-  '........WWWWWWW.......',
-  '.......WWWWWWWWS......',
-  '.......WWWWWWWWS......',
-  '.......WWWWWWWWS......',
-  '.......BBBBBBBBB......',
-  '.....WWWWWWWWWWWWS....',
+const HATS = {
+  /** A plain top hat. */
+  top: [
+    '........WWWWWWW.......',
+    '.......WWWWWWWWS......',
+    '.......WWWWWWWWS......',
+    '.......WWWWWWWWS......',
+    '.......BBBBBBBBB......',
+    '.....WWWWWWWWWWWWS....',
+  ],
+  /** A battered top hat with a ghost peeking out of it: the Original look's. */
+  gibus: [
+    // The base sits where the plain hat's does, centred on the head. The
+    // upper part of the crown folds forward (towards the beak) like a lid,
+    // and the ghost looks out from under it.
+    '.........SWWWWWWWW....',
+    '........SWWWWGGGGGW...',
+    '.......SWWWWGKGKG.....',
+    '.......SWWWWWWWWS.....',
+    '.......BBBBBBBBB......',
+    '.....WWWWWWWWWWWWS....',
+  ],
+};
+
+export type HatStyle = keyof typeof HATS;
+
+/** The hat of a look: the console preset (the Original look) wears the battered one. */
+export function hatOf(preset: string): HatStyle {
+  return preset === 'console' ? 'gibus' : 'top';
+}
+
+/**
+ * The duck under its hat: a rubber duck that looks right. `Y` body, `H`
+ * shine, `D` shade, `O` beak, `P` its lower half, `K` eye, `E` the glint in
+ * it; the marks of the hat are those of `HATS`.
+ */
+export function duckGrid(hat: HatStyle): string[] {
+  return [...HATS[hat], ...DUCK_BODY];
+}
+
+const DUCK_BODY = [
   '........YYYYYYY.......',
   '.......YHHYYYYYY......',
   '.......YHYYYKEYYOOOO..',
@@ -54,8 +87,13 @@ export const DUCK = [
   '.....DDDDDDDDDDD......',
 ];
 
+/** The duck under a plain top hat. */
+export const DUCK = duckGrid('top');
+
 /** The colours of a look the duck is drawn with (see `[theme]` in the configuration). */
 export interface DuckLook {
+  /** The preset the look starts from: it decides the shape of the hat (see `hatOf`). */
+  preset: string;
   /** The 16 numbered colours of the look. */
   ansi: string[];
   /** The top hat, and the band around it. */
@@ -85,6 +123,7 @@ export function duckColours(look: DuckLook): Record<string, string> {
     O: `color-mix(in srgb, ${amber} 45%, ${red})`,
     P: `color-mix(in srgb, ${amber} 25%, ${red})`,
     K: '#16161a',
+    G: '#f4f4f4',
     E: '#ffffff',
     A: `color-mix(in srgb, ${cyan} 75%, var(--term-bg))`,
   };

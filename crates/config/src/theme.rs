@@ -53,8 +53,9 @@ const PRESETS: &[Preset] = &[
         cursor: "#ffffff",
         selection: "#4d8dff66",
         accent: "#4d8dff",
-        hat: "#ffffff",
-        hat_band: "#4d8dff",
+        // A battered grey top hat with a ghost peeking out of it.
+        hat: "#77706b",
+        hat_band: "#1f1c1b",
         title: "#ffffff",
         ansi: [
             "#000000", "#ff5f56", "#3ecf5a", "#f2c744", "#4d8dff", "#c678dd", "#33c9dc", "#d0d0d0",

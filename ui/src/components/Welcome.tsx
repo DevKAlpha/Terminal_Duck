@@ -1,4 +1,5 @@
-import { DUCK, dotsPath, duckColours, marksOf, textDots, type DuckLook } from '../stores/banner';
+import { DUCK, dotsPath, textDots, type DuckLook } from '../stores/banner';
+import { DuckPicture } from './DuckPicture';
 
 /**
  * The version as people say it. Installers and package managers only take
@@ -35,8 +36,7 @@ interface WelcomeProps {
  * take the banner with it.
  */
 export function Welcome({ fontFamily, fontSize, look, padding }: WelcomeProps) {
-  // Each look has its own duck: hat, band and the colour of the name.
-  const colours = duckColours(look);
+  // Each look has its own duck (see DuckPicture) and colour of the name.
   const ink = look.title;
   return (
     <section
@@ -53,17 +53,7 @@ export function Welcome({ fontFamily, fontSize, look, padding }: WelcomeProps) {
           fontSize: `min(${fontSize}px, calc(100cqw / ${WIDTH}))`,
         }}
       >
-        <svg
-          aria-hidden
-          viewBox={`0 0 ${DUCK_WIDTH} ${DUCK.length}`}
-          shapeRendering="crispEdges"
-          className="shrink-0"
-          style={{ width: `${DUCK_WIDTH * DOT}em`, height: `${DUCK.length * DOT}em` }}
-        >
-          {marksOf(DUCK).map((mark) => (
-            <path key={mark} d={dotsPath(DUCK, mark)} style={{ fill: colours[mark] }} />
-          ))}
-        </svg>
+        <DuckPicture look={look} dot={`${DOT}em`} />
         <div className="min-w-0">
           <svg
             aria-hidden
