@@ -444,8 +444,7 @@ export function App() {
           <Welcome
             fontFamily={config.font.family}
             fontSize={config.font.size}
-            ansi={config.theme.ansi}
-            plain={config.theme.preset === 'console'}
+            look={config.theme}
             padding={config.padding}
           />
         )}
