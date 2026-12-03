@@ -42,14 +42,15 @@ const HATS = {
   ],
   /** A battered top hat with a ghost peeking out of it: the Original look's. */
   gibus: [
-    // The top of the crown folds forward like a lid; the ghost looks out
-    // from under it.
+    // The base sits where the plain hat's does, centred on the head. The
+    // upper part of the crown folds forward (towards the beak) like a lid,
+    // and the ghost looks out from under it.
     '.........SWWWWWWWW....',
-    '.........SWWWGGGGG....',
-    '.........SWWWGKGKG....',
-    '.........SWWWWWWWWS...',
-    '........BBBBBBBBBBB...',
-    '......SWWWWWWWWWWWWS..',
+    '........SWWWWGGGGGW...',
+    '.......SWWWWGKGKG.....',
+    '.......SWWWWWWWWS.....',
+    '.......BBBBBBBBB......',
+    '.....WWWWWWWWWWWWS....',
   ],
 };
 
