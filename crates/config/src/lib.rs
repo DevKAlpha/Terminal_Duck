@@ -16,7 +16,9 @@ mod theme;
 mod workspace;
 
 pub use folders::{config_dir, data_dir, local_dir, tidy_data};
-pub use templates::{apply_template, templates, Template};
+pub use templates::{
+    apply_template, offered_templates, templates, OfferedTemplate, Template, TemplateLook,
+};
 pub use theme::{Theme, ANSI_NAMES};
 pub use workspace::{workspace_path, Project, SavedTerminal, Workspace};
 
