@@ -1,11 +1,24 @@
-# ── Plantilla «Ámbar» ───────────────────────────────────────────────────────
-# Sencilla: parte del tema oscuro y cambia solo tres colores. Así se retoca
-# un tema sin tener que escribirlo entero.
+# ── Plantilla «Ámbar» ────────────────────────────────────────────────────────
+# Sencilla: parte del tema oscuro y cambia unos pocos colores. Así se
+# retoca un tema sin escribirlo entero. Un monitor de fósforo ámbar, con la
+# letra de píxeles VT323.
+
+[font]
+family = "VT323, JetBrains Mono, Cascadia Code, Consolas, Menlo, DejaVu Sans Mono, monospace"
+size = 20
+line_height = 1.1
 
 [theme]
 preset = "dark"
+background = "#120c02"
+foreground = "#ffcf80"
 # El cursor y el color de la pestaña activa, en ámbar.
 cursor = "#ffb454"
 accent = "#ffb454"
 # El texto seleccionado. Los dos últimos dígitos son la transparencia.
 selection = "#ffb45440"
+# El patito del rótulo: su sombrero, la cinta del sombrero y las letras del
+# nombre TERMINAL_DUCK.
+hat = "#ffb454"
+hat_band = "#7a4a10"
+title = "#ffb454"

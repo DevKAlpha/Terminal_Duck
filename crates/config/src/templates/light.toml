@@ -1,13 +1,22 @@
-# ── Plantilla «Clara» ───────────────────────────────────────────────────────
-# Sencilla: fondo claro con tinta gris, más suave que el negro sobre blanco
-# de la consola. Una sola línea cambia todos los colores. `preset` elige un tema
-# completo y lo demás se queda como estaba.
+# ── Plantilla «Nube» ─────────────────────────────────────────────────────────
+# Sencilla: fondo claro y tinta gris, más suave que la consola. Letra
+# Fira Code, cursor de barra y un patito con sombrero celeste.
 
-[theme]
-# Tema de partida: "console", "dark", "light" o "high-contrast".
-preset = "light"
+[font]
+family = "Fira Code, JetBrains Mono, Cascadia Code, Consolas, Menlo, DejaVu Sans Mono, monospace"
+size = 14
+line_height = 1.3
 
 [cursor]
 # Una barra fina se ve mejor que un bloque sobre fondo claro.
 style = "bar"
 blink = true
+
+[theme]
+preset = "light"
+background = "#f6f9fc"
+# El patito del rótulo: su sombrero, la cinta del sombrero y las letras del
+# nombre TERMINAL_DUCK.
+hat = "#5aa9e6"
+hat_band = "#1d4e89"
+title = "#2f6fd0"

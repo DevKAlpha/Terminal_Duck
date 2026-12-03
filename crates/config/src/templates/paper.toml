@@ -1,10 +1,11 @@
-# ── Plantilla «Papel» ───────────────────────────────────────────────────────
-# Detallada y clara: fondo crema y tinta oscura, como una hoja impresa.
+# ── Plantilla «Pergamino» ────────────────────────────────────────────────────
+# Detallada y clara: fondo crema y tinta oscura, como una hoja escrita a
+# máquina. Letra Courier Prime y un patito con sombrero de cuero.
 # Demuestra que un tema claro también se puede escribir color a color.
 # Colores de la paleta Solarized (ethanschoonover.com/solarized).
 
 [font]
-family = "JetBrains Mono, Cascadia Code, Consolas, Menlo, DejaVu Sans Mono, monospace"
+family = "Courier Prime, JetBrains Mono, Cascadia Code, Consolas, Menlo, DejaVu Sans Mono, monospace"
 size = 15
 line_height = 1.3
 
@@ -21,6 +22,12 @@ foreground = "#4f6068"
 cursor = "#b58900"
 selection = "#b5890033"
 accent = "#b58900"
+
+# El patito del rótulo: su sombrero, la cinta del sombrero y las letras del
+# nombre TERMINAL_DUCK.
+hat = "#6b4f2a"
+hat_band = "#b58900"
+title = "#9c6b1f"
 
 [theme.ansi]
 black = "#073642"

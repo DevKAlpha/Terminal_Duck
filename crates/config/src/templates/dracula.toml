@@ -1,9 +1,11 @@
-# ── Plantilla «Drácula» ─────────────────────────────────────────────────────
+# ── Plantilla «Vampiro» ──────────────────────────────────────────────────────
 # Detallada: fondo morado oscuro y colores muy vivos, fáciles de distinguir
-# unos de otros. Colores de la paleta Dracula (draculatheme.com).
+# unos de otros. Letra Victor Mono, con cursiva de trazo a mano, y un
+# patito con sombrero morado y cinta roja. Colores de la paleta Dracula
+# (draculatheme.com).
 
 [font]
-family = "JetBrains Mono, Cascadia Code, Consolas, Menlo, DejaVu Sans Mono, monospace"
+family = "Victor Mono, JetBrains Mono, Cascadia Code, Consolas, Menlo, DejaVu Sans Mono, monospace"
 size = 14
 line_height = 1.25
 
@@ -18,6 +20,12 @@ foreground = "#f8f8f2"
 cursor = "#ff79c6"
 selection = "#bd93f955"
 accent = "#bd93f9"
+
+# El patito del rótulo: su sombrero, la cinta del sombrero y las letras del
+# nombre TERMINAL_DUCK.
+hat = "#bd93f9"
+hat_band = "#ff5555"
+title = "#ff79c6"
 
 [theme.ansi]
 black = "#21222c"

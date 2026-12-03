@@ -1,9 +1,10 @@
-# ── Plantilla «Fósforo verde» ───────────────────────────────────────────────
+# ── Plantilla «Fósforo» ──────────────────────────────────────────────────────
 # Detallada: la pantalla de un ordenador de los años ochenta. Casi todo es
 # verde a propósito; los errores siguen saliendo en rojo para que se vean.
+# Letra Share Tech Mono y un patito con sombrero verde.
 
 [font]
-family = "JetBrains Mono, Cascadia Code, Consolas, Menlo, DejaVu Sans Mono, monospace"
+family = "Share Tech Mono, JetBrains Mono, Cascadia Code, Consolas, Menlo, DejaVu Sans Mono, monospace"
 # Letra grande y líneas juntas, como en un monitor antiguo.
 size = 16
 line_height = 1.15
@@ -19,6 +20,11 @@ foreground = "#4af26a"
 cursor = "#7dff97"
 selection = "#4af26a44"
 accent = "#4af26a"
+# El patito del rótulo: su sombrero, la cinta del sombrero y las letras del
+# nombre TERMINAL_DUCK.
+hat = "#4af26a"
+hat_band = "#0b120b"
+title = "#4af26a"
 
 # Distintos tonos de verde en lugar de colores distintos: los programas
 # siguen diferenciando cosas, pero la pantalla conserva un solo color.

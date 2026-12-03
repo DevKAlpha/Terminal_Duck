@@ -1,7 +1,19 @@
-# ── Plantilla «Oscura» ──────────────────────────────────────────────────────
-# Sencilla: una sola línea cambia todos los colores. `preset` elige un tema
-# completo y lo demás se queda como estaba. Fondo oscuro con acento azul.
+# ── Plantilla «Medianoche» ───────────────────────────────────────────────────
+# Sencilla: pocas líneas bastan para cambiarlo todo. `preset` pone un tema
+# completo; lo demás solo retoca. Azul de medianoche, letra IBM Plex Mono y
+# un patito con sombrero azul y cinta dorada.
+
+[font]
+family = "IBM Plex Mono, JetBrains Mono, Cascadia Code, Consolas, Menlo, DejaVu Sans Mono, monospace"
+size = 14
+line_height = 1.25
 
 [theme]
 # Tema de partida: "console", "dark", "light" o "high-contrast".
 preset = "dark"
+background = "#0e1424"
+# El patito del rótulo: su sombrero, la cinta del sombrero y las letras del
+# nombre TERMINAL_DUCK.
+hat = "#2f4b8f"
+hat_band = "#f2c744"
+title = "#8ab4f8"
