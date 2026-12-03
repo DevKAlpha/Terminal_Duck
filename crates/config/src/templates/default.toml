@@ -1,4 +1,4 @@
-# ── Plantilla «Predeterminada» ──────────────────────────────────────────────
+# ── Plantilla «Original» ─────────────────────────────────────────────────────
 # El aspecto con el que llega la terminal: texto blanco sobre negro, como la
 # consola de un router, con color solo donde hace falta distinguir algo.
 # Vuelve aquí cuando quieras empezar de nuevo.
@@ -34,6 +34,11 @@ preset = "console"
 # selection = "#4d8dff66"
 # Color de la pestaña activa y del foco.
 # accent = "#4d8dff"
+# El patito del rótulo: su sombrero, la cinta del sombrero y las letras del
+# nombre TERMINAL_DUCK.
+# hat = "#ffffff"
+# hat_band = "#4d8dff"
+# title = "#ffffff"
 
 # Los 16 colores que usan los programas (errores en rojo, carpetas en azul...).
 # Nombres: black, red, green, yellow, blue, magenta, cyan, white, y los mismos

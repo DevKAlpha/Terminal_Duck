@@ -1,10 +1,11 @@
-# ── Plantilla «Nórdica» ─────────────────────────────────────────────────────
+# ── Plantilla «Fiordo» ───────────────────────────────────────────────────────
 # Detallada: define todos los colores, la fuente y el cursor. Azules fríos y
-# poco contraste entre colores, para muchas horas seguidas.
-# Colores de la paleta Nord (nordtheme.com).
+# poco contraste entre colores, para muchas horas seguidas. Letra Red Hat
+# Mono y un patito con sombrero de nieve. Colores de la paleta Nord
+# (nordtheme.com).
 
 [font]
-family = "JetBrains Mono, Cascadia Code, Consolas, Menlo, DejaVu Sans Mono, monospace"
+family = "Red Hat Mono, JetBrains Mono, Cascadia Code, Consolas, Menlo, DejaVu Sans Mono, monospace"
 size = 14
 # Un poco más de aire entre líneas.
 line_height = 1.35
@@ -24,6 +25,11 @@ cursor = "#88c0d0"
 selection = "#88c0d04d"
 # Color de la pestaña activa y del foco.
 accent = "#88c0d0"
+# El patito del rótulo: su sombrero, la cinta del sombrero y las letras del
+# nombre TERMINAL_DUCK.
+hat = "#eceff4"
+hat_band = "#5e81ac"
+title = "#88c0d0"
 
 # Los 16 colores que piden los programas. Los ocho primeros son los normales
 # y los "bright_" sus versiones vivas (negrita, avisos).
