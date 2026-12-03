@@ -41,7 +41,7 @@ const TEMPLATES: &[Template] = &[
     Template {
         id: "default",
         name: "Original",
-        about: "El aspecto de Terminal_Duck: consola de router, letra de píxeles Unifont y patito de sombrero blanco.",
+        about: "El aspecto de Terminal_Duck: consola de router, letra de píxeles Unifont y patito con chistera maltrecha y fantasma.",
         detailed: false,
         text: include_str!("templates/default.toml"),
     },
@@ -106,6 +106,47 @@ const TEMPLATES: &[Template] = &[
 /// Every template, the simple ones first.
 pub fn templates() -> &'static [Template] {
     TEMPLATES
+}
+
+/// What a template looks like once applied: its colours (the duck's
+/// included) and its letter. The menu that offers templates draws each one
+/// with it, so the user sees the look before choosing it.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct TemplateLook {
+    pub theme: crate::Theme,
+    pub font_family: String,
+}
+
+/// A template with its look, as the menu receives it.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct OfferedTemplate {
+    #[serde(flatten)]
+    pub template: Template,
+    /// `None` only if the template could not be applied, which a test rules out.
+    pub look: Option<TemplateLook>,
+}
+
+impl Template {
+    /// The look of this template, applied on top of the default file.
+    pub fn look(&self) -> Option<TemplateLook> {
+        let applied = apply_template(crate::DEFAULT_TOML, self.id).ok()?;
+        let config = Config::parse(&applied).ok()?;
+        Some(TemplateLook {
+            theme: config.theme,
+            font_family: config.font.family,
+        })
+    }
+}
+
+/// Every template with its look, for the menu.
+pub fn offered_templates() -> Vec<OfferedTemplate> {
+    TEMPLATES
+        .iter()
+        .map(|template| OfferedTemplate {
+            template: *template,
+            look: template.look(),
+        })
+        .collect()
 }
 
 /// The configuration file `config` with the look of template `id`.
@@ -181,6 +222,37 @@ mod tests {
             assert!(Config::parse(&applied).is_ok(), "{}", template.id);
             assert!(template.text.starts_with(BANNER), "{}", template.id);
         }
+    }
+
+    #[test]
+    fn every_template_is_offered_with_a_look_of_its_own() {
+        let offered = offered_templates();
+        assert_eq!(offered.len(), templates().len());
+
+        let mut looks: Vec<_> = offered
+            .iter()
+            .map(|entry| {
+                let look = entry.look.as_ref().expect("every template has a look");
+                (
+                    look.font_family.clone(),
+                    look.theme.hat.clone(),
+                    look.theme.title.clone(),
+                )
+            })
+            .collect();
+        looks.sort();
+        looks.dedup();
+        // No two templates share letter, hat and name colour.
+        assert_eq!(looks.len(), offered.len());
+
+        let original = &offered[0];
+        assert_eq!(original.template.name, "Original");
+        assert!(original
+            .look
+            .as_ref()
+            .unwrap()
+            .font_family
+            .starts_with("Unifont"));
     }
 
     #[test]

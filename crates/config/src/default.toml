@@ -53,8 +53,8 @@ preset = "console"
 # accent = "#4d8dff"
 # El patito del rótulo: su sombrero, la cinta del sombrero y las letras del
 # nombre TERMINAL_DUCK.
-# hat = "#ffffff"
-# hat_band = "#4d8dff"
+# hat = "#77706b"
+# hat_band = "#1f1c1b"
 # title = "#ffffff"
 
 # Los 16 colores que usan los programas (errores en rojo, carpetas en azul...).
