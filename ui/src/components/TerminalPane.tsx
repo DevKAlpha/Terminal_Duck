@@ -594,7 +594,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
               // The swimming duck stays when hints are turned off.
               hint={config.input.hints ? hint : null}
               working={working}
-              ansi={config.theme.ansi}
+              look={config.theme}
               visible={frame !== null}
               // The fourth numbered colour is yellow.
               warningColor={config.theme.ansi[3] ?? config.theme.foreground}

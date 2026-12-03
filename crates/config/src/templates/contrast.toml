@@ -1,12 +1,10 @@
-# ── Plantilla «Alto contraste» ──────────────────────────────────────────────
-# Sencilla: un tema ya hecho y una letra más grande. Pensada para leer sin
-# esfuerzo, con poca vista o con mucha luz en la pantalla.
-
-[theme]
-preset = "high-contrast"
+# ── Plantilla «Faro» ─────────────────────────────────────────────────────────
+# Sencilla: un tema ya hecho, letra grande y la fuente Atkinson Hyperlegible
+# Mono, diseñada para leerse sin esfuerzo, con poca vista o con mucha luz.
+# Todo lo importante en amarillo, como la luz de un faro.
 
 [font]
-# Solo se escribe lo que cambia: la fuente sigue siendo la de siempre.
+family = "Atkinson Hyperlegible Mono, JetBrains Mono, Cascadia Code, Consolas, Menlo, DejaVu Sans Mono, monospace"
 size = 17
 line_height = 1.3
 
@@ -14,3 +12,11 @@ line_height = 1.3
 style = "block"
 # Un cursor que no parpadea distrae menos.
 blink = false
+
+[theme]
+preset = "high-contrast"
+# El patito del rótulo: su sombrero, la cinta del sombrero y las letras del
+# nombre TERMINAL_DUCK.
+hat = "#ffff00"
+hat_band = "#000000"
+title = "#ffff00"

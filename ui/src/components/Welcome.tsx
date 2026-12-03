@@ -1,4 +1,4 @@
-import { DUCK, dotsPath, duckColours, marksOf, textDots } from '../stores/banner';
+import { DUCK, dotsPath, duckColours, marksOf, textDots, type DuckLook } from '../stores/banner';
 
 /**
  * The version as people say it. Installers and package managers only take
@@ -19,10 +19,8 @@ interface WelcomeProps {
   /** Font and size of the terminal, for the line under the name. */
   fontFamily: string;
   fontSize: number;
-  /** The 16 numbered colours of the look in use. */
-  ansi: string[];
-  /** Whether the look is the plain console one: its name is white, not coloured. */
-  plain: boolean;
+  /** The colours of the look in use: the duck's, and `title` for the name. */
+  look: DuckLook & { title: string };
   /** Margin on the sides, the same as the terminal's, in pixels. */
   padding: number;
 }
@@ -36,10 +34,10 @@ interface WelcomeProps {
  * screen when it starts, and a program that clears the screen later would
  * take the banner with it.
  */
-export function Welcome({ fontFamily, fontSize, ansi, plain, padding }: WelcomeProps) {
-  // Each part of the duck takes a colour of the look in use.
-  const colours = duckColours(ansi);
-  const ink = plain ? 'var(--term-fg)' : 'var(--term-accent)';
+export function Welcome({ fontFamily, fontSize, look, padding }: WelcomeProps) {
+  // Each look has its own duck: hat, band and the colour of the name.
+  const colours = duckColours(look);
+  const ink = look.title;
   return (
     <section
       aria-label={`Terminal_Duck ${VERSION}`}

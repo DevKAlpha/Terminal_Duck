@@ -2,8 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const historyList = vi.fn<() => Promise<string[]>>();
 const historyAdd = vi.fn<(command: string) => Promise<string[]>>();
-const historyClear = vi.fn<() => Promise<void>>();
-vi.mock('../ipc', () => ({ historyList, historyAdd, historyClear }));
+vi.mock('../ipc', () => ({ historyList, historyAdd }));
 
 const { useHistory } = await import('./history');
 
@@ -38,15 +37,5 @@ describe('history store', () => {
     await useHistory.getState().record('npm test');
 
     expect(useHistory.getState().entries).toEqual(['git status']);
-  });
-
-  it('forgets everything', async () => {
-    useHistory.setState({ entries: ['git status'] });
-    historyClear.mockResolvedValueOnce();
-
-    await useHistory.getState().clear();
-
-    expect(historyClear).toHaveBeenCalled();
-    expect(useHistory.getState().entries).toEqual([]);
   });
 });

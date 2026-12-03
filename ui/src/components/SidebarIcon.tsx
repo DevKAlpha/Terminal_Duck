@@ -68,13 +68,6 @@ const ICONS = {
       <path d="M5.5 14v-3l1.5 1.8L8.5 11v3M15.5 12.5h3M17 11v3" />
     </>
   ),
-  /** A clock running backwards: forget the remembered commands. */
-  forget: (
-    <>
-      <path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5" />
-      <path d="M4 4.5v3.8h3.8M12 8.5V12l2.5 1.8" />
-    </>
-  ),
   plus: <path d="M12 6v12M6 12h12" />,
   close: <path d="M7 7l10 10M17 7L7 17" />,
   down: <path d="M7 10l5 5 5-5" />,

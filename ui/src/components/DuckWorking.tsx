@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { dotsPath, duckColours, marksOf } from '../stores/banner';
+import { dotsPath, duckColours, marksOf, type DuckLook } from '../stores/banner';
 import {
   elapsedLabel,
   FRAME_MS,
@@ -16,8 +16,8 @@ const DOT = 2;
 interface DuckWorkingProps {
   /** When the command started, as `Date.now()`. */
   since: number;
-  /** The 16 numbered colours of the look in use. */
-  ansi: string[];
+  /** The colours of the look in use: the swimming duck wears its hat. */
+  look: DuckLook;
   /** Whether the terminal is on screen. A hidden one does not animate. */
   visible: boolean;
 }
@@ -40,7 +40,7 @@ function prefersSlow(): boolean {
  * the time gone by. Nothing shows during the first second: most commands
  * end before that, and the duck would only flash.
  */
-export function DuckWorking({ since, ansi, visible }: DuckWorkingProps) {
+export function DuckWorking({ since, look, visible }: DuckWorkingProps) {
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -53,7 +53,7 @@ export function DuckWorking({ since, ansi, visible }: DuckWorkingProps) {
   if (elapsed < WORKING_DELAY_MS) return null;
   const tick = Math.floor(elapsed / (prefersSlow() ? FRAME_MS * 3 : FRAME_MS));
   const frame = workingFrame(tick);
-  const colours = duckColours(ansi);
+  const colours = duckColours(look);
   return (
     <>
       <svg

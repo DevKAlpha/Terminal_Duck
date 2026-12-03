@@ -314,8 +314,6 @@ export function App() {
   const toggleBrowser = useTools((state) => state.toggleBrowser);
   const toolsHidden = useTools((state) => state.hidden);
   const hideTools = useTools((state) => state.hide);
-  const rememberedCommands = useHistory((state) => state.entries.length);
-  const clearHistory = useHistory((state) => state.clear);
 
   const menu = useMemo(
     () => buildNewTabMenu(shells, agents, config?.agents ?? [], browser?.connectors),
@@ -380,8 +378,6 @@ export function App() {
             onActivateTab={store.activate}
             onRenameTab={store.rename}
             onCloseTab={store.close}
-            rememberedCommands={rememberedCommands}
-            onClearHistory={() => void clearHistory()}
             onToggleBrowser={() => void toggleBrowser()}
             onOpenConfig={() => void openConfigFile()}
             onOpenAppFolder={(which) => void openAppFolder(which).catch(() => {})}
@@ -448,8 +444,7 @@ export function App() {
           <Welcome
             fontFamily={config.font.family}
             fontSize={config.font.size}
-            ansi={config.theme.ansi}
-            plain={config.theme.preset === 'console'}
+            look={config.theme}
             padding={config.padding}
           />
         )}
