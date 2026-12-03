@@ -45,6 +45,9 @@
       "nsis": {
         "installMode": "perMachine",
         "template": "windows/installer.nsi",
+        "installerIcon": "icons/icon.ico",
+        "sidebarImage": "windows/sidebar.bmp",
+        "headerImage": "windows/header.bmp",
         "languages": ["Spanish", "English"],
         "displayLanguageSelector": false
       }
