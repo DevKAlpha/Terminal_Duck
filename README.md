@@ -29,6 +29,7 @@ O con el instalador: descarga `terminal-duck-setup-x64.exe` y ábrelo.
 - Se instala en `C:\Program Files (x86)\Terminal_Duck`, para todo el equipo. Windows pide permiso de administrador: en esa carpeta ningún otro programa puede cambiar los archivos de la aplicación. El instalador deja elegir otra carpeta.
 - Incluye WebView2, el componente de Windows que dibuja la ventana, por si tu equipo no lo trae. Es lo único que la aplicación necesita.
 - Crea el acceso «Terminal_Duck» en el menú Inicio y se desinstala desde «Aplicaciones instaladas».
+- El instalador lleva el icono del patito y sus propias imágenes en las páginas de bienvenida y de cada paso.
 - El instalador no está firmado todavía. Windows puede mostrar el aviso «Windows protegió su PC»: pulsa «Más información» y «Ejecutar de todas formas».
 
 ### Linux
@@ -402,21 +403,21 @@ La imagen de fondo se ve en las pestañas abiertas después de ponerla.
 
 ### Plantillas
 
-«Plantillas», en la barra lateral, cambia colores, fuente y cursor por un aspecto ya hecho. Sirven para dos cosas: cambiar el look con un clic y ver cómo se escribe una personalización. Después de aplicar una, «Personalizar» abre tu archivo con el texto de la plantilla, comentado, para que lo cambies a tu gusto.
+«Plantillas», en la barra lateral (`Ctrl+Shift+P`), abre un menú con cada aspecto dibujado tal como es: su patito, sobre sus colores, y su nombre en su letra. La plantilla en uso sale marcada. Las flechas se mueven, `Enter` elige y `Esc` cierra. Sirven para dos cosas: cambiar el look con un clic y ver cómo se escribe una personalización. Después de aplicar una, «Personalizar» abre tu archivo con el texto de la plantilla, comentado, para que lo cambies a tu gusto.
 
 Cada plantilla tiene su propio carácter: letra, colores y un patito con su sombrero y sus letras.
 
-| Plantilla  | Tipo      | Letra                      | Patito: sombrero, letras       | Qué enseña                                                  |
-| ---------- | --------- | -------------------------- | ------------------------------ | ----------------------------------------------------------- |
-| Original   | Sencilla  | Unifont                    | blanco con cinta azul, blancas | El aspecto de fábrica (consola de router), con todo a mano  |
-| Medianoche | Sencilla  | IBM Plex Mono              | azul con cinta dorada, azules  | `preset` cambia todos los colores; pocas líneas retocan     |
-| Nube       | Sencilla  | Fira Code                  | celeste, azules                | Un tema claro con cursor de barra                           |
-| Faro       | Sencilla  | Atkinson Hyperlegible Mono | amarillo, amarillas            | Alto contraste y letra grande, para leer sin esfuerzo       |
-| Ámbar      | Sencilla  | VT323                      | ámbar, ámbar                   | Retocar unos pocos colores de un tema sin escribirlo entero |
-| Fiordo     | Detallada | Red Hat Mono               | de nieve con cinta azul, frías | Todos los colores, la fuente y el cursor, en azules fríos   |
-| Vampiro    | Detallada | Victor Mono                | morado con cinta roja, rosas   | Los 16 colores de los programas, muy vivos                  |
-| Pergamino  | Detallada | Courier Prime              | de cuero, ocres                | Un tema claro escrito color a color, como a máquina         |
-| Fósforo    | Detallada | Share Tech Mono            | verde, verdes                  | Un solo color en varios tonos, como un monitor antiguo      |
+| Plantilla  | Tipo      | Letra                      | Patito: sombrero, letras                         | Qué enseña                                                  |
+| ---------- | --------- | -------------------------- | ------------------------------------------------ | ----------------------------------------------------------- |
+| Original   | Sencilla  | Unifont                    | chistera gris maltrecha con un fantasma, blancas | El aspecto de fábrica (consola de router), con todo a mano  |
+| Medianoche | Sencilla  | IBM Plex Mono              | azul con cinta dorada, azules                    | `preset` cambia todos los colores; pocas líneas retocan     |
+| Nube       | Sencilla  | Fira Code                  | celeste, azules                                  | Un tema claro con cursor de barra                           |
+| Faro       | Sencilla  | Atkinson Hyperlegible Mono | amarillo, amarillas                              | Alto contraste y letra grande, para leer sin esfuerzo       |
+| Ámbar      | Sencilla  | VT323                      | ámbar, ámbar                                     | Retocar unos pocos colores de un tema sin escribirlo entero |
+| Fiordo     | Detallada | Red Hat Mono               | de nieve con cinta azul, frías                   | Todos los colores, la fuente y el cursor, en azules fríos   |
+| Vampiro    | Detallada | Victor Mono                | morado con cinta roja, rosas                     | Los 16 colores de los programas, muy vivos                  |
+| Pergamino  | Detallada | Courier Prime              | de cuero, ocres                                  | Un tema claro escrito color a color, como a máquina         |
+| Fósforo    | Detallada | Share Tech Mono            | verde, verdes                                    | Un solo color en varios tonos, como un monitor antiguo      |
 
 Todas las letras vienen incluidas en la terminal. Las paletas de Fiordo, Vampiro y Pergamino parten de Nord, Dracula y Solarized.
 
@@ -696,7 +697,7 @@ cargo test --workspace
 
 ## Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 239 de la interfaz (Vitest) y 161 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 242 de la interfaz (Vitest) y 162 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
 - **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas, el rótulo y los fotogramas del patito que nada.
