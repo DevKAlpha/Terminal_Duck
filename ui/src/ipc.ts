@@ -37,6 +37,10 @@ export interface Config {
     cursor: string;
     selection: string;
     accent: string;
+    /** The duck of the banner: its top hat, the band of the hat, and the letters of the name. */
+    hat: string;
+    hat_band: string;
+    title: string;
     /** The 16 numbered colours: black to white, then the bright ones. */
     ansi: string[];
   };

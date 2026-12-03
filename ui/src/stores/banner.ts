@@ -54,21 +54,31 @@ export const DUCK = [
   '.....DDDDDDDDDDD......',
 ];
 
+/** The colours of a look the duck is drawn with (see `[theme]` in the configuration). */
+export interface DuckLook {
+  /** The 16 numbered colours of the look. */
+  ansi: string[];
+  /** The top hat, and the band around it. */
+  hat: string;
+  hat_band: string;
+}
+
 /**
  * The CSS colour of each mark of the duck, taken from the look in use: its
- * 16 numbered colours `ansi`, its accent and its text colour. The hat is
- * white, a little towards the text colour so it shows on a light look. `A`
- * is the water the small duck swims in (`stores/working`).
+ * hat and band, and its 16 numbered colours for the rest. The shaded side
+ * of the hat is the hat a little darker. `A` is the water the small duck
+ * swims in (`stores/working`).
  */
-export function duckColours(ansi: string[]): Record<string, string> {
+export function duckColours(look: DuckLook): Record<string, string> {
+  const { ansi } = look;
   const yellow = ansi[11] ?? '#ffd866';
   const amber = ansi[3] ?? '#f2c744';
   const red = ansi[1] ?? '#ff5f56';
   const cyan = ansi[6] ?? '#33c9dc';
   return {
-    W: 'color-mix(in srgb, #ffffff 88%, var(--term-fg))',
-    S: 'color-mix(in srgb, #b9c0cc 88%, var(--term-fg))',
-    B: 'var(--term-accent)',
+    W: look.hat,
+    S: `color-mix(in srgb, ${look.hat} 72%, #000000)`,
+    B: look.hat_band,
     Y: yellow,
     H: `color-mix(in srgb, ${yellow} 45%, #ffffff)`,
     D: `color-mix(in srgb, ${amber} 78%, #6b3d00)`,

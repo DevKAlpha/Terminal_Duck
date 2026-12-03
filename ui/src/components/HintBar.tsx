@@ -1,4 +1,5 @@
 import type { Hint } from '../stores/guide';
+import type { DuckLook } from '../stores/banner';
 import { DuckWorking } from './DuckWorking';
 
 interface HintBarProps {
@@ -6,8 +7,8 @@ interface HintBarProps {
   hint: Hint | null;
   /** When the command running now started, or `null` when the duck stays away. */
   working: number | null;
-  /** The 16 numbered colours of the look in use, for the duck. */
-  ansi: string[];
+  /** The colours of the look in use, for the duck. */
+  look: DuckLook;
   /** Whether the terminal is on screen. */
   visible: boolean;
   /** Colour of the word that opens a warning: the theme's yellow. */
@@ -24,7 +25,7 @@ interface HintBarProps {
  * and saying something or nothing never resizes the terminal: the shell
  * redraws its prompt on every resize.
  */
-export function HintBar({ hint, working, ansi, visible, warningColor, onFix }: HintBarProps) {
+export function HintBar({ hint, working, look, visible, warningColor, onFix }: HintBarProps) {
   return (
     <div
       role="status"
@@ -32,7 +33,7 @@ export function HintBar({ hint, working, ansi, visible, warningColor, onFix }: H
       className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden"
     >
       {working !== null ? (
-        <DuckWorking since={working} ansi={ansi} visible={visible} />
+        <DuckWorking since={working} look={look} visible={visible} />
       ) : (
         hint && (
           <>
