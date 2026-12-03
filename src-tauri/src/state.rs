@@ -201,13 +201,6 @@ impl AppState {
         history.entries().to_vec()
     }
 
-    /// Forgets every remembered command, in memory and on disk.
-    pub fn clear_history(&self) {
-        let mut history = lock(&self.history);
-        history.clear();
-        self.save_history(&history);
-    }
-
     /// Suggestions are a convenience: a history that cannot be written must
     /// not get in the way of running a command.
     fn save_history(&self, history: &History) {

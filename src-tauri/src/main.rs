@@ -61,7 +61,6 @@ fn main() {
             commands::pick_folder,
             commands::history_list,
             commands::history_add,
-            commands::history_clear,
             commands::browser_status,
             commands::browser_open,
             commands::browser_close,

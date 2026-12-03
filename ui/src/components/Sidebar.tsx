@@ -25,10 +25,6 @@ interface SidebarProps {
   onActivateTab: (id: number) => void;
   onRenameTab: (id: number, title: string) => void;
   onCloseTab: (id: number) => void;
-  /** How many commands are remembered for suggestions. */
-  rememberedCommands: number;
-  /** Forgets every remembered command. */
-  onClearHistory: () => void;
   onToggleBrowser: () => void;
   onOpenConfig: () => void;
   /** Shows one of the folders of the app in the file manager. */
@@ -143,8 +139,6 @@ export function Sidebar(props: SidebarProps) {
   const { projects, tabs, activeProjectId, activeId, browser, browserError } = props;
   const [editing, setEditing] = useState<Editing>(null);
   const [removing, setRemoving] = useState<string | null>(null);
-  // Forgetting cannot be undone, so it takes a second click.
-  const [confirmingForget, setConfirmingForget] = useState(false);
   // Groups whose terminals are folded away. `general` is the group without project.
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
   const toggleFold = (key: string) =>
@@ -463,28 +457,6 @@ export function Sidebar(props: SidebarProps) {
             F1
           </kbd>
         </button>
-        {props.rememberedCommands > 0 && (
-          <button
-            type="button"
-            title="Los comandos que ejecutas se recuerdan para sugerirlos mientras escribes. Esto los borra todos."
-            onClick={() => {
-              if (confirmingForget) props.onClearHistory();
-              setConfirmingForget(!confirmingForget);
-            }}
-            onBlur={() => setConfirmingForget(false)}
-            className={`${quietRow} ${focusRing}`}
-          >
-            <SidebarIcon name="forget" />
-            <span className="min-w-0 flex-1 truncate">
-              {confirmingForget ? 'Pulsa otra vez para olvidarlos' : 'Olvidar comandos'}
-            </span>
-            {!confirmingForget && (
-              <span className="grid min-w-[1.6em] place-items-center rounded-md bg-fg/15 px-[0.35em] text-[0.85em] font-bold">
-                {props.rememberedCommands}
-              </span>
-            )}
-          </button>
-        )}
       </div>
     </nav>
   );

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { historyAdd, historyClear, historyList } from '../ipc';
+import { historyAdd, historyList } from '../ipc';
 
 interface HistoryState {
   /** The commands the user ran, oldest first. Shared by every terminal. */
@@ -11,8 +11,6 @@ interface HistoryState {
    * with the list as it is now.
    */
   record: (command: string) => Promise<void>;
-  /** Forgets every command, also on disk. */
-  clear: () => Promise<void>;
 }
 
 export const useHistory = create<HistoryState>((set) => ({
@@ -32,10 +30,5 @@ export const useHistory = create<HistoryState>((set) => ({
     } catch {
       // Same as above: a command that was not remembered is not an error.
     }
-  },
-
-  clear: async () => {
-    await historyClear();
-    set({ entries: [] });
   },
 }));

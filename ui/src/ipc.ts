@@ -223,8 +223,6 @@ export const historyList = () => invoke<string[]>('history_list');
 /** Remembers a command and resolves with the list as it is now. */
 export const historyAdd = (command: string) => invoke<string[]>('history_add', { command });
 
-export const historyClear = () => invoke<void>('history_clear');
-
 export const browserStatus = () => invoke<BrowserStatus>('browser_status');
 
 /** Starts the test browser. Rejects with the reason when it cannot start. */

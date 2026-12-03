@@ -253,10 +253,22 @@ export function attachPromptAssist(term: Terminal, options: PromptAssistOptions)
       if (!settings || MODIFIER_KEYS.has(event.key)) return false;
       const plain = !event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey;
 
-      if (event.key === 'ArrowRight' && plain && ghost) {
+      // Tab or the right arrow accepts the suggestion in grey.
+      const accepts = (event.key === 'Tab' || event.key === 'ArrowRight') && plain;
+      if (accepts && ghost) {
         options.send(ghost.rest);
         clearGhost();
         return true;
+      }
+      // A suggestion the shell draws itself (PowerShell, fish) is accepted
+      // with the shell's own right arrow: Tab sends that. With nothing in
+      // grey, Tab stays the shell's completion key.
+      if (event.key === 'Tab' && plain && settings.suggestions) {
+        const line = currentLine();
+        if (line?.shellHint && line.cursor === line.chars.length) {
+          options.send(term.modes.applicationCursorKeysMode ? '\x1bOC' : '\x1b[C');
+          return true;
+        }
       }
       // Ctrl+. is the "quick fix" key of code editors, and no shell uses it.
       const onlyCtrl = event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey;
