@@ -8,7 +8,7 @@ Terminal de escritorio ligera para Windows, Linux y macOS. Pensada para trabajar
 
 ## Índice
 
-- **Usarla:** [Instalar](#instalar) · [Qué hace](#qué-hace) · [Atajos](#atajos) · [Proyectos](#proyectos) · [Espacio de trabajo](#espacio-de-trabajo) · [Mientras escribes un comando](#mientras-escribes-un-comando) · [Mientras un comando trabaja](#mientras-un-comando-trabaja) · [Dónde estás](#dónde-estás) · [Control remoto](#control-remoto) · [Comandos de Linux](#comandos-de-linux) · [Enlaces y rutas](#enlaces-y-rutas) · [Pegar archivos e imágenes](#pegar-archivos-e-imágenes) · [Agentes de IA](#agentes-de-ia) · [Navegador de pruebas](#navegador-de-pruebas) · [Personalizar](#personalizar) · [Dónde están los archivos](#dónde-están-los-archivos)
+- **Usarla:** [Instalar](#instalar) · [Qué hace](#qué-hace) · [Atajos](#atajos) · [Proyectos](#proyectos) · [Espacio de trabajo](#espacio-de-trabajo) · [Mientras escribes un comando](#mientras-escribes-un-comando) · [Mientras un comando trabaja](#mientras-un-comando-trabaja) · [Dónde estás](#dónde-estás) · [Control remoto](#control-remoto) · [Comandos de Linux](#comandos-de-linux) · [Enlaces y rutas](#enlaces-y-rutas) · [Pegar archivos e imágenes](#pegar-archivos-e-imágenes) · [Agentes de IA](#agentes-de-ia) · [Personalizar](#personalizar) · [Dónde están los archivos](#dónde-están-los-archivos)
 - **Por dentro:** [Arquitectura](#arquitectura) · [Seguridad](#seguridad) · [Estructura del repositorio](#estructura-del-repositorio)
 - **Contribuir:** [Ramas](#ramas) · [Desarrollo](#desarrollo) · [Pruebas](#pruebas)
 
@@ -71,7 +71,6 @@ Ejecutar un comando descargado de internet merece desconfianza, también este. L
 - La barra lateral se lee como el menú de una web: iconos propios, la terminal activa resaltada, cuántas terminales tiene cada proyecto y la letra de la plantilla que uses.
 - Vista dividida: dos terminales lado a lado, con el reparto que tú elijas. Por ejemplo, un agente de IA a un lado y tu shell al otro.
 - Agentes de IA: detecta Claude Code, Codex, Gemini CLI, OpenCode y GitHub Copilot CLI. Los instalados se abren desde el menú de pestaña nueva; los que faltan se instalan desde ahí. Puedes añadir cualquier otro en la configuración.
-- Navegador de pruebas: un navegador aislado que los agentes controlan para probar aplicaciones web.
 - Recuerda tus comandos y los sugiere mientras escribes. Sin historial, sugiere comandos habituales.
 - Mientras un comando largo trabaja, un patito nada en la línea de ayuda con el tiempo transcurrido, como el indicador de Claude Code.
 - Una línea de ayuda explica el comando que escribes, avisa si es de otro sistema o tiene una errata y propone el cambio.
@@ -332,7 +331,7 @@ Sirve cualquier tipo de archivo (imágenes, PDF, documentos, hojas de cálculo, 
 
 ## Agentes de IA
 
-El `+` de la barra de pestañas, y el `+` de cada proyecto en la barra lateral, abren el menú de pestaña nueva para elegir qué será, con cuatro grupos: shells, agentes instalados, agentes que se pueden instalar y navegador de pruebas. Un agente se abre en una pestaña normal del shell por defecto: al salir del agente, el shell sigue ahí.
+El `+` de la barra de pestañas, y el `+` de cada proyecto en la barra lateral, abren el menú de pestaña nueva para elegir qué será, con tres grupos: shells, agentes instalados y agentes que se pueden instalar. Un agente se abre en una pestaña normal del shell por defecto: al salir del agente, el shell sigue ahí.
 
 Para añadir un agente o herramienta que la terminal no conoce, edita el archivo de configuración:
 
@@ -348,30 +347,6 @@ Claude Code pliega lo largo para que quepa en pantalla, y la línea de ayuda exp
 
 - **«(ctrl+o to expand)»**: `Ctrl+O` muestra todo lo plegado y `Ctrl+O` otra vez vuelve a la conversación. La terminal no usa `Ctrl+O` para nada: llega siempre a Claude.
 - **«✂ N lines hidden»**: Claude recorta la vista previa de un cambio a las filas que caben en la ventana, y ninguna tecla la despliega. Más filas muestran más líneas: `F11` (pantalla completa) o `Ctrl -` (letra más pequeña). Con la letra por defecto, una ventana de 960 × 600 tiene 25 filas.
-
-## Navegador de pruebas
-
-Sirve para que un agente abra tu aplicación web, la lea, haga clic y compruebe que funciona.
-
-1. Pulsa «Abrir navegador de pruebas» en la barra lateral. Se abre Chrome, Edge o Chromium.
-2. La primera vez, elige «Dar el navegador a Claude Code» en el menú de pestaña nueva. Registra el navegador en el agente con un comando que ves en pantalla.
-3. Pide al agente que pruebe tu aplicación.
-
-Para otros agentes, registra a mano un servidor MCP con este comando (en Windows, con `cmd /c` delante):
-
-```
-npx -y chrome-devtools-mcp@latest --no-usage-statistics --no-performance-crux --browserUrl http://127.0.0.1:9333
-```
-
-Controlar un navegador a distancia es un permiso amplio, así que este navegador está limitado a propósito:
-
-- Es un navegador aparte, con un perfil propio y vacío. Tu navegador de siempre, con tus sesiones y contraseñas, no queda expuesto.
-- No inicia sesión con tu cuenta ni sincroniza tus datos.
-- Solo acepta conexiones desde tu propio equipo (`127.0.0.1`).
-- Solo se abre cuando lo pides y se cierra con la terminal.
-- Mientras está abierto, cualquier programa de tu equipo puede controlarlo. No lo uses para entrar en tus cuentas personales.
-
-El puerto se cambia con `[browser] port` en la configuración.
 
 ## Personalizar
 
@@ -436,11 +411,11 @@ El archivo se crea en el primer arranque, con comentarios que explican cada opci
 
 La terminal usa tres carpetas, cada una con un trabajo. El menú «Carpetas» de la barra lateral (`Ctrl+Shift+F`) abre cualquiera de ellas en el explorador de archivos.
 
-| Carpeta       | Qué hay                                                                | Windows                                | Linux                                               |
-| ------------- | ---------------------------------------------------------------------- | -------------------------------------- | --------------------------------------------------- |
-| Programa      | La aplicación, el desinstalador y `LEEME.txt`                          | `C:\Program Files (x86)\Terminal_Duck` | `/usr/bin/terminal-duck` y `/usr/lib/Terminal_Duck` |
-| Configuración | `config.toml`, su copia y tus proyectos                                | `%APPDATA%\terminal`                   | `~/.config/terminal`                                |
-| Datos         | Comandos recordados, imágenes pegadas, perfil del navegador de pruebas | `%LOCALAPPDATA%\terminal\data`         | `~/.local/share/terminal/data`                      |
+| Carpeta       | Qué hay                                       | Windows                                | Linux                                               |
+| ------------- | --------------------------------------------- | -------------------------------------- | --------------------------------------------------- |
+| Programa      | La aplicación, el desinstalador y `LEEME.txt` | `C:\Program Files (x86)\Terminal_Duck` | `/usr/bin/terminal-duck` y `/usr/lib/Terminal_Duck` |
+| Configuración | `config.toml`, su copia y tus proyectos       | `%APPDATA%\terminal`                   | `~/.config/terminal`                                |
+| Datos         | Comandos recordados e imágenes pegadas        | `%LOCALAPPDATA%\terminal\data`         | `~/.local/share/terminal/data`                      |
 
 - `LEEME.txt`, en la carpeta del programa, explica archivo por archivo qué es cada cosa, cómo abrir la terminal desde otra terminal, cómo comprobar un instalador con su suma SHA-256 y cómo desinstalar.
 - Borrar la carpeta de datos no rompe nada: solo se pierden los comandos recordados y las imágenes pegadas. Borrar la de configuración devuelve el aspecto de fábrica.
@@ -463,7 +438,7 @@ Terminal_Duck es una aplicación [Tauri 2](https://tauri.app): un proceso nativo
 │ src-tauri: comandos IPC, estado compartido, vigilancia de la configuración   │
 ├───────────────────────────────────────────────────────────────────────────────┤
 │ crates/pty    crates/shell    crates/config    crates/history                │
-│ crates/tools  crates/browser  crates/context   crates/paste                  │
+│ crates/tools  crates/context  crates/paste                                   │
 └───────────────▲──────────────────────────────────────────────┬───────────────┘
                 │ bytes de salida                              │ bytes de entrada
         pseudo-terminal del sistema (ConPTY · forkpty)  →  shell  →  programas
@@ -482,7 +457,6 @@ Terminal_Duck es una aplicación [Tauri 2](https://tauri.app): un proceso nativo
 | `crates/config`  | `config.toml`: lectura, valores por defecto, vigilancia en caliente y versión de formato. Temas (`theme`), plantillas (`templates`), proyectos guardados (`workspace`) y carpetas de la app (`folders`).                      |
 | `crates/history` | Comandos recordados en un archivo de texto, uno por línea. Decide qué no se guarda: credenciales, comandos que empiezan por espacio, entradas de varias líneas o de más de 2000 caracteres.                                   |
 | `crates/tools`   | Informa de qué hay instalado (Node.js, Docker, agentes de IA, `ssh`) y del comando que instala lo que falta. Nunca ejecuta un instalador. Lee los nombres de equipo de `~/.ssh/config` (módulo `ssh`), nunca las claves.      |
-| `crates/browser` | Encuentra Chrome, Edge o Chromium y lo arranca aislado, con perfil propio, escuchando solo en `127.0.0.1`.                                                                                                                    |
 | `crates/context` | La rama de Git de una carpeta, leída de los archivos de `.git` sin arrancar `git`: se consulta tras cada comando.                                                                                                             |
 | `crates/paste`   | Lee el portapapeles: texto, archivos copiados o una imagen, que guarda como PNG para poder pegarla como ruta. Borra las imágenes de más de 7 días.                                                                            |
 
@@ -541,10 +515,9 @@ La ventana solo puede llamar a estos comandos. La regla común: envía identific
 | `list_templates`, `apply_template(id)`            | Plantillas de aspecto                                              | Copia antes el archivo como `config.backup.toml`                                         |
 | `read_background`                                 | Los bytes de la imagen de fondo                                    | Solo el archivo de tu configuración: PNG, JPG, WebP o GIF, hasta 25 MB                   |
 | `load_workspace`, `save_workspace`, `pick_folder` | Proyectos guardados y diálogo de carpeta del sistema               |                                                                                          |
-| `history_list`, `history_add`, `history_clear`    | Comandos recordados                                                | El filtro de `crates/history`                                                            |
+| `history_list`, `history_add`                     | Comandos recordados                                                | El filtro de `crates/history`                                                            |
 | `clipboard_paste`                                 | Texto, archivos o imagen del portapapeles                          |                                                                                          |
 | `ssh_status`                                      | Si hay `ssh` y los equipos de `~/.ssh/config`                      | Lee nombres, nunca claves; como mucho 1 MB                                               |
-| `browser_status`, `browser_open`, `browser_close` | Navegador de pruebas                                               | Solo arranca cuando lo pides; no arranca si el puerto está ocupado                       |
 | `open_app_folder(which)`                          | Abre la carpeta de programa, configuración o datos                 | Un nombre de tres posibles, nunca una ruta                                               |
 
 Eventos hacia la ventana: `config-changed`, con la configuración nueva tras guardar el archivo, y `config-error`, con el motivo si el archivo tiene un error.
@@ -569,7 +542,6 @@ Un archivo TOML legible. Todas las claves son opcionales: la que falta toma su v
 | `[theme]` patito             | los del tema                 | `hat` (sombrero), `hat_band` (su cinta) y `title` (letras de TERMINAL_DUCK)    |
 | `[theme.ansi]`               | los del tema                 | Los 16 colores numerados: `black`…`white` y `bright_black`…`bright_white`      |
 | `[background] image`, `dim`  | `""`, `0.75`                 | Imagen de fondo y cuánto la tapa el color de fondo                             |
-| `[browser] port`             | `9333`                       | Puerto local del navegador de pruebas                                          |
 | `[input] suggestions`        | `true`                       | Sugerencia en gris tras el cursor                                              |
 | `[input] hints`              | `true`                       | Línea de ayuda bajo la terminal                                                |
 | `[input] history_size`       | `1000`                       | Comandos recordados. `0` no recuerda ninguno                                   |
@@ -590,7 +562,6 @@ Si tu archivo conserva, sin tocar, las líneas de tema o de fuente que escribió
 | `data/history.txt`       | Texto   | Comandos recordados, uno por línea, el más antiguo primero              |
 | `data/pasted/`           | PNG     | Imágenes pegadas. Se borran a los 7 días                                |
 | `data/shell/zsh/.zshenv` | Texto   | Archivo de arranque para zsh. Se reescribe solo si cambia               |
-| `data/browser-profile/`  | —       | Perfil del navegador de pruebas                                         |
 
 Los datos están en la carpeta local del equipo, no en la que se sincroniza con la cuenta: el historial puede contener lo que el filtro no vio. El ancho de la barra lateral, el reparto de la vista dividida y si la barra está oculta se guardan en el almacenamiento de la ventana.
 
@@ -640,7 +611,6 @@ Una terminal ejecuta lo que se le pide; lo que debe impedir es que algo se ejecu
 - **Pegado.** Lo pegado entra sin caracteres de control: un texto con la marca de fin de pegado (`ESC [ 201 ~`) ya no puede cerrar el pegado protegido y ejecutar lo que sigue. Si el shell no protege el pegado (PowerShell y cmd), un texto de varias líneas pide confirmación, con el foco en «Cancelar», y una sola línea nunca se ejecuta sola.
 - **Rutas pegadas.** Cada ruta se escribe con las comillas de su shell: el nombre de un archivo no puede colar un comando.
 - **Sin puertas de entrada.** La aplicación no escucha en ningún puerto. El control remoto es `ssh` saliendo de tu equipo, y el nombre del equipo solo admite letras, dígitos, puntos, guiones y guiones bajos, nunca un guion inicial.
-- **Navegador de pruebas.** Es otro navegador, con perfil propio y vacío, sin inicio de sesión ni sincronización. Escucha solo en `127.0.0.1`, solo mientras lo tienes abierto, y se cierra con la terminal. Nunca es la ventana de la terminal.
 - **Historial.** No se recuerda un comando que contenga `password`, `token`, `secret`, `apikey`, `bearer` o similares, ni el que empieza por un espacio.
 - **Instalación.** En Windows el programa queda en una carpeta que solo un administrador puede cambiar.
 - **Dependencias.** `cargo audit` y `npm audit` no informan de vulnerabilidades en esta versión.
@@ -651,17 +621,17 @@ Límites conocidos: el instalador de Windows no está firmado, y `SHA256SUMS` pr
 
 Cada parte de la terminal tiene su rama. Un cambio se hace en la rama de su área, se integra en `develop` y, cuando la versión está probada, pasa a `main`.
 
-| Rama            | Área                                                                   | Carpetas                                                                            |
-| --------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `main`          | Versiones publicadas. Solo recibe lo ya probado en `develop`           |                                                                                     |
-| `develop`       | Integración: aquí se juntan las áreas y se prueba el conjunto          |                                                                                     |
-| `area/terminal` | Sesiones, shells y comandos entre la ventana y el sistema              | `crates/pty`, `crates/shell`, `src-tauri/src`                                       |
-| `area/config`   | Configuración, temas, plantillas y carpetas de la app                  | `crates/config`                                                                     |
-| `area/assist`   | Ayuda al escribir: historial, sugerencias y guía de comandos           | `crates/history`, `ui/src/stores` (`guide`, `inputLine`, `history`), `promptAssist` |
-| `area/tools`    | Herramientas y agentes, SSH, navegador de pruebas, rama de Git, pegado | `crates/tools`, `crates/browser`, `crates/context`, `crates/paste`                  |
-| `area/ui`       | Interfaz: pestañas, proyectos, barra lateral, rótulo, atajos           | `ui/src`                                                                            |
-| `area/install`  | Instaladores, guiones de instalación e iconos                          | `install`, `src-tauri/tauri.conf.json`, `src-tauri/windows`, `src-tauri/icons`      |
-| `area/docs`     | Documentación                                                          | `README.md`                                                                         |
+| Rama            | Área                                                          | Carpetas                                                                            |
+| --------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `main`          | Versiones publicadas. Solo recibe lo ya probado en `develop`  |                                                                                     |
+| `develop`       | Integración: aquí se juntan las áreas y se prueba el conjunto |                                                                                     |
+| `area/terminal` | Sesiones, shells y comandos entre la ventana y el sistema     | `crates/pty`, `crates/shell`, `src-tauri/src`                                       |
+| `area/config`   | Configuración, temas, plantillas y carpetas de la app         | `crates/config`                                                                     |
+| `area/assist`   | Ayuda al escribir: historial, sugerencias y guía de comandos  | `crates/history`, `ui/src/stores` (`guide`, `inputLine`, `history`), `promptAssist` |
+| `area/tools`    | Herramientas y agentes, SSH, rama de Git, pegado              | `crates/tools`, `crates/context`, `crates/paste`                                    |
+| `area/ui`       | Interfaz: pestañas, proyectos, barra lateral, rótulo, atajos  | `ui/src`                                                                            |
+| `area/install`  | Instaladores, guiones de instalación e iconos                 | `install`, `src-tauri/tauri.conf.json`, `src-tauri/windows`, `src-tauri/icons`      |
+| `area/docs`     | Documentación                                                 | `README.md`                                                                         |
 
 Cómo se trabaja:
 
@@ -732,7 +702,6 @@ crates/
     agents.rs              Agentes de IA conocidos
     ssh.rs                 Equipos de ~/.ssh/config
     path.rs                El PATH al día y los programas que contiene
-  browser/src/lib.rs       Navegador de pruebas aislado
   context/src/lib.rs       Rama de Git de una carpeta
 
 src-tauri/
