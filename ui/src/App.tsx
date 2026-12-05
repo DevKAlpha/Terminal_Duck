@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Divider } from './components/Divider';
+import { HelpPanel } from './components/HelpPanel';
 import { ShortcutsPanel } from './components/ShortcutsPanel';
 import { Sidebar } from './components/Sidebar';
 import { TabBar } from './components/TabBar';
@@ -26,7 +27,7 @@ import { buildNewTabMenu, type MenuItem } from './stores/menu';
 import { SIDEBAR_WIDTH, SPLIT_RATIO, pickDefaultShell, useSettings } from './stores/settings';
 import { persistWorkspace, tabsOf, useTabs, type TabOptions } from './stores/tabs';
 import { missingTools, useTools } from './stores/tools';
-import { useUpdate } from './stores/update';
+import { displayVersion, useUpdate } from './stores/update';
 
 /**
  * Opens a terminal in the project on screen, with `shell` or with the
@@ -317,6 +318,8 @@ export function App() {
   const split = useTabs((state) => state.split);
   const helpOpen = useSettings((state) => state.helpOpen);
   const toggleHelp = useSettings((state) => state.toggleHelp);
+  const guideOpen = useSettings((state) => state.guideOpen);
+  const toggleGuide = useSettings((state) => state.toggleGuide);
   // The work area, to turn a pointer position into a share of its width.
   const workRef = useRef<HTMLElement>(null);
   const leftShare = `${splitRatio * 100}%`;
@@ -375,6 +378,19 @@ export function App() {
 
   return (
     <div className="flex h-full bg-bg text-fg">
+      {guideOpen && (
+        <HelpPanel
+          version={displayVersion(__APP_VERSION__)}
+          onClose={() => {
+            toggleGuide();
+            focusTerminal();
+          }}
+          onShowShortcuts={() => {
+            toggleGuide();
+            if (!helpOpen) toggleHelp();
+          }}
+        />
+      )}
       {helpOpen && (
         <ShortcutsPanel
           onClose={() => {
@@ -436,6 +452,8 @@ export function App() {
           onPick={pickFromMenu}
           split={split}
           onToggleSplit={toggleSplit}
+          guideOpen={guideOpen}
+          onToggleGuide={toggleGuide}
           notice={
             update && (
               <UpdateButton

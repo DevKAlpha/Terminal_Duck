@@ -22,6 +22,10 @@ interface TabBarProps {
   onToggleSplit: () => void;
   /** Something to tell the user, at the right before the split button (a new version). */
   notice?: ReactNode;
+  /** Whether the guide of the app is on screen. */
+  guideOpen: boolean;
+  /** Shows the guide of the app, or hides it. */
+  onToggleGuide: () => void;
 }
 
 const focusRing = 'outline-none focus-visible:ring-2 focus-visible:ring-accent';
@@ -113,6 +117,30 @@ export function TabBar(props: TabBarProps) {
 
       <div className="ml-auto flex">
         {props.notice}
+        <button
+          type="button"
+          aria-label="Ayuda"
+          aria-pressed={props.guideOpen}
+          title="Ayuda: qué hace la terminal, sus herramientas y su alcance"
+          onClick={props.onToggleGuide}
+          className={`grid w-9 place-items-center border-l border-fg/10 hover:bg-fg/10 hover:text-fg ${
+            props.guideOpen ? 'text-accent' : 'text-fg/60'
+          } ${focusRing}`}
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            className="size-4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          >
+            <circle cx="8" cy="8" r="6.5" />
+            <path d="M6.2 6.2a1.9 1.9 0 1 1 2.6 1.75c-.5.22-.8.6-.8 1.15v.4" />
+            <path d="M8 11.6h.01" strokeWidth="2" />
+          </svg>
+        </button>
         <button
           type="button"
           aria-label="Vista dividida"
