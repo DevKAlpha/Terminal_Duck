@@ -2,12 +2,10 @@
 
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::process::Child;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use tauri::{AppHandle, Emitter, Manager};
-use term_browser::Browser;
 use term_config::{Config, ConfigWatcher, Workspace};
 use term_history::History;
 use term_pty::PtySession;
@@ -57,14 +55,10 @@ pub struct AppState {
     config_watcher: Mutex<Option<ConfigWatcher>>,
     workspace: Mutex<Workspace>,
     workspace_path: Option<PathBuf>,
-    /// The test browser, while this app has one running.
-    browser: Mutex<Option<Child>>,
     history: Mutex<History>,
     history_path: Option<PathBuf>,
     /// Detected once at start: installing a shell needs a restart to show up.
     pub shells: Vec<ShellProfile>,
-    /// Detected once at start, like the shells.
-    pub test_browser: Option<Browser>,
     /// The Unix tools of Git for Windows, when this machine has them.
     pub unix_tools: Option<PathBuf>,
     /// Folder with the start-up files some shells need to mark their
@@ -141,12 +135,10 @@ impl AppState {
             config_watcher: Mutex::default(),
             workspace: Mutex::new(workspace),
             workspace_path,
-            browser: Mutex::default(),
             history: Mutex::new(history),
             history_path,
             unix_tools: term_shell::unix_tools_dir(&shells),
             shells,
-            test_browser: term_browser::find_browser(),
             shell_support,
         }
     }
@@ -208,45 +200,6 @@ impl AppState {
             if let Err(error) = history.save(path) {
                 eprintln!("command history was not saved: {error}");
             }
-        }
-    }
-
-    /// Whether the test browser started by this app is still open. The user
-    /// can close its window at any time.
-    pub fn browser_running(&self) -> bool {
-        let mut browser = lock(&self.browser);
-        let running = matches!(browser.as_mut().map(Child::try_wait), Some(Ok(None)));
-        if !running {
-            *browser = None;
-        }
-        running
-    }
-
-    /// Starts the test browser if it is not already open.
-    pub fn open_browser(&self) -> Result<(), String> {
-        if self.browser_running() {
-            return Ok(());
-        }
-        let browser = self
-            .test_browser
-            .as_ref()
-            .ok_or("no Chrome, Edge or Chromium was found on this machine")?;
-        let profile = term_config::data_dir()
-            .ok_or("this system has no folder for application data")?
-            .join("browser-profile");
-        let port = lock(&self.config).browser.port;
-        let child =
-            term_browser::launch(browser, port, &profile).map_err(|error| error.to_string())?;
-        *lock(&self.browser) = Some(child);
-        Ok(())
-    }
-
-    /// Stops the test browser. Also called when the app exits: a browser that
-    /// accepts remote control must not outlive the terminal that opened it.
-    pub fn close_browser(&self) {
-        if let Some(mut child) = lock(&self.browser).take() {
-            let _ = child.kill();
-            let _ = child.wait();
         }
     }
 }

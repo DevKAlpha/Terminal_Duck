@@ -28,14 +28,6 @@ const ICONS = {
       <path d="M8 12.2l2.2 1.8L8 15.8" />
     </>
   ),
-  /** A browser window with a pointer on it: the test browser. */
-  browser: (
-    <>
-      <rect x="3" y="4" width="18" height="14" rx="3" />
-      <path d="M3 8.5h18M6 6.3h.01M8.5 6.3h.01" />
-      <path d="M12.5 12l5.5 2.2-2.3 1 1.6 3-1.4.7-1.6-3-1.8 1.7z" />
-    </>
-  ),
   /** Three colour cards fanned out: ready-made looks. */
   templates: (
     <>

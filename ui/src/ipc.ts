@@ -46,7 +46,6 @@ export interface Config {
   };
   /** `image` is a path, empty for none. `dim` goes from 0 (image) to 1 (colour). */
   background: { image: string; dim: number };
-  browser: { port: number };
   /** Help while typing a command. */
   input: {
     /** Suggest an earlier command that starts like the one being typed. */
@@ -93,17 +92,6 @@ export interface Workspace {
     path: string;
     terminals: { title: string; shell_id: string; command: string | null }[];
   }[];
-}
-
-/** The browser AI agents drive to test web apps. */
-export interface BrowserStatus {
-  /** Name of the browser found on this machine, or `null` when there is none. */
-  browser: string | null;
-  running: boolean;
-  /** Address agents connect to while it runs. */
-  endpoint: string;
-  /** One-time commands that register the browser with each agent. */
-  connectors: { agent_id: string; command: string }[];
 }
 
 /** A machine named in the user's SSH configuration. */
@@ -228,13 +216,6 @@ export const historyList = () => invoke<string[]>('history_list');
 
 /** Remembers a command and resolves with the list as it is now. */
 export const historyAdd = (command: string) => invoke<string[]>('history_add', { command });
-
-export const browserStatus = () => invoke<BrowserStatus>('browser_status');
-
-/** Starts the test browser. Rejects with the reason when it cannot start. */
-export const browserOpen = () => invoke<BrowserStatus>('browser_open');
-
-export const browserClose = () => invoke<BrowserStatus>('browser_close');
 
 /**
  * Opens a link printed in the terminal in the system browser. Program output

@@ -331,15 +331,12 @@ export function App() {
   const store = useTabs.getState();
   const tools = useTools((state) => state.tools);
   const agents = useTools((state) => state.agents);
-  const browser = useTools((state) => state.browser);
-  const browserError = useTools((state) => state.browserError);
-  const toggleBrowser = useTools((state) => state.toggleBrowser);
   const toolsHidden = useTools((state) => state.hidden);
   const hideTools = useTools((state) => state.hide);
 
   const menu = useMemo(
-    () => buildNewTabMenu(shells, agents, config?.agents ?? [], browser?.connectors),
-    [shells, agents, config, browser],
+    () => buildNewTabMenu(shells, agents, config?.agents ?? []),
+    [shells, agents, config],
   );
   // The tab bar shows one project at a time; the sidebar shows all of them.
   const visibleTabs = useMemo(() => tabsOf(tabs, activeProjectId), [tabs, activeProjectId]);
@@ -349,8 +346,7 @@ export function App() {
     void start();
     window.addEventListener('keydown', handleShortcut, true);
     // Installers take the focus (administrator prompt, setup window). When it
-    // comes back, the tool may be there. The same goes for the test browser:
-    // the user may have closed its window.
+    // comes back, the tool may be there.
     window.addEventListener('focus', refreshMachine);
     return () => {
       window.removeEventListener('keydown', handleShortcut, true);
@@ -389,8 +385,6 @@ export function App() {
             tabs={tabs}
             activeProjectId={activeProjectId}
             activeId={activeId}
-            browser={browser}
-            browserError={browserError}
             onSelectProject={store.selectProject}
             onAddProject={() => void addProject()}
             onRenameProject={store.renameProject}
@@ -400,7 +394,6 @@ export function App() {
             onActivateTab={store.activate}
             onRenameTab={store.rename}
             onCloseTab={store.close}
-            onToggleBrowser={() => void toggleBrowser()}
             onOpenConfig={() => void openConfigFile()}
             onOpenAppFolder={(which) => void openAppFolder(which).catch(() => {})}
             onShowShortcuts={toggleHelp}

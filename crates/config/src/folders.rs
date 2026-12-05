@@ -7,7 +7,7 @@
 //! - the **configuration** folder: what the user writes (`config.toml`) and
 //!   what the app saves about the layout (`workspace.json`);
 //! - the **data** folder: what the app collects while it is used (command
-//!   history, pasted pictures, the profile of the test browser).
+//!   history, pasted pictures).
 //!
 //! The data folder is `<local application data>/terminal/data`. On Windows
 //! the installer puts the program in `<local application data>/Terminal`,
@@ -23,7 +23,7 @@ use crate::APP_DIR;
 const DATA_DIR: &str = "data";
 
 /// What earlier versions kept directly in the local folder of the app.
-const OLD_DATA: [&str; 4] = ["history.txt", "pasted", "shell", "browser-profile"];
+const OLD_DATA: [&str; 3] = ["history.txt", "pasted", "shell"];
 
 /// The local folder of the app. It stays on this machine: it does not
 /// follow the user's account to other computers.
