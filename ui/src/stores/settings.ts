@@ -93,6 +93,9 @@ interface SettingsState {
   /** Whether the list of keyboard shortcuts is on screen. */
   helpOpen: boolean;
   toggleHelp: () => void;
+  /** Whether the guide of the app (the `?` button) is on screen. */
+  guideOpen: boolean;
+  toggleGuide: () => void;
   /** Makes the text one step larger (`1`) or smaller (`-1`). */
   zoomBy: (step: 1 | -1) => void;
   resetZoom: () => void;
@@ -217,6 +220,9 @@ export const useSettings = create<SettingsState>((set, get) => {
 
     helpOpen: false,
     toggleHelp: () => set((state) => ({ helpOpen: !state.helpOpen })),
+
+    guideOpen: false,
+    toggleGuide: () => set((state) => ({ guideOpen: !state.guideOpen })),
   };
 });
 
