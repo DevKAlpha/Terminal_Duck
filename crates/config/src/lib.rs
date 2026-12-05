@@ -67,6 +67,7 @@ pub struct Config {
     pub theme: Theme,
     pub background: Background,
     pub input: Input,
+    pub updates: Updates,
     /// Extra entries for the new-tab menu: any agent or tool that starts
     /// with a command.
     pub agents: Vec<CustomAgent>,
@@ -132,6 +133,21 @@ pub enum CursorStyle {
     Underline,
 }
 
+/// New versions of the app, from its releases on GitHub.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Updates {
+    /// Look for a new version at start and every few hours. Off, the app
+    /// never contacts GitHub by itself.
+    pub check: bool,
+}
+
+impl Default for Updates {
+    fn default() -> Self {
+        Self { check: true }
+    }
+}
+
 /// A picture behind the text.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -156,6 +172,7 @@ impl Default for Config {
             theme: Theme::default(),
             background: Background::default(),
             input: Input::default(),
+            updates: Updates::default(),
             agents: Vec::new(),
         }
     }
@@ -473,6 +490,14 @@ dim = 0.5
         assert!(!config.cursor.blink);
         assert_eq!(config.background.image, "C:/fondos/noche.png");
         assert_eq!(config.background.dim, 0.5);
+    }
+
+    #[test]
+    fn updates_can_be_turned_off() {
+        assert!(Config::default().updates.check);
+        let config = Config::parse("[updates]\ncheck = false\n").unwrap();
+
+        assert!(!config.updates.check);
     }
 
     #[test]

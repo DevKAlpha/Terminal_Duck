@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { MenuGroup, MenuItem } from '../stores/menu';
 import type { Split, Tab } from '../stores/tabs';
 import { NewTabMenu } from './NewTabMenu';
@@ -19,6 +20,8 @@ interface TabBarProps {
   split: Split | null;
   /** Shows two terminals side by side, or goes back to one. */
   onToggleSplit: () => void;
+  /** Something to tell the user, at the right before the split button (a new version). */
+  notice?: ReactNode;
 }
 
 const focusRing = 'outline-none focus-visible:ring-2 focus-visible:ring-accent';
@@ -108,32 +111,35 @@ export function TabBar(props: TabBarProps) {
         </button>
       )}
 
-      <button
-        type="button"
-        aria-label="Vista dividida"
-        aria-pressed={split !== null}
-        title={
-          split
-            ? 'Volver a una sola terminal (Ctrl+Shift+D)'
-            : 'Ver dos terminales lado a lado (Ctrl+Shift+D)'
-        }
-        onClick={onToggleSplit}
-        className={`ml-auto grid w-9 place-items-center border-l border-fg/10 hover:bg-fg/10 hover:text-fg ${
-          split ? 'text-accent' : 'text-fg/60'
-        } ${focusRing}`}
-      >
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 16 16"
-          className="size-4"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
+      <div className="ml-auto flex">
+        {props.notice}
+        <button
+          type="button"
+          aria-label="Vista dividida"
+          aria-pressed={split !== null}
+          title={
+            split
+              ? 'Volver a una sola terminal (Ctrl+Shift+D)'
+              : 'Ver dos terminales lado a lado (Ctrl+Shift+D)'
+          }
+          onClick={onToggleSplit}
+          className={`grid w-9 place-items-center border-l border-fg/10 hover:bg-fg/10 hover:text-fg ${
+            split ? 'text-accent' : 'text-fg/60'
+          } ${focusRing}`}
         >
-          <rect x="1.5" y="2.5" width="13" height="11" rx="1" />
-          <path d="M8 2.5v11" />
-        </svg>
-      </button>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            className="size-4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+          >
+            <rect x="1.5" y="2.5" width="13" height="11" rx="1" />
+            <path d="M8 2.5v11" />
+          </svg>
+        </button>
+      </div>
     </header>
   );
 }
