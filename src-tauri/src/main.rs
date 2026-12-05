@@ -9,6 +9,9 @@
 
 mod commands;
 mod state;
+mod updates;
+
+use tauri::RunEvent;
 
 /// Variables that tell the web view of Windows to start with other
 /// switches, another browser program or another profile folder. One of the
@@ -30,15 +33,18 @@ fn main() {
         std::env::remove_var(name);
     }
 
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(state::AppState::load())
+        .manage(updates::Updates::default())
         .setup(|app| {
             state::watch_config(app.handle());
             // Pictures pasted days ago are private data nobody needs any more.
             commands::sweep_pasted_pictures();
+            updates::start(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -68,7 +74,17 @@ fn main() {
             commands::paths_exist,
             commands::reveal_path,
             commands::image_preview,
+            commands::update_status,
+            commands::update_install_now,
         ])
-        .run(tauri::generate_context!())
+        .build(tauri::generate_context!())
         .expect("the application failed to start");
+
+    app.run(|handle, event| {
+        // A new version the user did not install from its icon goes in as
+        // the app closes: the next start is the new version.
+        if let RunEvent::Exit = event {
+            updates::install_on_exit(handle);
+        }
+    });
 }

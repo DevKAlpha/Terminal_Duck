@@ -1,9 +1,12 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import tauriConfig from '../src-tauri/tauri.conf.json';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // One number for the whole app: the one of the installers and the updater.
+  define: { __APP_VERSION__: JSON.stringify(tauriConfig.version) },
   // Tauri prints Rust errors in the same console; do not wipe them.
   clearScreen: false,
   server: {

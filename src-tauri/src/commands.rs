@@ -318,6 +318,21 @@ pub fn history_add(state: State<'_, AppState>, command: String) -> Vec<String> {
     state.record_command(&command)
 }
 
+/// The new version waiting to be installed, if one has been downloaded.
+#[tauri::command]
+pub fn update_status(
+    updates: State<'_, crate::updates::Updates>,
+) -> Option<crate::updates::UpdateInfo> {
+    updates.info()
+}
+
+/// Installs the waiting version now and starts it again. Asked for by the
+/// user only: every terminal closes.
+#[tauri::command]
+pub fn update_install_now(app: AppHandle) -> Result<(), String> {
+    crate::updates::install_now(&app)
+}
+
 /// Starts a shell and returns the id of its session.
 ///
 /// Output goes through `on_data` as raw bytes: JSON would cost a copy and an
