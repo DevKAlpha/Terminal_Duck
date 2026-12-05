@@ -226,6 +226,27 @@ export async function openExternal(url: string): Promise<void> {
   if (scheme === 'http' || scheme === 'https') await openUrl(url);
 }
 
+/** A new version of the app, downloaded and its signature checked. */
+export interface UpdateInfo {
+  /** As the release numbers it, for example `0.1.2` (see `displayVersion`). */
+  version: string;
+  /** What the release says about itself. Plain text, from GitHub. */
+  notes: string | null;
+}
+
+/** The new version waiting to be installed, or `null`. */
+export const updateStatus = () => invoke<UpdateInfo | null>('update_status');
+
+/**
+ * Installs the waiting version now and starts the app again. Every terminal
+ * closes; on Windows the installer takes over at once.
+ */
+export const installUpdateNow = () => invoke<void>('update_install_now');
+
+/** Runs `handler` when a new version is ready to install. */
+export const onUpdateReady = (handler: (update: UpdateInfo) => void): Promise<UnlistenFn> =>
+  listen<UpdateInfo>('update-ready', (event) => handler(event.payload));
+
 /** Runs `handler` with the new configuration after each valid edit of the file. */
 export const onConfigChanged = (handler: (config: Config) => void): Promise<UnlistenFn> =>
   listen<Config>('config-changed', (event) => handler(event.payload));

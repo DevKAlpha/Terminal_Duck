@@ -1,0 +1,246 @@
+/**
+ * The guide of the app: what it does, the tools it has and how far it goes.
+ * The `?` button of the strip of tabs shows it. Plain data: the panel only
+ * draws it, and a test checks that every key named here is a real shortcut.
+ */
+
+/** One thing the user can do, with the keys that do it when there are some. */
+export interface HelpItem {
+  text: string;
+  /** Exactly as `SHORTCUT_GROUPS` writes them. */
+  keys?: string;
+}
+
+export interface HelpTopic {
+  id: string;
+  title: string;
+  /** One or two sentences: what the topic is about. */
+  summary: string;
+  items: HelpItem[];
+}
+
+export const HELP_TOPICS: HelpTopic[] = [
+  {
+    id: 'what',
+    title: 'Qué es',
+    summary:
+      'Una terminal de escritorio para trabajar con los shells de tu equipo, con Git y con agentes de IA. Te explica lo que escribes mientras lo escribes.',
+    items: [
+      {
+        text: 'Abre los shells que ya tienes: PowerShell, cmd, Git Bash, WSL, bash, zsh o fish. No trae un shell propio.',
+      },
+      { text: 'Cada pestaña es una sesión: un shell o un agente de IA.' },
+      {
+        text: 'Pensada también para quien empieza: avisa de los comandos de otro sistema, de las erratas y de los que son fáciles de lamentar.',
+      },
+      {
+        text: 'Funciona en Windows y en Linux. Su configuración es un archivo de texto que puedes leer y editar.',
+      },
+    ],
+  },
+  {
+    id: 'projects',
+    title: 'Proyectos y pestañas',
+    summary:
+      'Un proyecto es una carpeta con sus terminales. Todo lo que abres dentro de él arranca en esa carpeta.',
+    items: [
+      {
+        text: 'Crea un proyecto con el + de la barra lateral: te pide la carpeta.',
+        keys: 'Ctrl+Shift+N',
+      },
+      { text: 'Abre una terminal nueva con el + de la barra de pestañas.', keys: 'Ctrl+Shift+T' },
+      {
+        text: 'El menú de terminal nueva deja elegir el shell o el agente de IA.',
+        keys: 'Ctrl+Shift+M',
+      },
+      { text: 'Cambiar de proyecto no detiene nada: lo que corre en los demás sigue corriendo.' },
+      {
+        text: 'Al volver a abrir la app, tus proyectos y sus terminales siguen en la lista. «General» agrupa las terminales sueltas y no se guarda.',
+      },
+      {
+        text: 'Oculta la barra lateral para dar todo el ancho a la terminal.',
+        keys: 'Ctrl+Shift+B',
+      },
+      {
+        text: 'La vista dividida pone dos terminales lado a lado. Arrastra la línea del medio para repartir el espacio.',
+        keys: 'Ctrl+Shift+D',
+      },
+    ],
+  },
+  {
+    id: 'typing',
+    title: 'Mientras escribes',
+    summary:
+      'La terminal lee el comando que escribes, sin enviarlo a ningún sitio, y te ayuda con él.',
+    items: [
+      { text: 'Sugiere en gris un comando anterior que empieza igual.', keys: 'Tab o →' },
+      {
+        text: 'La línea de ayuda, en la barra inferior, dice qué hace el comando, si es de otro sistema, si parece una errata o si es fácil de lamentar (rm -rf, git push --force).',
+      },
+      {
+        text: 'Cuando la línea propone un cambio, lo aplica sin borrar lo que escribiste.',
+        keys: 'Ctrl+.',
+      },
+      {
+        text: 'Para borrar parte del comando, selecciónala con el ratón (o con Ctrl y las flechas) y pulsa Supr.',
+      },
+      {
+        text: 'Recuerda tus comandos en un archivo de texto. No guarda los que parecen llevar una contraseña o un token, ni los que empiezan por un espacio.',
+      },
+    ],
+  },
+  {
+    id: 'working',
+    title: 'Mientras un comando trabaja',
+    summary: 'Un comando que tarda deja la pantalla quieta, y una pantalla quieta parece colgada.',
+    items: [
+      {
+        text: 'Si un comando sigue en marcha pasado un segundo, un patito nada en la barra inferior con el tiempo que lleva.',
+      },
+      {
+        text: 'Para detenerlo: Ctrl+C. Si hay texto seleccionado, Ctrl+C lo copia.',
+        keys: 'Ctrl+C',
+      },
+      {
+        text: 'Con programas que hablan contigo (editores, agentes de IA, ssh) el patito no sale.',
+      },
+    ],
+  },
+  {
+    id: 'agents',
+    title: 'Agentes de IA',
+    summary:
+      'Claude Code, Codex, Gemini CLI, OpenCode y GitHub Copilot CLI se abren como una pestaña más.',
+    items: [
+      {
+        text: 'Los instalados salen en el menú de terminal nueva. Los que faltan se instalan desde ahí, en una pestaña donde ves el comando.',
+      },
+      {
+        text: 'Puedes añadir cualquier otro agente o herramienta en la configuración, en [[agents]].',
+      },
+      {
+        text: 'Pega una imagen o una captura y el agente la recibe como imagen ([Image #1] en Claude Code).',
+        keys: 'Ctrl+V',
+      },
+      { text: 'Escribe varias líneas sin enviar el mensaje.', keys: 'Shift+Enter' },
+      { text: 'Si Claude Code oculta líneas, la barra inferior explica cómo verlas.' },
+      {
+        text: 'La terminal abre el agente y le pasa lo que pegas, pero no lo controla ni lee lo que hace: es un programa aparte, con sus propios permisos.',
+      },
+    ],
+  },
+  {
+    id: 'files',
+    title: 'Archivos, imágenes y enlaces',
+    summary: 'Una terminal solo recibe texto, así que un archivo entra como su ruta.',
+    items: [
+      {
+        text: 'Pega archivos copiados en el explorador, o suéltalos sobre la ventana: entran como rutas, con las comillas de tu shell.',
+        keys: 'Ctrl+V',
+      },
+      {
+        text: 'Una captura de pantalla (Windows+Shift+S) se guarda como «Screen Shot N.png»: un agente la recibe como imagen y un shell, como ruta.',
+      },
+      { text: 'Al pegar una imagen ves su miniatura real sobre la terminal.' },
+      {
+        text: 'Un clic en una dirección web la abre en el navegador; en una ruta, la muestra en el explorador de archivos. Nunca se ejecuta un archivo.',
+        keys: 'Clic',
+      },
+      {
+        text: 'Lo pegado entra sin caracteres de control: un texto copiado de una web no puede ejecutar nada por su cuenta.',
+      },
+    ],
+  },
+  {
+    id: 'place',
+    title: 'Dónde estás y control remoto',
+    summary: 'La barra bajo cada terminal dice dónde estás y qué puedes hacer desde ahí.',
+    items: [
+      { text: 'Muestra la carpeta en la que está el shell y su rama de Git.' },
+      { text: '«Explorador de archivos» abre esa carpeta.', keys: 'Ctrl+Shift+O' },
+      {
+        text: '«Control remoto» abre una terminal en otro equipo por SSH, con tus equipos de ~/.ssh/config en un menú.',
+        keys: 'Ctrl+Shift+R',
+      },
+      {
+        text: 'La conexión siempre sale de tu equipo: la terminal no abre ningún puerto y nadie puede entrar a través de ella.',
+      },
+    ],
+  },
+  {
+    id: 'tools',
+    title: 'Herramientas del equipo',
+    summary: 'Lo que la terminal comprueba en tu equipo, y dónde guarda sus archivos.',
+    items: [
+      {
+        text: 'Si faltan Node.js o Docker, una barra avisa y los instala con un clic, en una pestaña donde ves el comando.',
+      },
+      {
+        text: 'En Windows, con Git para Windows, comandos de Linux como grep, ls o cat funcionan también en PowerShell y cmd.',
+      },
+      {
+        text: '«Carpetas», en la barra lateral, abre las carpetas de la terminal: programa, configuración y datos.',
+        keys: 'Ctrl+Shift+F',
+      },
+    ],
+  },
+  {
+    id: 'look',
+    title: 'Aspecto',
+    summary: 'Colores, letra, cursor y fondo, a tu gusto.',
+    items: [
+      {
+        text: '«Plantillas» cambia colores, letra y patito con un clic, y guarda una copia de tu configuración anterior.',
+        keys: 'Ctrl+Shift+P',
+      },
+      {
+        text: '«Personalizar» abre el archivo de configuración. Los cambios se aplican al guardar.',
+        keys: 'Ctrl+Shift+S',
+      },
+      { text: 'Texto más grande, más pequeño o normal.', keys: 'Ctrl++ / Ctrl+- / Ctrl+0' },
+      { text: 'Pantalla completa.', keys: 'F11' },
+    ],
+  },
+  {
+    id: 'updates',
+    title: 'Actualizaciones',
+    summary: 'La terminal se actualiza sola desde los releases de GitHub.',
+    items: [
+      {
+        text: 'Busca versiones nuevas al abrirse y cada 6 horas, y solo acepta las que llevan la firma de Terminal_Duck.',
+      },
+      { text: 'Cuando una está lista, aparece arriba a la derecha un icono con un punto azul.' },
+      { text: 'Desde ahí puedes instalarla ya. Si no, se instala sola al cerrar la terminal.' },
+      {
+        text: 'Con check = false en [updates], la terminal nunca se conecta a GitHub por su cuenta.',
+      },
+    ],
+  },
+  {
+    id: 'scope',
+    title: 'Alcance y límites',
+    summary: 'Lo que la terminal hace por ti, y lo que no hace.',
+    items: [
+      {
+        text: 'Ejecuta lo que tú escribes, nada más. Pegar no ejecuta, y cada instalación se ve en su pestaña.',
+      },
+      {
+        text: 'La ayuda sale de una lista de comandos que lleva dentro: no usa internet ni IA, y lo que escribes no sale de tu equipo.',
+      },
+      { text: 'Solo se conecta a internet para buscar actualizaciones, y eso se puede apagar.' },
+      {
+        text: 'No es un editor ni un entorno de desarrollo: trabaja con los shells y los programas que ya tienes.',
+      },
+      {
+        text: 'Lo que hace un agente de IA depende de él y de los permisos que le des, no de la terminal.',
+      },
+      { text: 'En WSL, la ayuda no sabe qué programas hay dentro de Linux.' },
+      {
+        text: 'El instalador de Windows aún no lleva firma de Authenticode: Windows avisa la primera vez que lo descargas. Las actualizaciones sí van firmadas.',
+      },
+      {
+        text: 'El filtro del historial reduce el riesgo, no lo elimina: un secreto escrito de otra forma sí se guardaría.',
+      },
+    ],
+  },
+];

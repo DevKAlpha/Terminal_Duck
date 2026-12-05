@@ -1,11 +1,12 @@
 import { DUCK, dotsPath, textDots, type DuckLook } from '../stores/banner';
+import { displayVersion } from '../stores/update';
 import { DuckPicture } from './DuckPicture';
 
 /**
- * The version as people say it. Installers and package managers only take
- * three numbers, so the files of this version are numbered 0.1.0.
+ * The version as people say it (0.1A). Installers, package managers and the
+ * updater only take three numbers: the files are numbered 0.1.0.
  */
-const VERSION = '0.1A';
+const VERSION = displayVersion(__APP_VERSION__);
 
 const TITLE = textDots('TERMINAL_DUCK');
 const TITLE_PATH = dotsPath(TITLE, '#');

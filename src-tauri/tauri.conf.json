@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Terminal_Duck",
   "mainBinaryName": "terminal-duck",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "identifier": "com.devkalpha.terminal",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -60,6 +60,18 @@
     },
     "resources": {
       "../install/LEEME.txt": "LEEME.txt"
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEUwNDNEOUIwQTQxODhCMzcKUldRM2l4aWtzTmxENEZ6dkFyMHdZZk0zK3ZWNnNrcHQyTk1SNjh5L2d1SmZwOHFMN1pzRW5DaWoK",
+      "endpoints": [
+        "https://github.com/DevKAlpha/Terminal_Duck/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }

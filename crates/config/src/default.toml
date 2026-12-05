@@ -89,6 +89,14 @@ history_size = 1000
 # Con "ctrl", Ctrl + flecha deja de saltar por palabras mientras escribes.
 select_with = "ctrl"
 
+[updates]
+# Busca versiones nuevas en GitHub al abrir la terminal y cada 6 horas. La
+# nueva se descarga sola y solo se acepta si lleva la firma de Terminal_Duck.
+# Un icono con un punto azul, arriba a la derecha, avisa de que está lista:
+# se instala al cerrar la terminal, o antes si lo pides desde ese icono.
+# false = la terminal nunca se conecta a GitHub por su cuenta.
+check = true
+
 # Agentes de IA y herramientas propias. Aparecen en el menú de pestaña nueva
 # (la flecha junto al +). Los agentes conocidos (Claude Code, Codex, Gemini CLI,
 # OpenCode, GitHub Copilot CLI) se detectan solos; aquí van los demás.

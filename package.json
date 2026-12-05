@@ -1,7 +1,7 @@
 {
   "name": "terminal",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Lightweight desktop terminal for Windows, Linux and macOS shells, Git and AI agents.",
   "type": "module",
   "workspaces": [
