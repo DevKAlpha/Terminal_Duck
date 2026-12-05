@@ -8,7 +8,6 @@ use tauri::ipc::{Channel, InvokeResponseBody, Response};
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
-use term_browser::Connector;
 use term_config::{Config, OfferedTemplate, Workspace};
 use term_context::GitBranch;
 use term_paste::Clip;
@@ -308,42 +307,6 @@ pub fn history_list(state: State<'_, AppState>) -> Vec<String> {
 #[tauri::command]
 pub fn history_add(state: State<'_, AppState>, command: String) -> Vec<String> {
     state.record_command(&command)
-}
-
-/// What the UI needs to know about the test browser.
-#[derive(Serialize)]
-pub struct BrowserStatus {
-    /// Name of the browser found on this machine, if any.
-    browser: Option<&'static str>,
-    running: bool,
-    /// Address agents connect to while it runs.
-    endpoint: String,
-    /// One-time commands that register the browser with each agent.
-    connectors: Vec<Connector>,
-}
-
-#[tauri::command]
-pub fn browser_status(state: State<'_, AppState>) -> BrowserStatus {
-    let port = state.config().browser.port;
-    BrowserStatus {
-        browser: state.test_browser.as_ref().map(|browser| browser.name),
-        running: state.browser_running(),
-        endpoint: term_browser::endpoint(port),
-        connectors: term_browser::connectors(port),
-    }
-}
-
-/// Opens the test browser. Only ever started by this explicit request.
-#[tauri::command]
-pub fn browser_open(state: State<'_, AppState>) -> Result<BrowserStatus, String> {
-    state.open_browser()?;
-    Ok(browser_status(state))
-}
-
-#[tauri::command]
-pub fn browser_close(state: State<'_, AppState>) -> BrowserStatus {
-    state.close_browser();
-    browser_status(state)
 }
 
 /// Starts a shell and returns the id of its session.

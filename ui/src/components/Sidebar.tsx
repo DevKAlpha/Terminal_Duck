@@ -1,5 +1,5 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
-import type { AppFolder, BrowserStatus, Template } from '../ipc';
+import type { AppFolder, Template } from '../ipc';
 import type { MenuGroup, MenuItem } from '../stores/menu';
 import { tabsOf, type Project, type Tab } from '../stores/tabs';
 import { NewTabMenu } from './NewTabMenu';
@@ -11,9 +11,6 @@ interface SidebarProps {
   tabs: Tab[];
   activeProjectId: string | null;
   activeId: number | null;
-  /** The test browser. `null` until it has been checked. */
-  browser: BrowserStatus | null;
-  browserError: string | null;
   onSelectProject: (id: string | null) => void;
   /** Asks the user for a folder and creates a project for it. */
   onAddProject: () => void;
@@ -26,7 +23,6 @@ interface SidebarProps {
   onActivateTab: (id: number) => void;
   onRenameTab: (id: number, title: string) => void;
   onCloseTab: (id: number) => void;
-  onToggleBrowser: () => void;
   onOpenConfig: () => void;
   /** Shows one of the folders of the app in the file manager. */
   onOpenAppFolder: (which: AppFolder) => void;
@@ -139,7 +135,7 @@ function Menu({ icon, label, menu, title, onPick, children }: MenuProps) {
  * being edited and which groups are folded.
  */
 export function Sidebar(props: SidebarProps) {
-  const { projects, tabs, activeProjectId, activeId, browser, browserError } = props;
+  const { projects, tabs, activeProjectId, activeId } = props;
   const [editing, setEditing] = useState<Editing>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   // Groups whose terminals are folded away. `general` is the group without project.
@@ -361,33 +357,6 @@ export function Sidebar(props: SidebarProps) {
       </div>
 
       <div className="shrink-0 space-y-[0.15em] border-t border-fg/10 px-[0.6em] py-[0.6em]">
-        {browser?.browser ? (
-          <>
-            <button
-              type="button"
-              aria-pressed={browser.running}
-              title={`${browser.browser}, con un perfil propio y vacío. Los agentes de IA lo controlan para probar aplicaciones web.`}
-              onClick={props.onToggleBrowser}
-              className={`${browser.running ? `${row} bg-fg/10 text-fg` : quietRow} ${focusRing}`}
-            >
-              <SidebarIcon name="browser" />
-              <span className="min-w-0 flex-1 truncate">
-                {browser.running ? 'Cerrar navegador de pruebas' : 'Navegador de pruebas'}
-              </span>
-              {browser.running && <span className="size-[0.55em] rounded-full bg-accent" />}
-            </button>
-            {browser.running && (
-              <p className={`${note} select-text`}>Abierto en {browser.endpoint}</p>
-            )}
-          </>
-        ) : (
-          browser && <p className={note}>Navegador de pruebas: instala Chrome, Edge o Chromium.</p>
-        )}
-        {browserError && (
-          <p role="alert" className={`${note} text-fg select-text`}>
-            {browserError}
-          </p>
-        )}
         {props.templates.length > 0 && (
           <TemplateMenu
             templates={props.templates}

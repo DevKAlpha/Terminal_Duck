@@ -66,7 +66,6 @@ pub struct Config {
     pub cursor: Cursor,
     pub theme: Theme,
     pub background: Background,
-    pub browser: Browser,
     pub input: Input,
     /// Extra entries for the new-tab menu: any agent or tool that starts
     /// with a command.
@@ -144,15 +143,6 @@ pub struct Background {
     pub dim: f32,
 }
 
-/// The browser AI agents drive to test web apps.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct Browser {
-    /// Local port agents connect to. Fixed, because agents store it when
-    /// the browser is registered with them.
-    pub port: u16,
-}
-
 impl Default for Config {
     fn default() -> Self {
         Self {
@@ -165,7 +155,6 @@ impl Default for Config {
             cursor: Cursor::default(),
             theme: Theme::default(),
             background: Background::default(),
-            browser: Browser::default(),
             input: Input::default(),
             agents: Vec::new(),
         }
@@ -211,12 +200,6 @@ impl Default for Input {
             history_size: 1000,
             select_with: SelectWith::Ctrl,
         }
-    }
-}
-
-impl Default for Browser {
-    fn default() -> Self {
-        Self { port: 9333 }
     }
 }
 
@@ -341,6 +324,7 @@ pub fn adopt_defaults(text: &str) -> Option<String> {
         adopt_default_theme,
         adopt_default_font,
         adopt_default_padding,
+        drop_test_browser,
     ] {
         if let Some(next) = adopt(updated.as_deref().unwrap_or(text)) {
             updated = Some(next);
@@ -364,6 +348,21 @@ const PADDING_LINES: [&str; 2] = [
 /// The same for the margin around the terminal.
 pub fn adopt_default_padding(text: &str) -> Option<String> {
     replace_lines(text, &OLD_PADDING_LINES, &PADDING_LINES)
+}
+
+/// The section of the test browser that builds up to 0.1A wrote. The
+/// browser is gone from the app, and so is its port.
+const TEST_BROWSER_LINES: [&str; 4] = [
+    "",
+    "[browser]",
+    "# Puerto local del navegador de pruebas que controlan los agentes de IA.",
+    "port = 9333",
+];
+
+/// `text` without the section of the test browser, when it is there whole
+/// and untouched. A port the user changed is left: it is ignored anyway.
+pub fn drop_test_browser(text: &str) -> Option<String> {
+    replace_lines(text, &TEST_BROWSER_LINES, &[])
 }
 
 /// `text` with the lines `old`, found together and in order, replaced by
@@ -458,7 +457,7 @@ mod tests {
     }
 
     #[test]
-    fn reads_cursor_background_and_browser_settings() {
+    fn reads_cursor_and_background_settings() {
         let config = Config::parse(
             "[cursor]
 style = 'bar'
@@ -466,8 +465,6 @@ blink = false
 [background]
 image = 'C:/fondos/noche.png'
 dim = 0.5
-[browser]
-port = 9400
 ",
         )
         .unwrap();
@@ -476,7 +473,6 @@ port = 9400
         assert!(!config.cursor.blink);
         assert_eq!(config.background.image, "C:/fondos/noche.png");
         assert_eq!(config.background.dim, 0.5);
-        assert_eq!(config.browser.port, 9400);
     }
 
     #[test]
@@ -655,6 +651,18 @@ preset = 'neon'
 
         assert_eq!(Config::parse(&updated).unwrap().font, Font::default());
         assert_eq!(adopt_defaults(&updated), None);
+    }
+
+    #[test]
+    fn the_section_of_the_test_browser_goes_away() {
+        let old = format!("dim = 0.75\n{}\n\n[input]\n", TEST_BROWSER_LINES.join("\n"));
+
+        let updated = adopt_defaults(&old).unwrap();
+
+        assert_eq!(updated, "dim = 0.75\n\n[input]\n");
+        assert_eq!(adopt_defaults(&updated), None);
+        // A port the user chose stays, and is ignored.
+        assert_eq!(drop_test_browser(&old.replace("9333", "9400")), None);
     }
 
     #[test]
