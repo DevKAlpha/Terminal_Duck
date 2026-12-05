@@ -171,7 +171,9 @@ pub fn sweep_pasted_pictures() {
 #[tauri::command(async)]
 pub fn clipboard_paste() -> Result<Pasted, String> {
     let as_text = |path: std::path::PathBuf| path.to_string_lossy().into_owned();
-    Ok(match term_paste::read_clipboard()? {
+    let clip = term_paste::read_clipboard()?;
+    let screenshot = matches!(clip, Clip::Screenshot(_));
+    Ok(match clip {
         Clip::Text(text) => Pasted {
             text: Some(text),
             paths: Vec::new(),
@@ -182,13 +184,20 @@ pub fn clipboard_paste() -> Result<Pasted, String> {
             paths: files.into_iter().map(as_text).collect(),
             picture: false,
         },
-        Clip::Picture(picture) => {
+        Clip::Picture(picture) | Clip::Screenshot(picture) => {
             let folder = pasted_folder().ok_or("this system has no folder for application data")?;
-            let moment = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|since| since.as_millis())
-                .unwrap_or_default();
-            let path = term_paste::save_picture(&folder, &picture, &format!("imagen-{moment}"))
+            let name = if screenshot {
+                // Named for what it is, so it reads well as a path and in
+                // the thumbnail of the paste.
+                term_paste::next_screenshot_name(&folder)
+            } else {
+                let moment = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|since| since.as_millis())
+                    .unwrap_or_default();
+                format!("imagen-{moment}")
+            };
+            let path = term_paste::save_picture(&folder, &picture, &name)
                 .map_err(|error| format!("the picture could not be saved: {error}"))?;
             Pasted {
                 text: None,

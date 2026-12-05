@@ -301,6 +301,7 @@ Una terminal solo recibe texto, así que un archivo entra como su ruta. Es lo qu
 
 - **Archivos copiados** en el explorador: `Ctrl+V` escribe sus rutas, separadas por espacios.
 - **Una imagen** del portapapeles (una captura de pantalla, una imagen copiada de una web): `Ctrl+V` la guarda como archivo PNG y escribe la ruta de ese archivo.
+- **Una captura de pantalla** (`Windows+Shift+S`): la herramienta de recortes deja en el portapapeles la imagen y, además, un archivo suyo en una carpeta oculta que Windows vacía sola y que los agentes no pueden leer. La terminal la trata como imagen: la guarda como `Screen Shot 1.png`, `Screen Shot 2.png`… en la carpeta de imágenes pegadas, y un agente la recibe directamente, como cualquier imagen.
 - **Una imagen en un agente de IA:** si en la terminal está abierto un agente que lee imágenes del portapapeles, `Ctrl+V` se la pasa directamente y el agente la adjunta como imagen (`[Image #1]` en Claude Code, `[Image 1]` en OpenCode). La terminal le envía la tecla con la que ese agente pega imágenes y el agente lee el portapapeles por su cuenta:
 
   | Agente      | Tecla que recibe                                                      | Comprobado             |
