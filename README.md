@@ -1,6 +1,6 @@
 # Terminal_Duck
 
-Versión 0.1A. Los instaladores y los gestores de paquetes solo admiten números, así que en ellos figura como 0.1.0.
+Versión 0.2A. Los instaladores y los gestores de paquetes solo admiten números, así que en ellos figura como 0.2.0.
 
 Terminal de escritorio ligera para Windows, Linux y macOS. Pensada para trabajar con los shells de cada sistema, con Git y con agentes de IA, y para que una persona sin experiencia pueda empezar a usar una terminal.
 
@@ -101,6 +101,7 @@ La terminal se actualiza sola a partir de los releases de este repositorio: no h
 - Pega y suelta archivos e imágenes: entran en la terminal como rutas, que es como los agentes de IA reciben una captura o un documento.
 - Plantillas de aspecto, sencillas y detalladas, para cambiar el look con un clic y aprender a personalizarlo.
 - Enlaces: las direcciones web se abren en el navegador, y las rutas de archivos y carpetas, en el explorador de archivos.
+- Ayuda dentro de la app: el botón `?` de la barra de pestañas explica qué hace cada herramienta, con sus atajos, y hasta dónde llega la terminal.
 - Atajos de teclado para todo: terminales, proyectos, vista dividida, menús y pantalla completa. `F1` los muestra.
 - Archivos ordenados en tres carpetas (programa, configuración y datos), a un clic desde el menú «Carpetas».
 - Copiar y pegar. Lo pegado entra sin caracteres de control: un texto copiado de una web no puede ejecutar nada por su cuenta.
@@ -168,7 +169,7 @@ La ventana tiene tres partes, y tú decides cuánto ocupa cada una:
 
 **Espacio para el texto.** La terminal ocupa todo lo que queda bajo el rótulo: margen de 4 px a los lados (2 px arriba), una barra de desplazamiento fina de 8 px que solo se ve al pasar el ratón, y la línea de ayuda dentro de la barra inferior en lugar de en una fila propia. Con la letra por defecto, una ventana de 960 × 600 con la barra lateral abierta tiene 84 columnas y 28 filas.
 
-**Vista dividida.** El botón de la derecha de la barra de pestañas, o `Ctrl+Shift+D`, pone dos terminales del proyecto lado a lado. Si solo hay una, abre otra.
+**Vista dividida.** El botón del extremo derecho de la barra de pestañas, o `Ctrl+Shift+D`, pone dos terminales del proyecto lado a lado. Si solo hay una, abre otra.
 
 - Arrastra la línea que las separa para repartir el espacio. Ninguna mitad baja del 20 %.
 - Un clic en una mitad le da el teclado. Una línea de color arriba marca cuál lo tiene.
@@ -659,7 +660,7 @@ Cómo se trabaja:
 2. Haz el cambio con sus tests y pasa las comprobaciones de abajo.
 3. Un commit por cambio, con [Conventional Commits](https://www.conventionalcommits.org/) y el área entre paréntesis: `feat(ui): ...`, `fix(config): ...`, `docs: ...`.
 4. Integra en `develop` con `git merge --no-ff area/<área>`, para que cada área quede a la vista en el historial.
-5. `main` solo se mueve al publicar una versión, con su etiqueta (`v0.1.0`).
+5. `main` solo se mueve al publicar una versión, con su etiqueta (`v0.2A`).
 
 Un cambio que toca varias áreas va en la rama de la principal y nombra las demás en el commit.
 
@@ -689,7 +690,7 @@ cargo test --workspace
 
 ## Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 244 de la interfaz (Vitest) y 159 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 247 de la interfaz (Vitest) y 159 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
 - **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas, el rótulo y los fotogramas del patito que nada.
