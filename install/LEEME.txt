@@ -40,7 +40,6 @@ de fábrica. PROGRAMA se quita con el desinstalador.
                     history.txt          comandos recordados, uno por línea
                     pasted\              imágenes pegadas (se borran a los 7 días)
                     shell\               archivo de arranque para zsh
-                    browser-profile\     perfil del navegador de pruebas
 
   Acceso directo  Menú Inicio > Terminal_Duck
 
@@ -72,7 +71,7 @@ En los dos casos:
                     config.toml, config.backup.toml, workspace.json
 
   DATOS           ~/.local/share/terminal/data/
-                    history.txt, pasted/, shell/, browser-profile/
+                    history.txt, pasted/, shell/
 
 
 4. ABRIRLA DESDE UNA TERMINAL
