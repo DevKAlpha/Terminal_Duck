@@ -8,7 +8,7 @@ Terminal de escritorio ligera para Windows, Linux y macOS. Pensada para trabajar
 
 ## Índice
 
-- **Usarla:** [Instalar](#instalar) · [Qué hace](#qué-hace) · [Atajos](#atajos) · [Proyectos](#proyectos) · [Espacio de trabajo](#espacio-de-trabajo) · [Mientras escribes un comando](#mientras-escribes-un-comando) · [Mientras un comando trabaja](#mientras-un-comando-trabaja) · [Dónde estás](#dónde-estás) · [Control remoto](#control-remoto) · [Comandos de Linux](#comandos-de-linux) · [Enlaces y rutas](#enlaces-y-rutas) · [Pegar archivos e imágenes](#pegar-archivos-e-imágenes) · [Agentes de IA](#agentes-de-ia) · [Personalizar](#personalizar) · [Dónde están los archivos](#dónde-están-los-archivos)
+- **Usarla:** [Instalar](#instalar) · [Actualizaciones](#actualizaciones) · [Qué hace](#qué-hace) · [Atajos](#atajos) · [Proyectos](#proyectos) · [Espacio de trabajo](#espacio-de-trabajo) · [Mientras escribes un comando](#mientras-escribes-un-comando) · [Mientras un comando trabaja](#mientras-un-comando-trabaja) · [Dónde estás](#dónde-estás) · [Control remoto](#control-remoto) · [Comandos de Linux](#comandos-de-linux) · [Enlaces y rutas](#enlaces-y-rutas) · [Pegar archivos e imágenes](#pegar-archivos-e-imágenes) · [Agentes de IA](#agentes-de-ia) · [Personalizar](#personalizar) · [Dónde están los archivos](#dónde-están-los-archivos)
 - **Por dentro:** [Arquitectura](#arquitectura) · [Seguridad](#seguridad) · [Estructura del repositorio](#estructura-del-repositorio)
 - **Contribuir:** [Ramas](#ramas) · [Desarrollo](#desarrollo) · [Pruebas](#pruebas)
 
@@ -62,6 +62,22 @@ Ejecutar un comando descargado de internet merece desconfianza, también este. L
 - No instalan nada más y no cambian ajustes del sistema.
 - Esa suma protege de una descarga rota o alterada por el camino. No protege si alguien cambiara los archivos publicados en el repositorio.
 - Para instalar sin conexión, pon el instalador y `SHA256SUMS` en una carpeta y pásala: `.\install.ps1 -Source C:\carpeta` o `sh install.sh --from /carpeta`.
+
+## Actualizaciones
+
+La terminal se actualiza sola a partir de los releases de este repositorio: no hace falta volver a instalarla.
+
+1. Al abrirse, y cada 6 horas, mira si el último release trae una versión nueva.
+2. Si la hay, la descarga en segundo plano y comprueba su firma. Un archivo sin la firma de Terminal_Duck se descarta.
+3. Cuando está lista, aparece arriba a la derecha, junto al botón de la vista dividida, un icono con un punto azul.
+4. Desde ese icono puedes instalarla ya o dejarla para luego. «Instalar ahora» cierra las terminales abiertas y vuelve a abrir la aplicación con tus proyectos.
+5. Si no haces nada, se instala sola al cerrar la terminal: la próxima vez que la abras ya es la versión nueva.
+
+- Tu configuración, tus proyectos y tu historial no se tocan.
+- En Windows el instalador pide permiso de administrador, porque el programa está en una carpeta que solo un administrador puede cambiar. En Linux, con `.deb` o `.rpm`, pide tu contraseña con la ventana del sistema; el AppImage se sustituye sin pedir nada.
+- Solo cuenta el release marcado como «Latest». Un borrador o un pre-release no le llega a nadie.
+- La 0.1A no trae el actualizador: desde ella, la versión siguiente se instala a mano una vez.
+- Para que la terminal no se conecte nunca a GitHub por su cuenta, escribe `check = false` en la sección `[updates]` de la configuración.
 
 ## Qué hace
 
@@ -519,9 +535,10 @@ La ventana solo puede llamar a estos comandos. La regla común: envía identific
 | `history_list`, `history_add`                     | Comandos recordados                                                | El filtro de `crates/history`                                                            |
 | `clipboard_paste`                                 | Texto, archivos o imagen del portapapeles                          |                                                                                          |
 | `ssh_status`                                      | Si hay `ssh` y los equipos de `~/.ssh/config`                      | Lee nombres, nunca claves; como mucho 1 MB                                               |
+| `update_status`, `update_install_now`             | La versión nueva lista para instalar, y su instalación inmediata   | Solo instala un archivo con la firma de Terminal_Duck, y solo si lo pides o al cerrar    |
 | `open_app_folder(which)`                          | Abre la carpeta de programa, configuración o datos                 | Un nombre de tres posibles, nunca una ruta                                               |
 
-Eventos hacia la ventana: `config-changed`, con la configuración nueva tras guardar el archivo, y `config-error`, con el motivo si el archivo tiene un error.
+Eventos hacia la ventana: `config-changed`, con la configuración nueva tras guardar el archivo; `config-error`, con el motivo si el archivo tiene un error; y `update-ready`, cuando una versión nueva está descargada y comprobada.
 
 ### Configuración
 
@@ -547,6 +564,7 @@ Un archivo TOML legible. Todas las claves son opcionales: la que falta toma su v
 | `[input] hints`              | `true`                       | Línea de ayuda bajo la terminal                                                |
 | `[input] history_size`       | `1000`                       | Comandos recordados. `0` no recuerda ninguno                                   |
 | `[input] select_with`        | `ctrl`                       | Tecla que, con las flechas, selecciona texto del comando: `ctrl` o `shift`     |
+| `[updates] check`            | `true`                       | Busca versiones nuevas en GitHub al abrir y cada 6 horas                       |
 | `[[agents]] name`, `command` | ninguno                      | Entradas propias del menú de pestaña nueva                                     |
 
 Un tema parte de un `preset` y cualquier color escrito lo sustituye. xterm.js sube el contraste del texto hasta 4,5:1 (WCAG AA) cuando un programa imprime gris sobre el fondo.
@@ -600,7 +618,7 @@ Las pestañas inactivas siguen montadas y ocultas: su pantalla y su historial so
 | Fedora  | `terminal-duck-x86_64.rpm`      | Lo mismo, con `dnf`, `yum` o `zypper`                                                                                                       |
 | Otras   | `terminal-duck-x86_64.AppImage` | Lleva dentro todo lo que necesita; no pide permisos de root                                                                                 |
 
-Cada versión se publica con `SHA256SUMS`. Los guiones `install/install.ps1` e `install/install.sh` descargan solo por `https`, comparan la suma antes de ejecutar nada y aceptan una carpeta local como origen para instalar sin conexión.
+Cada versión se publica con `SHA256SUMS`, la firma de cada paquete (`.sig`) y `latest.json`, el archivo que lee el actualizador. Los guiones `install/install.ps1` e `install/install.sh` descargan solo por `https`, comparan la suma antes de ejecutar nada y aceptan una carpeta local como origen para instalar sin conexión.
 
 ## Seguridad
 
@@ -614,9 +632,10 @@ Una terminal ejecuta lo que se le pide; lo que debe impedir es que algo se ejecu
 - **Sin puertas de entrada.** La aplicación no escucha en ningún puerto. El control remoto es `ssh` saliendo de tu equipo, y el nombre del equipo solo admite letras, dígitos, puntos, guiones y guiones bajos, nunca un guion inicial.
 - **Historial.** No se recuerda un comando que contenga `password`, `token`, `secret`, `apikey`, `bearer` o similares, ni el que empieza por un espacio.
 - **Instalación.** En Windows el programa queda en una carpeta que solo un administrador puede cambiar.
+- **Actualizaciones firmadas.** Solo se instala un archivo con la firma de Terminal_Duck (ed25519). La clave pública va dentro de la aplicación y la dirección que consulta es fija: la configuración no puede cambiarla. Consulta por `https`, solo hacia GitHub, y nunca instala una versión igual o más vieja.
 - **Dependencias.** `cargo audit` y `npm audit` no informan de vulnerabilidades en esta versión.
 
-Límites conocidos: el instalador de Windows no está firmado, y `SHA256SUMS` prueba que la descarga llegó entera, no quién la publicó.
+Límites conocidos: el instalador de Windows no lleva firma de Authenticode, así que Windows avisa al descargarlo a mano. `SHA256SUMS` prueba que la descarga llegó entera, no quién la publicó; las actualizaciones, en cambio, sí comprueban quién las publicó.
 
 ## Ramas
 
@@ -654,6 +673,8 @@ npm run tauri dev      # abre la app con recarga en caliente
 npm run tauri build    # genera los instaladores de este sistema en target/release/bundle
 ```
 
+Los instaladores publicados llevan la firma del actualizador, así que `tauri build` pide la clave privada en `TAURI_SIGNING_PRIVATE_KEY`. Para compilar sin ella, sin firmas, desactiva `bundle.createUpdaterArtifacts` en esa compilación: `npm run tauri build -- --config '{"bundle":{"createUpdaterArtifacts":false}}'`.
+
 Comprobaciones:
 
 ```
@@ -668,7 +689,7 @@ cargo test --workspace
 
 ## Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 242 de la interfaz (Vitest) y 162 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 244 de la interfaz (Vitest) y 159 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
 - **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas, el rótulo y los fotogramas del patito que nada.
