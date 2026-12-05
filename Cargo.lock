@@ -4186,14 +4186,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "term-browser"
-version = "0.1.0"
-dependencies = [
- "serde",
- "which",
-]
-
-[[package]]
 name = "term-config"
 version = "0.1.0"
 dependencies = [
@@ -4271,7 +4263,6 @@ dependencies = [
  "tauri-plugin-clipboard-manager",
  "tauri-plugin-dialog",
  "tauri-plugin-opener",
- "term-browser",
  "term-config",
  "term-context",
  "term-history",

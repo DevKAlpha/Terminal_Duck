@@ -72,10 +72,6 @@ image = ""
 # Cuánto tapa el color de fondo a la imagen: 0 = imagen entera, 1 = no se ve.
 dim = 0.75
 
-[browser]
-# Puerto local del navegador de pruebas que controlan los agentes de IA.
-port = 9333
-
 [input]
 # Mientras escribes un comando, sugiere en gris uno anterior que empiece igual
 # o, si no hay ninguno, un comando habitual. La flecha derecha lo acepta.

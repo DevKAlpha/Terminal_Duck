@@ -10,8 +10,6 @@
 mod commands;
 mod state;
 
-use tauri::{Manager, RunEvent};
-
 /// Variables that tell the web view of Windows to start with other
 /// switches, another browser program or another profile folder. One of the
 /// switches opens a debugging port, and whoever connects to it controls
@@ -32,7 +30,7 @@ fn main() {
         std::env::remove_var(name);
     }
 
-    let app = tauri::Builder::default()
+    tauri::Builder::default()
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
@@ -61,9 +59,6 @@ fn main() {
             commands::pick_folder,
             commands::history_list,
             commands::history_add,
-            commands::browser_status,
-            commands::browser_open,
-            commands::browser_close,
             commands::pty_spawn,
             commands::pty_write,
             commands::pty_resize,
@@ -74,12 +69,6 @@ fn main() {
             commands::reveal_path,
             commands::image_preview,
         ])
-        .build(tauri::generate_context!())
+        .run(tauri::generate_context!())
         .expect("the application failed to start");
-
-    app.run(|handle, event| {
-        if let RunEvent::Exit = event {
-            handle.state::<state::AppState>().close_browser();
-        }
-    });
 }
