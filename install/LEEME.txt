@@ -98,7 +98,23 @@ comprobación solos y no instalan nada si no coincide.
 Versiones:  https://github.com/DevKAlpha/Terminal_Duck/releases
 
 
-6. DESINSTALAR
+6. ACTUALIZACIONES
+------------------
+
+La terminal se actualiza sola desde los releases de GitHub. Al abrirse, y
+cada 6 horas, mira si hay una versión nueva; si la hay, la descarga y
+comprueba su firma. Cuando está lista aparece arriba a la derecha un icono
+con un punto azul: desde ahí puedes instalarla ya. Si no, se instala sola
+al cerrar la terminal. Configuración, proyectos e historial no se tocan.
+
+Para que no se conecte nunca a GitHub por su cuenta, escribe en
+config.toml:
+
+  [updates]
+  check = false
+
+
+7. DESINSTALAR
 --------------
 
   Windows   Configuración > Aplicaciones > Aplicaciones instaladas > Terminal_Duck
