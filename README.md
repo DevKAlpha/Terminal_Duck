@@ -665,6 +665,7 @@ Los datos están en la carpeta local del equipo, no en la que se sincroniza con 
 | `stores/update`, `components/UpdateButton`                                           | La versión nueva lista para instalar, su icono con punto azul y la versión dicha con letra (0.2.0 es 0.2A)                                                       |
 | `stores/helpTopics`, `components/HelpPanel`                                          | La guía del botón `?`: temas, sus atajos y el alcance de la terminal                                                                                             |
 | `components/TemplateMenu`, `DuckPicture`                                             | El menú de plantillas, cada una dibujada con su patito                                                                                                           |
+| `components/PopupMenu`, `stores/popupMenu`                                           | Los demás menús (terminal nueva, carpetas, control remoto): dibujados por la app, del ancho de su texto más largo y siempre dentro de la ventana                 |
 | `components/StatusBar`, `HintBar`, `TabBar`, `ToolsBar`, `Divider`, `ShortcutsPanel` | Las demás piezas de la ventana                                                                                                                                   |
 
 Las pestañas inactivas siguen montadas y ocultas: su pantalla y su historial sobreviven al cambio de pestaña, y el shell vive lo mismo que la pestaña. Solo las terminales a la vista dibujan con WebGL: una oculta vuelve al dibujo por DOM, que no dibuja nada mientras no se ve, y recibe un WebGL nuevo al mostrarse. Todas comparten una caché de letras dibujadas, y una oculta con WebGL se quedaba con una copia vieja de ella (letras equivocadas al volver); además así no se agotan los contextos WebGL que admite una página. xterm.js usa las tablas de anchura de Unicode 11, para que emojis y caracteres anchos no desplacen el cursor en las pantallas de los agentes.
@@ -755,7 +756,7 @@ cargo test --workspace
 
 ### Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 247 de la interfaz (Vitest) y 159 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 253 de la interfaz (Vitest) y 159 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
 - **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas, el rótulo y los fotogramas del patito que nada.
