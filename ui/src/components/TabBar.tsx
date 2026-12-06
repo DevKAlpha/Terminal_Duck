@@ -26,6 +26,8 @@ interface TabBarProps {
   guideOpen: boolean;
   /** Shows the guide of the app, or hides it. */
   onToggleGuide: () => void;
+  /** A menu closed without a choice: the keyboard goes back to the terminal. */
+  onMenuDone: () => void;
 }
 
 const focusRing = 'outline-none focus-visible:ring-2 focus-visible:ring-accent';
@@ -95,6 +97,7 @@ export function TabBar(props: TabBarProps) {
         <NewTabMenu
           menu={menu}
           onPick={onPick}
+          onDone={props.onMenuDone}
           name="new-tab"
           label="Nueva pestaña: elige un shell o un agente"
           title="Nueva pestaña: elige un shell o un agente de IA (Ctrl+Shift+M). Ctrl+Shift+T abre el shell predeterminado."
