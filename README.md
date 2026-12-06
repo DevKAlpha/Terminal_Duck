@@ -1,18 +1,49 @@
+<div align="center">
+
+<img src="src-tauri/icons/icon.png" alt="Logo de Terminal_Duck: un patito de goma con una chistera" width="140">
+
 # Terminal_Duck
 
-Versión 0.2A. Los instaladores y los gestores de paquetes solo admiten números, así que en ellos figura como 0.2.0.
+**La terminal que te explica lo que escribes.**
 
-Terminal de escritorio ligera para Windows, Linux y macOS. Pensada para trabajar con los shells de cada sistema, con Git y con agentes de IA, y para que una persona sin experiencia pueda empezar a usar una terminal.
+Una terminal de escritorio para Windows y Linux que trabaja con tus shells, con Git y con agentes de IA como Claude Code, y que acompaña a quien está empezando.
 
-> Las carpetas de configuración y de datos se siguen llamando `terminal`, y el identificador de la app sigue siendo `com.devkalpha.terminal`: así nada de lo que ya tenías se pierde con el cambio de nombre.
+[![Versión publicada](https://img.shields.io/github/v/release/DevKAlpha/Terminal_Duck?label=versi%C3%B3n&color=3b82f6)](https://github.com/DevKAlpha/Terminal_Duck/releases/latest)
+[![Plataformas: Windows y Linux](https://img.shields.io/badge/plataformas-Windows%20%C2%B7%20Linux-555)](#instalar)
+[![Hecha con Rust y Tauri 2](https://img.shields.io/badge/hecha%20con-Rust%20%2B%20Tauri%202-orange)](#arquitectura)
+[![Actualizaciones firmadas](https://img.shields.io/badge/actualizaciones-firmadas-2ea44f)](#actualizaciones)
 
-## Índice
+[**Descargar**](https://github.com/DevKAlpha/Terminal_Duck/releases/latest) · [Instalar](#instalar) · [Qué hace](#qué-hace) · [Guía de uso](#guía-de-uso) · [Por dentro](#por-dentro) · [Contribuir](#contribuir)
 
-- **Usarla:** [Instalar](#instalar) · [Actualizaciones](#actualizaciones) · [Qué hace](#qué-hace) · [Atajos](#atajos) · [Proyectos](#proyectos) · [Espacio de trabajo](#espacio-de-trabajo) · [Mientras escribes un comando](#mientras-escribes-un-comando) · [Mientras un comando trabaja](#mientras-un-comando-trabaja) · [Dónde estás](#dónde-estás) · [Control remoto](#control-remoto) · [Comandos de Linux](#comandos-de-linux) · [Enlaces y rutas](#enlaces-y-rutas) · [Pegar archivos e imágenes](#pegar-archivos-e-imágenes) · [Agentes de IA](#agentes-de-ia) · [Personalizar](#personalizar) · [Dónde están los archivos](#dónde-están-los-archivos)
-- **Por dentro:** [Arquitectura](#arquitectura) · [Seguridad](#seguridad) · [Estructura del repositorio](#estructura-del-repositorio)
-- **Contribuir:** [Ramas](#ramas) · [Desarrollo](#desarrollo) · [Pruebas](#pruebas)
+<img src="assets/terminal-duck.png" alt="La ventana de Terminal_Duck en un proyecto con Git: tras un git status, la línea de ayuda avisa de que en PowerShell ls no entiende -la y propone ls -Force" width="880">
+
+</div>
+
+## Para qué sirve
+
+Una terminal es la ventana donde le das órdenes al equipo escribiendo: instalar un programa, arrancar un proyecto web, guardar cambios en Git o trabajar con un agente de IA. Es muy potente, pero no explica nada: si escribes mal un comando, o uno de otro sistema, solo responde con un error.
+
+Terminal_Duck es una terminal completa, con los mismos shells de siempre, y tres ideas encima:
+
+- **Te explica lo que escribes.** Mientras tecleas, una línea bajo la terminal dice qué hace el comando. Avisa si es de otro sistema (`cls` en Linux, `ls -la` en PowerShell), si parece una errata (`gti`) o si es de los que se lamentan (`rm -rf`), y propone el cambio. También sugiere en gris los comandos que ya usaste.
+- **Ordena tu trabajo por proyectos.** Cada proyecto es una carpeta con sus terminales, y al volver a abrir la app siguen ahí. Puedes ver dos terminales lado a lado, con la carpeta y la rama de Git siempre a la vista.
+- **Es un buen sitio para tus agentes de IA.** Abre Claude Code, Codex, Gemini CLI, OpenCode o GitHub Copilot CLI desde un menú, y los instala si faltan. Les pasa tus capturas de pantalla como imágenes y convierte en clic sus enlaces y rutas.
+
+La ayuda no usa internet ni IA, y nada de lo que escribes sale de tu equipo. La terminal no abre puertos, y solo se conecta a GitHub para buscar versiones nuevas firmadas.
+
+## Cómo funciona
+
+1. **Abres la app.** Detecta los shells que tienes (PowerShell, cmd, Git Bash, WSL, bash, zsh o fish) y abre el tuyo. No trae un shell propio: es tu shell de siempre, en una ventana mejor.
+2. **Escribes.** Cada shell deja una marca invisible tras su prompt, y con ella la terminal sabe qué parte de la pantalla es tu comando. Lo compara con su lista de comandos y con los programas de tu equipo, y te ayuda en la barra inferior.
+3. **Pulsas Enter.** El comando lo ejecuta tu shell, no la terminal. Si tarda, un patito nada en la barra inferior con el tiempo que lleva.
+4. **Lees la salida.** Las direcciones web y las rutas que existen en tu equipo se vuelven enlaces: un clic abre la web o muestra el archivo en el explorador. Un clic nunca ejecuta un archivo.
+5. **Sigues donde lo dejaste.** Proyectos, terminales, aspecto y comandos recordados se guardan en archivos de texto que puedes leer.
+
+Por dentro es una aplicación [Tauri 2](https://tauri.app): un núcleo en Rust que maneja los shells, y una ventana en React con [xterm.js](https://xtermjs.org) que los dibuja. Los detalles están en [Por dentro](#por-dentro).
 
 ## Instalar
+
+Versión 0.2A. Los instaladores y los gestores de paquetes solo admiten números, así que en ellos figura como 0.2.0.
 
 Hay dos formas en cada sistema: con un comando o con un instalador. Las dos instalan lo mismo, completo: la aplicación y lo que necesita para funcionar. Los archivos están en la página de [versiones](https://github.com/DevKAlpha/Terminal_Duck/releases/latest).
 
@@ -81,33 +112,55 @@ La terminal se actualiza sola a partir de los releases de este repositorio: no h
 
 ## Qué hace
 
-- Detecta los shells instalados (PowerShell, Windows PowerShell, cmd, Git Bash, WSL, bash, zsh, fish).
-- Pestañas, una sesión por pestaña. Cada pestaña puede ser un shell o un agente de IA.
-- Proyectos: carpetas con sus terminales, ordenadas en una barra lateral. Se guardan entre sesiones.
-- La barra lateral se lee como el menú de una web: iconos propios, la terminal activa resaltada, cuántas terminales tiene cada proyecto y la letra de la plantilla que uses.
-- Vista dividida: dos terminales lado a lado, con el reparto que tú elijas. Por ejemplo, un agente de IA a un lado y tu shell al otro.
-- Agentes de IA: detecta Claude Code, Codex, Gemini CLI, OpenCode y GitHub Copilot CLI. Los instalados se abren desde el menú de pestaña nueva; los que faltan se instalan desde ahí. Puedes añadir cualquier otro en la configuración.
-- Recuerda tus comandos y los sugiere mientras escribes. Sin historial, sugiere comandos habituales.
-- Mientras un comando largo trabaja, un patito nada en la línea de ayuda con el tiempo transcurrido, como el indicador de Claude Code.
-- Una línea de ayuda explica el comando que escribes, avisa si es de otro sistema o tiene una errata y propone el cambio.
-- Comandos de Linux (`grep`, `ls`, `cat`, `touch`...) también en PowerShell y cmd.
-- Una barra bajo cada terminal muestra la carpeta en la que estás y su rama de Git, y abre la carpeta en el explorador de archivos.
-- Control remoto: abre una terminal en otro equipo por SSH, con tus equipos guardados en un menú.
-- Borra parte de un comando seleccionándola con el ratón o con el teclado.
-- Aspecto de consola de router por defecto: blanco sobre negro, con color solo donde hace falta distinguir algo.
-- Personalizable: temas, colores, fuente, cursor e imagen de fondo.
-- Letra de píxeles de las consolas antiguas (Unifont, a 16 px) en el aspecto por defecto, y JetBrains Mono en las demás plantillas; las dos incluidas, texto nítido en pantallas de alta densidad y zoom con el teclado.
-- Avisa si faltan Node.js o Docker y los instala con un clic, en una pestaña donde ves el comando.
-- Pega y suelta archivos e imágenes: entran en la terminal como rutas, que es como los agentes de IA reciben una captura o un documento.
-- Plantillas de aspecto, sencillas y detalladas, para cambiar el look con un clic y aprender a personalizarlo.
-- Enlaces: las direcciones web se abren en el navegador, y las rutas de archivos y carpetas, en el explorador de archivos.
-- Ayuda dentro de la app: el botón `?` de la barra de pestañas explica qué hace cada herramienta, con sus atajos, y hasta dónde llega la terminal.
-- Atajos de teclado para todo: terminales, proyectos, vista dividida, menús y pantalla completa. `F1` los muestra.
-- Archivos ordenados en tres carpetas (programa, configuración y datos), a un clic desde el menú «Carpetas».
-- Copiar y pegar. Lo pegado entra sin caracteres de control: un texto copiado de una web no puede ejecutar nada por su cuenta.
-- El rótulo `TERMINAL_DUCK` con su patito, hecho de puntos cuadrados como los bloques de una terminal, siempre a la vista sobre la terminal. Toma los colores de la plantilla que uses.
+### Para escribir comandos
 
-## Atajos
+- **Línea de ayuda:** qué hace el comando, si es de otro sistema, si parece una errata o si es fácil de lamentar. `Ctrl+.` aplica el cambio que propone.
+- **Sugerencias en gris** de tus comandos anteriores, que `Tab` o `→` completan. Sin historial, sugiere comandos habituales.
+- **Comandos de Linux** (`grep`, `ls`, `cat`, `touch`…) también en PowerShell y cmd, con las herramientas de Git para Windows.
+- **Borrar seleccionando:** parte de un comando se borra seleccionándola con el ratón o con el teclado.
+- **Un patito que nada** en la barra inferior mientras un comando largo trabaja, con el tiempo que lleva.
+
+### Para organizarte
+
+- **Proyectos:** carpetas con sus terminales, en una barra lateral. Se guardan entre sesiones.
+- **Pestañas:** una sesión por pestaña, sea un shell o un agente de IA.
+- **Vista dividida:** dos terminales lado a lado; por ejemplo, un agente a un lado y tu shell al otro.
+- **Dónde estás:** bajo cada terminal, la carpeta, su rama de Git y un botón que la abre en el explorador de archivos.
+- **Control remoto:** una terminal en otro equipo por SSH, con tus equipos de `~/.ssh/config` en un menú.
+- **Ayuda a mano:** atajos de teclado para todo (`F1` los muestra) y una guía dentro de la app (botón `?`).
+
+### Para trabajar con agentes de IA
+
+- **Agentes conocidos:** Claude Code, Codex, Gemini CLI, OpenCode y GitHub Copilot CLI. Abre los instalados e instala los que faltan, en una pestaña donde ves el comando. Puedes añadir cualquier otro.
+- **Imágenes y capturas:** `Ctrl+V` pasa al agente una imagen o una captura (`Windows+Shift+S`) como imagen, con su miniatura real sobre la terminal.
+- **Archivos:** pegados o soltados sobre la ventana, entran como rutas, con las comillas de tu shell.
+- **Enlaces:** las direcciones y rutas se abren con un clic, también las que Claude Code marca aunque ocupen varias filas.
+- **Varias líneas:** `Shift+Enter` escribe una línea nueva sin enviar el mensaje.
+
+### A tu gusto
+
+- **Nueve plantillas de aspecto**, cada una con su letra, sus colores y su patito, que se aplican con un clic.
+- **Un archivo de configuración comentado:** tema, colores, fuente, cursor e imagen de fondo. Los cambios se ven al guardar.
+- **Aspecto de fábrica de consola de router:** letra de píxeles (Unifont) blanca sobre negro, con color solo donde hace falta.
+- **Zoom** con el teclado y pantalla completa.
+
+### Seguro por diseño
+
+- **Pegar no ejecuta nada:** lo pegado entra sin caracteres de control, así que un texto copiado de una web no puede ejecutar nada por su cuenta.
+- **Nada a tus espaldas:** la terminal no abre puertos ni ejecuta nada sin que lo pidas, y cada instalación se ve en su pestaña.
+- **Historial con filtro:** no guarda lo que parece una contraseña o un token.
+- **Actualizaciones firmadas:** se actualiza sola, y solo acepta versiones con la firma de Terminal_Duck.
+
+<p align="center">
+  <img src="assets/plantillas.png" alt="El menú de plantillas: nueve aspectos, cada uno con su patito, sus colores y su letra" height="360">
+  <img src="assets/ayuda.png" alt="La guía del botón ?, abierta en el tema de agentes de IA" height="360">
+</p>
+
+## Guía de uso
+
+Todo lo que hace la terminal, tema por tema. Dentro de la app, el botón `?` de la barra de pestañas resume lo mismo y `F1` muestra los atajos.
+
+### Atajos
 
 `F1` muestra esta lista dentro de la terminal. Casi todos son `Ctrl+Shift` más una letra: una terminal no puede enviar esas combinaciones a un shell, así que ningún atajo le quita una tecla a un programa.
 
@@ -135,7 +188,7 @@ La terminal se actualiza sola a partir de los releases de este repositorio: no h
 | `Ctrl+Shift+C`                  | Copiar                                                           |
 | `Ctrl+C`                        | Copiar si hay texto seleccionado; si no, interrumpir el programa |
 | `Ctrl+V` / `Ctrl+Shift+V`       | Pegar texto, archivos o una imagen                               |
-| `→`                             | Aceptar el comando sugerido en gris                              |
+| `Tab` o `→`                     | Aceptar el comando sugerido en gris                              |
 | `Ctrl+.`                        | Aplicar el cambio que propone la línea de ayuda                  |
 | `Ctrl+←` / `Ctrl+→`             | Seleccionar el comando carácter a carácter                       |
 | `Ctrl+↑` / `Ctrl+↓`             | Seleccionar por filas, si el comando ocupa varias                |
@@ -146,7 +199,7 @@ La terminal se actualiza sola a partir de los releases de este repositorio: no h
 | Clic en una ruta                | Mostrar el archivo o la carpeta en el explorador de archivos     |
 | `F2` o doble clic en un nombre  | Cambiar el nombre de un proyecto o de una terminal               |
 
-## Proyectos
+### Proyectos
 
 Un proyecto es una carpeta con sus terminales, como una carpeta de conversaciones. Se crean con el `+` de la barra lateral, que pide la carpeta.
 
@@ -159,7 +212,7 @@ Un proyecto es una carpeta con sus terminales, como una carpeta de conversacione
 
 Se guarda la lista (nombres, carpetas, qué ejecuta cada terminal). El texto y el historial de las terminales no se guardan.
 
-## Espacio de trabajo
+### Espacio de trabajo
 
 La ventana tiene tres partes, y tú decides cuánto ocupa cada una:
 
@@ -180,7 +233,7 @@ La ventana tiene tres partes, y tú decides cuánto ocupa cada una:
 
 Los divisores también se mueven con el teclado: lleva el foco a uno con `Tab` y usa las flechas izquierda y derecha.
 
-## Mientras escribes un comando
+### Mientras escribes un comando
 
 **Sugerencias.** La terminal recuerda los comandos que ejecutas. Al escribir, muestra en gris el más reciente que empieza igual; `Tab` (o la flecha derecha) lo completa. Donde el shell dibuja su propia sugerencia (PowerShell, fish), `Tab` también la acepta. Sin nada en gris, `Tab` sigue siendo el autocompletado del shell. Si ninguno empieza así, sugiere un comando habitual (`gi` propone `git`), solo de programas que tienes instalados.
 
@@ -232,7 +285,7 @@ select_with = "shift"
 
 El filtro de credenciales reduce el riesgo, no lo elimina: un secreto escrito de otra forma sí se guardaría.
 
-## Mientras un comando trabaja
+### Mientras un comando trabaja
 
 Un comando que tarda deja la pantalla quieta, y una pantalla quieta parece colgada. Si un comando sigue en marcha pasado un segundo, la línea de ayuda muestra un patito con chistera que nada sobre olas, una palabra de lo que hace (`Remando`, `Chapoteando`, `Buceando`…) y el tiempo transcurrido:
 
@@ -250,7 +303,7 @@ Un comando que tarda deja la pantalla quieta, y una pantalla quieta parece colga
 
 Un programa que espera tu respuesta sin que hayas escrito nada todavía (una pregunta de `Read-Host`, por ejemplo) se ve igual que uno que trabaja: el patito sigue nadando hasta que escribes.
 
-## Dónde estás
+### Dónde estás
 
 Bajo cada terminal hay una barra. A la izquierda dice dónde estás; a la derecha, lo que puedes hacer desde ahí:
 
@@ -266,7 +319,7 @@ La barra sigue al shell: se actualiza después de cada comando (`cd`, `git switc
 - En PowerShell, si entras en el registro (`cd HKLM:`), la barra sigue mostrando la última carpeta de archivos.
 - Las carpetas compartidas por otro equipo (`\\servidor\carpeta`) no se muestran. Mirarlas enviaría tus credenciales a ese equipo sin que lo hayas pedido.
 
-## Control remoto
+### Control remoto
 
 «Control remoto», en la barra bajo la terminal, abre una terminal en otro equipo por SSH: un servidor, otra máquina de tu red, una Raspberry Pi.
 
@@ -281,7 +334,7 @@ La conexión siempre sale de tu equipo hacia el otro, con el programa `ssh` del 
 - Para un puerto distinto u otras opciones, guarda el equipo en `~/.ssh/config` o escribe el comando `ssh` tú mismo.
 - En la pestaña remota, la barra sigue mostrando la carpeta de tu equipo: el shell del otro lado no anuncia la suya.
 
-## Comandos de Linux
+### Comandos de Linux
 
 En Linux, la terminal abre primero tu shell de inicio de sesión. La ayuda al escribir funciona en bash, zsh y fish.
 
@@ -293,7 +346,7 @@ En Windows hay tres formas de usar comandos de Linux:
 
 En PowerShell, `ls`, `cat`, `rm`, `cp` y `mv` son nombres de comandos propios de PowerShell y no aceptan las opciones de Linux. La línea de ayuda avisa y propone la forma de PowerShell.
 
-## Enlaces y rutas
+### Enlaces y rutas
 
 Lo que un programa imprime y se puede abrir queda subrayado al pasar el ratón, con el puntero de mano. Un clic lo abre, como en una página web (`Ctrl+clic` también sirve), según lo que sea:
 
@@ -312,7 +365,7 @@ Se reconocen rutas completas (`C:\Users\ana\notas.txt`, `/etc/hosts`), desde tu 
 - Una ruta sin marcar que no cabe en una fila y sigue en la siguiente no se reconoce.
 - En WSL las rutas son de Linux y no se pueden mostrar desde aquí.
 
-## Pegar archivos e imágenes
+### Pegar archivos e imágenes
 
 Una terminal solo recibe texto, así que un archivo entra como su ruta. Es lo que esperan los programas, y la mayoría de los agentes de IA adjuntan la imagen cuya ruta reciben.
 
@@ -347,7 +400,7 @@ Sirve cualquier tipo de archivo (imágenes, PDF, documentos, hojas de cálculo, 
 | Linux   | `~/.local/share/terminal/data/pasted`                |
 | macOS   | `~/Library/Application Support/terminal/data/pasted` |
 
-## Agentes de IA
+### Agentes de IA
 
 El `+` de la barra de pestañas, y el `+` de cada proyecto en la barra lateral, abren el menú de pestaña nueva para elegir qué será, con tres grupos: shells, agentes instalados y agentes que se pueden instalar. Un agente se abre en una pestaña normal del shell por defecto: al salir del agente, el shell sigue ahí.
 
@@ -359,14 +412,14 @@ name = "Aider"
 command = "aider"
 ```
 
-### Líneas que un agente oculta
+#### Líneas que un agente oculta
 
 Claude Code pliega lo largo para que quepa en pantalla, y la línea de ayuda explica cómo verlo:
 
 - **«(ctrl+o to expand)»**: `Ctrl+O` muestra todo lo plegado y `Ctrl+O` otra vez vuelve a la conversación. La terminal no usa `Ctrl+O` para nada: llega siempre a Claude.
 - **«✂ N lines hidden»**: Claude recorta la vista previa de un cambio a las filas que caben en la ventana, y ninguna tecla la despliega. Más filas muestran más líneas: `F11` (pantalla completa) o `Ctrl -` (letra más pequeña). Con la letra por defecto, una ventana de 960 × 600 tiene 25 filas.
 
-## Personalizar
+### Personalizar
 
 «Personalizar», en la barra lateral, abre el archivo de configuración. Los cambios se aplican al guardar. Si el archivo tiene un error, la terminal lo muestra y mantiene la configuración anterior.
 
@@ -394,7 +447,7 @@ size = 15
 
 La imagen de fondo se ve en las pestañas abiertas después de ponerla.
 
-### Plantillas
+#### Plantillas
 
 «Plantillas», en la barra lateral (`Ctrl+Shift+P`), abre un menú con cada aspecto dibujado tal como es: su patito, sobre sus colores, y su nombre en su letra. La plantilla en uso sale marcada. Las flechas se mueven, `Enter` elige y `Esc` cierra. Sirven para dos cosas: cambiar el look con un clic y ver cómo se escribe una personalización. Después de aplicar una, «Personalizar» abre tu archivo con el texto de la plantilla, comentado, para que lo cambies a tu gusto.
 
@@ -425,7 +478,7 @@ El archivo se crea en el primer arranque, con comentarios que explican cada opci
 | Linux   | `~/.config/terminal/config.toml`                     |
 | macOS   | `~/Library/Application Support/terminal/config.toml` |
 
-## Dónde están los archivos
+### Dónde están los archivos
 
 La terminal usa tres carpetas, cada una con un trabajo. El menú «Carpetas» de la barra lateral (`Ctrl+Shift+F`) abre cualquiera de ellas en el explorador de archivos.
 
@@ -439,12 +492,17 @@ La terminal usa tres carpetas, cada una con un trabajo. El menú «Carpetas» de
 - Borrar la carpeta de datos no rompe nada: solo se pierden los comandos recordados y las imágenes pegadas. Borrar la de configuración devuelve el aspecto de fábrica.
 - Desinstalar no toca ni la configuración ni los datos.
 - Las versiones anteriores guardaban los datos sueltos junto al programa. Al abrir esta versión se mueven solos a `data`.
+- Las carpetas de configuración y de datos se llaman `terminal`, y el identificador de la app es `com.devkalpha.terminal`: vienen del nombre anterior de la app y se mantienen para que no se pierda nada de lo que ya tenías.
 
-## Arquitectura
+## Por dentro
+
+Cómo está hecha la terminal y qué decisiones la protegen. Para usarla no hace falta leer esto.
+
+### Arquitectura
 
 Terminal_Duck es una aplicación [Tauri 2](https://tauri.app): un proceso nativo escrito en Rust que posee los shells, y una ventana web (WebView2 en Windows, WebKitGTK en Linux, WKWebView en macOS) que dibuja. La ventana nunca toca el sistema por su cuenta: todo pasa por un conjunto cerrado de comandos.
 
-### Capas
+#### Capas
 
 ```
 ┌──────────────────────────────── ventana (ui/) ────────────────────────────────┐
@@ -466,7 +524,7 @@ Terminal_Duck es una aplicación [Tauri 2](https://tauri.app): un proceso nativo
 - **`src-tauri/`** solo conecta: posee la ventana, expone los crates como comandos y reenvía sus eventos.
 - **`ui/`** dibuja y decide qué pedir. La lógica de la interfaz vive en funciones puras con tests (`ui/src/stores`); los componentes solo pintan.
 
-### Qué hace cada crate
+#### Qué hace cada crate
 
 | Crate            | Responsabilidad                                                                                                                                                                                                               |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -476,9 +534,9 @@ Terminal_Duck es una aplicación [Tauri 2](https://tauri.app): un proceso nativo
 | `crates/history` | Comandos recordados en un archivo de texto, uno por línea. Decide qué no se guarda: credenciales, comandos que empiezan por espacio, entradas de varias líneas o de más de 2000 caracteres.                                   |
 | `crates/tools`   | Informa de qué hay instalado (Node.js, Docker, agentes de IA, `ssh`) y del comando que instala lo que falta. Nunca ejecuta un instalador. Lee los nombres de equipo de `~/.ssh/config` (módulo `ssh`), nunca las claves.      |
 | `crates/context` | La rama de Git de una carpeta, leída de los archivos de `.git` sin arrancar `git`: se consulta tras cada comando.                                                                                                             |
-| `crates/paste`   | Lee el portapapeles: texto, archivos copiados o una imagen, que guarda como PNG para poder pegarla como ruta. Borra las imágenes de más de 7 días.                                                                            |
+| `crates/paste`   | Lee el portapapeles: texto, archivos copiados o una imagen, que guarda como PNG (las capturas, como `Screen Shot N`). Borra las imágenes de más de 7 días.                                                                    |
 
-### Recorrido de una tecla y de la salida
+#### Recorrido de una tecla y de la salida
 
 1. xterm.js traduce la tecla a bytes (`onData`). Antes de enviarlos, `promptAssist` lee de la pantalla la línea que se está escribiendo.
 2. La ventana llama a `pty_write` con el id de la sesión. El proceso nativo escribe los bytes en el pseudo-terminal.
@@ -491,7 +549,7 @@ En Windows, ConPTY pregunta la posición del cursor al arrancar (`ESC [ 6 n`) y 
 
 Cada sesión arranca con `TERM=xterm-256color`, `COLORTERM=truecolor` y `FORCE_HYPERLINK=1` (esta última solo si no la tienes ya definida).
 
-### Marcas de prompt
+#### Marcas de prompt
 
 Una terminal solo ve caracteres: no distingue el comando que escribes de la salida que lo rodea. Las sugerencias, la línea de ayuda y el borrado por selección necesitan saberlo. Cada shell se arranca de modo que imprima una marca invisible tras su prompt (`OSC 133 ; B`, la que usan otras terminales) y anuncie su carpeta. Nada se escribe en tus archivos de configuración de shell: todo va en argumentos y variables del proceso que se arranca.
 
@@ -506,7 +564,7 @@ Una terminal solo ve caracteres: no distingue el comando que escribes de la sali
 
 Un shell sin marcas (`sh`, o un prompt que sustituye al nuestro) funciona como terminal normal, sin ayuda al escribir.
 
-### Lo que imprime un programa no es de fiar
+#### Lo que imprime un programa no es de fiar
 
 Cualquier programa, o un archivo mostrado con `cat`, puede imprimir secuencias de escape. Por eso:
 
@@ -515,7 +573,7 @@ Cualquier programa, o un archivo mostrado con `cat`, puede imprimir secuencias d
 - **Abrir**: una carpeta se abre en el explorador y un archivo se muestra seleccionado en su carpeta. Nunca se abre un archivo con su programa: si fuera un ejecutable, se ejecutaría.
 - **Enlaces web**: solo `http` y `https`. La restricción está en los permisos de la ventana, no solo en la interfaz. Se abren con un clic, salvo que el clic esté seleccionando texto (`opensLink`).
 
-### Comandos IPC
+#### Comandos IPC
 
 La ventana solo puede llamar a estos comandos. La regla común: envía identificadores, nunca rutas ni programas.
 
@@ -541,7 +599,7 @@ La ventana solo puede llamar a estos comandos. La regla común: envía identific
 
 Eventos hacia la ventana: `config-changed`, con la configuración nueva tras guardar el archivo; `config-error`, con el motivo si el archivo tiene un error; y `update-ready`, cuando una versión nueva está descargada y comprobada.
 
-### Configuración
+#### Configuración
 
 Un archivo TOML legible. Todas las claves son opcionales: la que falta toma su valor por defecto, y una clave desconocida se ignora. Se vigila la carpeta, no el archivo, porque muchos editores sustituyen el archivo al guardar. Un archivo con error no se aplica: se conserva la configuración anterior y la ventana muestra el motivo.
 
@@ -572,7 +630,7 @@ Un tema parte de un `preset` y cualquier color escrito lo sustituye. xterm.js su
 
 Si tu archivo conserva, sin tocar, las líneas de tema o de fuente que escribió una versión anterior, se actualizan una vez al abrir. Un valor que hayas cambiado no se toca.
 
-### Qué se guarda en disco
+#### Qué se guarda en disco
 
 | Archivo                  | Formato | Contenido                                                               |
 | ------------------------ | ------- | ----------------------------------------------------------------------- |
@@ -585,7 +643,7 @@ Si tu archivo conserva, sin tocar, las líneas de tema o de fuente que escribió
 
 Los datos están en la carpeta local del equipo, no en la que se sincroniza con la cuenta: el historial puede contener lo que el filtro no vio. El ancho de la barra lateral, el reparto de la vista dividida y si la barra está oculta se guardan en el almacenamiento de la ventana.
 
-### La interfaz por dentro
+#### La interfaz por dentro
 
 | Módulo (`ui/src`)                                                                    | Papel                                                                                                                                                            |
 | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -604,13 +662,17 @@ Los datos están en la carpeta local del equipo, no en la que se sincroniza con 
 | `stores/banner`, `components/Welcome`                                                | El rótulo: rejillas de puntos convertidas en formas                                                                                                              |
 | `components/TerminalPane`                                                            | Una pestaña: una pantalla de xterm.js unida a una sesión                                                                                                         |
 | `components/Sidebar`, `SidebarIcon`                                                  | Barra lateral e iconos propios                                                                                                                                   |
+| `stores/update`, `components/UpdateButton`                                           | La versión nueva lista para instalar, su icono con punto azul y la versión dicha con letra (0.2.0 es 0.2A)                                                       |
+| `stores/helpTopics`, `components/HelpPanel`                                          | La guía del botón `?`: temas, sus atajos y el alcance de la terminal                                                                                             |
+| `components/TemplateMenu`, `DuckPicture`                                             | El menú de plantillas, cada una dibujada con su patito                                                                                                           |
+| `components/PopupMenu`, `stores/popupMenu`                                           | Los demás menús (terminal nueva, carpetas, control remoto): dibujados por la app, del ancho de su texto más largo y siempre dentro de la ventana                 |
 | `components/StatusBar`, `HintBar`, `TabBar`, `ToolsBar`, `Divider`, `ShortcutsPanel` | Las demás piezas de la ventana                                                                                                                                   |
 
 Las pestañas inactivas siguen montadas y ocultas: su pantalla y su historial sobreviven al cambio de pestaña, y el shell vive lo mismo que la pestaña. Solo las terminales a la vista dibujan con WebGL: una oculta vuelve al dibujo por DOM, que no dibuja nada mientras no se ve, y recibe un WebGL nuevo al mostrarse. Todas comparten una caché de letras dibujadas, y una oculta con WebGL se quedaba con una copia vieja de ella (letras equivocadas al volver); además así no se agotan los contextos WebGL que admite una página. xterm.js usa las tablas de anchura de Unicode 11, para que emojis y caracteres anchos no desplacen el cursor en las pantallas de los agentes.
 
 `Shift+Enter` se envía como `ESC` + `Enter`: es lo que los agentes de IA leen como «línea nueva, no enviar todavía».
 
-### Instaladores
+#### Instaladores
 
 | Sistema | Paquete                         | Cómo está hecho                                                                                                                             |
 | ------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -621,7 +683,7 @@ Las pestañas inactivas siguen montadas y ocultas: su pantalla y su historial so
 
 Cada versión se publica con `SHA256SUMS`, la firma de cada paquete (`.sig`) y `latest.json`, el archivo que lee el actualizador. Los guiones `install/install.ps1` e `install/install.sh` descargan solo por `https`, comparan la suma antes de ejecutar nada y aceptan una carpeta local como origen para instalar sin conexión.
 
-## Seguridad
+### Seguridad
 
 Una terminal ejecuta lo que se le pide; lo que debe impedir es que algo se ejecute sin que tú lo pidas.
 
@@ -638,7 +700,11 @@ Una terminal ejecuta lo que se le pide; lo que debe impedir es que algo se ejecu
 
 Límites conocidos: el instalador de Windows no lleva firma de Authenticode, así que Windows avisa al descargarlo a mano. `SHA256SUMS` prueba que la descarga llegó entera, no quién la publicó; las actualizaciones, en cambio, sí comprueban quién las publicó.
 
-## Ramas
+## Contribuir
+
+Cómo se organiza el trabajo en este repositorio, cómo se compila y cómo se prueba.
+
+### Ramas
 
 Cada parte de la terminal tiene su rama. Un cambio se hace en la rama de su área, se integra en `develop` y, cuando la versión está probada, pasa a `main`.
 
@@ -652,7 +718,7 @@ Cada parte de la terminal tiene su rama. Un cambio se hace en la rama de su áre
 | `area/tools`    | Herramientas y agentes, SSH, rama de Git, pegado              | `crates/tools`, `crates/context`, `crates/paste`                                    |
 | `area/ui`       | Interfaz: pestañas, proyectos, barra lateral, rótulo, atajos  | `ui/src`                                                                            |
 | `area/install`  | Instaladores, guiones de instalación e iconos                 | `install`, `src-tauri/tauri.conf.json`, `src-tauri/windows`, `src-tauri/icons`      |
-| `area/docs`     | Documentación                                                 | `README.md`                                                                         |
+| `area/docs`     | Documentación                                                 | `README.md`, `assets`                                                               |
 
 Cómo se trabaja:
 
@@ -664,7 +730,7 @@ Cómo se trabaja:
 
 Un cambio que toca varias áreas va en la rama de la principal y nombra las demás en el commit.
 
-## Desarrollo
+### Desarrollo
 
 Requisitos: [Node.js](https://nodejs.org) 20 o superior, [Rust](https://rustup.rs) estable y los [requisitos de Tauri](https://tauri.app/start/prerequisites/) para tu sistema (en Windows, las Build Tools de Visual Studio con C++).
 
@@ -688,16 +754,16 @@ cargo test --workspace
 
 `npm run build` va antes que los comandos de `cargo`: la app Rust incluye `ui/dist` al compilar.
 
-## Pruebas
+### Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 247 de la interfaz (Vitest) y 159 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 253 de la interfaz (Vitest) y 159 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
 - **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas, el rótulo y los fotogramas del patito que nada.
 - **Linux sin equipo Linux:** `cargo clippy` y `cargo test` se pasan también en un contenedor de Debian, y los paquetes `.deb` y `.rpm` se instalan en contenedores limpios de Debian y Fedora.
 - **Estilo:** Prettier, ESLint y `tsc` en modo estricto para la interfaz; `rustfmt` y `clippy` con los avisos como errores para Rust.
 
-## Estructura del repositorio
+### Estructura del repositorio
 
 ```
 Cargo.toml                 Espacio de trabajo de Rust: los crates y la app
@@ -731,6 +797,7 @@ src-tauri/
   src/main.rs              Arranque, complementos y registro de comandos
   src/commands.rs          Los comandos IPC
   src/state.rs             Estado compartido: sesiones, carpetas, configuración
+  src/updates.rs           Actualizaciones desde los releases de GitHub, con su firma
   capabilities/            Permisos de la ventana
   tauri.conf.json          Ventana, política de contenido e instaladores
   windows/installer.nsi    Plantilla del instalador de Windows
@@ -747,4 +814,6 @@ ui/
 install/
   install.ps1, install.sh  Instalar por comando
   LEEME.txt                Lo que se instala y dónde, para quien usa la app
+
+assets/                    Capturas de la app que muestra este README
 ```

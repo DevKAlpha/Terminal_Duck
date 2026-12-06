@@ -1,8 +1,9 @@
-import { useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useState, type KeyboardEvent } from 'react';
 import type { AppFolder, Template } from '../ipc';
 import type { MenuGroup, MenuItem } from '../stores/menu';
 import { tabsOf, type Project, type Tab } from '../stores/tabs';
 import { NewTabMenu } from './NewTabMenu';
+import { PopupMenu, type PopupItem } from './PopupMenu';
 import { SidebarIcon, type SidebarIconName } from './SidebarIcon';
 import { TemplateMenu } from './TemplateMenu';
 
@@ -96,35 +97,32 @@ interface MenuProps {
   /** Name the keyboard shortcuts find this menu by. */
   menu: string;
   title: string;
-  onPick: (value: string) => void;
-  children: ReactNode;
+  items: PopupItem[];
+  onPick: (key: string) => void;
+  /** The menu closed, chosen or not: the keyboard goes back to the terminal. */
+  onDone: () => void;
 }
 
-/**
- * A row that opens a list of choices. The list is a native select laid
- * over the row, invisible: keyboard and screen-reader support for free, and
- * the row looks like the others.
- */
-function Menu({ icon, label, menu, title, onPick, children }: MenuProps) {
+/** A row that opens a list of choices, above it: the row sits at the bottom of the sidebar. */
+function Menu({ icon, label, menu, title, items, onPick, onDone }: MenuProps) {
   return (
-    <div className={`relative ${quietRow} focus-within:ring-2 focus-within:ring-accent`}>
+    <PopupMenu
+      groups={[{ items }]}
+      onPick={(key) => {
+        onPick(key);
+        onDone();
+      }}
+      onDone={onDone}
+      label={title.split('.')[0]!}
+      title={title}
+      name={menu}
+      side="above"
+      className={`${quietRow} ${focusRing}`}
+    >
       <SidebarIcon name={icon} />
-      <span className="min-w-0 flex-1 truncate">{label}</span>
+      <span className="min-w-0 flex-1 truncate text-left">{label}</span>
       <SidebarIcon name="down" size={1} />
-      <select
-        data-menu={menu}
-        aria-label={title.split('.')[0]}
-        title={title}
-        value=""
-        onChange={(event) => onPick(event.target.value)}
-        className="absolute inset-0 size-full cursor-pointer opacity-0"
-      >
-        <option value="" disabled hidden>
-          {label}
-        </option>
-        {children}
-      </select>
-    </div>
+    </PopupMenu>
   );
 }
 
@@ -242,6 +240,7 @@ export function Sidebar(props: SidebarProps) {
         <NewTabMenu
           menu={props.menu}
           onPick={(item) => props.onPickIn(projectId, item)}
+          onDone={props.onMenuDone}
           label={`Nueva terminal en ${name}`}
           title="Nueva terminal aquí: elige un shell o un agente de IA"
           className={`${smallButton} hidden border border-fg/20 group-focus-within:grid group-hover:grid`}
@@ -381,18 +380,14 @@ export function Sidebar(props: SidebarProps) {
           label="Carpetas"
           menu="folders"
           title="Carpetas de la terminal. (Ctrl+Shift+F) Abre en el explorador de archivos una de las carpetas de la terminal. El archivo LEEME.txt de la carpeta del programa explica qué hay en cada una."
+          items={[
+            { key: 'program', label: 'Programa: la aplicación y LEEME.txt' },
+            { key: 'config', label: 'Configuración: config.toml y tus proyectos' },
+            { key: 'data', label: 'Datos: comandos recordados e imágenes pegadas' },
+          ]}
           onPick={(which) => props.onOpenAppFolder(which as AppFolder)}
-        >
-          <option value="program" className="bg-bg text-fg">
-            Programa: la aplicación y LEEME.txt
-          </option>
-          <option value="config" className="bg-bg text-fg">
-            Configuración: config.toml y tus proyectos
-          </option>
-          <option value="data" className="bg-bg text-fg">
-            Datos: comandos recordados e imágenes pegadas
-          </option>
-        </Menu>
+          onDone={props.onMenuDone}
+        />
         <button
           type="button"
           title="Muestra todos los atajos de teclado (F1)"

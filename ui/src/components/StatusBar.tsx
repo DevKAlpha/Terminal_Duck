@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import type { Place, SshHost } from '../ipc';
 import { sshCommand } from '../stores/remote';
+import { PopupMenu } from './PopupMenu';
 
 interface StatusBarProps {
   /** The help line: what the command being typed does, or the duck while a command runs. */
@@ -153,39 +154,33 @@ function RemoteControl({ available, hosts, onConnect, onCancel }: RemoteControlP
   }
 
   return (
-    // A native select laid over the label: keyboard and screen-reader
-    // support for free, as in the new-tab menu.
-    <label
+    // Above the bar, lined up with its right end: the bar is at the bottom.
+    <PopupMenu
+      groups={[
+        {
+          label: 'Tus equipos (configuración de SSH)',
+          items: hosts.map((host) => ({
+            key: host.name,
+            label: host.address ? `${host.name} (${host.address})` : host.name,
+          })),
+        },
+        { items: [{ key: OTHER, label: 'Otro equipo…' }] },
+      ]}
+      onPick={(key) => {
+        if (key === OTHER) setTyped('');
+        else onConnect(key);
+      }}
+      onDone={onCancel}
+      label="Control remoto: conectar a otro equipo por SSH"
       title="Abre una terminal en otro equipo por SSH (Ctrl+Shift+R)"
-      className={`relative focus-within:ring-2 focus-within:ring-accent ${action}`}
+      name="remote"
+      side="above"
+      align="end"
+      className={action}
     >
       <RemoteIcon />
       <span className={label}>Control remoto</span>
-      <select
-        data-menu="remote"
-        aria-label="Control remoto: conectar a otro equipo por SSH"
-        value=""
-        onChange={(event) => {
-          if (event.target.value === OTHER) setTyped('');
-          else onConnect(event.target.value);
-        }}
-        className="absolute inset-0 cursor-pointer appearance-none opacity-0"
-      >
-        <option value="" disabled hidden />
-        {hosts.length > 0 && (
-          <optgroup label="Tus equipos (configuración de SSH)" className="bg-bg text-fg">
-            {hosts.map((host) => (
-              <option key={host.name} value={host.name} className="bg-bg text-fg">
-                {host.address ? `${host.name} (${host.address})` : host.name}
-              </option>
-            ))}
-          </optgroup>
-        )}
-        <option value={OTHER} className="bg-bg text-fg">
-          Otro equipo…
-        </option>
-      </select>
-    </label>
+    </PopupMenu>
   );
 }
 
