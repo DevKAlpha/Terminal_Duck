@@ -1,12 +1,16 @@
 import type { ReactNode } from 'react';
 import type { MenuGroup, MenuItem } from '../stores/menu';
+import { PopupMenu } from './PopupMenu';
 
 interface NewTabMenuProps {
   /** What a new tab can be: shells, agents, installs. */
   menu: MenuGroup[];
   onPick: (item: MenuItem) => void;
-  /** What the control says to a screen reader, and in its tooltip. */
+  /** The menu closed without a choice: the keyboard goes back to the terminal. */
+  onDone?: () => void;
+  /** What the control says to a screen reader. */
   label: string;
+  /** Its tooltip. */
   title: string;
   /** Name the keyboard shortcuts find the menu by (`data-menu`). */
   name?: string;
@@ -16,15 +20,11 @@ interface NewTabMenuProps {
   children: ReactNode;
 }
 
-/**
- * A "+" that asks what the new terminal should be: which shell, or which AI
- * agent. The list is a native select laid over the control, invisible:
- * keyboard and screen-reader support for free, and the control looks like
- * any other button.
- */
+/** A "+" that asks what the new terminal should be: which shell, or which AI agent. */
 export function NewTabMenu({
   menu,
   onPick,
+  onDone,
   label,
   title,
   name,
@@ -33,36 +33,22 @@ export function NewTabMenu({
 }: NewTabMenuProps) {
   const items = menu.flatMap((group) => group.items);
   return (
-    <div
+    <PopupMenu
+      groups={menu.map((group) => ({
+        label: group.label,
+        items: group.items.map((item) => ({ key: item.key, label: item.label })),
+      }))}
+      onPick={(key) => {
+        const item = items.find((candidate) => candidate.key === key);
+        if (item) onPick(item);
+      }}
+      onDone={onDone}
+      label={label}
       title={title}
-      className={`relative focus-within:ring-2 focus-within:ring-accent ${className}`}
+      name={name}
+      className={`outline-none focus-visible:ring-2 focus-visible:ring-accent ${className}`}
     >
       {children}
-      <select
-        data-menu={name}
-        aria-label={label}
-        value=""
-        onChange={(event) => {
-          const item = items.find((candidate) => candidate.key === event.target.value);
-          if (item) onPick(item);
-        }}
-        className="absolute inset-0 size-full cursor-pointer opacity-0"
-      >
-        <option value="" disabled hidden>
-          {label}
-        </option>
-        {menu
-          .filter((group) => group.items.length > 0)
-          .map((group) => (
-            <optgroup key={group.label} label={group.label} className="bg-bg text-fg">
-              {group.items.map((item) => (
-                <option key={item.key} value={item.key} className="bg-bg text-fg">
-                  {item.label}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-      </select>
-    </div>
+    </PopupMenu>
   );
 }

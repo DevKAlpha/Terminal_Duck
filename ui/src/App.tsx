@@ -163,28 +163,9 @@ function openMenu(name: 'new-tab' | 'templates' | 'folders' | 'remote') {
       name === 'remote'
         ? document.getElementById(`panel-${useTabs.getState().activeId}`)
         : document;
-    const target = scope?.querySelector<HTMLElement>(`[data-menu="${name}"]`);
-    if (!target) return;
-    // A menu of the app's own (the looks) opens with its button and gives
-    // the keyboard back by itself.
-    if (!(target instanceof HTMLSelectElement)) return target.click();
-    const menu = target;
-    menu.focus();
-    const back = (event: Event) => {
-      if (event instanceof KeyboardEvent && event.key !== 'Escape') return;
-      menu.removeEventListener('keydown', back);
-      menu.removeEventListener('change', back);
-      // Remote control may now be asking for a machine: the keyboard is its own.
-      if (name !== 'remote' || event instanceof KeyboardEvent) focusTerminal();
-    };
-    menu.addEventListener('keydown', back);
-    menu.addEventListener('change', back);
-    try {
-      menu.showPicker();
-    } catch {
-      // Not every web view can open a menu by itself. It has the focus:
-      // the arrow keys and Enter work on it.
-    }
+    // Every menu is the app's own: its button opens it, it takes the
+    // keyboard, and it gives the keyboard back when it closes.
+    scope?.querySelector<HTMLElement>(`[data-menu="${name}"]`)?.click();
   });
 }
 
@@ -454,6 +435,7 @@ export function App() {
           onToggleSplit={toggleSplit}
           guideOpen={guideOpen}
           onToggleGuide={toggleGuide}
+          onMenuDone={focusTerminal}
           notice={
             update && (
               <UpdateButton
