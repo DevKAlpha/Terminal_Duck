@@ -125,7 +125,37 @@ export const HELP_TOPICS: HelpTopic[] = [
       { text: 'Escribe varias líneas sin enviar el mensaje.', keys: 'Shift+Enter' },
       { text: 'Si Claude Code oculta líneas, la barra inferior explica cómo verlas.' },
       {
+        text: 'Cuando un agente espera tu permiso, suena un patito de hule y un número amarillo aparece en su pestaña, en su proyecto y en la barra de tareas. No suena si estás mirando esa terminal.',
+      },
+      {
         text: 'La terminal abre el agente y le pasa lo que pegas, pero no lo controla ni lee lo que hace: es un programa aparte, con sus propios permisos.',
+      },
+    ],
+  },
+  {
+    id: 'autopilot',
+    title: 'Piloto automático',
+    summary:
+      'Responde por ti a los agentes de IA cuando piden permiso, según tus reglas, escritas en un archivo .md.',
+    items: [
+      {
+        text: 'Enciéndelo con el botón «Piloto automático» de la barra inferior de cada terminal. La primera vez eliges tu .md o creas uno de ejemplo.',
+        keys: 'Ctrl+Shift+A',
+      },
+      {
+        text: 'Reglas en tres secciones: «Permitir», «Rechazar» y «Preguntar», una por línea, como «- editar: src/**/*.css» o «- comando: git push*».',
+      },
+      {
+        text: 'Una regla de «Rechazar» gana siempre; entre las demás, la más concreta. Al rechazar, el agente recibe el motivo.',
+      },
+      {
+        text: 'Lo que ninguna regla cubre se te pregunta, y la terminal te propone la regla: solo se añade al .md si la marcas.',
+      },
+      {
+        text: 'Siempre se te pregunta lo que está fuera de la carpeta del proyecto, las credenciales y los comandos destructivos, digan lo que digan las reglas.',
+      },
+      {
+        text: '«Registro» muestra cada decisión: qué pidió el agente, qué regla se aplicó y cuándo.',
       },
     ],
   },
@@ -235,6 +265,9 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'Lo que hace un agente de IA depende de él y de los permisos que le des, no de la terminal.',
       },
       { text: 'En WSL, la ayuda no sabe qué programas hay dentro de Linux.' },
+      {
+        text: 'El piloto automático responde por ahora a Claude Code. Con otros agentes, la terminal te avisa y respondes tú en el agente.',
+      },
       {
         text: 'El instalador de Windows aún no lleva firma de Authenticode: Windows avisa la primera vez que lo descargas. Las actualizaciones sí van firmadas.',
       },

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { MenuGroup, MenuItem } from '../stores/menu';
 import type { Split, Tab } from '../stores/tabs';
+import { PilotIcon, WaitingBadge } from './AttentionMarks';
 import { NewTabMenu } from './NewTabMenu';
 
 interface TabBarProps {
@@ -28,6 +29,11 @@ interface TabBarProps {
   onToggleGuide: () => void;
   /** A menu closed without a choice: the keyboard goes back to the terminal. */
   onMenuDone: () => void;
+  /** Tabs whose AI agent waits for the user's permission (shown when `badges`). */
+  waiting: Record<number, unknown>;
+  badges: boolean;
+  /** Tabs with the autopilot on. */
+  autopilot: Record<number, boolean>;
 }
 
 const focusRing = 'outline-none focus-visible:ring-2 focus-visible:ring-accent';
@@ -75,9 +81,18 @@ export function TabBar(props: TabBarProps) {
                 aria-selected={selected}
                 aria-controls={`panel-${tab.id}`}
                 onClick={() => onSelect(tab.id)}
-                className={`h-full truncate pr-1 pl-3 hover:text-fg ${focusRing}`}
+                className={`flex h-full min-w-0 items-center gap-1.5 pr-1 pl-3 hover:text-fg ${focusRing}`}
               >
-                {tab.title}
+                <span className="truncate">{tab.title}</span>
+                {props.autopilot[tab.id] && (
+                  <PilotIcon
+                    className="size-3.5 shrink-0 text-accent"
+                    title="Piloto automático encendido"
+                  />
+                )}
+                {props.badges && tab.id in props.waiting && (
+                  <WaitingBadge count={1} label="Un agente espera tu permiso" />
+                )}
               </button>
               <button
                 type="button"

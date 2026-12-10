@@ -97,6 +97,17 @@ select_with = "ctrl"
 # false = la terminal nunca se conecta a GitHub por su cuenta.
 check = true
 
+[notifications]
+# Cuando un agente de IA (Claude Code, Codex…) espera tu permiso, suena un
+# patito de hule y su pestaña muestra un número. No suena si estás mirando
+# esa terminal.
+sound = true
+# Volumen del patito: de 0 (nada) a 1.
+volume = 0.5
+# El número de agentes que esperan, en las pestañas, en los proyectos y en
+# la barra de tareas.
+badge = true
+
 # Agentes de IA y herramientas propias. Aparecen en el menú de pestaña nueva
 # (la flecha junto al +). Los agentes conocidos (Claude Code, Codex, Gemini CLI,
 # OpenCode, GitHub Copilot CLI) se detectan solos; aquí van los demás.

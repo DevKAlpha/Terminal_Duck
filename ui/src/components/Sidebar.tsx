@@ -2,6 +2,8 @@ import { useState, type KeyboardEvent } from 'react';
 import type { AppFolder, Template } from '../ipc';
 import type { MenuGroup, MenuItem } from '../stores/menu';
 import { tabsOf, type Project, type Tab } from '../stores/tabs';
+import { countWaiting, waitingLabel } from '../stores/attention';
+import { WaitingBadge } from './AttentionMarks';
 import { NewTabMenu } from './NewTabMenu';
 import { PopupMenu, type PopupItem } from './PopupMenu';
 import { SidebarIcon, type SidebarIconName } from './SidebarIcon';
@@ -41,6 +43,9 @@ interface SidebarProps {
   onApplyTemplate: (id: string) => void;
   /** A menu of the sidebar closed: the keyboard goes back to the terminal. */
   onMenuDone: () => void;
+  /** Terminals whose AI agent waits for the user's permission (shown when `badges`). */
+  waiting: Record<number, unknown>;
+  badges: boolean;
 }
 
 /** Sizes of the sidebar text, in pixels: readable with any font of a look. */
@@ -185,6 +190,9 @@ export function Sidebar(props: SidebarProps) {
                   {tab.title}
                 </button>
               )}
+              {props.badges && tab.id in props.waiting && (
+                <WaitingBadge count={1} label="Un agente espera tu permiso" />
+              )}
               {current && (
                 <span className="text-fg/70 group-focus-within:hidden group-hover:hidden">
                   <SidebarIcon name="right" size={1} />
@@ -209,7 +217,14 @@ export function Sidebar(props: SidebarProps) {
   const heading = (projectId: string | null, name: string, path?: string) => {
     const current = projectId === activeProjectId;
     const key = projectId ?? 'general';
-    const count = tabsOf(tabs, projectId).length;
+    const own = tabsOf(tabs, projectId);
+    const count = own.length;
+    const waiting = props.badges
+      ? countWaiting(
+          props.waiting,
+          own.map((tab) => tab.id),
+        )
+      : 0;
     return (
       <div
         className={`group ${row} ${current ? 'bg-fg/10 text-fg' : 'text-fg/60 hover:bg-fg/[0.07] hover:text-fg'}`}
@@ -258,6 +273,7 @@ export function Sidebar(props: SidebarProps) {
             <SidebarIcon name="close" size={0.9} />
           </button>
         )}
+        {waiting > 0 && <WaitingBadge count={waiting} label={waitingLabel(waiting)} />}
         {count > 0 && (
           <span
             title={count === 1 ? '1 terminal' : `${count} terminales`}

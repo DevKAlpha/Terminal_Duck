@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import type { Place, SshHost } from '../ipc';
 import { sshCommand } from '../stores/remote';
+import { PilotIcon } from './AttentionMarks';
 import { PopupMenu } from './PopupMenu';
 
 interface StatusBarProps {
@@ -20,6 +21,8 @@ interface StatusBarProps {
   onConnect: (target: string) => void;
   /** The user left the bar without choosing: the keyboard goes back to the terminal. */
   onCancel: () => void;
+  /** The autopilot of this terminal: on or off, and how many rules it follows. */
+  autopilot: { on: boolean; rules: number | null; onToggle: () => void; onShowLog: () => void };
 }
 
 const action =
@@ -235,6 +238,38 @@ export function StatusBar(props: StatusBarProps) {
       {help}
 
       <div className="ml-auto flex shrink-0 items-center gap-1">
+        <button
+          type="button"
+          aria-pressed={props.autopilot.on}
+          title={
+            props.autopilot.on
+              ? 'Piloto automático encendido: responde a los agentes de IA según tus reglas. Clic para apagarlo (Ctrl+Shift+A)'
+              : 'Piloto automático: responde por ti a los agentes de IA según tus reglas de un archivo .md (Ctrl+Shift+A)'
+          }
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={props.autopilot.onToggle}
+          className={`${action} ${props.autopilot.on ? 'text-accent' : ''}`}
+        >
+          <PilotIcon className="size-3.5" />
+          <span className={label}>
+            Piloto automático
+            {props.autopilot.on && props.autopilot.rules !== null && ` · ${props.autopilot.rules}`}
+          </span>
+        </button>
+        {props.autopilot.on && (
+          <button
+            type="button"
+            title="Lo que el piloto automático decidió en esta terminal"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={props.autopilot.onShowLog}
+            className={action}
+          >
+            <span className={label}>Registro</span>
+            <span aria-hidden className="@min-[34rem]:hidden">
+              ≡
+            </span>
+          </button>
+        )}
         <RemoteControl
           available={remoteAvailable}
           hosts={hosts}

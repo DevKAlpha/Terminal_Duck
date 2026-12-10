@@ -1,0 +1,254 @@
+/**
+ * The autopilot: answers an AI agent that asks for permission, following
+ * the user's rules.
+ *
+ * The rules are a Markdown file (see `crates/config/src/autopilot-template.md`):
+ * sections "Permitir", "Rechazar" and "Preguntar", one rule per line,
+ * `- acción: patrón`. Reading them is exact and the same every time: no
+ * model guesses what a rule means, and nothing leaves the machine.
+ *
+ * How a request is decided:
+ * 1. Some requests are always asked, whatever the rules say (`guardOf`):
+ *    outside the project's folder, credentials, destructive commands.
+ * 2. A matching "Rechazar" rule wins.
+ * 3. Otherwise the most concrete matching rule, "Permitir" or "Preguntar"
+ *    (a tie asks).
+ * 4. Nothing matches: the user is asked, and offered the rule.
+ *
+ * Pure functions: the terminal pane reads the file and sends the keys.
+ */
+import type { PermissionAction, PermissionRequest } from './permissions';
+
+export type RuleSection = 'allow' | 'deny' | 'ask';
+type RuleAction = Exclude<PermissionAction, 'otro'>;
+
+export interface Rule {
+  section: RuleSection;
+  action: RuleAction;
+  pattern: string;
+  /** Its line in the file, from 1. */
+  line: number;
+  /** The rule as written, for the log and for messages. */
+  text: string;
+}
+
+export interface RuleError {
+  line: number;
+  text: string;
+  reason: string;
+}
+
+export interface Rules {
+  rules: Rule[];
+  errors: RuleError[];
+}
+
+/** Sections by their heading, without accents or case. English works too. */
+const SECTIONS: Record<string, RuleSection> = {
+  permitir: 'allow',
+  allow: 'allow',
+  rechazar: 'deny',
+  deny: 'deny',
+  preguntar: 'ask',
+  ask: 'ask',
+};
+const ACTIONS: RuleAction[] = ['editar', 'crear', 'borrar', 'leer', 'comando', 'web'];
+
+const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase();
+
+/** Reads the rules of a file. A line that is not a rule is reported with its number. */
+export function parseRules(markdown: string): Rules {
+  const rules: Rule[] = [];
+  const errors: RuleError[] = [];
+  let section: RuleSection | null = null;
+  markdown.split(/\r?\n/).forEach((raw, index) => {
+    const line = index + 1;
+    const heading = /^\s*#{1,6}\s+(.*)$/.exec(raw);
+    if (heading) {
+      section = SECTIONS[plain(heading[1]!)] ?? null;
+      return;
+    }
+    const item = /^\s*[-*+]\s+(.*)$/.exec(raw);
+    // Text outside the three sections, and paragraphs inside them, are notes.
+    if (!item || section === null) return;
+    const body = item[1]!.replace(/`/g, '').trim();
+    const colon = body.indexOf(':');
+    const action = plain(colon > 0 ? body.slice(0, colon) : '') as RuleAction;
+    const pattern = colon > 0 ? body.slice(colon + 1).trim() : '';
+    if (!ACTIONS.includes(action)) {
+      errors.push({
+        line,
+        text: raw.trim(),
+        reason: 'empieza por una acción: editar, crear, borrar, leer, comando o web',
+      });
+    } else if (!pattern) {
+      errors.push({ line, text: raw.trim(), reason: 'falta el patrón después de «:»' });
+    } else {
+      rules.push({ section, action, pattern, line, text: `${action}: ${pattern}` });
+    }
+  });
+  return { rules, errors };
+}
+
+/** `path` with forward slashes, without `./`. */
+const slashes = (path: string) => path.replace(/\\/g, '/').replace(/^\.\//, '').trim();
+
+const isAbsolute = (path: string) => /^([A-Za-z]:\/|\/|~)/.test(path);
+
+/**
+ * `target` relative to the folder `cwd`, or `null` when it is outside it
+ * (or cannot be placed, like a path from home).
+ */
+export function insideProject(target: string, cwd: string | null): string | null {
+  let path = slashes(target).replace(/^["']|["']$/g, '');
+  if (isAbsolute(path)) {
+    if (!cwd) return null;
+    const root = slashes(cwd).replace(/\/+$/, '');
+    if (path.toLowerCase() === root.toLowerCase()) return '';
+    if (!path.toLowerCase().startsWith(`${root.toLowerCase()}/`)) return null;
+    path = path.slice(root.length + 1);
+  }
+  // A ".." that climbs above the project leaves it.
+  let depth = 0;
+  for (const part of path.split('/')) {
+    if (part === '..') depth--;
+    else if (part && part !== '.') depth++;
+    if (depth < 0) return null;
+  }
+  return path;
+}
+
+/** A glob as a regular expression: `**` any folders, `*` inside one, `?` one character. */
+function globRegex(pattern: string, slashIsSpecial: boolean): RegExp {
+  let source = '';
+  for (let i = 0; i < pattern.length; i++) {
+    const char = pattern[i]!;
+    if (char === '*') {
+      const double = pattern[i + 1] === '*';
+      if (double) i++;
+      // "**/" also matches no folder at all.
+      if (double && pattern[i + 1] === '/') {
+        i++;
+        source += '(?:.*/)?';
+      } else source += double || !slashIsSpecial ? '.*' : '[^/]*';
+    } else if (char === '?') source += slashIsSpecial ? '[^/]' : '.';
+    else source += char.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+  }
+  return new RegExp(`^${source}$`, 'i');
+}
+
+/** Characters a pattern names outright: a rule that names more is more concrete. */
+const concreteness = (pattern: string) => pattern.replace(/[*?]/g, '').length;
+
+/** Whether `rule` covers `request`, whose paths are already relative to the project. */
+function covers(rule: Rule, request: PermissionRequest, cwd: string | null): boolean {
+  if (rule.action !== request.action) return false;
+  if (rule.action === 'comando')
+    return globRegex(rule.pattern.trim(), false).test(request.target.trim());
+  if (rule.action === 'web') {
+    const url = request.target.trim();
+    if (rule.pattern.includes('/')) return globRegex(rule.pattern, false).test(url);
+    const host = /^[a-z]+:\/\/([^/:?#]+)/i.exec(url)?.[1] ?? url;
+    return globRegex(rule.pattern, false).test(host);
+  }
+  const path = insideProject(request.target, cwd);
+  return path !== null && globRegex(slashes(rule.pattern), true).test(path);
+}
+
+/** Commands that are easy to regret: they are always asked. */
+const DESTRUCTIVE = [
+  /\brm\s+(-[a-z]*[rf][a-z]*\s+)+/i,
+  /\brmdir\s+\/s\b/i,
+  /\b(del|erase)\s+(\/[a-z]\s+)*\/[sq]\b/i,
+  /\bRemove-Item\b.*-Recurse/i,
+  /\bgit\s+push\b.*(--force|\s-f\b|--force-with-lease)/i,
+  /\bgit\s+reset\s+--hard\b/i,
+  /\bgit\s+clean\s+-[a-z]*f/i,
+  /\bgit\s+(checkout|restore)\s+(--\s+)?\.(\s|$)/i,
+  /\b(format|mkfs(\.\w+)?|diskpart|fdisk)\b/i,
+  /\bdd\s+if=/i,
+  /\b(shutdown|reboot|Stop-Computer|Restart-Computer)\b/i,
+  /\bsudo\b/i,
+  /\bchmod\s+-R\b/i,
+  /\bdrop\s+(table|database)\b/i,
+];
+
+/** Names that hold credentials. */
+const SECRETS =
+  /(^|[\\/\s"'=])(\.env(\.[\w-]+)?|id_(rsa|ed25519|ecdsa)\w*|[\w-]*\.(pem|key|pfx|p12)|\.npmrc|\.pypirc|\.git-credentials|credentials(\.json)?|secrets?(\.\w+)?|\.ssh[\\/]|\.aws[\\/])($|[\\/\s"'])/i;
+
+/** Absolute paths in a command. */
+const ABSOLUTE_IN_COMMAND = /(?:^|[\s"'=(])((?:[A-Za-z]:[\\/]|~[\\/]|\/(?!dev\/null\b))[^\s"')]*)/g;
+
+/**
+ * Why `request` is always asked, whatever the rules say; `null` when the
+ * rules may answer it.
+ */
+export function guardOf(request: PermissionRequest, cwd: string | null): string | null {
+  const target = request.target;
+  if (SECRETS.test(target)) return 'toca credenciales';
+  if (request.action === 'comando') {
+    if (DESTRUCTIVE.some((pattern) => pattern.test(target))) return 'es un comando destructivo';
+    for (const match of target.matchAll(ABSOLUTE_IN_COMMAND)) {
+      if (insideProject(match[1]!, cwd) === null)
+        return 'toca algo fuera de la carpeta del proyecto';
+    }
+    return null;
+  }
+  if (request.action === 'web' || request.action === 'otro') return null;
+  return insideProject(target, cwd) === null ? 'está fuera de la carpeta del proyecto' : null;
+}
+
+export interface Decision {
+  verdict: RuleSection;
+  /** The rule that decided, when one did. */
+  rule: Rule | null;
+  /** Why, in a few words, for the log and the panel. */
+  reason: string;
+}
+
+/** What the autopilot does with `request`, given `rules` and the project's folder. */
+export function decide(request: PermissionRequest, rules: Rule[], cwd: string | null): Decision {
+  if (request.action === 'otro') {
+    return {
+      verdict: 'ask',
+      rule: null,
+      reason: 'el piloto aún no sabe leer este tipo de petición',
+    };
+  }
+  const guard = guardOf(request, cwd);
+  if (guard) return { verdict: 'ask', rule: null, reason: `límite de seguridad: ${guard}` };
+  const matching = rules.filter((rule) => covers(rule, request, cwd));
+  const deny = matching.filter((rule) => rule.section === 'deny');
+  if (deny.length) {
+    const rule = deny.reduce((a, b) => (concreteness(b.pattern) > concreteness(a.pattern) ? b : a));
+    return { verdict: 'deny', rule, reason: `regla «${rule.text}» (línea ${rule.line})` };
+  }
+  const others = matching.filter((rule) => rule.section !== 'deny');
+  if (!others.length) return { verdict: 'ask', rule: null, reason: 'ninguna regla lo cubre' };
+  const best = Math.max(...others.map((rule) => concreteness(rule.pattern)));
+  const top = others.filter((rule) => concreteness(rule.pattern) === best);
+  const rule = top.find((candidate) => candidate.section === 'ask') ?? top[0]!;
+  return { verdict: rule.section, rule, reason: `regla «${rule.text}» (línea ${rule.line})` };
+}
+
+/**
+ * The rule the user is offered for `request`: as concrete as possible,
+ * the file or the command itself, never a whole folder.
+ */
+export function proposeRule(request: PermissionRequest, cwd: string | null): string | null {
+  if (request.action === 'otro' || !request.target) return null;
+  if (request.action === 'comando') return `comando: ${request.target.trim()}`;
+  if (request.action === 'web') {
+    const host = /^[a-z]+:\/\/([^/:?#]+)/i.exec(request.target)?.[1];
+    return host ? `web: ${host}` : null;
+  }
+  const path = insideProject(request.target, cwd);
+  return path ? `${request.action}: ${path}` : null;
+}
+
+/** What the agent is told when the autopilot says no, so it can go on another way. */
+export function rejectionMessage(decision: Decision): string {
+  const rule = decision.rule ? `la regla «${decision.rule.text}» de mis reglas` : 'mis reglas';
+  return `El piloto automático de Terminal_Duck lo rechazó por ${rule}. Busca otra forma de hacerlo, o pídemelo explicando por qué.`;
+}

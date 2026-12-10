@@ -58,6 +58,10 @@ export interface Config {
   };
   /** Agents or tools the user added to the new-tab menu. */
   agents: { name: string; command: string }[];
+  /** Looks for new versions on GitHub (see `updates.rs`). */
+  updates: { check: boolean };
+  /** How the user is told that an AI agent waits for their permission. */
+  notifications: { sound: boolean; volume: number; badge: boolean };
 }
 
 /** A known AI agent (Claude Code, Codex...) and whether this machine has it. */
@@ -246,6 +250,44 @@ export const installUpdateNow = () => invoke<void>('update_install_now');
 /** Runs `handler` when a new version is ready to install. */
 export const onUpdateReady = (handler: (update: UpdateInfo) => void): Promise<UnlistenFn> =>
   listen<UpdateInfo>('update-ready', (event) => handler(event.payload));
+
+/**
+ * Shows `count` AI agents waiting for the user outside the window: in its
+ * title and on the taskbar. `ask` also asks for attention when the window
+ * is in the background (the taskbar button flashes once).
+ */
+export const setAttention = (count: number, ask: boolean) =>
+  invoke<void>('set_attention', { count, ask });
+
+/** The rules file of the autopilot of a project (`null`: the general group). */
+export interface RulesFile {
+  /** Where it is, to show the user. */
+  path: string;
+  text: string;
+}
+
+/** The rules of a project, read again from its file. `null` when it has none yet. */
+export const autopilotRules = (projectId: string | null) =>
+  invoke<RulesFile | null>('autopilot_rules', { projectId });
+
+/** Asks the user for a Markdown file with rules. `null` when they cancel. */
+export const autopilotChoose = (projectId: string | null) =>
+  invoke<RulesFile | null>('autopilot_choose', { projectId });
+
+/** Writes the example rules for a project and uses them. */
+export const autopilotCreate = (projectId: string | null) =>
+  invoke<RulesFile>('autopilot_create', { projectId });
+
+/** Opens the rules file of a project in the editor of the system. */
+export const autopilotOpen = (projectId: string | null) =>
+  invoke<void>('autopilot_open', { projectId });
+
+/** Adds a rule the user approved (`acción: patrón`) to a section of the project's file. */
+export const autopilotAddRule = (
+  projectId: string | null,
+  section: 'allow' | 'deny' | 'ask',
+  line: string,
+) => invoke<RulesFile>('autopilot_add_rule', { projectId, section, line });
 
 /** Runs `handler` with the new configuration after each valid edit of the file. */
 export const onConfigChanged = (handler: (config: Config) => void): Promise<UnlistenFn> =>
