@@ -7,6 +7,8 @@
 // No console window behind the app on Windows release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod attention;
+mod autopilot;
 mod commands;
 mod state;
 mod updates;
@@ -76,6 +78,12 @@ fn main() {
             commands::image_preview,
             commands::update_status,
             commands::update_install_now,
+            attention::set_attention,
+            autopilot::autopilot_rules,
+            autopilot::autopilot_choose,
+            autopilot::autopilot_create,
+            autopilot::autopilot_open,
+            autopilot::autopilot_add_rule,
         ])
         .build(tauri::generate_context!())
         .expect("the application failed to start");

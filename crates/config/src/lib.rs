@@ -10,11 +10,16 @@ use std::path::{Path, PathBuf};
 use notify::{RecommendedWatcher, RecursiveMode, Watcher};
 use serde::{Deserialize, Serialize};
 
+mod autopilot;
 mod folders;
 mod templates;
 mod theme;
 mod workspace;
 
+pub use autopilot::{
+    add_rule, autopilot_example_path, autopilot_files_path, valid_autopilot_key, valid_rule,
+    AutopilotFiles, RuleSection, AUTOPILOT_FILE_MAX, AUTOPILOT_TEMPLATE,
+};
 pub use folders::{config_dir, data_dir, local_dir, tidy_data};
 pub use templates::{
     apply_template, offered_templates, templates, OfferedTemplate, Template, TemplateLook,
@@ -68,6 +73,7 @@ pub struct Config {
     pub background: Background,
     pub input: Input,
     pub updates: Updates,
+    pub notifications: Notifications,
     /// Extra entries for the new-tab menu: any agent or tool that starts
     /// with a command.
     pub agents: Vec<CustomAgent>,
@@ -148,6 +154,28 @@ impl Default for Updates {
     }
 }
 
+/// How the terminal tells the user that an AI agent waits for their permission.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Notifications {
+    /// The squeak of a rubber duck when an agent starts to wait.
+    pub sound: bool,
+    /// Its volume, from 0 (silent) to 1.
+    pub volume: f32,
+    /// The number of waiting agents on the tabs, the projects and the taskbar.
+    pub badge: bool,
+}
+
+impl Default for Notifications {
+    fn default() -> Self {
+        Self {
+            sound: true,
+            volume: 0.5,
+            badge: true,
+        }
+    }
+}
+
 /// A picture behind the text.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -173,6 +201,7 @@ impl Default for Config {
             background: Background::default(),
             input: Input::default(),
             updates: Updates::default(),
+            notifications: Notifications::default(),
             agents: Vec::new(),
         }
     }
@@ -490,6 +519,16 @@ dim = 0.5
         assert!(!config.cursor.blink);
         assert_eq!(config.background.image, "C:/fondos/noche.png");
         assert_eq!(config.background.dim, 0.5);
+    }
+
+    #[test]
+    fn notifications_can_be_quiet() {
+        assert!(Config::default().notifications.sound);
+        let config = Config::parse("[notifications]\nsound = false\nvolume = 0.2\n").unwrap();
+
+        assert!(!config.notifications.sound);
+        assert_eq!(config.notifications.volume, 0.2);
+        assert!(config.notifications.badge);
     }
 
     #[test]

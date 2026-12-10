@@ -32,6 +32,7 @@ export type ShortcutId =
   | 'folders-menu'
   | 'open-folder'
   | 'remote-menu'
+  | 'autopilot'
   | 'help';
 
 /** A recognised key press. `index` is the tab asked for by `go-to-tab`, from 0. */
@@ -92,6 +93,7 @@ export const SHORTCUT_GROUPS: readonly { title: string; shortcuts: readonly Shor
       { keys: 'Ctrl+Shift+F', what: 'Menú de carpetas de la terminal' },
       { keys: 'Ctrl+Shift+O', what: 'Abrir la carpeta actual en el explorador de archivos' },
       { keys: 'Ctrl+Shift+R', what: 'Menú de control remoto (SSH)' },
+      { keys: 'Ctrl+Shift+A', what: 'Piloto automático de la terminal: encender o apagar' },
       { keys: 'F1', what: 'Mostrar u ocultar esta lista' },
     ],
   },
@@ -122,6 +124,7 @@ const WITH_SHIFT: Readonly<Record<string, ShortcutId>> = {
   f: 'folders-menu',
   o: 'open-folder',
   r: 'remote-menu',
+  a: 'autopilot',
   arrowdown: 'next-project',
   arrowup: 'previous-project',
   arrowleft: 'grow-right',

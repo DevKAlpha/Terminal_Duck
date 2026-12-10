@@ -6,6 +6,11 @@ import { WebLinksAddon } from '@xterm/addon-web-links';
 import { WebglAddon } from '@xterm/addon-webgl';
 import { Terminal, type ITerminalOptions } from '@xterm/xterm';
 import {
+  autopilotAddRule,
+  autopilotChoose,
+  autopilotCreate,
+  autopilotOpen,
+  autopilotRules,
   clipboardPaste,
   imagePreview,
   killPty,
@@ -20,7 +25,12 @@ import {
   writePty,
   type Config,
   type Place,
+  type RulesFile,
 } from '../ipc';
+import { playDuckSqueak } from '../duckSound';
+import { useAttention, type AutopilotEntry } from '../stores/attention';
+import { decide, parseRules, proposeRule, rejectionMessage } from '../stores/autopilot';
+import { describeRequest, detectPermission, type PermissionRequest } from '../stores/permissions';
 import type { Hint } from '../stores/guide';
 import { useHistory } from '../stores/history';
 import { isPicture, nativeImagePaste, pathsToInput, planPaste } from '../stores/paste';
@@ -29,11 +39,12 @@ import { usePrograms } from '../stores/programs';
 import { useRemote } from '../stores/remote';
 import { effectiveFontSize, loadFonts, useSettings } from '../stores/settings';
 import { useTabs, type Tab } from '../stores/tabs';
-import { showsWorking } from '../stores/working';
+import { programOf, showsWorking } from '../stores/working';
 import { agentTip } from '../stores/agentTips';
 import { terminalTheme } from '../stores/theme';
 import { HintBar } from './HintBar';
 import { HoveredPicture, PastedPictures } from './PicturePreview';
+import { AutopilotPanel, type PanelState } from './AutopilotPanel';
 import { attachPathLinks } from './pathLinks';
 import { attachPromptAssist, type PromptAssist } from './promptAssist';
 import { StatusBar } from './StatusBar';
@@ -77,6 +88,26 @@ function terminalOptions(config: Config, zoom: number, seeThrough: boolean): ITe
  * key. Ctrl+Shift+C and Ctrl+Shift+V always mean copy and paste. `paste`
  * reads the clipboard, which can hold files or a picture as well as text.
  */
+/** The rows of the screen, top to bottom, without the scroll-back. */
+function screenRows(term: Terminal): string[] {
+  const buffer = term.buffer.active;
+  const rows: string[] = [];
+  for (let y = buffer.baseY; y < buffer.baseY + term.rows; y++) {
+    rows.push(buffer.getLine(y)?.translateToString(true) ?? '');
+  }
+  return rows;
+}
+
+/** Time between the last output of an agent and reading its screen. */
+const SETTLE_MS = 150;
+/** Time before a request seen once is read again, to be sure of it. */
+const CONFIRM_MS = 250;
+/** Time for an agent to take a "no" before it is told why. */
+const REASON_AFTER_MS = 900;
+/** How long the autopilot says it loaded its rules, when they had no error. */
+const LOADED_FOR_MS = 6000;
+const NO_ENTRIES: AutopilotEntry[] = [];
+
 function terminalKeys(term: Terminal, assist: PromptAssist, paste: () => void) {
   return (event: KeyboardEvent): boolean => {
     // Suggestions and editing by selection come first: they only take a key
@@ -176,6 +207,17 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
   // Space between the text and the edges of the window, from the configuration.
   const padding = config?.padding ?? 4;
   const zoom = useSettings((state) => state.zoom);
+  // The autopilot of this terminal (see stores/autopilot): its bar, its log
+  // and how many rules it follows.
+  const [panel, setPanel] = useState<PanelState | null>(null);
+  const [ruleCount, setRuleCount] = useState<number | null>(null);
+  const autopilotOn = useAttention((state) => state.autopilot[tab.id] === true);
+  const log = useAttention((state) => state.log[tab.id]) ?? NO_ENTRIES;
+  // What the effect below knows and the rest of the pane uses.
+  const placeRef = useRef<Place | null>(null);
+  const requestRef = useRef<PermissionRequest | null>(null);
+  const sendRef = useRef<(data: string) => void>(() => {});
+  const pilotRef = useRef<(request: PermissionRequest) => void>(() => {});
   const remoteAvailable = useRemote((state) => state.available);
   const hosts = useRemote((state) => state.hosts);
 
@@ -265,6 +307,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       sessionPlace(sessionId)
         .then((next) => {
           if (disposed) return;
+          placeRef.current = next;
           setPlace(next);
           setNotice(null);
         })
@@ -272,6 +315,107 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
         // worth interrupting the user for.
         .catch(() => {});
     };
+
+    // An AI agent that waits for permission (see stores/permissions): the
+    // bottom of its screen is read once its output settles. A new request
+    // squeaks and counts; with the autopilot on, the rules answer it first.
+    let settleTimer = 0;
+    let requestId: string | null = null;
+    // A request seen once, waiting to be seen again before it counts.
+    let seenOnce: string | null = null;
+    const squeak = () => {
+      const notifications = useSettings.getState().config?.notifications;
+      // Not while the user is looking at this very terminal.
+      const looking = activeRef.current && document.hasFocus();
+      if (notifications?.sound && !looking) playDuckSqueak(notifications.volume);
+    };
+    const readRequest = () => {
+      settleTimer = 0;
+      const program = running === null ? null : programOf(running);
+      const request = program === null ? null : detectPermission(program, screenRows(term));
+      const id = request?.id ?? null;
+      if (id === requestId) {
+        seenOnce = null;
+        return;
+      }
+      // An agent can draw its question in two goes. A request counts once it
+      // reads the same twice: one squeak, and no answer to half a question.
+      if (id !== null && id !== seenOnce) {
+        seenOnce = id;
+        settleTimer = window.setTimeout(readRequest, CONFIRM_MS);
+        return;
+      }
+      seenOnce = null;
+      requestId = id;
+      requestRef.current = request;
+      useAttention.getState().setWaiting(tab.id, request);
+      if (!request) {
+        // Answered, here or in the agent: its question goes too.
+        setPanel((current) =>
+          current?.kind === 'ask' || current?.kind === 'manual' ? null : current,
+        );
+        return;
+      }
+      if (useAttention.getState().autopilot[tab.id]) pilotRef.current(request);
+      else squeak();
+    };
+    const settle = () => {
+      if (running === null && requestId === null) return;
+      window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(readRequest, SETTLE_MS);
+    };
+    const record = (request: PermissionRequest, entry: Omit<AutopilotEntry, 'at' | 'request'>) =>
+      useAttention
+        .getState()
+        .record(tab.id, { at: Date.now(), request: describeRequest(request), ...entry });
+    // The autopilot answers what the rules cover; the rest is asked.
+    pilotRef.current = (request) => {
+      if (!request.keys) {
+        setPanel({ kind: 'manual', request });
+        squeak();
+        return;
+      }
+      const keys = request.keys;
+      autopilotRules(tab.projectId)
+        .catch((): RulesFile | null => null)
+        .then((file) => {
+          // Answered meanwhile, or the autopilot went off.
+          if (disposed || requestRef.current?.id !== request.id) return;
+          if (!useAttention.getState().autopilot[tab.id]) return;
+          if (!file) {
+            setPanel({ kind: 'setup' });
+            squeak();
+            return;
+          }
+          const parsed = parseRules(file.text);
+          setRuleCount(parsed.rules.length);
+          const cwd = placeRef.current?.path ?? null;
+          const decision = decide(request, parsed.rules, cwd);
+          if (decision.verdict === 'allow') {
+            send(keys.accept);
+            record(request, { verdict: 'allow', by: 'piloto', reason: decision.reason });
+          } else if (decision.verdict === 'deny') {
+            send(keys.reject);
+            record(request, { verdict: 'deny', by: 'piloto', reason: decision.reason });
+            // Back at its prompt, the agent reads why, and goes on another way.
+            window.setTimeout(() => {
+              if (disposed) return;
+              send(rejectionMessage(decision));
+              window.setTimeout(() => send('\r'), 150);
+            }, REASON_AFTER_MS);
+          } else {
+            const guarded = decision.reason.startsWith('límite');
+            setPanel({
+              kind: 'ask',
+              request,
+              reason: decision.reason,
+              proposal: guarded ? null : proposeRule(request, cwd),
+            });
+            squeak();
+          }
+        });
+    };
+    sendRef.current = send;
 
     const assist = attachPromptAssist(term, {
       send,
@@ -293,6 +437,8 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
         running = startCommand;
         startCommand = null;
         setWorking(null);
+        // The agent is gone: nothing of it waits any more.
+        settle();
         // A tip about the agent goes with the agent.
         if (tipShown) {
           tipShown = null;
@@ -399,7 +545,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       cols: term.cols,
       rows: term.rows,
       onData: (bytes) => {
-        term.write(bytes);
+        term.write(bytes, settle);
         readAgentOutput(bytes);
       },
       // A pane that is already gone killed its own shell (see the cleanup
@@ -455,6 +601,8 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     return () => {
       disposed = true;
       window.clearTimeout(tipTimer);
+      window.clearTimeout(settleTimer);
+      useAttention.getState().forget(tab.id);
       observer.disconnect();
       window.removeEventListener('focus', refreshPlace);
       void dropped.then((stop) => stop()).catch(() => {});
@@ -523,6 +671,80 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     if (active) termRef.current?.focus();
   }, [active]);
 
+  // The autopilot turned on: its rules are read and shown; a request that
+  // already waits gets its answer. Turned off: its questions go.
+  useEffect(() => {
+    if (!autopilotOn) return;
+    let gone = false;
+    let timer = 0;
+    autopilotRules(tab.projectId)
+      .then((file) => {
+        if (gone) return;
+        if (!file) return setPanel({ kind: 'setup' });
+        const parsed = parseRules(file.text);
+        setRuleCount(parsed.rules.length);
+        setPanel({
+          kind: 'loaded',
+          path: file.path,
+          count: parsed.rules.length,
+          errors: parsed.errors,
+        });
+        if (parsed.errors.length === 0) {
+          timer = window.setTimeout(
+            () => setPanel((current) => (current?.kind === 'loaded' ? null : current)),
+            LOADED_FOR_MS,
+          );
+        }
+        if (requestRef.current) pilotRef.current(requestRef.current);
+      })
+      .catch((error: unknown) =>
+        setNotice(`Piloto automático: no se pudieron leer las reglas (${String(error)}).`),
+      );
+    return () => {
+      gone = true;
+      window.clearTimeout(timer);
+    };
+  }, [autopilotOn, tab.projectId]);
+
+  // With the autopilot off, only its log stays to be read.
+  const shownPanel = autopilotOn ? panel : panel?.kind === 'log' ? panel : null;
+
+  /** Rules just chosen or made: shown, and used for a request that waits. */
+  const rulesReady = (file: RulesFile | null) => {
+    if (!file) return;
+    const parsed = parseRules(file.text);
+    setRuleCount(parsed.rules.length);
+    setPanel({
+      kind: 'loaded',
+      path: file.path,
+      count: parsed.rules.length,
+      errors: parsed.errors,
+    });
+    if (requestRef.current) pilotRef.current(requestRef.current);
+  };
+  const failed = (what: string) => (error: unknown) =>
+    setNotice(`Piloto automático: no se pudo ${what} (${String(error)}).`);
+  /** The user's own answer to a request the rules did not cover. */
+  const answer = (accept: boolean, rule: string | null) => {
+    const request = requestRef.current;
+    setPanel(null);
+    termRef.current?.focus();
+    if (!request?.keys) return;
+    sendRef.current(accept ? request.keys.accept : request.keys.reject);
+    useAttention.getState().record(tab.id, {
+      at: Date.now(),
+      request: describeRequest(request),
+      verdict: accept ? 'allow' : 'deny',
+      by: 'tú',
+      reason: rule ? `y se añadió la regla «${rule}»` : 'respondida a mano',
+    });
+    if (rule) {
+      autopilotAddRule(tab.projectId, accept ? 'allow' : 'deny', rule)
+        .then((file) => setRuleCount(parseRules(file.text).rules.length))
+        .catch(failed('añadir la regla'));
+    }
+  };
+
   return (
     <div
       role="tabpanel"
@@ -587,7 +809,35 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
           </button>
         </div>
       )}
+      {shownPanel && (
+        <AutopilotPanel
+          key={shownPanel.kind === 'ask' ? shownPanel.request.id : shownPanel.kind}
+          state={shownPanel}
+          log={log}
+          onChoose={() =>
+            void autopilotChoose(tab.projectId).then(rulesReady, failed('leer el archivo'))
+          }
+          onCreate={() =>
+            void autopilotCreate(tab.projectId).then(rulesReady, failed('crear el archivo'))
+          }
+          onOpenRules={() => void autopilotOpen(tab.projectId).catch(failed('abrir las reglas'))}
+          onAnswer={answer}
+          onClose={() => {
+            // Without rules there is no autopilot.
+            if (shownPanel.kind === 'setup') useAttention.getState().setAutopilot(tab.id, false);
+            setPanel(null);
+            termRef.current?.focus();
+          }}
+        />
+      )}
       <StatusBar
+        autopilot={{
+          on: autopilotOn,
+          rules: ruleCount,
+          onToggle: () => useAttention.getState().toggleAutopilot(tab.id),
+          onShowLog: () =>
+            setPanel((current) => (current?.kind === 'log' ? null : { kind: 'log' })),
+        }}
         help={
           config && (
             <HintBar

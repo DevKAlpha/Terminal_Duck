@@ -28,6 +28,9 @@ import { SIDEBAR_WIDTH, SPLIT_RATIO, pickDefaultShell, useSettings } from './sto
 import { persistWorkspace, tabsOf, useTabs, type TabOptions } from './stores/tabs';
 import { missingTools, useTools } from './stores/tools';
 import { displayVersion, useUpdate } from './stores/update';
+import { useAttention } from './stores/attention';
+import { primeDuckSound } from './duckSound';
+import { setAttention } from './ipc';
 
 /**
  * Opens a terminal in the project on screen, with `shell` or with the
@@ -101,6 +104,8 @@ async function start() {
   persistWorkspace((workspace) => void saveWorkspace(workspace));
   void useHistory.getState().load();
   void useUpdate.getState().load();
+  // Web views keep sound off until the user does something: the first key wakes it.
+  primeDuckSound();
   openTab();
   refreshMachine();
 }
@@ -258,6 +263,12 @@ function runShortcut({ id, index }: ShortcutHit): boolean {
         ?.querySelector<HTMLButtonElement>('button[data-action="open-folder"]')
         ?.click();
       break;
+    case 'autopilot': {
+      const active = useTabs.getState().activeId;
+      if (active === null) return false;
+      useAttention.getState().toggleAutopilot(active);
+      break;
+    }
     case 'remote-menu':
       openMenu('remote');
       break;
@@ -320,6 +331,18 @@ export function App() {
   const agents = useTools((state) => state.agents);
   const toolsHidden = useTools((state) => state.hidden);
   const update = useUpdate((state) => state.ready);
+  // AI agents that wait for the user, and terminals with the autopilot on.
+  const waiting = useAttention((state) => state.waiting);
+  const autopilot = useAttention((state) => state.autopilot);
+  const badges = config?.notifications.badge ?? true;
+  const waitingCount = badges ? Object.keys(waiting).length : 0;
+  const shownCount = useRef(0);
+  useEffect(() => {
+    // One more than before asks for attention: the taskbar button flashes
+    // if the window is in the background.
+    void setAttention(waitingCount, waitingCount > shownCount.current).catch(() => {});
+    shownCount.current = waitingCount;
+  }, [waitingCount]);
   const updateError = useUpdate((state) => state.error);
   const hideTools = useTools((state) => state.hide);
 
@@ -405,6 +428,8 @@ export function App() {
             templates={templates}
             currentTemplate={currentTemplate(templates, config)}
             onMenuDone={focusTerminal}
+            waiting={waiting}
+            badges={badges}
             onApplyTemplate={(id) => void applyTemplate(id)}
           />
           <Divider
@@ -436,6 +461,9 @@ export function App() {
           guideOpen={guideOpen}
           onToggleGuide={toggleGuide}
           onMenuDone={focusTerminal}
+          waiting={waiting}
+          badges={badges}
+          autopilot={autopilot}
           notice={
             update && (
               <UpdateButton
