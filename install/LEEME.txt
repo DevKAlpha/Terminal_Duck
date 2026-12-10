@@ -35,6 +35,8 @@ de fábrica. PROGRAMA se quita con el desinstalador.
                     config.toml          tu configuración (se edita a mano)
                     config.backup.toml   la anterior, tras aplicar una plantilla
                     workspace.json       tus proyectos y sus terminales
+                    autopilot.json       qué reglas usa el piloto automático
+                    autopilot\           reglas de ejemplo del piloto automático
 
   DATOS           %LOCALAPPDATA%\terminal\data\
                     history.txt          comandos recordados, uno por línea
