@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import type { AutopilotEntry } from '../stores/attention';
 import type { RuleError } from '../stores/autopilot';
 import { describeRequest, type PermissionRequest } from '../stores/permissions';
@@ -20,6 +20,8 @@ export type PanelState =
 interface AutopilotPanelProps {
   state: PanelState;
   log: AutopilotEntry[];
+  /** The letter of the look and its size, like the sidebar. */
+  font?: CSSProperties;
   onChoose: () => void;
   onCreate: () => void;
   onOpenRules: () => void;
@@ -44,6 +46,7 @@ const time = (at: number) =>
 export function AutopilotPanel({
   state,
   log,
+  font,
   onChoose,
   onCreate,
   onOpenRules,
@@ -57,6 +60,7 @@ export function AutopilotPanel({
   return (
     <section
       aria-label="Piloto automático"
+      style={font}
       className="flex shrink-0 flex-col gap-1.5 border-t border-fg/10 bg-fg/[0.07] px-3 py-2 text-sm"
       onKeyDown={(event) => {
         if (event.key === 'Escape') onClose();

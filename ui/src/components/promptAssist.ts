@@ -17,6 +17,8 @@ import {
 export interface PromptAssistOptions {
   /** Sends keys to the shell, as if the user had typed them. */
   send: (data: string) => void;
+  /** Whether a key press is the user's keys for accepting the suggestion or applying the fix. */
+  isKey: (event: KeyboardEvent, id: 'accept-suggestion' | 'apply-fix') => boolean;
   /** The `[input]` settings, or `null` before the configuration loads. */
   settings: () => Config['input'] | null;
   /** The remembered commands, oldest first. */
@@ -253,26 +255,28 @@ export function attachPromptAssist(term: Terminal, options: PromptAssistOptions)
       if (!settings || MODIFIER_KEYS.has(event.key)) return false;
       const plain = !event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey;
 
-      // Tab or the right arrow accepts the suggestion in grey.
-      const accepts = (event.key === 'Tab' || event.key === 'ArrowRight') && plain;
+      // The user's key (Tab out of the factory) or the right arrow accepts
+      // the suggestion in grey.
+      const acceptKey = options.isKey(event, 'accept-suggestion');
+      const accepts = acceptKey || (event.key === 'ArrowRight' && plain);
       if (accepts && ghost) {
         options.send(ghost.rest);
         clearGhost();
         return true;
       }
       // A suggestion the shell draws itself (PowerShell, fish) is accepted
-      // with the shell's own right arrow: Tab sends that. With nothing in
-      // grey, Tab stays the shell's completion key.
-      if (event.key === 'Tab' && plain && settings.suggestions) {
+      // with the shell's own right arrow: the accept key sends that. With
+      // nothing in grey, Tab stays the shell's completion key.
+      if (acceptKey && settings.suggestions) {
         const line = currentLine();
         if (line?.shellHint && line.cursor === line.chars.length) {
           options.send(term.modes.applicationCursorKeysMode ? '\x1bOC' : '\x1b[C');
           return true;
         }
       }
-      // Ctrl+. is the "quick fix" key of code editors, and no shell uses it.
-      const onlyCtrl = event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey;
-      if (event.key === '.' && onlyCtrl && hint?.fix) return applyFix();
+      // Ctrl+. out of the factory: the "quick fix" key of code editors, and
+      // no shell uses it.
+      if (options.isKey(event, 'apply-fix') && hint?.fix) return applyFix();
 
       const line = currentLine();
       if (!line) return false;

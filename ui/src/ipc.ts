@@ -62,6 +62,8 @@ export interface Config {
   updates: { check: boolean };
   /** How the user is told that an AI agent waits for their permission. */
   notifications: { sound: boolean; volume: number; badge: boolean };
+  /** Shortcuts the user changed: action (`new-tab`, `paste`…) to its keys (`Ctrl+Alt+T`). */
+  shortcuts: Record<string, string>;
 }
 
 /** A known AI agent (Claude Code, Codex...) and whether this machine has it. */
@@ -288,6 +290,13 @@ export const autopilotAddRule = (
   section: 'allow' | 'deny' | 'ask',
   line: string,
 ) => invoke<RulesFile>('autopilot_add_rule', { projectId, section, line });
+
+/** Makes `id` the shell new tabs open with, in the configuration file. */
+export const setDefaultShell = (id: string) => invoke<void>('set_default_shell', { id });
+
+/** Sets the keys of a shortcut (`Ctrl+Alt+B`), or gives back its factory keys with `null`. */
+export const setShortcut = (action: string, keys: string | null) =>
+  invoke<void>('set_shortcut', { action, keys });
 
 /** Runs `handler` with the new configuration after each valid edit of the file. */
 export const onConfigChanged = (handler: (config: Config) => void): Promise<UnlistenFn> =>

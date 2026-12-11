@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { SHORTCUT_GROUPS, matchShortcut, type KeyLike } from './shortcuts';
+import {
+  ACTIONS,
+  bindingsFrom,
+  checkCombo,
+  DEFAULT_BINDINGS,
+  forAction,
+  formatCombo,
+  isAction,
+  matchShortcut,
+  parseCombo,
+  shortcutLabel,
+  type KeyLike,
+} from './shortcuts';
 
 /** A key press: `ctrl+shift+t`, `f1`, `ctrl+1`. */
 function press(combo: string): KeyLike {
@@ -16,9 +28,10 @@ function press(combo: string): KeyLike {
   };
 }
 
-const id = (combo: string) => matchShortcut(press(combo))?.id ?? null;
+const id = (combo: string, bindings = DEFAULT_BINDINGS) =>
+  matchShortcut(press(combo), bindings)?.id ?? null;
 
-describe('matchShortcut', () => {
+describe('the factory shortcuts', () => {
   it('recognises the Ctrl+Shift+letter shortcuts in any case', () => {
     expect(id('ctrl+shift+T')).toBe('new-tab');
     expect(id('ctrl+shift+t')).toBe('new-tab');
@@ -28,6 +41,7 @@ describe('matchShortcut', () => {
     expect(id('ctrl+shift+E')).toBe('other-half');
     expect(id('ctrl+shift+P')).toBe('templates-menu');
     expect(id('ctrl+shift+R')).toBe('remote-menu');
+    expect(id('ctrl+shift+A')).toBe('autopilot');
   });
 
   it('moves between terminals and projects', () => {
@@ -60,7 +74,7 @@ describe('matchShortcut', () => {
     expect(id('F11')).toBe('fullscreen');
   });
 
-  it('leaves to the shell every key that is its own', () => {
+  it('leaves to the shell every key that is its own, and the edit keys to the terminal', () => {
     for (const combo of [
       'a',
       'Enter',
@@ -80,29 +94,120 @@ describe('matchShortcut', () => {
     }
   });
 
-  it('never uses Alt or the system key', () => {
+  it('uses neither Alt nor the system key', () => {
     expect(id('ctrl+alt+shift+T')).toBeNull();
     expect(id('alt+F1')).toBeNull();
     expect(id('meta+ctrl+1')).toBeNull();
     expect(id('alt+ArrowLeft')).toBeNull();
   });
-});
 
-describe('the help panel', () => {
-  it('lists every shortcut once', () => {
-    const keys = SHORTCUT_GROUPS.flatMap((group) => group.shortcuts.map((one) => one.keys));
-
-    expect(new Set(keys).size).toBe(keys.length);
-    expect(keys.length).toBeGreaterThan(20);
+  it('knows the edit keys the terminal handles', () => {
+    expect(isAction(press('ctrl+shift+c'), 'copy', DEFAULT_BINDINGS)).toBe(true);
+    expect(isAction(press('ctrl+v'), 'paste', DEFAULT_BINDINGS)).toBe(true);
+    expect(isAction(press('ctrl+shift+v'), 'paste', DEFAULT_BINDINGS)).toBe(true);
+    expect(isAction(press('Tab'), 'accept-suggestion', DEFAULT_BINDINGS)).toBe(true);
+    expect(isAction(press('ctrl+.'), 'apply-fix', DEFAULT_BINDINGS)).toBe(true);
+    expect(isAction(press('shift+Enter'), 'newline', DEFAULT_BINDINGS)).toBe(true);
   });
 
-  it('lists a key for every Ctrl+Shift+letter the app takes', () => {
-    const listed = SHORTCUT_GROUPS.flatMap((group) => group.shortcuts.map((one) => one.keys)).join(
-      ' ',
-    );
-    for (const letter of 'TMWNBDEPSFOR') {
-      expect(id(`ctrl+shift+${letter}`), letter).not.toBeNull();
-      expect(listed, letter).toContain(`Ctrl+Shift+${letter}`);
+  it('lists every action once, each with keys that read', () => {
+    const ids = ACTIONS.map((action) => action.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const action of ACTIONS) {
+      for (const text of action.defaults) expect(parseCombo(text), text).not.toBeNull();
     }
+  });
+});
+
+describe('combinations', () => {
+  it('read and write back the same', () => {
+    for (const text of [
+      'Ctrl+Shift+T',
+      'Ctrl++',
+      'Ctrl+Shift+↓',
+      'F1',
+      'Alt+1-9',
+      'Shift+Enter',
+      'Ctrl+.',
+    ]) {
+      expect(formatCombo(parseCombo(text)!)).toBe(text);
+    }
+    expect(parseCombo('ctrl+shift+arrowdown')).toEqual(parseCombo('Ctrl+Shift+↓'));
+    expect(parseCombo('Ctrl+')).toBeNull();
+    expect(parseCombo('Ctrl+Nada')).toBeNull();
+  });
+
+  it('take the physical letter when a layout turns Alt+letter into a sign', () => {
+    const pressed = {
+      key: '∫',
+      code: 'KeyB',
+      ctrlKey: true,
+      shiftKey: false,
+      altKey: true,
+      metaKey: false,
+    };
+    const { bindings } = bindingsFrom({ 'toggle-sidebar': 'Ctrl+Alt+B' });
+
+    expect(matchShortcut(pressed, bindings)?.id).toBe('toggle-sidebar');
+  });
+});
+
+describe('the keys the user chose', () => {
+  const { bindings, ignored } = bindingsFrom({
+    'toggle-sidebar': 'Ctrl+Alt+B',
+    'go-to-tab': 'Alt+1-9',
+    paste: 'Ctrl+Alt+V',
+    nothing: 'Ctrl+K',
+    'new-tab': 'nonsense+keys',
+  });
+
+  it('replace the factory keys of that action only', () => {
+    expect(id('ctrl+alt+b', bindings)).toBe('toggle-sidebar');
+    expect(id('ctrl+shift+b', bindings)).toBeNull();
+    expect(id('ctrl+shift+t', bindings)).toBe('new-tab');
+    expect(matchShortcut(press('alt+3'), bindings)).toEqual({ id: 'go-to-tab', index: 2 });
+    expect(isAction(press('ctrl+alt+v'), 'paste', bindings)).toBe(true);
+    expect(isAction(press('ctrl+v'), 'paste', bindings)).toBe(false);
+  });
+
+  it('leave out lines that name no action or no keys', () => {
+    expect(ignored).toEqual(['nothing', 'new-tab']);
+  });
+
+  it('show in the labels', () => {
+    expect(shortcutLabel('toggle-sidebar', bindings)).toBe('Ctrl+Alt+B');
+    expect(shortcutLabel('zoom-in')).toBe('Ctrl++ o Ctrl+Shift++ o Ctrl+=');
+  });
+});
+
+describe('checkCombo', () => {
+  const check = (text: string, action: Parameters<typeof checkCombo>[1]) =>
+    checkCombo(forAction(action, parseCombo(text)!), action, DEFAULT_BINDINGS);
+
+  it('refuses keys another action uses, and says which', () => {
+    expect(check('Ctrl+Shift+T', 'toggle-sidebar').error).toBe('Ya la usa «Nueva terminal».');
+    expect(check('Ctrl+5', 'toggle-sidebar').error).toContain('Ir a la terminal 1 a 9');
+  });
+
+  it('refuses keys that only type, and Ctrl+C', () => {
+    expect(check('B', 'toggle-sidebar').error).toBeDefined();
+    expect(check('Enter', 'new-tab').error).toBeDefined();
+    expect(check('Ctrl+C', 'copy').error).toContain('interrumpe');
+  });
+
+  it('lets the terminal use moving keys, and F keys anywhere', () => {
+    expect(check('End', 'accept-suggestion')).toEqual({});
+    expect(check('Home', 'new-tab').error).toBeDefined();
+    expect(check('F2', 'new-tab')).toEqual({});
+  });
+
+  it('warns about keys a shell uses, without refusing them', () => {
+    expect(check('Ctrl+K', 'toggle-sidebar').warning).toContain('dejará de llegarles');
+    expect(check('Ctrl+Alt+B', 'toggle-sidebar')).toEqual({});
+  });
+
+  it('keeps the numbers for going to a terminal', () => {
+    expect(forAction('go-to-tab', parseCombo('Alt+3')!).key).toBe('1-9');
+    expect(check('Alt+3', 'go-to-tab')).toEqual({});
   });
 });

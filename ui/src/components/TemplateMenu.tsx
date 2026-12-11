@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { Template } from '../ipc';
 import { DuckPicture } from './DuckPicture';
 import { SidebarIcon } from './SidebarIcon';
+import { useShortcutKeys } from '../stores/keys';
 
 interface TemplateMenuProps {
   templates: Template[];
@@ -23,6 +24,7 @@ interface TemplateMenuProps {
  * anywhere (see `openMenu` in App).
  */
 export function TemplateMenu({ templates, current, onPick, onDone, rowClass }: TemplateMenuProps) {
+  const keysOf = useShortcutKeys();
   const [open, setOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -74,7 +76,7 @@ export function TemplateMenu({ templates, current, onPick, onDone, rowClass }: T
         data-menu="templates"
         aria-haspopup="menu"
         aria-expanded={open}
-        title="Plantillas de aspecto (Ctrl+Shift+P). Cambian colores, letra y patito; lo demás de tu configuración se queda, y se guarda una copia de la anterior."
+        title={`Plantillas de aspecto (${keysOf('templates-menu')}). Cambian colores, letra y patito; lo demás de tu configuración se queda, y se guarda una copia de la anterior.`}
         onClick={() => setOpen((was) => !was)}
         className={rowClass}
       >

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { openExternal } from '../ipc';
 import { HELP_TOPICS } from '../stores/helpTopics';
+import { useShortcutKeys } from '../stores/keys';
 
 /** The full guide, for what does not fit here. */
 const README = 'https://github.com/DevKAlpha/Terminal_Duck#readme';
@@ -21,6 +22,7 @@ interface HelpPanelProps {
  */
 export function HelpPanel({ version, onClose, onShowShortcuts }: HelpPanelProps) {
   const [current, setCurrent] = useState(0);
+  const keysOf = useShortcutKeys();
   const listRef = useRef<HTMLDivElement>(null);
   const topic = HELP_TOPICS[current]!;
 
@@ -122,9 +124,9 @@ export function HelpPanel({ version, onClose, onShowShortcuts }: HelpPanelProps)
                     •
                   </span>
                   <span className="min-w-0 flex-1 text-fg/90">{item.text}</span>
-                  {item.keys && (
+                  {(item.shortcuts || item.keys) && (
                     <kbd className="shrink-0 rounded border border-fg/20 bg-fg/5 px-1.5 py-0.5 font-mono text-xs whitespace-nowrap">
-                      {item.keys}
+                      {item.shortcuts?.map((id) => keysOf(id, true)).join(' / ') ?? item.keys}
                     </kbd>
                   )}
                 </li>
@@ -139,7 +141,7 @@ export function HelpPanel({ version, onClose, onShowShortcuts }: HelpPanelProps)
             onClick={onShowShortcuts}
             className="rounded px-2 py-1 text-fg/80 outline-none hover:bg-fg/10 hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
           >
-            Atajos de teclado (F1)
+            Atajos de teclado ({keysOf('help', true)})
           </button>
           <button
             type="button"

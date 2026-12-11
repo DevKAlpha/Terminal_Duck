@@ -14,6 +14,7 @@ import {
   openConfigFile,
   pickFolder,
   saveWorkspace,
+  setDefaultShell,
   toggleFullscreen,
   type Config,
   type ShellProfile,
@@ -23,8 +24,18 @@ import {
 import { useHistory } from './stores/history';
 import { sshCommand, useRemote } from './stores/remote';
 import { matchShortcut, type ShortcutHit } from './stores/shortcuts';
+import { currentBindings } from './stores/keys';
 import { buildNewTabMenu, type MenuItem } from './stores/menu';
-import { SIDEBAR_WIDTH, SPLIT_RATIO, pickDefaultShell, useSettings } from './stores/settings';
+import {
+  SIDEBAR_WIDTH,
+  SPLIT_RATIO,
+  effectiveFontSize,
+  needsShellChoice,
+  panelTextSize,
+  pickDefaultShell,
+  useSettings,
+} from './stores/settings';
+import { ShellPicker } from './components/ShellPicker';
 import { persistWorkspace, tabsOf, useTabs, type TabOptions } from './stores/tabs';
 import { missingTools, useTools } from './stores/tools';
 import { displayVersion, useUpdate } from './stores/update';
@@ -106,8 +117,19 @@ async function start() {
   void useUpdate.getState().load();
   // Web views keep sound off until the user does something: the first key wakes it.
   primeDuckSound();
-  openTab();
+  // The first time, the user says which shell opens by default.
+  const { config, shells } = useSettings.getState();
+  if (needsShellChoice(config, shells)) useSettings.getState().setShellChoice(true);
+  else openTab();
   refreshMachine();
+}
+
+/** The shell chosen in the first start: it becomes the default and opens. */
+function chooseDefaultShell(shell: ShellProfile | null) {
+  useSettings.getState().setShellChoice(false);
+  // «Ahora no» opens the first one and asks again next time.
+  if (shell) void setDefaultShell(shell.id).catch(() => {});
+  openTab(shell ?? undefined);
 }
 
 /**
@@ -287,7 +309,9 @@ function runShortcut({ id, index }: ShortcutHit): boolean {
  * are shortcuts is decided in `stores/shortcuts`.
  */
 function handleShortcut(event: KeyboardEvent) {
-  const hit = matchShortcut(event);
+  // The list of shortcuts is taking new keys: they are not shortcuts yet.
+  if (useSettings.getState().shortcutCapture) return;
+  const hit = matchShortcut(event, currentBindings());
   if (!hit || !runShortcut(hit)) return;
   event.preventDefault();
   event.stopPropagation();
@@ -296,6 +320,8 @@ function handleShortcut(event: KeyboardEvent) {
 export function App() {
   const config = useSettings((state) => state.config);
   const shells = useSettings((state) => state.shells);
+  const shellChoice = useSettings((state) => state.shellChoice);
+  const zoom = useSettings((state) => state.zoom);
   const configError = useSettings((state) => state.configError);
   const dismissConfigError = useSettings((state) => state.dismissConfigError);
   const backgroundUrl = useSettings((state) => state.backgroundUrl);
@@ -427,6 +453,9 @@ export function App() {
             fontSize={config.font.size}
             templates={templates}
             currentTemplate={currentTemplate(templates, config)}
+            shells={shells}
+            defaultShell={pickDefaultShell(config, shells)?.id ?? null}
+            onSetDefaultShell={(id) => void setDefaultShell(id).catch(() => {})}
             onMenuDone={focusTerminal}
             waiting={waiting}
             badges={badges}
@@ -546,7 +575,17 @@ export function App() {
 
           {config && visibleTabs.length === 0 && (
             <div className="grid h-full place-items-center text-sm text-fg/60">
-              {shells.length > 0 ? (
+              {shellChoice && shells.length > 1 ? (
+                <ShellPicker
+                  shells={shells}
+                  onPick={chooseDefaultShell}
+                  onSkip={() => chooseDefaultShell(null)}
+                  font={{
+                    fontFamily: config.font.family,
+                    fontSize: panelTextSize(effectiveFontSize(config.font.size, zoom)),
+                  }}
+                />
+              ) : shells.length > 0 ? (
                 <div className="text-center">
                   {activeProject && <p className="mb-3 select-text">{activeProject.path}</p>}
                   <button

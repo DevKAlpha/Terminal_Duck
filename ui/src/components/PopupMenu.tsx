@@ -20,6 +20,8 @@ const OUT_OF_SIGHT: CSSProperties = { left: -10000, top: 0 };
 export interface PopupItem {
   key: string;
   label: string;
+  /** For a choice of one among several: whether it is the one chosen now. */
+  checked?: boolean;
 }
 
 /** Choices under a heading. A group without `label` is a plain list. */
@@ -194,15 +196,21 @@ export function PopupMenu({
                   <button
                     key={item.key}
                     type="button"
-                    role="menuitem"
+                    role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
+                    aria-checked={item.checked}
                     tabIndex={-1}
                     onClick={() => {
                       close();
                       onPick(item.key);
                     }}
-                    className="block w-full rounded-md px-2.5 py-1 text-left outline-none hover:bg-fg/10 focus:bg-fg/15"
+                    className="flex w-full items-center gap-2 rounded-md px-2.5 py-1 text-left outline-none hover:bg-fg/10 focus:bg-fg/15"
                   >
-                    {item.label}
+                    {item.checked !== undefined && (
+                      <span aria-hidden className="w-[1em] shrink-0 text-accent">
+                        {item.checked ? '✓' : ''}
+                      </span>
+                    )}
+                    <span className="min-w-0 flex-1">{item.label}</span>
                   </button>
                 ))}
               </div>

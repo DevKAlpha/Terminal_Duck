@@ -3,6 +3,7 @@ import type { Place, SshHost } from '../ipc';
 import { sshCommand } from '../stores/remote';
 import { PilotIcon } from './AttentionMarks';
 import { PopupMenu } from './PopupMenu';
+import { useShortcutKeys } from '../stores/keys';
 
 interface StatusBarProps {
   /** The help line: what the command being typed does, or the duck while a command runs. */
@@ -96,6 +97,7 @@ interface RemoteControlProps {
  * app listens for connections.
  */
 function RemoteControl({ available, hosts, onConnect, onCancel }: RemoteControlProps) {
+  const keysOf = useShortcutKeys();
   // `null` while the menu is shown; the text being typed while asking for a machine.
   const [typed, setTyped] = useState<string | null>(null);
 
@@ -175,7 +177,7 @@ function RemoteControl({ available, hosts, onConnect, onCancel }: RemoteControlP
       }}
       onDone={onCancel}
       label="Control remoto: conectar a otro equipo por SSH"
-      title="Abre una terminal en otro equipo por SSH (Ctrl+Shift+R)"
+      title={`Abre una terminal en otro equipo por SSH (${keysOf('remote-menu')})`}
       name="remote"
       side="above"
       align="end"
@@ -193,6 +195,7 @@ function RemoteControl({ available, hosts, onConnect, onCancel }: RemoteControlP
  * shell: after every command the place is asked again.
  */
 export function StatusBar(props: StatusBarProps) {
+  const keysOf = useShortcutKeys();
   const { help, place, notice, remoteAvailable, hosts, onOpenFolder, onConnect, onCancel } = props;
   const branch = place?.branch;
 
@@ -243,8 +246,8 @@ export function StatusBar(props: StatusBarProps) {
           aria-pressed={props.autopilot.on}
           title={
             props.autopilot.on
-              ? 'Piloto automático encendido: responde a los agentes de IA según tus reglas. Clic para apagarlo (Ctrl+Shift+A)'
-              : 'Piloto automático: responde por ti a los agentes de IA según tus reglas de un archivo .md (Ctrl+Shift+A)'
+              ? `Piloto automático encendido: responde a los agentes de IA según tus reglas. Clic para apagarlo (${keysOf('autopilot')})`
+              : `Piloto automático: responde por ti a los agentes de IA según tus reglas de un archivo .md (${keysOf('autopilot')})`
           }
           onMouseDown={(event) => event.preventDefault()}
           onClick={props.autopilot.onToggle}
@@ -282,7 +285,7 @@ export function StatusBar(props: StatusBarProps) {
           disabled={!place?.can_open}
           title={
             place?.can_open
-              ? 'Abre esta carpeta en el explorador de archivos del sistema (Ctrl+Shift+O)'
+              ? `Abre esta carpeta en el explorador de archivos del sistema (${keysOf('open-folder')})`
               : 'Esta carpeta no se puede abrir desde aquí'
           }
           // Keeps the keyboard in the terminal: the user goes on typing.
