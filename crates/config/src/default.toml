@@ -108,6 +108,14 @@ volume = 0.5
 # la barra de tareas.
 badge = true
 
+[shortcuts]
+# Cualquier atajo se puede cambiar: aquí, o en la lista de atajos (F1) con
+# «Cambiar». Escribe la acción y su combinación nueva; las que no escribas
+# siguen como de fábrica. Ejemplos:
+# toggle-sidebar = "Ctrl+Alt+B"
+# paste = "Ctrl+Shift+V"
+# go-to-tab = "Alt+1-9"
+
 # Agentes de IA y herramientas propias. Aparecen en el menú de pestaña nueva
 # (la flecha junto al +). Los agentes conocidos (Claude Code, Codex, Gemini CLI,
 # OpenCode, GitHub Copilot CLI) se detectan solos; aquí van los demás.

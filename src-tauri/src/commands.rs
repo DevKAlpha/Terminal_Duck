@@ -136,6 +136,59 @@ pub fn apply_template(state: State<'_, AppState>, id: String) -> Result<(), Stri
         .map_err(|error| format!("could not write the configuration file: {error}"))
 }
 
+/// Changes the configuration file with `change`, as an edit by hand would:
+/// the watch reads it again and the window gets the new configuration.
+fn edit_config(state: &AppState, change: impl FnOnce(&str) -> String) -> Result<(), String> {
+    let path = state
+        .config_path()
+        .ok_or("this system has no configuration folder")?;
+    // A file that was deleted meanwhile starts again from the default one.
+    let current =
+        std::fs::read_to_string(path).unwrap_or_else(|_| term_config::DEFAULT_TOML.to_owned());
+    std::fs::write(path, change(&current))
+        .map_err(|error| format!("could not write the configuration file: {error}"))
+}
+
+/// Makes the shell `id` the one new tabs open with. Only a shell found on
+/// this machine can be chosen.
+#[tauri::command]
+pub fn set_default_shell(state: State<'_, AppState>, id: String) -> Result<(), String> {
+    if !state.shells.iter().any(|shell| shell.id == id) {
+        return Err(format!("unknown shell: {id}"));
+    }
+    edit_config(&state, |text| {
+        term_config::set_top_value(text, "default_shell", Some(&term_config::toml_string(&id)))
+    })
+}
+
+/// Sets the keys of the shortcut `action`, or gives it back its default
+/// keys when `keys` is `None`. The window checks the keys and the action;
+/// here they only have to be safe to write.
+#[tauri::command]
+pub fn set_shortcut(
+    state: State<'_, AppState>,
+    action: String,
+    keys: Option<String>,
+) -> Result<(), String> {
+    let plain_action = !action.is_empty()
+        && action.len() <= 40
+        && action
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
+    if !plain_action {
+        return Err(format!("unknown action: {action}"));
+    }
+    if let Some(keys) = &keys {
+        if keys.is_empty() || keys.chars().count() > 40 || keys.chars().any(char::is_control) {
+            return Err("not a key combination".into());
+        }
+    }
+    let value = keys.as_deref().map(term_config::toml_string);
+    edit_config(&state, |text| {
+        term_config::set_table_value(text, "shortcuts", &action, value.as_deref())
+    })
+}
+
 /// What a paste puts into the terminal.
 #[derive(Serialize)]
 pub struct Pasted {
