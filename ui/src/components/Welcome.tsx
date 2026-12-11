@@ -1,4 +1,5 @@
 import { DUCK, dotsPath, textDots, type DuckLook } from '../stores/banner';
+import { useShortcutKeys } from '../stores/keys';
 import { displayVersion } from '../stores/update';
 import { DuckPicture } from './DuckPicture';
 
@@ -37,6 +38,7 @@ interface WelcomeProps {
  * take the banner with it.
  */
 export function Welcome({ fontFamily, fontSize, look, padding }: WelcomeProps) {
+  const keysOf = useShortcutKeys();
   // Each look has its own duck (see DuckPicture) and colour of the name.
   const ink = look.title;
   return (
@@ -80,7 +82,7 @@ export function Welcome({ fontFamily, fontSize, look, padding }: WelcomeProps) {
             <path d={TITLE_PATH} fill="url(#banner-ink)" />
           </svg>
           <p className="mt-[0.2em] leading-none whitespace-pre text-fg/70">
-            <span style={{ color: ink }}>v{VERSION}</span> · F1 atajos
+            <span style={{ color: ink }}>v{VERSION}</span> · {keysOf('help', true)} atajos
           </p>
         </div>
       </div>

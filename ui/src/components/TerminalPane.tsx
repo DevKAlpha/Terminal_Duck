@@ -37,9 +37,11 @@ import { isPicture, nativeImagePaste, pathsToInput, planPaste } from '../stores/
 import { opensLink } from '../stores/pathLinks';
 import { usePrograms } from '../stores/programs';
 import { useRemote } from '../stores/remote';
-import { effectiveFontSize, loadFonts, useSettings } from '../stores/settings';
+import { effectiveFontSize, loadFonts, panelTextSize, useSettings } from '../stores/settings';
 import { useTabs, type Tab } from '../stores/tabs';
 import { programOf, showsWorking } from '../stores/working';
+import { currentBindings } from '../stores/keys';
+import { isAction } from '../stores/shortcuts';
 import { agentTip } from '../stores/agentTips';
 import { terminalTheme } from '../stores/theme';
 import { HintBar } from './HintBar';
@@ -80,13 +82,17 @@ function terminalOptions(config: Config, zoom: number, seeThrough: boolean): ITe
  * Keys the terminal handles itself. Returns `false` for them so xterm.js
  * does not also send them to the shell.
  *
- * Shift+Enter is sent as Escape + Enter. A terminal has no code of its own
+ * The keys are the user's (see stores/shortcuts): out of the factory,
+ * Shift+Enter is the new line, Ctrl+Shift+C copies and Ctrl+V or
+ * Ctrl+Shift+V paste.
+ *
+ * The new line is sent as Escape + Enter. A terminal has no code of its own
  * for it, and this is the one AI agents (Claude Code and others) read as
  * "new line, do not send yet". Shells treat it as a plain Enter.
  *
  * Ctrl+C copies only when text is selected; otherwise it stays the interrupt
- * key. Ctrl+Shift+C and Ctrl+Shift+V always mean copy and paste. `paste`
- * reads the clipboard, which can hold files or a picture as well as text.
+ * key, whatever the user chose. `paste` reads the clipboard, which can hold
+ * files or a picture as well as text.
  */
 /** The rows of the screen, top to bottom, without the scroll-back. */
 function screenRows(term: Terminal): string[] {
@@ -116,15 +122,16 @@ function terminalKeys(term: Terminal, assist: PromptAssist, paste: () => void) {
       event.preventDefault();
       return false;
     }
-    if (event.key === 'Enter' && event.shiftKey && !event.ctrlKey && !event.altKey) {
+    const bindings = currentBindings();
+    if (isAction(event, 'newline', bindings)) {
       // Also swallow the key press and key up, or Enter would follow.
       if (event.type === 'keydown') term.input('\x1b\r', true);
       return false;
     }
-    if (event.type !== 'keydown' || !event.ctrlKey || event.altKey) return true;
-    const key = event.key.toLowerCase();
-
-    if (key === 'c' && (event.shiftKey || term.hasSelection())) {
+    if (event.type !== 'keydown') return true;
+    const smartCopy =
+      event.ctrlKey && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'c';
+    if (isAction(event, 'copy', bindings) || (smartCopy && term.hasSelection())) {
       event.preventDefault();
       if (term.hasSelection()) {
         void writeText(term.getSelection());
@@ -132,7 +139,7 @@ function terminalKeys(term: Terminal, assist: PromptAssist, paste: () => void) {
       }
       return false;
     }
-    if (key === 'v') {
+    if (isAction(event, 'paste', bindings)) {
       // Without this the webview would paste a second time by itself.
       event.preventDefault();
       paste();
@@ -419,6 +426,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
 
     const assist = attachPromptAssist(term, {
       send,
+      isKey: (event, id) => isAction(event, id, currentBindings()),
       settings: () => useSettings.getState().config?.input ?? null,
       history: () => useHistory.getState().entries,
       record: (command) => void useHistory.getState().record(command),
@@ -706,6 +714,13 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     };
   }, [autopilotOn, tab.projectId]);
 
+  // The bars above the terminal speak in the letter of the look, like the sidebar.
+  const panelFont = config
+    ? {
+        fontFamily: config.font.family,
+        fontSize: panelTextSize(effectiveFontSize(config.font.size, zoom)),
+      }
+    : undefined;
   // With the autopilot off, only its log stays to be read.
   const shownPanel = autopilotOn ? panel : panel?.kind === 'log' ? panel : null;
 
@@ -782,6 +797,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
         <div
           role="alertdialog"
           aria-label="Confirmar el pegado"
+          style={panelFont}
           className="flex items-center gap-3 bg-fg/10 px-3 py-2 text-sm"
           onKeyDown={(event) => {
             if (event.key === 'Escape') endPaste(false);
@@ -813,6 +829,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
         <AutopilotPanel
           key={shownPanel.kind === 'ask' ? shownPanel.request.id : shownPanel.kind}
           state={shownPanel}
+          font={panelFont}
           log={log}
           onChoose={() =>
             void autopilotChoose(tab.projectId).then(rulesReady, failed('leer el archivo'))

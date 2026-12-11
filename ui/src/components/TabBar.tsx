@@ -3,6 +3,7 @@ import type { MenuGroup, MenuItem } from '../stores/menu';
 import type { Split, Tab } from '../stores/tabs';
 import { PilotIcon, WaitingBadge } from './AttentionMarks';
 import { NewTabMenu } from './NewTabMenu';
+import { useShortcutKeys } from '../stores/keys';
 
 interface TabBarProps {
   tabs: Tab[];
@@ -40,6 +41,7 @@ const focusRing = 'outline-none focus-visible:ring-2 focus-visible:ring-accent';
 
 /** The strip of tabs plus the controls that open new ones. Presentational only. */
 export function TabBar(props: TabBarProps) {
+  const keysOf = useShortcutKeys();
   const { tabs, activeId, menu, sidebarOpen, onToggleSidebar, onSelect, onClose, onNew, onPick } =
     props;
   const { split, onToggleSplit } = props;
@@ -51,7 +53,7 @@ export function TabBar(props: TabBarProps) {
         type="button"
         aria-label="Proyectos"
         aria-pressed={sidebarOpen}
-        title="Mostrar u ocultar los proyectos (Ctrl+Shift+B)"
+        title={`Mostrar u ocultar los proyectos (${keysOf('toggle-sidebar')})`}
         onClick={onToggleSidebar}
         className={`w-9 border-r border-fg/10 text-fg/60 hover:bg-fg/10 hover:text-fg ${focusRing}`}
       >
@@ -97,7 +99,7 @@ export function TabBar(props: TabBarProps) {
               <button
                 type="button"
                 aria-label={`Cerrar ${tab.title}`}
-                title="Cerrar pestaña (Ctrl+Shift+W)"
+                title={`Cerrar pestaña (${keysOf('close-tab')})`}
                 onClick={() => onClose(tab.id)}
                 className={`mr-1 grid size-5 place-items-center rounded text-fg/50 hover:bg-fg/15 hover:text-fg ${focusRing}`}
               >
@@ -115,7 +117,7 @@ export function TabBar(props: TabBarProps) {
           onDone={props.onMenuDone}
           name="new-tab"
           label="Nueva pestaña: elige un shell o un agente"
-          title="Nueva pestaña: elige un shell o un agente de IA (Ctrl+Shift+M). Ctrl+Shift+T abre el shell predeterminado."
+          title={`Nueva pestaña: elige un shell o un agente de IA (${keysOf('new-tab-menu')}). ${keysOf('new-tab')} abre el shell predeterminado.`}
           className="grid w-9 place-items-center text-lg text-fg/60 hover:bg-fg/10 hover:text-fg"
         >
           <span aria-hidden>+</span>
@@ -124,7 +126,7 @@ export function TabBar(props: TabBarProps) {
         <button
           type="button"
           aria-label="Nueva pestaña"
-          title="Nueva pestaña (Ctrl+Shift+T)"
+          title={`Nueva pestaña (${keysOf('new-tab')})`}
           // Called without the click: onNew takes an optional shell.
           onClick={() => onNew()}
           className={`w-9 text-lg text-fg/60 hover:bg-fg/10 hover:text-fg ${focusRing}`}
@@ -165,8 +167,8 @@ export function TabBar(props: TabBarProps) {
           aria-pressed={split !== null}
           title={
             split
-              ? 'Volver a una sola terminal (Ctrl+Shift+D)'
-              : 'Ver dos terminales lado a lado (Ctrl+Shift+D)'
+              ? `Volver a una sola terminal (${keysOf('toggle-split')})`
+              : `Ver dos terminales lado a lado (${keysOf('toggle-split')})`
           }
           onClick={onToggleSplit}
           className={`grid w-9 place-items-center border-l border-fg/10 hover:bg-fg/10 hover:text-fg ${

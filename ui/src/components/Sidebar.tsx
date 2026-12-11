@@ -1,6 +1,7 @@
 import { useState, type KeyboardEvent } from 'react';
-import type { AppFolder, Template } from '../ipc';
+import type { AppFolder, ShellProfile, Template } from '../ipc';
 import type { MenuGroup, MenuItem } from '../stores/menu';
+import { panelTextSize } from '../stores/settings';
 import { tabsOf, type Project, type Tab } from '../stores/tabs';
 import { countWaiting, waitingLabel } from '../stores/attention';
 import { WaitingBadge } from './AttentionMarks';
@@ -8,6 +9,7 @@ import { NewTabMenu } from './NewTabMenu';
 import { PopupMenu, type PopupItem } from './PopupMenu';
 import { SidebarIcon, type SidebarIconName } from './SidebarIcon';
 import { TemplateMenu } from './TemplateMenu';
+import { useShortcutKeys } from '../stores/keys';
 
 interface SidebarProps {
   projects: Project[];
@@ -41,15 +43,16 @@ interface SidebarProps {
   /** Id of the template the configuration looks like now, if any. */
   currentTemplate: string | null;
   onApplyTemplate: (id: string) => void;
+  /** The shells of this machine, and the one new terminals open with. */
+  shells: ShellProfile[];
+  defaultShell: string | null;
+  onSetDefaultShell: (id: string) => void;
   /** A menu of the sidebar closed: the keyboard goes back to the terminal. */
   onMenuDone: () => void;
   /** Terminals whose AI agent waits for the user's permission (shown when `badges`). */
   waiting: Record<number, unknown>;
   badges: boolean;
 }
-
-/** Sizes of the sidebar text, in pixels: readable with any font of a look. */
-const TEXT_SIZE = { min: 13, max: 17 };
 
 const focusRing = 'outline-none focus-visible:ring-2 focus-visible:ring-accent';
 const smallButton = `grid size-[1.6em] shrink-0 place-items-center rounded-full text-fg/55 transition-colors hover:bg-fg/15 hover:text-fg ${focusRing}`;
@@ -138,6 +141,7 @@ function Menu({ icon, label, menu, title, items, onPick, onDone }: MenuProps) {
  * being edited and which groups are folded.
  */
 export function Sidebar(props: SidebarProps) {
+  const keysOf = useShortcutKeys();
   const { projects, tabs, activeProjectId, activeId } = props;
   const [editing, setEditing] = useState<Editing>(null);
   const [removing, setRemoving] = useState<string | null>(null);
@@ -303,7 +307,7 @@ export function Sidebar(props: SidebarProps) {
       style={{
         width: props.width,
         fontFamily: props.fontFamily,
-        fontSize: Math.min(TEXT_SIZE.max, Math.max(TEXT_SIZE.min, props.fontSize)),
+        fontSize: panelTextSize(props.fontSize),
       }}
       className="flex shrink-0 flex-col bg-fg/[0.04]"
     >
@@ -364,7 +368,8 @@ export function Sidebar(props: SidebarProps) {
           </section>
         ))}
 
-        {projects.length === 0 && (
+        {/* A hint for the start: gone with the first project, or a second terminal. */}
+        {projects.length === 0 && tabs.length <= 1 && (
           <p className={`${note} pt-[0.4em]`}>
             Un proyecto es una carpeta con sus terminales. Créalo con el botón + de arriba.
           </p>
@@ -381,9 +386,24 @@ export function Sidebar(props: SidebarProps) {
             rowClass={`${quietRow} ${focusRing}`}
           />
         )}
+        {props.shells.length > 1 && (
+          <Menu
+            icon="terminal"
+            label="Shell por defecto"
+            menu="default-shell"
+            title={`Shell por defecto: ${props.shells.find((shell) => shell.id === props.defaultShell)?.name ?? 'ninguno'}. Es el que abren las pestañas nuevas.`}
+            items={props.shells.map((shell) => ({
+              key: shell.id,
+              label: shell.name,
+              checked: shell.id === props.defaultShell,
+            }))}
+            onPick={props.onSetDefaultShell}
+            onDone={props.onMenuDone}
+          />
+        )}
         <button
           type="button"
-          title="Abre el archivo de configuración: colores, fuente, fondo, agentes (Ctrl+Shift+S)"
+          title={`Abre el archivo de configuración: colores, fuente, fondo, agentes (${keysOf('open-config')})`}
           onClick={props.onOpenConfig}
           className={`${quietRow} ${focusRing}`}
         >
@@ -395,7 +415,7 @@ export function Sidebar(props: SidebarProps) {
           icon="folders"
           label="Carpetas"
           menu="folders"
-          title="Carpetas de la terminal. (Ctrl+Shift+F) Abre en el explorador de archivos una de las carpetas de la terminal. El archivo LEEME.txt de la carpeta del programa explica qué hay en cada una."
+          title={`Carpetas de la terminal. (${keysOf('folders-menu')}) Abre en el explorador de archivos una de las carpetas de la terminal. El archivo LEEME.txt de la carpeta del programa explica qué hay en cada una.`}
           items={[
             { key: 'program', label: 'Programa: la aplicación y LEEME.txt' },
             { key: 'config', label: 'Configuración: config.toml y tus proyectos' },
@@ -406,14 +426,14 @@ export function Sidebar(props: SidebarProps) {
         />
         <button
           type="button"
-          title="Muestra todos los atajos de teclado (F1)"
+          title={`Muestra todos los atajos de teclado y los cambia (${keysOf('help')})`}
           onClick={props.onShowShortcuts}
           className={`${quietRow} ${focusRing}`}
         >
           <SidebarIcon name="shortcuts" />
           <span className="min-w-0 flex-1 truncate">Atajos de teclado</span>
           <kbd className="rounded-md border border-fg/20 px-[0.4em] text-[0.8em] text-fg/55">
-            F1
+            {keysOf('help', true)}
           </kbd>
         </button>
       </div>

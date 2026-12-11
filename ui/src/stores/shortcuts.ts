@@ -1,10 +1,14 @@
 /**
- * The keyboard shortcuts of the app, in one place: what the keys are, what
- * they do and how a key press is recognised. The list is what the help panel
- * shows, so a shortcut cannot exist without being listed.
+ * The keyboard shortcuts: what each action is, its keys from the factory,
+ * the keys the user chose instead (`[shortcuts]` in the configuration), and
+ * how a key press is recognised. Pure functions: the window and the
+ * terminal ask here what a key means; the list of shortcuts (F1) shows and
+ * changes it.
  *
- * Almost all of them are Ctrl+Shift+letter. A terminal cannot send those
- * combinations to a shell, so none takes a key away from a program.
+ * Out of the factory, almost all of them are Ctrl+Shift+letter. A terminal
+ * cannot send those combinations to a shell, so none takes a key away from
+ * a program. The user may choose others; the list warns when a choice
+ * takes a key a shell or an agent uses.
  */
 
 /** What a shortcut asks the app to do. */
@@ -33,7 +37,12 @@ export type ShortcutId =
   | 'open-folder'
   | 'remote-menu'
   | 'autopilot'
-  | 'help';
+  | 'help'
+  | 'copy'
+  | 'paste'
+  | 'accept-suggestion'
+  | 'apply-fix'
+  | 'newline';
 
 /** A recognised key press. `index` is the tab asked for by `go-to-tab`, from 0. */
 export interface ShortcutHit {
@@ -44,119 +53,502 @@ export interface ShortcutHit {
 /** The parts of a keyboard event this module reads. */
 export interface KeyLike {
   key: string;
+  /** The physical key (`KeyB`, `Digit1`), when known: the letter whatever the layout. */
+  code?: string;
   ctrlKey: boolean;
   shiftKey: boolean;
   altKey: boolean;
   metaKey: boolean;
 }
 
-/** One line of the help panel. */
-export interface ShortcutHelp {
-  keys: string;
-  what: string;
+/** A key combination. `key` is lower case (`t`, `f1`, `tab`, `arrowdown`, `+`), or `1-9`. */
+export interface Combo {
+  ctrl: boolean;
+  shift: boolean;
+  alt: boolean;
+  meta: boolean;
+  key: string;
 }
 
-/**
- * Every shortcut, grouped the way the help panel shows them. The last group
- * lists keys handled by the terminal itself, so that the panel is the one
- * place to look.
- */
-export const SHORTCUT_GROUPS: readonly { title: string; shortcuts: readonly ShortcutHelp[] }[] = [
+/** One action, as the list of shortcuts shows it. */
+export interface ShortcutAction {
+  id: ShortcutId;
+  what: string;
+  group: string;
+  /** The keys out of the factory. */
+  defaults: string[];
+  /**
+   * `app`: the window does it, from anywhere. `edit`: the terminal does it
+   * while it has the keyboard (copy, paste, the help while typing).
+   */
+  scope: 'app' | 'edit';
+}
+
+export const GROUPS = [
+  'Terminales y proyectos',
+  'Vista',
+  'Aspecto, archivos y otros equipos',
+  'Al escribir',
+];
+
+const [TERMINALS, VIEW, OTHERS, TYPING] = GROUPS as [string, string, string, string];
+
+/** Every action that has a shortcut, in the order of the list. */
+export const ACTIONS: readonly ShortcutAction[] = [
   {
-    title: 'Terminales y proyectos',
-    shortcuts: [
-      { keys: 'Ctrl+Shift+T', what: 'Nueva terminal' },
-      { keys: 'Ctrl+Shift+M', what: 'Menú de terminal nueva: elegir shell o agente de IA' },
-      { keys: 'Ctrl+Shift+W', what: 'Cerrar la terminal' },
-      { keys: 'Ctrl+Tab', what: 'Terminal siguiente (con Shift, la anterior)' },
-      { keys: 'Ctrl+1 … Ctrl+9', what: 'Ir a la terminal 1 a 9 del proyecto' },
-      { keys: 'Ctrl+Shift+↓ / ↑', what: 'Proyecto siguiente / anterior' },
-      { keys: 'Ctrl+Shift+N', what: 'Nuevo proyecto' },
-    ],
+    id: 'new-tab',
+    what: 'Nueva terminal',
+    group: TERMINALS,
+    defaults: ['Ctrl+Shift+T'],
+    scope: 'app',
   },
   {
-    title: 'Vista',
-    shortcuts: [
-      { keys: 'Ctrl+Shift+B', what: 'Mostrar u ocultar la barra de proyectos' },
-      { keys: 'Ctrl+Shift+D', what: 'Vista dividida: dos terminales lado a lado, o volver a una' },
-      { keys: 'Ctrl+Shift+E', what: 'Pasar el teclado a la otra mitad' },
-      { keys: 'Ctrl+Shift+← / →', what: 'Dar más sitio a la mitad derecha / izquierda' },
-      { keys: 'F11', what: 'Pantalla completa' },
-      { keys: 'Ctrl++ / Ctrl+- / Ctrl+0', what: 'Texto más grande / más pequeño / normal' },
-    ],
+    id: 'new-tab-menu',
+    what: 'Menú de terminal nueva: elegir shell o agente de IA',
+    group: TERMINALS,
+    defaults: ['Ctrl+Shift+M'],
+    scope: 'app',
   },
   {
-    title: 'Aspecto, archivos y otros equipos',
-    shortcuts: [
-      { keys: 'Ctrl+Shift+P', what: 'Menú de plantillas de aspecto' },
-      { keys: 'Ctrl+Shift+S', what: 'Abrir el archivo de configuración' },
-      { keys: 'Ctrl+Shift+F', what: 'Menú de carpetas de la terminal' },
-      { keys: 'Ctrl+Shift+O', what: 'Abrir la carpeta actual en el explorador de archivos' },
-      { keys: 'Ctrl+Shift+R', what: 'Menú de control remoto (SSH)' },
-      { keys: 'Ctrl+Shift+A', what: 'Piloto automático de la terminal: encender o apagar' },
-      { keys: 'F1', what: 'Mostrar u ocultar esta lista' },
-    ],
+    id: 'close-tab',
+    what: 'Cerrar la terminal',
+    group: TERMINALS,
+    defaults: ['Ctrl+Shift+W'],
+    scope: 'app',
   },
   {
-    title: 'Al escribir',
-    shortcuts: [
-      { keys: 'Tab o →', what: 'Aceptar el comando sugerido en gris' },
-      { keys: 'Ctrl+.', what: 'Aplicar el cambio que propone la línea de ayuda' },
-      { keys: 'Ctrl+C', what: 'Copiar si hay texto seleccionado; si no, interrumpir' },
-      { keys: 'Ctrl+V', what: 'Pegar texto, archivos o una imagen (también en Claude Code)' },
-      { keys: 'Clic', what: 'Abrir un enlace o mostrar una ruta en el explorador' },
-      { keys: 'Shift+Enter', what: 'Línea nueva sin enviar, en agentes de IA' },
-    ],
+    id: 'next-tab',
+    what: 'Terminal siguiente',
+    group: TERMINALS,
+    defaults: ['Ctrl+Tab'],
+    scope: 'app',
+  },
+  {
+    id: 'previous-tab',
+    what: 'Terminal anterior',
+    group: TERMINALS,
+    defaults: ['Ctrl+Shift+Tab'],
+    scope: 'app',
+  },
+  {
+    id: 'go-to-tab',
+    what: 'Ir a la terminal 1 a 9 del proyecto',
+    group: TERMINALS,
+    defaults: ['Ctrl+1-9'],
+    scope: 'app',
+  },
+  {
+    id: 'next-project',
+    what: 'Proyecto siguiente',
+    group: TERMINALS,
+    defaults: ['Ctrl+Shift+↓'],
+    scope: 'app',
+  },
+  {
+    id: 'previous-project',
+    what: 'Proyecto anterior',
+    group: TERMINALS,
+    defaults: ['Ctrl+Shift+↑'],
+    scope: 'app',
+  },
+  {
+    id: 'new-project',
+    what: 'Nuevo proyecto',
+    group: TERMINALS,
+    defaults: ['Ctrl+Shift+N'],
+    scope: 'app',
+  },
+  {
+    id: 'toggle-sidebar',
+    what: 'Mostrar u ocultar la barra de proyectos',
+    group: VIEW,
+    defaults: ['Ctrl+Shift+B'],
+    scope: 'app',
+  },
+  {
+    id: 'toggle-split',
+    what: 'Vista dividida: dos terminales lado a lado, o volver a una',
+    group: VIEW,
+    defaults: ['Ctrl+Shift+D'],
+    scope: 'app',
+  },
+  {
+    id: 'other-half',
+    what: 'Pasar el teclado a la otra mitad',
+    group: VIEW,
+    defaults: ['Ctrl+Shift+E'],
+    scope: 'app',
+  },
+  {
+    id: 'grow-left',
+    what: 'Dar más sitio a la mitad izquierda',
+    group: VIEW,
+    defaults: ['Ctrl+Shift+→'],
+    scope: 'app',
+  },
+  {
+    id: 'grow-right',
+    what: 'Dar más sitio a la mitad derecha',
+    group: VIEW,
+    defaults: ['Ctrl+Shift+←'],
+    scope: 'app',
+  },
+  { id: 'fullscreen', what: 'Pantalla completa', group: VIEW, defaults: ['F11'], scope: 'app' },
+  // "+" needs Shift on most layouts, and "=" is the same key.
+  {
+    id: 'zoom-in',
+    what: 'Texto más grande',
+    group: VIEW,
+    defaults: ['Ctrl++', 'Ctrl+Shift++', 'Ctrl+='],
+    scope: 'app',
+  },
+  { id: 'zoom-out', what: 'Texto más pequeño', group: VIEW, defaults: ['Ctrl+-'], scope: 'app' },
+  {
+    id: 'zoom-reset',
+    what: 'Texto del tamaño normal',
+    group: VIEW,
+    defaults: ['Ctrl+0'],
+    scope: 'app',
+  },
+  {
+    id: 'templates-menu',
+    what: 'Menú de plantillas de aspecto',
+    group: OTHERS,
+    defaults: ['Ctrl+Shift+P'],
+    scope: 'app',
+  },
+  {
+    id: 'open-config',
+    what: 'Abrir el archivo de configuración',
+    group: OTHERS,
+    defaults: ['Ctrl+Shift+S'],
+    scope: 'app',
+  },
+  {
+    id: 'folders-menu',
+    what: 'Menú de carpetas de la terminal',
+    group: OTHERS,
+    defaults: ['Ctrl+Shift+F'],
+    scope: 'app',
+  },
+  {
+    id: 'open-folder',
+    what: 'Abrir la carpeta actual en el explorador de archivos',
+    group: OTHERS,
+    defaults: ['Ctrl+Shift+O'],
+    scope: 'app',
+  },
+  {
+    id: 'remote-menu',
+    what: 'Menú de control remoto (SSH)',
+    group: OTHERS,
+    defaults: ['Ctrl+Shift+R'],
+    scope: 'app',
+  },
+  {
+    id: 'autopilot',
+    what: 'Piloto automático de la terminal: encender o apagar',
+    group: OTHERS,
+    defaults: ['Ctrl+Shift+A'],
+    scope: 'app',
+  },
+  {
+    id: 'help',
+    what: 'Mostrar u ocultar la lista de atajos',
+    group: OTHERS,
+    defaults: ['F1'],
+    scope: 'app',
+  },
+  {
+    id: 'accept-suggestion',
+    what: 'Aceptar el comando sugerido en gris (la flecha → también)',
+    group: TYPING,
+    defaults: ['Tab'],
+    scope: 'edit',
+  },
+  {
+    id: 'apply-fix',
+    what: 'Aplicar el cambio que propone la línea de ayuda',
+    group: TYPING,
+    defaults: ['Ctrl+.'],
+    scope: 'edit',
+  },
+  {
+    id: 'copy',
+    what: 'Copiar lo seleccionado',
+    group: TYPING,
+    defaults: ['Ctrl+Shift+C'],
+    scope: 'edit',
+  },
+  {
+    id: 'paste',
+    what: 'Pegar texto, archivos o una imagen (también en los agentes)',
+    group: TYPING,
+    defaults: ['Ctrl+V', 'Ctrl+Shift+V'],
+    scope: 'edit',
+  },
+  {
+    id: 'newline',
+    what: 'Línea nueva sin enviar, en agentes de IA',
+    group: TYPING,
+    defaults: ['Shift+Enter'],
+    scope: 'edit',
   },
 ];
 
-/** Ctrl+Shift+letter shortcuts, by the letter in lower case. */
-const WITH_SHIFT: Readonly<Record<string, ShortcutId>> = {
-  t: 'new-tab',
-  m: 'new-tab-menu',
-  w: 'close-tab',
-  n: 'new-project',
-  b: 'toggle-sidebar',
-  d: 'toggle-split',
-  e: 'other-half',
-  p: 'templates-menu',
-  s: 'open-config',
-  f: 'folders-menu',
-  o: 'open-folder',
-  r: 'remote-menu',
-  a: 'autopilot',
-  arrowdown: 'next-project',
-  arrowup: 'previous-project',
-  arrowleft: 'grow-right',
-  arrowright: 'grow-left',
+/** Keys the list shows that are the terminal's own and do not change. */
+export const FIXED_KEYS: readonly { keys: string; what: string }[] = [
+  { keys: 'Ctrl+C', what: 'Copiar si hay texto seleccionado; si no, interrumpir el programa' },
+  { keys: 'Clic', what: 'Abrir un enlace o mostrar una ruta en el explorador' },
+];
+
+const ARROWS: Record<string, string> = {
+  '↑': 'arrowup',
+  '↓': 'arrowdown',
+  '←': 'arrowleft',
+  '→': 'arrowright',
+};
+const SHOWN: Record<string, string> = {
+  arrowup: '↑',
+  arrowdown: '↓',
+  arrowleft: '←',
+  arrowright: '→',
+  tab: 'Tab',
+  enter: 'Enter',
+  escape: 'Esc',
+  space: 'Espacio',
+  backspace: 'Retroceso',
+  delete: 'Supr',
+  insert: 'Insert',
+  home: 'Inicio',
+  end: 'Fin',
+  pageup: 'RePág',
+  pagedown: 'AvPág',
+};
+const NAMED = new Set([
+  ...Object.keys(SHOWN),
+  ...Array.from({ length: 12 }, (_, i) => `f${i + 1}`),
+]);
+const ALIASES: Record<string, string> = {
+  esc: 'escape',
+  del: 'delete',
+  supr: 'delete',
+  espacio: 'space',
+  ' ': 'space',
 };
 
-/**
- * The shortcut a key press asks for, or `null` when the key belongs to the
- * terminal. Alt and the Windows or Command key never take part: those
- * combinations are left to the system and to the shell.
- */
-export function matchShortcut(event: KeyLike): ShortcutHit | null {
-  if (event.altKey || event.metaKey) return null;
-  const key = event.key.toLowerCase();
+/** A key name as this module keeps it, or `null` when it is not a key. */
+function normalKey(name: string): string | null {
+  if (name in ARROWS) return ARROWS[name]!;
+  const lower = name.toLowerCase();
+  const key = ALIASES[lower] ?? lower;
+  if (key === '1-9' || NAMED.has(key)) return key;
+  // One character: a letter, a digit or a sign.
+  return [...key].length === 1 ? key : null;
+}
 
-  if (!event.ctrlKey) {
-    if (event.shiftKey) return null;
-    if (key === 'f1') return { id: 'help' };
-    if (key === 'f11') return { id: 'fullscreen' };
+/** Reads `Ctrl+Shift+T`, `F1`, `Ctrl++`, `Alt+1-9`. `null` when it is not a combination. */
+export function parseCombo(text: string): Combo | null {
+  const combo: Combo = { ctrl: false, shift: false, alt: false, meta: false, key: '' };
+  let rest = text.trim();
+  for (;;) {
+    const modifier = /^(ctrl|control|shift|mayús|alt|meta|cmd|win)\+(?=.)/i.exec(rest);
+    if (!modifier) break;
+    const name = modifier[1]!.toLowerCase();
+    if (name === 'ctrl' || name === 'control') combo.ctrl = true;
+    else if (name === 'shift' || name === 'mayús') combo.shift = true;
+    else if (name === 'alt') combo.alt = true;
+    else combo.meta = true;
+    rest = rest.slice(modifier[0].length);
+  }
+  const key = normalKey(rest);
+  if (!key) return null;
+  return { ...combo, key };
+}
+
+/** Writes a combination the way people read it: `Ctrl+Shift+T`, `Ctrl+Shift+↓`. */
+export function formatCombo(combo: Combo): string {
+  const parts = [
+    combo.ctrl && 'Ctrl',
+    combo.alt && 'Alt',
+    combo.shift && 'Shift',
+    combo.meta && 'Meta',
+  ];
+  const key =
+    SHOWN[combo.key] ??
+    (/^f\d+$/.test(combo.key)
+      ? combo.key.toUpperCase()
+      : combo.key.length === 1
+        ? combo.key.toUpperCase()
+        : combo.key);
+  return [...parts.filter(Boolean), key].join('+');
+}
+
+/** The key of a key press as this module keeps it, the physical letter first. */
+function keyOf(event: KeyLike): string | null {
+  const letter = /^Key([A-Z])$/.exec(event.code ?? '');
+  if (letter && (event.ctrlKey || event.altKey || event.metaKey)) return letter[1]!.toLowerCase();
+  const digit = /^Digit([0-9])$/.exec(event.code ?? '');
+  if (digit && (event.ctrlKey || event.altKey || event.metaKey)) return digit[1]!;
+  return normalKey(event.key);
+}
+
+/** The combination of a key press, or `null` for a modifier pressed alone. */
+export function comboOf(event: KeyLike): Combo | null {
+  if (['control', 'shift', 'alt', 'meta', 'altgraph'].includes(event.key.toLowerCase()))
     return null;
-  }
+  const key = keyOf(event);
+  if (!key) return null;
+  return {
+    ctrl: event.ctrlKey,
+    shift: event.shiftKey,
+    alt: event.altKey,
+    meta: event.metaKey,
+    key,
+  };
+}
 
-  // "+" needs Shift on most layouts, so "=" (the same key) zooms in too.
-  if (key === '+' || key === '=') return { id: 'zoom-in' };
-  if (key === 'tab') return { id: event.shiftKey ? 'previous-tab' : 'next-tab' };
+const sameModifiers = (a: Combo, b: Combo) =>
+  a.ctrl === b.ctrl && a.shift === b.shift && a.alt === b.alt && a.meta === b.meta;
 
-  if (event.shiftKey) {
-    const id = WITH_SHIFT[key];
-    return id ? { id } : null;
+/** Whether the key press `pressed` is `combo`. A `1-9` combo takes any of those digits. */
+function matches(combo: Combo, pressed: Combo): boolean {
+  if (!sameModifiers(combo, pressed)) return false;
+  if (combo.key === '1-9') return /^[1-9]$/.test(pressed.key);
+  return combo.key === pressed.key;
+}
+
+/** The keys of every action: from the factory, or the ones the user chose. */
+export type Bindings = ReadonlyMap<ShortcutId, readonly Combo[]>;
+
+const KNOWN = new Map(ACTIONS.map((action) => [action.id, action]));
+
+/**
+ * The keys of every action, given what the user wrote in `[shortcuts]`. An
+ * action the user changed has their keys only; a line that names no action,
+ * or no keys, is left out and reported in `ignored`.
+ */
+export function bindingsFrom(custom: Record<string, string> = {}): {
+  bindings: Bindings;
+  ignored: string[];
+} {
+  const bindings = new Map<ShortcutId, readonly Combo[]>();
+  for (const action of ACTIONS) {
+    bindings.set(
+      action.id,
+      action.defaults.map((text) => parseCombo(text)!),
+    );
   }
-  if (key === '-') return { id: 'zoom-out' };
-  if (key === '0') return { id: 'zoom-reset' };
-  if (/^[1-9]$/.test(key)) return { id: 'go-to-tab', index: Number(key) - 1 };
+  const ignored: string[] = [];
+  for (const [id, text] of Object.entries(custom)) {
+    const combo = parseCombo(text);
+    if (!KNOWN.has(id as ShortcutId) || !combo) ignored.push(id);
+    else bindings.set(id as ShortcutId, [combo]);
+  }
+  return { bindings, ignored };
+}
+
+/** The factory keys, for when the configuration is not loaded yet. */
+export const DEFAULT_BINDINGS = bindingsFrom().bindings;
+
+/** Whether the key press `event` is the action `id`. */
+export function isAction(event: KeyLike, id: ShortcutId, bindings: Bindings): boolean {
+  const pressed = comboOf(event);
+  return pressed !== null && (bindings.get(id) ?? []).some((combo) => matches(combo, pressed));
+}
+
+/**
+ * The window's shortcut a key press asks for, or `null` when the key
+ * belongs to the terminal (the edit actions are the terminal's to handle).
+ */
+export function matchShortcut(
+  event: KeyLike,
+  bindings: Bindings = DEFAULT_BINDINGS,
+): ShortcutHit | null {
+  const pressed = comboOf(event);
+  if (!pressed) return null;
+  for (const action of ACTIONS) {
+    if (action.scope !== 'app') continue;
+    const combo = (bindings.get(action.id) ?? []).find((one) => matches(one, pressed));
+    if (!combo) continue;
+    return combo.key === '1-9'
+      ? { id: action.id, index: Number(pressed.key) - 1 }
+      : { id: action.id };
+  }
   return null;
+}
+
+/** The keys of an action as the user reads them: «Ctrl+Shift+T», «Ctrl++ o Ctrl+=». */
+export function shortcutLabel(id: ShortcutId, bindings: Bindings = DEFAULT_BINDINGS): string {
+  return (bindings.get(id) ?? []).map(formatCombo).join(' o ');
+}
+
+/** Keys that are never a shortcut: typing them must reach the shell. */
+const TYPED = /^(.|enter|escape|space|backspace)$/;
+/** Keys a shortcut of the terminal's own may take without anything held. */
+const MOVING = new Set([
+  'tab',
+  'arrowup',
+  'arrowdown',
+  'arrowleft',
+  'arrowright',
+  'home',
+  'end',
+  'pageup',
+  'pagedown',
+  'insert',
+  'delete',
+]);
+
+export interface ComboCheck {
+  /** Why it cannot be used, if it cannot. */
+  error?: string;
+  /** What the user should know before using it. */
+  warning?: string;
+}
+
+/**
+ * Whether `combo` can be the keys of the action `id`, given the keys of the
+ * others: it must be a real combination, not one a shell needs to work, and
+ * not one another action already uses.
+ */
+export function checkCombo(combo: Combo, id: ShortcutId, bindings: Bindings): ComboCheck {
+  const action = KNOWN.get(id);
+  if (!action) return { error: 'Esa acción no existe.' };
+  const held = combo.ctrl || combo.alt || combo.meta;
+  const fKey = /^f\d+$/.test(combo.key);
+  if (!held && !fKey) {
+    const allowed =
+      action.scope === 'edit' && (MOVING.has(combo.key) || (combo.shift && combo.key === 'enter'));
+    if (!allowed) return { error: 'Sola, esa tecla escribe: mantén Ctrl, Alt o usa una tecla F.' };
+  }
+  if (combo.ctrl && !combo.shift && !combo.alt && !combo.meta && combo.key === 'c') {
+    return { error: 'Ctrl+C interrumpe el programa: no puede ser un atajo.' };
+  }
+  if (combo.key === '1-9' && id !== 'go-to-tab')
+    return { error: 'Solo «Ir a la terminal 1 a 9» usa los números.' };
+  for (const other of ACTIONS) {
+    if (other.id === id) continue;
+    for (const taken of bindings.get(other.id) ?? []) {
+      const clash =
+        sameModifiers(taken, combo) &&
+        (taken.key === combo.key ||
+          (taken.key === '1-9' && /^[1-9]$/.test(combo.key)) ||
+          (combo.key === '1-9' && /^[1-9]$/.test(taken.key)));
+      if (clash) return { error: `Ya la usa «${other.what}».` };
+    }
+  }
+  const typedWithCtrl = combo.ctrl && !combo.shift && !combo.alt && TYPED.test(combo.key);
+  const typedWithAlt = combo.alt && !combo.ctrl && TYPED.test(combo.key);
+  if (action.scope === 'app' && (typedWithCtrl || typedWithAlt)) {
+    return {
+      warning: 'La shell o los agentes también usan esta combinación: dejará de llegarles.',
+    };
+  }
+  return {};
+}
+
+/** The combination to keep for `go-to-tab` when the user presses one of its keys (`Alt+3` is `Alt+1-9`). */
+export function forAction(id: ShortcutId, combo: Combo): Combo {
+  return id === 'go-to-tab' && /^[1-9]$/.test(combo.key) ? { ...combo, key: '1-9' } : combo;
 }

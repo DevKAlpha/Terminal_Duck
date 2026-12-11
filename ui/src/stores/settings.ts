@@ -92,6 +92,12 @@ interface SettingsState {
   dismissConfigError: () => void;
   /** Whether the list of keyboard shortcuts is on screen. */
   helpOpen: boolean;
+  /** The list of shortcuts is waiting for new keys: no shortcut runs meanwhile. */
+  shortcutCapture: boolean;
+  /** The first start asks which shell new terminals open with. */
+  shellChoice: boolean;
+  setShellChoice: (on: boolean) => void;
+  setShortcutCapture: (on: boolean) => void;
   toggleHelp: () => void;
   /** Whether the guide of the app (the `?` button) is on screen. */
   guideOpen: boolean;
@@ -106,6 +112,15 @@ const MIN_FONT_SIZE = 6;
 const MAX_FONT_SIZE = 48;
 
 /** The font size on screen: the configured size plus zoom, kept readable. */
+/**
+ * Size, in pixels, of the text the app writes in the letter of the look (the
+ * sidebar, the bars above a terminal): readable with any font of a look, and
+ * sharp with the pixel ones, which are drawn for 16.
+ */
+export function panelTextSize(fontSize: number): number {
+  return Math.min(17, Math.max(13, fontSize));
+}
+
 export function effectiveFontSize(configured: number, zoom: number): number {
   return Math.min(MAX_FONT_SIZE, Math.max(MIN_FONT_SIZE, configured + zoom));
 }
@@ -221,6 +236,11 @@ export const useSettings = create<SettingsState>((set, get) => {
     helpOpen: false,
     toggleHelp: () => set((state) => ({ helpOpen: !state.helpOpen })),
 
+    shellChoice: false,
+    setShellChoice: (on) => set({ shellChoice: on }),
+    shortcutCapture: false,
+    setShortcutCapture: (on) => set({ shortcutCapture: on }),
+
     guideOpen: false,
     toggleGuide: () => set((state) => ({ guideOpen: !state.guideOpen })),
   };
@@ -230,6 +250,17 @@ export const useSettings = create<SettingsState>((set, get) => {
  * The shell for a new tab: the one named in the configuration when it exists
  * on this machine, otherwise the first one detected.
  */
+/**
+ * Whether to ask which shell is the default: nobody chose one yet and there
+ * is more than one to choose from.
+ */
+export function needsShellChoice(
+  config: Pick<Config, 'default_shell'> | null,
+  shells: ShellProfile[],
+): boolean {
+  return config !== null && !config.default_shell && shells.length > 1;
+}
+
 export function pickDefaultShell(
   config: Pick<Config, 'default_shell'>,
   shells: ShellProfile[],

@@ -4,10 +4,14 @@
  * draws it, and a test checks that every key named here is a real shortcut.
  */
 
+import type { ShortcutId } from './shortcuts';
+
 /** One thing the user can do, with the keys that do it when there are some. */
 export interface HelpItem {
   text: string;
-  /** Exactly as `SHORTCUT_GROUPS` writes them. */
+  /** The shortcuts that do it: the panel shows their keys as the user set them. */
+  shortcuts?: ShortcutId[];
+  /** Keys of the terminal's own, exactly as `FIXED_KEYS` writes them. */
   keys?: string;
 }
 
@@ -46,12 +50,15 @@ export const HELP_TOPICS: HelpTopic[] = [
     items: [
       {
         text: 'Crea un proyecto con el + de la barra lateral: te pide la carpeta.',
-        keys: 'Ctrl+Shift+N',
+        shortcuts: ['new-project'],
       },
-      { text: 'Abre una terminal nueva con el + de la barra de pestañas.', keys: 'Ctrl+Shift+T' },
+      { text: 'Abre una terminal nueva con el + de la barra de pestañas.', shortcuts: ['new-tab'] },
       {
         text: 'El menú de terminal nueva deja elegir el shell o el agente de IA.',
-        keys: 'Ctrl+Shift+M',
+        shortcuts: ['new-tab-menu'],
+      },
+      {
+        text: 'La primera vez, la terminal pregunta qué shell abrir por defecto. «Shell por defecto», en la barra lateral, lo cambia cuando quieras.',
       },
       { text: 'Cambiar de proyecto no detiene nada: lo que corre en los demás sigue corriendo.' },
       {
@@ -59,11 +66,11 @@ export const HELP_TOPICS: HelpTopic[] = [
       },
       {
         text: 'Oculta la barra lateral para dar todo el ancho a la terminal.',
-        keys: 'Ctrl+Shift+B',
+        shortcuts: ['toggle-sidebar'],
       },
       {
         text: 'La vista dividida pone dos terminales lado a lado. Arrastra la línea del medio para repartir el espacio.',
-        keys: 'Ctrl+Shift+D',
+        shortcuts: ['toggle-split'],
       },
     ],
   },
@@ -73,13 +80,16 @@ export const HELP_TOPICS: HelpTopic[] = [
     summary:
       'La terminal lee el comando que escribes, sin enviarlo a ningún sitio, y te ayuda con él.',
     items: [
-      { text: 'Sugiere en gris un comando anterior que empieza igual.', keys: 'Tab o →' },
+      {
+        text: 'Sugiere en gris un comando anterior que empieza igual; la flecha → también lo acepta.',
+        shortcuts: ['accept-suggestion'],
+      },
       {
         text: 'La línea de ayuda, en la barra inferior, dice qué hace el comando, si es de otro sistema, si parece una errata o si es fácil de lamentar (rm -rf, git push --force).',
       },
       {
         text: 'Cuando la línea propone un cambio, lo aplica sin borrar lo que escribiste.',
-        keys: 'Ctrl+.',
+        shortcuts: ['apply-fix'],
       },
       {
         text: 'Para borrar parte del comando, selecciónala con el ratón (o con Ctrl y las flechas) y pulsa Supr.',
@@ -120,9 +130,9 @@ export const HELP_TOPICS: HelpTopic[] = [
       },
       {
         text: 'Pega una imagen o una captura y el agente la recibe como imagen ([Image #1] en Claude Code).',
-        keys: 'Ctrl+V',
+        shortcuts: ['paste'],
       },
-      { text: 'Escribe varias líneas sin enviar el mensaje.', keys: 'Shift+Enter' },
+      { text: 'Escribe varias líneas sin enviar el mensaje.', shortcuts: ['newline'] },
       { text: 'Si Claude Code oculta líneas, la barra inferior explica cómo verlas.' },
       {
         text: 'Cuando un agente espera tu permiso, suena un patito de hule y un número amarillo aparece en su pestaña, en su proyecto y en la barra de tareas. No suena si estás mirando esa terminal.',
@@ -140,7 +150,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     items: [
       {
         text: 'Enciéndelo con el botón «Piloto automático» de la barra inferior de cada terminal. La primera vez eliges tu .md o creas uno de ejemplo.',
-        keys: 'Ctrl+Shift+A',
+        shortcuts: ['autopilot'],
       },
       {
         text: 'Reglas en tres secciones: «Permitir», «Rechazar» y «Preguntar», una por línea, como «- editar: src/**/*.css» o «- comando: git push*».',
@@ -166,7 +176,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     items: [
       {
         text: 'Pega archivos copiados en el explorador, o suéltalos sobre la ventana: entran como rutas, con las comillas de tu shell.',
-        keys: 'Ctrl+V',
+        shortcuts: ['paste'],
       },
       {
         text: 'Una captura de pantalla (Windows+Shift+S) se guarda como «Screen Shot N.png»: un agente la recibe como imagen y un shell, como ruta.',
@@ -187,10 +197,10 @@ export const HELP_TOPICS: HelpTopic[] = [
     summary: 'La barra bajo cada terminal dice dónde estás y qué puedes hacer desde ahí.',
     items: [
       { text: 'Muestra la carpeta en la que está el shell y su rama de Git.' },
-      { text: '«Explorador de archivos» abre esa carpeta.', keys: 'Ctrl+Shift+O' },
+      { text: '«Explorador de archivos» abre esa carpeta.', shortcuts: ['open-folder'] },
       {
         text: '«Control remoto» abre una terminal en otro equipo por SSH, con tus equipos de ~/.ssh/config en un menú.',
-        keys: 'Ctrl+Shift+R',
+        shortcuts: ['remote-menu'],
       },
       {
         text: 'La conexión siempre sale de tu equipo: la terminal no abre ningún puerto y nadie puede entrar a través de ella.',
@@ -210,7 +220,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       },
       {
         text: '«Carpetas», en la barra lateral, abre las carpetas de la terminal: programa, configuración y datos.',
-        keys: 'Ctrl+Shift+F',
+        shortcuts: ['folders-menu'],
       },
     ],
   },
@@ -221,14 +231,21 @@ export const HELP_TOPICS: HelpTopic[] = [
     items: [
       {
         text: '«Plantillas» cambia colores, letra y patito con un clic, y guarda una copia de tu configuración anterior.',
-        keys: 'Ctrl+Shift+P',
+        shortcuts: ['templates-menu'],
       },
       {
         text: '«Personalizar» abre el archivo de configuración. Los cambios se aplican al guardar.',
-        keys: 'Ctrl+Shift+S',
+        shortcuts: ['open-config'],
       },
-      { text: 'Texto más grande, más pequeño o normal.', keys: 'Ctrl++ / Ctrl+- / Ctrl+0' },
-      { text: 'Pantalla completa.', keys: 'F11' },
+      {
+        text: 'Texto más grande, más pequeño o normal.',
+        shortcuts: ['zoom-in', 'zoom-out', 'zoom-reset'],
+      },
+      { text: 'Pantalla completa.', shortcuts: ['fullscreen'] },
+      {
+        text: 'Cualquier atajo se cambia: en la lista de atajos, «Cambiar» y pulsa la combinación nueva. Se guarda en la sección [shortcuts] del archivo de configuración.',
+        shortcuts: ['help'],
+      },
     ],
   },
   {
