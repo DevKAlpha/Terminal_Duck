@@ -11,6 +11,7 @@ use notify::{RecommendedWatcher, RecursiveMode, Watcher};
 use serde::{Deserialize, Serialize};
 
 mod autopilot;
+mod edit;
 mod folders;
 mod templates;
 mod theme;
@@ -20,6 +21,7 @@ pub use autopilot::{
     add_rule, autopilot_example_path, autopilot_files_path, valid_autopilot_key, valid_rule,
     AutopilotFiles, RuleSection, AUTOPILOT_FILE_MAX, AUTOPILOT_TEMPLATE,
 };
+pub use edit::{set_table_value, set_top_value, toml_string};
 pub use folders::{config_dir, data_dir, local_dir, tidy_data};
 pub use templates::{
     apply_template, offered_templates, templates, OfferedTemplate, Template, TemplateLook,
@@ -74,6 +76,9 @@ pub struct Config {
     pub input: Input,
     pub updates: Updates,
     pub notifications: Notifications,
+    /// Shortcuts the user changed: action (`new-tab`, `paste`…) to its keys
+    /// (`Ctrl+Alt+T`). The window knows the actions and checks the keys.
+    pub shortcuts: std::collections::BTreeMap<String, String>,
     /// Extra entries for the new-tab menu: any agent or tool that starts
     /// with a command.
     pub agents: Vec<CustomAgent>,
@@ -202,6 +207,7 @@ impl Default for Config {
             input: Input::default(),
             updates: Updates::default(),
             notifications: Notifications::default(),
+            shortcuts: std::collections::BTreeMap::new(),
             agents: Vec::new(),
         }
     }

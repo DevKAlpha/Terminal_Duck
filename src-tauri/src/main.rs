@@ -78,6 +78,8 @@ fn main() {
             commands::image_preview,
             commands::update_status,
             commands::update_install_now,
+            commands::set_default_shell,
+            commands::set_shortcut,
             attention::set_attention,
             autopilot::autopilot_rules,
             autopilot::autopilot_choose,
