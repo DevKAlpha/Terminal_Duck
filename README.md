@@ -127,7 +127,8 @@ La terminal se actualiza sola a partir de los releases de este repositorio: no h
 - **Vista dividida:** dos terminales lado a lado; por ejemplo, un agente a un lado y tu shell al otro.
 - **Dónde estás:** bajo cada terminal, la carpeta, su rama de Git y un botón que la abre en el explorador de archivos.
 - **Control remoto:** una terminal en otro equipo por SSH, con tus equipos de `~/.ssh/config` en un menú.
-- **Ayuda a mano:** atajos de teclado para todo (`F1` los muestra) y una guía dentro de la app (botón `?`).
+- **Ayuda a mano:** atajos de teclado para todo, y todos se pueden cambiar (`F1` los muestra), y una guía dentro de la app (botón `?`).
+- **Tu shell:** la primera vez, la terminal pregunta qué shell abrir por defecto. «Shell por defecto», en la barra lateral, lo cambia.
 
 ### Para trabajar con agentes de IA
 
@@ -164,7 +165,24 @@ Todo lo que hace la terminal, tema por tema. Dentro de la app, el botón `?` de 
 
 ### Atajos
 
-`F1` muestra esta lista dentro de la terminal. Casi todos son `Ctrl+Shift` más una letra: una terminal no puede enviar esas combinaciones a un shell, así que ningún atajo le quita una tecla a un programa.
+`F1` muestra esta lista dentro de la terminal. De fábrica, casi todos son `Ctrl+Shift` más una letra: una terminal no puede enviar esas combinaciones a un shell, así que ningún atajo le quita una tecla a un programa.
+
+**Todos se pueden cambiar**, también copiar, pegar y los de escribir. En la lista de `F1`, «Cambiar» junto a un atajo y pulsa la combinación nueva. La terminal la comprueba:
+
+- Una combinación que ya usa otro atajo no se guarda, y te dice cuál la usa.
+- Una tecla que solo escribe (una letra, `Enter`) y `Ctrl+C` no pueden ser atajos.
+- Si la combinación también la usan la shell o los agentes (`Ctrl+K`, por ejemplo), te avisa y decides.
+
+Se guarda en la sección `[shortcuts]` del archivo de configuración, que también puedes editar a mano. «Restablecer» devuelve la combinación de fábrica a un atajo, y «Restablecer todos», a todos. Los títulos de los botones y la guía `?` muestran siempre la combinación actual.
+
+```toml
+[shortcuts]
+toggle-sidebar = "Ctrl+Alt+B"   # la acción y su combinación
+paste = "Ctrl+Shift+V"          # pegar solo con esta
+go-to-tab = "Alt+1-9"           # ir a la terminal 1 a 9
+```
+
+La tabla muestra los de fábrica:
 
 | Atajo                           | Acción                                                           |
 | ------------------------------- | ---------------------------------------------------------------- |
@@ -651,6 +669,8 @@ La ventana solo puede llamar a estos comandos. La regla común: envía identific
 | `autopilot_rules`, `autopilot_choose`, `autopilot_create`, `autopilot_open`, `autopilot_add_rule` | El archivo de reglas del piloto automático de un proyecto                      | La ventana nombra un proyecto, nunca un archivo; una regla se escribe solo si el usuario la aprueba |
 | `update_status`, `update_install_now`                                                             | La versión nueva lista para instalar, y su instalación inmediata               | Solo instala un archivo con la firma de Terminal_Duck, y solo si lo pides o al cerrar               |
 | `open_app_folder(which)`                                                                          | Abre la carpeta de programa, configuración o datos                             | Un nombre de tres posibles, nunca una ruta                                                          |
+| `set_default_shell(id)`                                                                           | Escribe `default_shell` en el archivo de configuración                         | Solo un shell detectado en el equipo                                                                |
+| `set_shortcut(action, keys)`                                                                      | Cambia o restablece un atajo en `[shortcuts]`                                  | Solo un nombre de acción y una combinación corta, sin caracteres de control                         |
 
 Eventos hacia la ventana: `config-changed`, con la configuración nueva tras guardar el archivo; `config-error`, con el motivo si el archivo tiene un error; y `update-ready`, cuando una versión nueva está descargada y comprobada.
 
@@ -658,31 +678,34 @@ Eventos hacia la ventana: `config-changed`, con la configuración nueva tras gua
 
 Un archivo TOML legible. Todas las claves son opcionales: la que falta toma su valor por defecto, y una clave desconocida se ignora. Se vigila la carpeta, no el archivo, porque muchos editores sustituyen el archivo al guardar. Un archivo con error no se aplica: se conserva la configuración anterior y la ventana muestra el motivo.
 
-| Clave                                      | Por defecto                  | Qué controla                                                                   |
-| ------------------------------------------ | ---------------------------- | ------------------------------------------------------------------------------ |
-| `version`                                  | `1`                          | Formato del archivo. Un archivo de versión mayor se rechaza con un aviso       |
-| `default_shell`                            | el primero detectado         | `pwsh`, `powershell`, `cmd`, `git-bash`, `wsl`, `bash`, `zsh` o `fish`         |
-| `scrollback`                               | `5000`                       | Líneas de historial por pestaña                                                |
-| `padding`                                  | `4`                          | Margen entre el texto y los lados de la ventana, en píxeles (arriba, la mitad) |
-| `linux_commands`                           | `true`                       | En Windows, añade las herramientas Unix de Git al final del `PATH`             |
-| `[font] family`                            | `Unifont, JetBrains Mono, …` | Lista CSS: gana la primera fuente disponible                                   |
-| `[font] size`                              | `16`                         | Tamaño base. El zoom se suma sin guardarse (de 6 a 48)                         |
-| `[font] line_height`                       | `1.0`                        | Alto de línea, como múltiplo del tamaño                                        |
-| `[cursor] style`, `blink`                  | `block`, `true`              | `block`, `bar` o `underline`                                                   |
-| `[theme] preset`                           | `console`                    | `console`, `dark`, `light` o `high-contrast`                                   |
-| `[theme]` colores                          | los del tema                 | `background`, `foreground`, `cursor`, `selection`, `accent`                    |
-| `[theme]` patito                           | los del tema                 | `hat` (sombrero), `hat_band` (su cinta) y `title` (letras de TERMINAL_DUCK)    |
-| `[theme.ansi]`                             | los del tema                 | Los 16 colores numerados: `black`…`white` y `bright_black`…`bright_white`      |
-| `[background] image`, `dim`                | `""`, `0.75`                 | Imagen de fondo y cuánto la tapa el color de fondo                             |
-| `[input] suggestions`                      | `true`                       | Sugerencia en gris tras el cursor                                              |
-| `[input] hints`                            | `true`                       | Línea de ayuda bajo la terminal                                                |
-| `[input] history_size`                     | `1000`                       | Comandos recordados. `0` no recuerda ninguno                                   |
-| `[input] select_with`                      | `ctrl`                       | Tecla que, con las flechas, selecciona texto del comando: `ctrl` o `shift`     |
-| `[updates] check`                          | `true`                       | Busca versiones nuevas en GitHub al abrir y cada 6 horas                       |
-| `[notifications] sound`, `volume`, `badge` | `true`, `0.5`, `true`        | El patito y los números cuando un agente espera tu permiso                     |
-| `[[agents]] name`, `command`               | ninguno                      | Entradas propias del menú de pestaña nueva                                     |
+| Clave                                      | Por defecto                  | Qué controla                                                                    |
+| ------------------------------------------ | ---------------------------- | ------------------------------------------------------------------------------- |
+| `version`                                  | `1`                          | Formato del archivo. Un archivo de versión mayor se rechaza con un aviso        |
+| `default_shell`                            | la terminal pregunta         | `pwsh`, `powershell`, `cmd`, `git-bash`, `wsl`, `bash`, `zsh` o `fish`          |
+| `scrollback`                               | `5000`                       | Líneas de historial por pestaña                                                 |
+| `padding`                                  | `4`                          | Margen entre el texto y los lados de la ventana, en píxeles (arriba, la mitad)  |
+| `linux_commands`                           | `true`                       | En Windows, añade las herramientas Unix de Git al final del `PATH`              |
+| `[font] family`                            | `Unifont, JetBrains Mono, …` | Lista CSS: gana la primera fuente disponible                                    |
+| `[font] size`                              | `16`                         | Tamaño base. El zoom se suma sin guardarse (de 6 a 48)                          |
+| `[font] line_height`                       | `1.0`                        | Alto de línea, como múltiplo del tamaño                                         |
+| `[cursor] style`, `blink`                  | `block`, `true`              | `block`, `bar` o `underline`                                                    |
+| `[theme] preset`                           | `console`                    | `console`, `dark`, `light` o `high-contrast`                                    |
+| `[theme]` colores                          | los del tema                 | `background`, `foreground`, `cursor`, `selection`, `accent`                     |
+| `[theme]` patito                           | los del tema                 | `hat` (sombrero), `hat_band` (su cinta) y `title` (letras de TERMINAL_DUCK)     |
+| `[theme.ansi]`                             | los del tema                 | Los 16 colores numerados: `black`…`white` y `bright_black`…`bright_white`       |
+| `[background] image`, `dim`                | `""`, `0.75`                 | Imagen de fondo y cuánto la tapa el color de fondo                              |
+| `[input] suggestions`                      | `true`                       | Sugerencia en gris tras el cursor                                               |
+| `[input] hints`                            | `true`                       | Línea de ayuda bajo la terminal                                                 |
+| `[input] history_size`                     | `1000`                       | Comandos recordados. `0` no recuerda ninguno                                    |
+| `[input] select_with`                      | `ctrl`                       | Tecla que, con las flechas, selecciona texto del comando: `ctrl` o `shift`      |
+| `[updates] check`                          | `true`                       | Busca versiones nuevas en GitHub al abrir y cada 6 horas                        |
+| `[notifications] sound`, `volume`, `badge` | `true`, `0.5`, `true`        | El patito y los números cuando un agente espera tu permiso                      |
+| `[shortcuts]` acción = combinación         | los de fábrica               | Atajos cambiados: `new-tab`, `paste`, `go-to-tab`… (la lista de `F1` los edita) |
+| `[[agents]] name`, `command`               | ninguno                      | Entradas propias del menú de pestaña nueva                                      |
 
 Un tema parte de un `preset` y cualquier color escrito lo sustituye. xterm.js sube el contraste del texto hasta 4,5:1 (WCAG AA) cuando un programa imprime gris sobre el fondo.
+
+Sin `default_shell` y con más de un shell instalado, la terminal pregunta cuál quieres al abrirse, y escribe tu respuesta en el archivo. Lo mismo hace «Shell por defecto» en la barra lateral, y «Cambiar» en la lista de atajos con `[shortcuts]`: cambian una línea y dejan intactos tus comentarios y lo demás.
 
 Si tu archivo conserva, sin tocar, las líneas de tema o de fuente que escribió una versión anterior, se actualizan una vez al abrir. Un valor que hayas cambiado no se toca.
 
@@ -715,7 +738,7 @@ Los datos están en la carpeta local del equipo, no en la que se sincroniza con 
 | `components/PicturePreview`                                                          | Miniaturas reales de las imágenes pegadas y de la ruta bajo el puntero                                                                                           |
 | `stores/pathLinks`, `components/pathLinks`                                           | Rutas impresas convertidas en enlaces                                                                                                                            |
 | `stores/remote`                                                                      | El único sitio que construye un comando `ssh`, con el nombre de equipo validado                                                                                  |
-| `stores/shortcuts`                                                                   | Una tabla decide qué tecla es un atajo y alimenta el panel de `F1`                                                                                               |
+| `stores/shortcuts`, `stores/keys`                                                    | Las acciones con sus combinaciones de fábrica y las tuyas: qué tecla es un atajo, qué combinación se puede usar y el editor de `F1`                              |
 | `stores/working`, `components/DuckWorking`                                           | El patito que nada mientras un comando trabaja: cuándo sale, sus fotogramas y el tiempo                                                                          |
 | `stores/banner`, `components/Welcome`                                                | El rótulo: rejillas de puntos convertidas en formas                                                                                                              |
 | `components/TerminalPane`                                                            | Una pestaña: una pantalla de xterm.js unida a una sesión                                                                                                         |
@@ -725,6 +748,7 @@ Los datos están en la carpeta local del equipo, no en la que se sincroniza con 
 | `stores/attention`, `duckSound`, `components/AttentionMarks`                         | Qué terminales esperan, el sonido del patito (Web Audio) y los números amarillos                                                                                 |
 | `stores/update`, `components/UpdateButton`                                           | La versión nueva lista para instalar, su icono con punto azul y la versión dicha con letra (0.2.0 es 0.2A)                                                       |
 | `stores/helpTopics`, `components/HelpPanel`                                          | La guía del botón `?`: temas, sus atajos y el alcance de la terminal                                                                                             |
+| `components/ShellPicker`                                                             | La pregunta del primer arranque: qué shell abrir por defecto                                                                                                     |
 | `components/TemplateMenu`, `DuckPicture`                                             | El menú de plantillas, cada una dibujada con su patito                                                                                                           |
 | `components/PopupMenu`, `stores/popupMenu`                                           | Los demás menús (terminal nueva, carpetas, control remoto): dibujados por la app, del ancho de su texto más largo y siempre dentro de la ventana                 |
 | `components/StatusBar`, `HintBar`, `TabBar`, `ToolsBar`, `Divider`, `ShortcutsPanel` | Las demás piezas de la ventana                                                                                                                                   |
@@ -818,7 +842,7 @@ cargo test --workspace
 
 ### Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 278 de la interfaz (Vitest) y 170 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 288 de la interfaz (Vitest) y 177 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
 - **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas, el rótulo y los fotogramas del patito que nada.
