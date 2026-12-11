@@ -32,7 +32,7 @@ de fábrica. PROGRAMA se quita con el desinstalador.
                     LEEME.txt            este archivo
 
   CONFIGURACIÓN   %APPDATA%\terminal\
-                    config.toml          tu configuración (se edita a mano)
+                    config.toml          tu configuración (a mano; atajos y shell también desde la app)
                     config.backup.toml   la anterior, tras aplicar una plantilla
                     workspace.json       tus proyectos y sus terminales
                     autopilot.json       qué reglas usa el piloto automático
