@@ -458,7 +458,7 @@ badge = true      # los números
 system = true     # el aviso del sistema
 ```
 
-La terminal reconoce la petición leyendo el final de la pantalla del agente, porque ninguno avisa de otra forma: ni campana ni notificación. Claude Code se reconoce entero (qué pide, qué archivo o comando, y con qué teclas se responde). Codex, Gemini CLI, OpenCode y GitHub Copilot CLI se reconocen por las palabras de su pregunta.
+La terminal reconoce la petición leyendo el final de la pantalla del agente, porque ninguno avisa de otra forma: ni campana ni notificación. La lee cuando el agente deja de escribir, y como mucho a los 0,6 s aunque no pare (una animación mientras trabaja). Al volver a su pestaña o a la ventana, la lee otra vez. Claude Code se reconoce entero (qué pide, qué archivo o comando, y con qué teclas se responde). Codex, Gemini CLI, OpenCode y GitHub Copilot CLI se reconocen por las palabras de su pregunta.
 
 ### Piloto automático
 
