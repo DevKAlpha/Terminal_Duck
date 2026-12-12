@@ -26,16 +26,21 @@
       <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.38" />
       <stop offset="1" stop-color="#ffffff" stop-opacity="0" />
     </linearGradient>
-    <radialGradient id="body" cx="0.36" cy="0.26" r="0.85">
+    <radialGradient id="body" gradientUnits="userSpaceOnUse" cx="292" cy="236" fx="284" fy="222" r="290">
       <stop offset="0" stop-color="#fffbc4" />
       <stop offset="0.35" stop-color="#ffe033" />
       <stop offset="0.8" stop-color="#f7a400" />
       <stop offset="1" stop-color="#c96a00" />
     </radialGradient>
-    <linearGradient id="wing" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffd23a" />
-      <stop offset="1" stop-color="#d87900" />
+    <!-- The wing is shade on the body, not a piece on top of it. -->
+    <linearGradient id="wing" gradientUnits="userSpaceOnUse" x1="0" y1="330" x2="0" y2="430">
+      <stop offset="0" stop-color="#e88a00" stop-opacity="0" />
+      <stop offset="0.45" stop-color="#e88a00" stop-opacity="0.38" />
+      <stop offset="1" stop-color="#b85c00" stop-opacity="0.55" />
     </linearGradient>
+    <filter id="blend" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur stdDeviation="4" />
+    </filter>
     <linearGradient id="beak" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#ffc061" />
       <stop offset="0.5" stop-color="#ff7a1a" />
@@ -76,11 +81,8 @@
     <clipPath id="inside">
       <rect x="30" y="30" width="452" height="452" rx="96" />
     </clipPath>
-    <g id="duck">
-      <path d="M92 356 Q70 300 78 282 Q120 300 168 334 Z" />
-      <ellipse cx="248" cy="376" rx="156" ry="84" />
-      <circle cx="318" cy="270" r="84" />
-    </g>
+    <!-- The duck: one outline, so one light falls on all of it. -->
+    <path id="duck" d="M82 262 C104 288 138 314 176 321 C212 327 234 321 246 303 C230 278 230 246 246 222 C266 192 304 182 334 186 C376 192 404 228 403 268 C402 300 390 320 372 334 C404 352 412 392 398 420 C378 456 314 466 248 463 C172 460 112 442 96 406 C86 384 88 352 104 332 C96 314 86 292 82 262 Z" />
     <g id="tophat">
       <ellipse cx="308" cy="198" rx="112" ry="22" transform="rotate(-9 308 198)" />
       <path d="M246 204 L236 124 Q236 110 250 108 Q306 100 370 112 Q382 114 382 128 L386 182 Q314 216 246 204 Z" />
@@ -113,8 +115,8 @@
   <use href="#duck" fill="#7a3d00" opacity="0.55" filter="url(#soft)" transform="translate(0 6)" />
   <use href="#duck" fill="#a85a00" stroke="#a85a00" stroke-width="6" stroke-linejoin="round" />
   <use href="#duck" fill="url(#body)" />
-  <path d="M148 378 Q172 318 252 332 Q296 342 296 378 Q262 430 202 424 Q160 418 148 378 Z" fill="url(#wing)" />
-  <path d="M162 366 Q188 332 248 340" fill="none" stroke="#fff6b8" stroke-width="7" stroke-linecap="round" opacity="0.85" />
+  <path d="M146 384 C170 340 250 330 300 364 C292 410 226 432 176 418 C160 410 148 398 146 384 Z" fill="url(#wing)" filter="url(#blend)" />
+  <path d="M166 368 C196 342 246 340 284 356" fill="none" stroke="#fff6b8" stroke-width="6" stroke-linecap="round" opacity="0.6" filter="url(#blend)" />
   <!-- Wet shine on head, back and chest. -->
   <ellipse cx="284" cy="228" rx="40" ry="22" fill="#ffffff" opacity="0.72" transform="rotate(-26 284 228)" />
   <ellipse cx="196" cy="326" rx="60" ry="15" fill="#ffffff" opacity="0.5" transform="rotate(-14 196 326)" />
