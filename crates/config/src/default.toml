@@ -107,6 +107,15 @@ volume = 0.5
 # El número de agentes que esperan, en las pestañas, en los proyectos y en
 # la barra de tareas.
 badge = true
+# Un aviso del sistema con lo que pide el agente, cuando la ventana no es la
+# que estás usando (tapada, minimizada o en otra pantalla).
+system = true
+
+[autopilot]
+# Cuando planeas con Claude Code y el proyecto aún no tiene reglas, la
+# terminal propone prepararlas: se llenan con los permisos que respondas y
+# con lo que nombre el plan. Al aprobar el plan eliges si usarlas.
+suggest_on_plan = true
 
 [shortcuts]
 # Cualquier atajo se puede cambiar: aquí, o en la lista de atajos (F1) con

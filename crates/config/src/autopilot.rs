@@ -22,6 +22,10 @@ use crate::folders::config_dir;
 /// The example rules, written when the user asks for one.
 pub const AUTOPILOT_TEMPLATE: &str = include_str!("autopilot-template.md");
 
+/// The rules started while the user plans with an agent: empty sections,
+/// filled with the answers and, when the plan is approved, what it names.
+pub const AUTOPILOT_PLAN_TEMPLATE: &str = include_str!("autopilot-plan.md");
+
 /// A rules file bigger than this is not a list of rules.
 pub const AUTOPILOT_FILE_MAX: u64 = 256 * 1024;
 
@@ -230,6 +234,23 @@ mod tests {
         assert!(!valid_rule("ejecutar: npm test"));
         assert!(!valid_rule("editar:"));
         assert!(!valid_rule("editar: a\n## Permitir"));
+    }
+
+    #[test]
+    fn the_plan_file_starts_empty_and_takes_rules() {
+        let text = add_rule(
+            AUTOPILOT_PLAN_TEMPLATE,
+            RuleSection::Allow,
+            "editar: src/a.ts",
+        );
+        let text = add_rule(&text, RuleSection::Deny, "comando: git push*");
+
+        assert!(text.contains("## Permitir\n\n- editar: src/a.ts\n"));
+        assert!(text.contains("## Rechazar\n\n- comando: git push*\n"));
+        assert!(text.contains("## Preguntar"));
+        // Only the two rules are in the sections.
+        let sections = &text[text.find("## Permitir").unwrap()..];
+        assert_eq!(sections.matches("\n- ").count(), 2, "{text}");
     }
 
     #[test]

@@ -19,7 +19,7 @@ mod workspace;
 
 pub use autopilot::{
     add_rule, autopilot_example_path, autopilot_files_path, valid_autopilot_key, valid_rule,
-    AutopilotFiles, RuleSection, AUTOPILOT_FILE_MAX, AUTOPILOT_TEMPLATE,
+    AutopilotFiles, RuleSection, AUTOPILOT_FILE_MAX, AUTOPILOT_PLAN_TEMPLATE, AUTOPILOT_TEMPLATE,
 };
 pub use edit::{set_table_value, set_top_value, toml_string};
 pub use folders::{config_dir, data_dir, local_dir, tidy_data};
@@ -76,6 +76,7 @@ pub struct Config {
     pub input: Input,
     pub updates: Updates,
     pub notifications: Notifications,
+    pub autopilot: Autopilot,
     /// Shortcuts the user changed: action (`new-tab`, `paste`…) to its keys
     /// (`Ctrl+Alt+T`). The window knows the actions and checks the keys.
     pub shortcuts: std::collections::BTreeMap<String, String>,
@@ -169,6 +170,9 @@ pub struct Notifications {
     pub volume: f32,
     /// The number of waiting agents on the tabs, the projects and the taskbar.
     pub badge: bool,
+    /// A notification of the system with what the agent asks, while the
+    /// window is not the one in use.
+    pub system: bool,
 }
 
 impl Default for Notifications {
@@ -177,6 +181,24 @@ impl Default for Notifications {
             sound: true,
             volume: 0.5,
             badge: true,
+            system: true,
+        }
+    }
+}
+
+/// The autopilot, beyond its rules files (see `autopilot`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Autopilot {
+    /// While the user plans with an agent, the terminal offers to prepare
+    /// the rules of the project's autopilot from the plan.
+    pub suggest_on_plan: bool,
+}
+
+impl Default for Autopilot {
+    fn default() -> Self {
+        Self {
+            suggest_on_plan: true,
         }
     }
 }
@@ -207,6 +229,7 @@ impl Default for Config {
             input: Input::default(),
             updates: Updates::default(),
             notifications: Notifications::default(),
+            autopilot: Autopilot::default(),
             shortcuts: std::collections::BTreeMap::new(),
             agents: Vec::new(),
         }
