@@ -26,6 +26,24 @@ describe('attention store', () => {
     expect(countWaiting(useAttention.getState().waiting, [1, 2, 3])).toBe(1);
   });
 
+  it('stops counting a request the user saw, and counts the next one', () => {
+    const store = useAttention.getState();
+    store.setWaiting(1, request('a'));
+    const before = useAttention.getState().waiting;
+
+    store.markSeen(1);
+    store.markSeen(2);
+
+    expect(useAttention.getState().waiting).toEqual({});
+    store.setWaiting(1, request('b'));
+    expect(Object.keys(useAttention.getState().waiting)).toEqual(['1']);
+    // Nothing changes for a terminal that was not counted.
+    useAttention.setState({ waiting: before });
+    const unchanged = useAttention.getState().waiting;
+    store.markSeen(3);
+    expect(useAttention.getState().waiting).toBe(unchanged);
+  });
+
   it('turns the autopilot of one terminal on and off', () => {
     useAttention.getState().toggleAutopilot(4);
     expect(useAttention.getState().autopilot[4]).toBe(true);

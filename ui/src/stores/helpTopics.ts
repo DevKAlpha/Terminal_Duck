@@ -135,7 +135,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       { text: 'Escribe varias líneas sin enviar el mensaje.', shortcuts: ['newline'] },
       { text: 'Si Claude Code oculta líneas, la barra inferior explica cómo verlas.' },
       {
-        text: 'Cuando un agente espera tu permiso, suena un patito de hule y un número amarillo aparece en su pestaña, en su proyecto y en la barra de tareas. No suena si estás mirando esa terminal.',
+        text: 'Cuando un agente espera tu permiso, suena un patito de hule y un número amarillo aparece en su pestaña, en su proyecto y en la barra de tareas. El número se va al entrar en su pestaña. No suena si estás mirando esa terminal.',
       },
       {
         text: 'Con la ventana tapada o minimizada también avisa, y el sistema muestra lo que pide el agente. Se quita con «system = false» en [notifications].',

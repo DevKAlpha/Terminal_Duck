@@ -16,13 +16,21 @@ export interface AutopilotEntry {
 export const LOG_SIZE = 30;
 
 interface AttentionState {
-  /** Terminals whose agent waits for the user's permission, by tab id. */
+  /**
+   * Terminals whose agent waits for the user's permission, by tab id, and
+   * the user has not seen it yet: what the numbers count.
+   */
   waiting: Record<number, PermissionRequest>;
   /** Terminals with the autopilot on, by tab id. */
   autopilot: Record<number, boolean>;
   /** What the autopilot of each terminal decided, newest last. */
   log: Record<number, AutopilotEntry[]>;
   setWaiting: (tabId: number, request: PermissionRequest | null) => void;
+  /**
+   * The user is looking at the terminal: its request stops counting. The
+   * agent may still wait; a new request counts again.
+   */
+  markSeen: (tabId: number) => void;
   setAutopilot: (tabId: number, on: boolean) => void;
   toggleAutopilot: (tabId: number) => void;
   record: (tabId: number, entry: AutopilotEntry) => void;
@@ -50,6 +58,7 @@ export const useAttention = create<AttentionState>((set) => ({
     set((state) => ({
       waiting: request ? { ...state.waiting, [tabId]: request } : without(state.waiting, tabId),
     })),
+  markSeen: (tabId) => set((state) => ({ waiting: without(state.waiting, tabId) })),
   setAutopilot: (tabId, on) =>
     set((state) => ({
       autopilot: on ? { ...state.autopilot, [tabId]: true } : without(state.autopilot, tabId),
