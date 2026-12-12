@@ -34,6 +34,7 @@ import { playDuckSqueak } from '../duckSound';
 import { useAttention, type AutopilotEntry } from '../stores/attention';
 import { decide, parseRules, proposeRule, rejectionMessage } from '../stores/autopilot';
 import { describeRequest, detectPermission, type PermissionRequest } from '../stores/permissions';
+import { CONFIRM_MS, readDelay, sight, type Sighting } from '../stores/screenRead';
 import {
   detectPlanning,
   planFileTail,
@@ -140,10 +141,6 @@ const PLAN_PANELS = new Set<PanelState['kind']>(['suggest', 'learning', 'review'
 const restingPanel = (learningPath: string | null): PanelState | null =>
   learningPath ? { kind: 'learning', path: learningPath } : null;
 
-/** Time between the last output of an agent and reading its screen. */
-const SETTLE_MS = 150;
-/** Time before a request seen once is read again, to be sure of it. */
-const CONFIRM_MS = 250;
 /** Time for an agent to take a "no" before it is told why. */
 const REASON_AFTER_MS = 900;
 /** How long the autopilot says it loaded its rules, when they had no error. */
@@ -266,6 +263,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
   // The rules file being prepared while the user plans.
   const learningPathRef = useRef<string | null>(null);
   const harvestRef = useRef<() => void>(() => {});
+  const readNowRef = useRef<() => void>(() => {});
   const remoteAvailable = useRemote((state) => state.available);
   const hosts = useRemote((state) => state.hosts);
 
@@ -365,12 +363,14 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     };
 
     // An AI agent that waits for permission (see stores/permissions): the
-    // bottom of its screen is read once its output settles. A new request
+    // bottom of its screen is read once its output settles, or a moment
+    // after, if it keeps drawing (see stores/screenRead). A new request
     // squeaks and counts; with the autopilot on, the rules answer it first.
     let settleTimer = 0;
-    let requestId: string | null = null;
-    // A request seen once, waiting to be seen again before it counts.
-    let seenOnce: string | null = null;
+    // When the oldest output not read yet came (0: all of it was read).
+    let unreadSince = 0;
+    // The request that counts, and a change seen once.
+    let sighting: Sighting = { shown: null };
     // The user has to answer: the duck squeaks and, with the window out of
     // sight, the system shows what the agent asks.
     const squeak = (request: PermissionRequest | null) => {
@@ -471,24 +471,21 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     };
     const readRequest = () => {
       settleTimer = 0;
+      unreadSince = 0;
       const program = running === null ? null : programOf(running);
       const rows = program === null ? [] : screenRows(term);
       readPlanning(program === null ? null : detectPlanning(program, rows));
       const request = program === null ? null : detectPermission(program, rows);
-      const id = request?.id ?? null;
-      if (id === requestId) {
-        seenOnce = null;
-        return;
-      }
-      // An agent can draw its question in two goes. A request counts once it
-      // reads the same twice: one squeak, and no answer to half a question.
-      if (id !== null && id !== seenOnce) {
-        seenOnce = id;
+      // An agent can draw its question in two goes, and a reading in the
+      // middle of a redraw can miss it. A change counts once it reads the
+      // same twice: one squeak, and no answer to half a question.
+      const { now, verdict } = sight(sighting, request?.id ?? null);
+      sighting = now;
+      if (verdict === 'same') return;
+      if (verdict === 'again') {
         settleTimer = window.setTimeout(readRequest, CONFIRM_MS);
         return;
       }
-      seenOnce = null;
-      requestId = id;
       requestRef.current = request;
       useAttention.getState().setWaiting(tab.id, request);
       if (!request) {
@@ -505,10 +502,14 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       else squeak(request);
     };
     const settle = () => {
-      if (running === null && requestId === null) return;
+      if (running === null && sighting.shown === null) return;
+      const at = performance.now();
+      if (unreadSince === 0) unreadSince = at;
       window.clearTimeout(settleTimer);
-      settleTimer = window.setTimeout(readRequest, SETTLE_MS);
+      settleTimer = window.setTimeout(readRequest, readDelay(unreadSince, at));
     };
+    // The user comes back to this terminal: what it shows is read again.
+    readNowRef.current = settle;
     const record = (request: PermissionRequest, entry: Omit<AutopilotEntry, 'at' | 'request'>) =>
       useAttention
         .getState()
@@ -602,6 +603,8 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     // Another program can change the branch while this window is in the
     // background (an editor, a Git client).
     window.addEventListener('focus', refreshPlace);
+    const readOnFocus = () => settle();
+    window.addEventListener('focus', readOnFocus);
     assistRef.current = assist;
 
     // Files go into a terminal as their paths, written for its shell. That
@@ -756,6 +759,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       useAttention.getState().forget(tab.id);
       observer.disconnect();
       window.removeEventListener('focus', refreshPlace);
+      window.removeEventListener('focus', readOnFocus);
       void dropped.then((stop) => stop()).catch(() => {});
       pathLinks.dispose();
       assist.dispose();
@@ -819,7 +823,10 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
 
   useEffect(() => {
     activeRef.current = active;
-    if (active) termRef.current?.focus();
+    if (active) {
+      termRef.current?.focus();
+      readNowRef.current();
+    }
   }, [active]);
 
   // The autopilot turned on: its rules are read and shown; a request that
