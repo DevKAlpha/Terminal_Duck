@@ -161,6 +161,16 @@ pub fn set_default_shell(state: State<'_, AppState>, id: String) -> Result<(), S
     })
 }
 
+/// Whether the terminal offers to prepare the autopilot's rules while the
+/// user plans with an agent (`[autopilot] suggest_on_plan`).
+#[tauri::command]
+pub fn set_plan_suggestion(state: State<'_, AppState>, on: bool) -> Result<(), String> {
+    let value = if on { "true" } else { "false" };
+    edit_config(&state, |text| {
+        term_config::set_table_value(text, "autopilot", "suggest_on_plan", Some(value))
+    })
+}
+
 /// Sets the keys of the shortcut `action`, or gives it back its default
 /// keys when `keys` is `None`. The window checks the keys and the action;
 /// here they only have to be safe to write.

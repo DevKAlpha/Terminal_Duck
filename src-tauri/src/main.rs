@@ -38,6 +38,7 @@ fn main() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(state::AppState::load())
@@ -80,12 +81,15 @@ fn main() {
             commands::update_install_now,
             commands::set_default_shell,
             commands::set_shortcut,
+            commands::set_plan_suggestion,
             attention::set_attention,
+            attention::notify_user,
             autopilot::autopilot_rules,
             autopilot::autopilot_choose,
             autopilot::autopilot_create,
             autopilot::autopilot_open,
             autopilot::autopilot_add_rule,
+            autopilot::autopilot_plan,
         ])
         .build(tauri::generate_context!())
         .expect("the application failed to start");

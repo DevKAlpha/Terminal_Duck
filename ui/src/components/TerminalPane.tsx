@@ -10,12 +10,15 @@ import {
   autopilotChoose,
   autopilotCreate,
   autopilotOpen,
+  autopilotPlan,
   autopilotRules,
   clipboardPaste,
   imagePreview,
   killPty,
   onFilesDropped,
   openExternal,
+  notifyUser,
+  setPlanSuggestion,
   openFolder,
   pathsExist,
   resizePty,
@@ -31,6 +34,13 @@ import { playDuckSqueak } from '../duckSound';
 import { useAttention, type AutopilotEntry } from '../stores/attention';
 import { decide, parseRules, proposeRule, rejectionMessage } from '../stores/autopilot';
 import { describeRequest, detectPermission, type PermissionRequest } from '../stores/permissions';
+import {
+  detectPlanning,
+  planFileTail,
+  planText,
+  rulesFromPlan,
+  type PlanningState,
+} from '../stores/planning';
 import type { Hint } from '../stores/guide';
 import { useHistory } from '../stores/history';
 import { isPicture, nativeImagePaste, pathsToInput, planPaste } from '../stores/paste';
@@ -103,6 +113,32 @@ function screenRows(term: Terminal): string[] {
   }
   return rows;
 }
+
+/** The last `count` rows of the terminal, its history included, oldest first. */
+function recentRows(term: Terminal, count: number): string[] {
+  const buffer = term.buffer.active;
+  const end = buffer.baseY + term.rows;
+  const rows: string[] = [];
+  for (let y = Math.max(0, end - count); y < end; y++) {
+    rows.push(buffer.getLine(y)?.translateToString(true) ?? '');
+  }
+  return rows;
+}
+
+/** How far back the plan is looked for on screen, when its file cannot be read. */
+const PLAN_ROWS = 400;
+
+/**
+ * Preparing the autopilot's rules while the user plans with an agent (see
+ * stores/planning), once per run of the agent: not offered yet, offered,
+ * turned down, being prepared, or done.
+ */
+type PlanPhase = 'idle' | 'offered' | 'declined' | 'learning' | 'done';
+/** The bars of that offer, which show with the autopilot off. */
+const PLAN_PANELS = new Set<PanelState['kind']>(['suggest', 'learning', 'review']);
+/** What the bar shows when no request waits: the rules being prepared, or nothing. */
+const restingPanel = (learningPath: string | null): PanelState | null =>
+  learningPath ? { kind: 'learning', path: learningPath } : null;
 
 /** Time between the last output of an agent and reading its screen. */
 const SETTLE_MS = 150;
@@ -225,6 +261,11 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
   const requestRef = useRef<PermissionRequest | null>(null);
   const sendRef = useRef<(data: string) => void>(() => {});
   const pilotRef = useRef<(request: PermissionRequest) => void>(() => {});
+  const planPhaseRef = useRef<PlanPhase>('idle');
+  const planningRef = useRef<PlanningState | null>(null);
+  // The rules file being prepared while the user plans.
+  const learningPathRef = useRef<string | null>(null);
+  const harvestRef = useRef<() => void>(() => {});
   const remoteAvailable = useRemote((state) => state.available);
   const hosts = useRemote((state) => state.hosts);
 
@@ -330,16 +371,110 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     let requestId: string | null = null;
     // A request seen once, waiting to be seen again before it counts.
     let seenOnce: string | null = null;
-    const squeak = () => {
+    // The user has to answer: the duck squeaks and, with the window out of
+    // sight, the system shows what the agent asks.
+    const squeak = (request: PermissionRequest | null) => {
       const notifications = useSettings.getState().config?.notifications;
       // Not while the user is looking at this very terminal.
       const looking = activeRef.current && document.hasFocus();
-      if (notifications?.sound && !looking) playDuckSqueak(notifications.volume);
+      if (!notifications || looking) return;
+      if (notifications.sound) playDuckSqueak(notifications.volume);
+      if (notifications.system && request) {
+        void notifyUser(`${request.agent} espera tu permiso`, describeRequest(request)).catch(
+          () => {},
+        );
+      }
+    };
+    // An agent that plans: preparing the autopilot's rules is offered, once
+    // per run of the agent, to a project without rules and with the
+    // autopilot off. Once the plan is approved, they get what it names.
+    const readPlanning = (state: PlanningState | null) => {
+      if (state === planningRef.current) return;
+      planningRef.current = state;
+      if (state === null) return;
+      if (planPhaseRef.current === 'learning') {
+        if (state === 'approval') harvestRef.current();
+        return;
+      }
+      if (planPhaseRef.current !== 'idle') return;
+      const config = useSettings.getState().config;
+      if (!config?.autopilot.suggest_on_plan) return;
+      if (useAttention.getState().autopilot[tab.id]) return;
+      planPhaseRef.current = 'offered';
+      void autopilotRules(tab.projectId)
+        .catch((): RulesFile | null => null)
+        .then((file) => {
+          if (disposed || planPhaseRef.current !== 'offered') return;
+          // A project with rules already has its autopilot.
+          if (file) {
+            planPhaseRef.current = 'done';
+            return;
+          }
+          setPanel((current) => (current?.kind === 'ask' ? current : { kind: 'suggest' }));
+        });
+    };
+    // While the rules are prepared, the user answers each request in the
+    // bar, and the rule is added unless they untick it.
+    const askWhileLearning = (request: PermissionRequest) => {
+      const cwd = placeRef.current?.path ?? null;
+      const decision = decide(request, [], cwd);
+      const guarded = decision.reason.startsWith('límite');
+      setPanel({
+        kind: 'ask',
+        request,
+        reason: guarded ? decision.reason : 'mientras planeas, tu respuesta se apunta como regla',
+        proposal: guarded ? null : proposeRule(request, cwd),
+        learning: true,
+      });
+      squeak(request);
+    };
+    // The plan approved: what it names goes into the rules, and the user
+    // says how the autopilot goes on. The plan is read from the agent's file
+    // (it shows its name under the plan), or else from the screen.
+    harvestRef.current = () => {
+      planPhaseRef.current = 'done';
+      learningPathRef.current = null;
+      const tail = planFileTail(screenRows(term));
+      const history = recentRows(term, PLAN_ROWS);
+      const cwd = placeRef.current?.path ?? null;
+      void (async () => {
+        const saved = tail ? await autopilotPlan(tail).catch(() => null) : null;
+        const plan = saved ?? planText(history);
+        const file = await autopilotRules(tab.projectId);
+        if (!file) throw new Error('el archivo de reglas ya no está');
+        const before = parseRules(file.text).rules;
+        const known = new Set(before.map((rule) => rule.text));
+        let current = file;
+        let added = 0;
+        for (const rule of rulesFromPlan(plan, cwd).allow) {
+          if (known.has(rule)) continue;
+          current = await autopilotAddRule(tab.projectId, 'allow', rule);
+          added++;
+        }
+        if (disposed) return;
+        const total = parseRules(current.text).rules.length;
+        setRuleCount(total);
+        setPanel({
+          kind: 'review',
+          path: current.path,
+          fromPlan: added,
+          fromAnswers: before.length,
+          total,
+        });
+      })().catch((error: unknown) => {
+        if (!disposed) {
+          setNotice(
+            `Piloto automático: no se pudieron añadir las reglas del plan (${String(error)}).`,
+          );
+        }
+      });
     };
     const readRequest = () => {
       settleTimer = 0;
       const program = running === null ? null : programOf(running);
-      const request = program === null ? null : detectPermission(program, screenRows(term));
+      const rows = program === null ? [] : screenRows(term);
+      readPlanning(program === null ? null : detectPlanning(program, rows));
+      const request = program === null ? null : detectPermission(program, rows);
       const id = request?.id ?? null;
       if (id === requestId) {
         seenOnce = null;
@@ -359,12 +494,15 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       if (!request) {
         // Answered, here or in the agent: its question goes too.
         setPanel((current) =>
-          current?.kind === 'ask' || current?.kind === 'manual' ? null : current,
+          current?.kind === 'ask' || current?.kind === 'manual'
+            ? restingPanel(learningPathRef.current)
+            : current,
         );
         return;
       }
       if (useAttention.getState().autopilot[tab.id]) pilotRef.current(request);
-      else squeak();
+      else if (planPhaseRef.current === 'learning' && request.keys) askWhileLearning(request);
+      else squeak(request);
     };
     const settle = () => {
       if (running === null && requestId === null) return;
@@ -379,7 +517,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     pilotRef.current = (request) => {
       if (!request.keys) {
         setPanel({ kind: 'manual', request });
-        squeak();
+        squeak(request);
         return;
       }
       const keys = request.keys;
@@ -391,7 +529,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
           if (!useAttention.getState().autopilot[tab.id]) return;
           if (!file) {
             setPanel({ kind: 'setup' });
-            squeak();
+            squeak(request);
             return;
           }
           const parsed = parseRules(file.text);
@@ -418,7 +556,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
               reason: decision.reason,
               proposal: guarded ? null : proposeRule(request, cwd),
             });
-            squeak();
+            squeak(request);
           }
         });
     };
@@ -445,8 +583,13 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
         running = startCommand;
         startCommand = null;
         setWorking(null);
-        // The agent is gone: nothing of it waits any more.
+        // The agent is gone: nothing of it waits any more, and its plan
+        // offers nothing.
         settle();
+        planPhaseRef.current = 'idle';
+        planningRef.current = null;
+        learningPathRef.current = null;
+        setPanel((current) => (current && PLAN_PANELS.has(current.kind) ? null : current));
         // A tip about the agent goes with the agent.
         if (tipShown) {
           tipShown = null;
@@ -721,8 +864,15 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
         fontSize: panelTextSize(effectiveFontSize(config.font.size, zoom)),
       }
     : undefined;
-  // With the autopilot off, only its log stays to be read.
-  const shownPanel = autopilotOn ? panel : panel?.kind === 'log' ? panel : null;
+  // With the autopilot off, only its log stays to be read, and the rules
+  // prepared while planning can be offered.
+  const shownPanel =
+    autopilotOn ||
+    panel?.kind === 'log' ||
+    (panel && PLAN_PANELS.has(panel.kind)) ||
+    (panel?.kind === 'ask' && panel.learning)
+      ? panel
+      : null;
 
   /** Rules just chosen or made: shown, and used for a request that waits. */
   const rulesReady = (file: RulesFile | null) => {
@@ -739,10 +889,41 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
   };
   const failed = (what: string) => (error: unknown) =>
     setNotice(`Piloto automático: no se pudo ${what} (${String(error)}).`);
+  /** The answer to the offer of preparing the rules while planning. */
+  const suggestion = (choice: 'yes' | 'later' | 'never') => {
+    setPanel(null);
+    termRef.current?.focus();
+    if (choice !== 'yes') {
+      planPhaseRef.current = 'declined';
+      if (choice === 'never') setPlanSuggestion(false).catch(failed('guardar la preferencia'));
+      return;
+    }
+    autopilotCreate(tab.projectId, 'plan').then((file) => {
+      planPhaseRef.current = 'learning';
+      learningPathRef.current = file.path;
+      setRuleCount(parseRules(file.text).rules.length);
+      setPanel({ kind: 'learning', path: file.path });
+      // The plan may already wait for approval.
+      if (planningRef.current === 'approval') harvestRef.current();
+    }, failed('crear el archivo'));
+  };
+  /** How the autopilot goes on once the plan is approved. */
+  const review = (choice: 'use' | 'choose' | 'none') => {
+    setPanel(null);
+    termRef.current?.focus();
+    if (choice === 'use') useAttention.getState().setAutopilot(tab.id, true);
+    if (choice === 'choose') {
+      autopilotChoose(tab.projectId).then((file) => {
+        if (!file) return;
+        useAttention.getState().setAutopilot(tab.id, true);
+        rulesReady(file);
+      }, failed('leer el archivo'));
+    }
+  };
   /** The user's own answer to a request the rules did not cover. */
   const answer = (accept: boolean, rule: string | null) => {
     const request = requestRef.current;
-    setPanel(null);
+    setPanel(restingPanel(learningPathRef.current));
     termRef.current?.focus();
     if (!request?.keys) return;
     sendRef.current(accept ? request.keys.accept : request.keys.reject);
@@ -839,15 +1020,19 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
           }
           onOpenRules={() => void autopilotOpen(tab.projectId).catch(failed('abrir las reglas'))}
           onAnswer={answer}
+          onSuggestion={suggestion}
+          onReview={review}
           onClose={() => {
             // Without rules there is no autopilot.
             if (shownPanel.kind === 'setup') useAttention.getState().setAutopilot(tab.id, false);
+            if (shownPanel.kind === 'suggest') planPhaseRef.current = 'declined';
             setPanel(null);
             termRef.current?.focus();
           }}
         />
       )}
       <StatusBar
+        font={panelFont}
         autopilot={{
           on: autopilotOn,
           rules: ruleCount,

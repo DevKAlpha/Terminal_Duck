@@ -61,7 +61,9 @@ export interface Config {
   /** Looks for new versions on GitHub (see `updates.rs`). */
   updates: { check: boolean };
   /** How the user is told that an AI agent waits for their permission. */
-  notifications: { sound: boolean; volume: number; badge: boolean };
+  notifications: { sound: boolean; volume: number; badge: boolean; system: boolean };
+  /** While the user plans with an agent, offer to prepare the autopilot's rules. */
+  autopilot: { suggest_on_plan: boolean };
   /** Shortcuts the user changed: action (`new-tab`, `paste`…) to its keys (`Ctrl+Alt+T`). */
   shortcuts: Record<string, string>;
 }
@@ -261,6 +263,10 @@ export const onUpdateReady = (handler: (update: UpdateInfo) => void): Promise<Un
 export const setAttention = (count: number, ask: boolean) =>
   invoke<void>('set_attention', { count, ask });
 
+/** A notification of the system, shown only while the window is not the one in use. */
+export const notifyUser = (title: string, body: string) =>
+  invoke<void>('notify_user', { title, body });
+
 /** The rules file of the autopilot of a project (`null`: the general group). */
 export interface RulesFile {
   /** Where it is, to show the user. */
@@ -276,9 +282,18 @@ export const autopilotRules = (projectId: string | null) =>
 export const autopilotChoose = (projectId: string | null) =>
   invoke<RulesFile | null>('autopilot_choose', { projectId });
 
-/** Writes the example rules for a project and uses them. */
-export const autopilotCreate = (projectId: string | null) =>
-  invoke<RulesFile>('autopilot_create', { projectId });
+/** Writes a rules file for a project and uses it: the example, or empty sections for a plan. */
+export const autopilotCreate = (projectId: string | null, kind: 'example' | 'plan' = 'example') =>
+  invoke<RulesFile>('autopilot_create', { projectId, kind });
+
+/**
+ * The plan Claude Code asks to approve, by the end of its file name as the
+ * agent shows it. `null` when there is no such plan.
+ */
+export const autopilotPlan = (tail: string) => invoke<string | null>('autopilot_plan', { tail });
+
+/** Whether the terminal offers to prepare the autopilot's rules while the user plans. */
+export const setPlanSuggestion = (on: boolean) => invoke<void>('set_plan_suggestion', { on });
 
 /** Opens the rules file of a project in the editor of the system. */
 export const autopilotOpen = (projectId: string | null) =>
