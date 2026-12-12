@@ -138,6 +138,9 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'Cuando un agente espera tu permiso, suena un patito de hule y un número amarillo aparece en su pestaña, en su proyecto y en la barra de tareas. No suena si estás mirando esa terminal.',
       },
       {
+        text: 'Con la ventana tapada o minimizada también avisa, y el sistema muestra lo que pide el agente. Se quita con «system = false» en [notifications].',
+      },
+      {
         text: 'La terminal abre el agente y le pasa lo que pegas, pero no lo controla ni lee lo que hace: es un programa aparte, con sus propios permisos.',
       },
     ],
@@ -166,6 +169,12 @@ export const HELP_TOPICS: HelpTopic[] = [
       },
       {
         text: '«Registro» muestra cada decisión: qué pidió el agente, qué regla se aplicó y cuándo.',
+      },
+      {
+        text: 'Si planeas con Claude Code en un proyecto sin reglas, la terminal te ofrece prepararlas: apunta los permisos que respondas en su barra y, cuando el plan espera tu aprobación, añade los archivos y los comandos de construir o probar que nombra.',
+      },
+      {
+        text: 'Después eliges: usar esas reglas, usar un .md tuyo o seguir sin piloto. El plan lo apruebas tú en el agente. «No volver a proponerlo» lo apaga (suggest_on_plan en [autopilot]).',
       },
     ],
   },

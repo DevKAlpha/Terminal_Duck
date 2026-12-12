@@ -477,6 +477,8 @@ export function App() {
       <div className="flex min-w-0 flex-1 flex-col">
         <TabBar
           tabs={visibleTabs}
+          fontFamily={config?.font.family}
+          fontSize={config?.font.size}
           activeId={activeId}
           menu={menu}
           sidebarOpen={sidebarOpen}

@@ -5,9 +5,12 @@
  * It is made here, note by note, with the Web Audio API: no recording of
  * anyone's, nothing to download. A rubber duck squeaks when air goes
  * through its reed: a reedy tone that rises fast and falls back, with a
- * small wobble. Two short squeaks, the second a little lower and softer,
- * like a duck pressed and let go. It is gentle on purpose: half a second,
- * quiet, never repeated for the same request.
+ * small wobble. Three short squeaks, each a little lower, like a duck
+ * pressed and let go.
+ *
+ * It has to be heard over music: its energy sits where the ear is most
+ * sensitive (2 to 4 kHz), two layers make it bright, and a compressor
+ * makes it loud without clipping. Never repeated for the same request.
  */
 
 let context: AudioContext | null = null;
@@ -39,50 +42,89 @@ export function primeDuckSound(): void {
   window.addEventListener('pointerdown', wake, true);
 }
 
-/** One squeak starting at `start`, of `volume` (0 to 1), its pitch times `pitch`. */
-function squeak(ctx: AudioContext, start: number, volume: number, pitch: number): void {
-  const length = 0.17;
+/**
+ * How loud a volume from 0 to 1 sounds. A square root: 0.5 of the
+ * configuration is already clearly heard, and the low end stays usable.
+ */
+export function loudness(volume: number): number {
+  return Math.sqrt(Math.min(1, Math.max(0, volume)));
+}
+
+/** One squeak starting at `start` into `out`, at `level`, its pitch times `pitch`. */
+function squeak(
+  ctx: AudioContext,
+  out: AudioNode,
+  start: number,
+  level: number,
+  pitch: number,
+): void {
+  const length = 0.16;
   const end = start + length;
-  // The reed: a bright tone that rises and falls back.
+  // The reed: a bright tone that rises fast and falls back.
   const reed = ctx.createOscillator();
   reed.type = 'sawtooth';
-  reed.frequency.setValueAtTime(950 * pitch, start);
-  reed.frequency.linearRampToValueAtTime(1450 * pitch, start + length * 0.35);
-  reed.frequency.linearRampToValueAtTime(1150 * pitch, end);
+  reed.frequency.setValueAtTime(1100 * pitch, start);
+  reed.frequency.linearRampToValueAtTime(1650 * pitch, start + length * 0.3);
+  reed.frequency.linearRampToValueAtTime(1300 * pitch, end);
+  // Its edge: the same tone an octave up, square, a little of it.
+  const edge = ctx.createOscillator();
+  edge.type = 'square';
+  edge.frequency.setValueAtTime(2200 * pitch, start);
+  edge.frequency.linearRampToValueAtTime(3300 * pitch, start + length * 0.3);
+  edge.frequency.linearRampToValueAtTime(2600 * pitch, end);
+  const edgeLevel = ctx.createGain();
+  edgeLevel.gain.value = 0.25;
   // The rubber: a fast, small wobble of the pitch.
   const wobble = ctx.createOscillator();
   wobble.frequency.value = 38;
   const wobbleDepth = ctx.createGain();
-  wobbleDepth.gain.value = 40 * pitch;
-  wobble.connect(wobbleDepth).connect(reed.frequency);
-  // The body of the duck: a nasal colour around 1.8 kHz, the harsh top cut.
+  wobbleDepth.gain.value = 45 * pitch;
+  wobble.connect(wobbleDepth);
+  wobbleDepth.connect(reed.frequency);
+  wobbleDepth.connect(edge.frequency);
+  // The body of the duck: a wide nasal colour around 2.4 kHz.
   const body = ctx.createBiquadFilter();
   body.type = 'bandpass';
-  body.frequency.value = 1800;
-  body.Q.value = 2.5;
-  const soft = ctx.createBiquadFilter();
-  soft.type = 'lowpass';
-  soft.frequency.value = 4000;
-  // A quick start and a gentle end: no click.
-  const level = ctx.createGain();
-  level.gain.setValueAtTime(0.0001, start);
-  level.gain.exponentialRampToValueAtTime(0.35 * volume, start + 0.02);
-  level.gain.exponentialRampToValueAtTime(0.2 * volume, start + length * 0.6);
-  level.gain.exponentialRampToValueAtTime(0.0001, end);
-  reed.connect(body).connect(soft).connect(level).connect(ctx.destination);
-  for (const source of [reed, wobble]) {
+  body.frequency.value = 2400;
+  body.Q.value = 1;
+  // A quick start and a short end: no click.
+  const envelope = ctx.createGain();
+  envelope.gain.setValueAtTime(0.0001, start);
+  envelope.gain.exponentialRampToValueAtTime(0.9 * level, start + 0.012);
+  envelope.gain.exponentialRampToValueAtTime(0.6 * level, start + length * 0.65);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, end);
+  reed.connect(body);
+  edge.connect(edgeLevel).connect(body);
+  body.connect(envelope).connect(out);
+  for (const source of [reed, edge, wobble]) {
     source.start(start);
     source.stop(end + 0.02);
   }
 }
 
-/** Squeaks once (two short squeaks), at `volume` from 0 to 1. */
+/** Squeaks once (three short squeaks), at `volume` from 0 to 1. */
 export function playDuckSqueak(volume: number): void {
-  const level = Math.min(1, Math.max(0, volume));
+  const level = loudness(volume);
   if (level === 0) return;
   const ctx = audio();
   if (!ctx) return;
+  // Loud without clipping: the peaks are pressed, the rest comes up.
+  const press = ctx.createDynamicsCompressor();
+  press.threshold.value = -20;
+  press.knee.value = 6;
+  press.ratio.value = 8;
+  press.attack.value = 0.002;
+  press.release.value = 0.12;
+  const makeUp = ctx.createGain();
+  makeUp.gain.value = 1.8;
+  press.connect(makeUp).connect(ctx.destination);
   const now = ctx.currentTime + 0.02;
-  squeak(ctx, now, level, 1);
-  squeak(ctx, now + 0.24, level * 0.85, 0.92);
+  squeak(ctx, press, now, level, 1);
+  squeak(ctx, press, now + 0.22, level, 0.94);
+  squeak(ctx, press, now + 0.44, level * 0.9, 0.88);
+  // The nodes go once the last squeak ends.
+  window.setTimeout(() => {
+    press.disconnect();
+    makeUp.disconnect();
+  }, 1200);
 }

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import type { Place, SshHost } from '../ipc';
 import { sshCommand } from '../stores/remote';
 import { PilotIcon } from './AttentionMarks';
@@ -6,6 +6,8 @@ import { PopupMenu } from './PopupMenu';
 import { useShortcutKeys } from '../stores/keys';
 
 interface StatusBarProps {
+  /** The letter of the look and its size, like the sidebar. */
+  font?: CSSProperties;
   /** The help line: what the command being typed does, or the duck while a command runs. */
   help?: ReactNode;
   /** Where the terminal is. `null` until its shell has started. */
@@ -202,6 +204,7 @@ export function StatusBar(props: StatusBarProps) {
   return (
     <footer
       aria-label="Carpeta, rama y acciones de esta terminal"
+      style={props.font}
       className="@container flex h-7 shrink-0 items-center gap-3 border-t border-fg/10 text-xs text-fg/70"
     >
       {place && (
