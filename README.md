@@ -448,7 +448,7 @@ Un agente de IA pide permiso antes de editar un archivo o ejecutar un comando, y
 - Un número amarillo aparece en la pestaña del agente, en su proyecto de la barra lateral y en el título de la ventana. En la barra de tareas, sobre el icono, sale una bola amarilla y brillante con el número, como el patito. Si la ventana está detrás de otras, su botón de la barra de tareas se ilumina.
 - Si la ventana no es la que usas (tapada, minimizada o en otra pantalla), el sistema muestra un aviso con lo que pide el agente, por ejemplo «Claude Code espera tu permiso: editar styles/site.css». En Windows, si los avisos del sistema están apagados, no se ve, y el resto sigue igual.
 - Avisa también con la ventana en segundo plano: la terminal le pide a WebView2 que no frene sus relojes cuando la ventana está tapada o minimizada.
-- Al responder, el número baja y desaparece.
+- El número se va en cuanto entras en la pestaña del agente, aunque aún no hayas respondido, o al responder. Una petición nueva lo vuelve a mostrar. Si llega mientras miras esa terminal, no se cuenta.
 
 ```toml
 [notifications]
