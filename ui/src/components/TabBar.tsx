@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { panelTextSize } from '../stores/settings';
 import type { MenuGroup, MenuItem } from '../stores/menu';
 import type { Split, Tab } from '../stores/tabs';
 import { PilotIcon, WaitingBadge } from './AttentionMarks';
@@ -35,6 +36,9 @@ interface TabBarProps {
   badges: boolean;
   /** Tabs with the autopilot on. */
   autopilot: Record<number, boolean>;
+  /** Font of the look in use, as in the sidebar; `undefined` before the configuration is read. */
+  fontFamily?: string;
+  fontSize?: number;
 }
 
 const focusRing = 'outline-none focus-visible:ring-2 focus-visible:ring-accent';
@@ -48,7 +52,14 @@ export function TabBar(props: TabBarProps) {
   const items = menu.flatMap((group) => group.items);
 
   return (
-    <header className="flex h-9 shrink-0 items-stretch border-b border-fg/10 text-sm">
+    <header
+      style={
+        props.fontFamily && props.fontSize
+          ? { fontFamily: props.fontFamily, fontSize: panelTextSize(props.fontSize) }
+          : undefined
+      }
+      className="flex h-9 shrink-0 items-stretch border-b border-fg/10 text-sm"
+    >
       <button
         type="button"
         aria-label="Proyectos"

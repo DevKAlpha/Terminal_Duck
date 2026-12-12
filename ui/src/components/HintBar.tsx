@@ -43,9 +43,7 @@ export function HintBar({ hint, working, look, visible, warningColor, onFix }: H
               </strong>
             )}
             {hint.subject && (
-              <code className="shrink-0 rounded bg-fg/10 px-1 font-mono text-fg">
-                {hint.subject}
-              </code>
+              <code className="shrink-0 rounded bg-fg/10 px-1 text-fg">{hint.subject}</code>
             )}
             {/* The whole text stays reachable when the window is too narrow for it. */}
             <span className="min-w-0 truncate select-text" title={hint.text}>
