@@ -487,7 +487,10 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
         return;
       }
       requestRef.current = request;
-      useAttention.getState().setWaiting(tab.id, request);
+      // A request the user is looking at does not count: the number is for
+      // terminals out of sight.
+      const looking = activeRef.current && document.hasFocus();
+      useAttention.getState().setWaiting(tab.id, looking ? null : request);
       if (!request) {
         // Answered, here or in the agent: its question goes too.
         setPanel((current) =>
@@ -603,7 +606,11 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     // Another program can change the branch while this window is in the
     // background (an editor, a Git client).
     window.addEventListener('focus', refreshPlace);
-    const readOnFocus = () => settle();
+    // Back to the window: the request of the terminal in use is seen.
+    const readOnFocus = () => {
+      if (activeRef.current) useAttention.getState().markSeen(tab.id);
+      settle();
+    };
     window.addEventListener('focus', readOnFocus);
     assistRef.current = assist;
 
@@ -825,9 +832,11 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     activeRef.current = active;
     if (active) {
       termRef.current?.focus();
+      // The user comes to this terminal: its number goes at once.
+      if (document.hasFocus()) useAttention.getState().markSeen(tab.id);
       readNowRef.current();
     }
-  }, [active]);
+  }, [active, tab.id]);
 
   // The autopilot turned on: its rules are read and shown; a request that
   // already waits gets its answer. Turned off: its questions go.
