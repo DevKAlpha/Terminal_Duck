@@ -2,6 +2,7 @@ import { useState, type CSSProperties } from 'react';
 import type { AutopilotEntry } from '../stores/attention';
 import type { RuleError } from '../stores/autopilot';
 import { describeRequest, type PermissionRequest } from '../stores/permissions';
+import { PLANNING_AGENT } from '../stores/planning';
 import { PilotIcon } from './AttentionMarks';
 
 /** What the autopilot needs to say above a terminal. */
@@ -10,8 +11,23 @@ export type PanelState =
   | { kind: 'setup' }
   /** Rules read: how many, from where, and the lines that are not rules. */
   | { kind: 'loaded'; path: string; count: number; errors: RuleError[] }
-  /** A request the rules do not answer: the user decides. */
-  | { kind: 'ask'; request: PermissionRequest; reason: string; proposal: string | null }
+  /**
+   * A request the rules do not answer: the user decides. While the rules
+   * are prepared during a plan (`learning`), the rule is added unless unticked.
+   */
+  | {
+      kind: 'ask';
+      request: PermissionRequest;
+      reason: string;
+      proposal: string | null;
+      learning?: boolean;
+    }
+  /** The user plans with an agent: preparing the rules is offered. */
+  | { kind: 'suggest' }
+  /** The rules are being prepared while the user plans. */
+  | { kind: 'learning'; path: string }
+  /** The plan waits for approval: the rules are ready, and the user says how to go on. */
+  | { kind: 'review'; path: string; fromPlan: number; fromAnswers: number; total: number }
   /** A request of an agent the autopilot cannot answer yet. */
   | { kind: 'manual'; request: PermissionRequest }
   /** What it decided so far. */
@@ -27,6 +43,10 @@ interface AutopilotPanelProps {
   onOpenRules: () => void;
   /** The user's answer, and the rule to add with it (`null`: none). */
   onAnswer: (accept: boolean, rule: string | null) => void;
+  /** The answer to the offer of preparing the rules while planning. */
+  onSuggestion: (answer: 'yes' | 'later' | 'never') => void;
+  /** How the autopilot goes on once the plan is approved. */
+  onReview: (choice: 'use' | 'choose' | 'none') => void;
   onClose: () => void;
 }
 
@@ -51,11 +71,14 @@ export function AutopilotPanel({
   onCreate,
   onOpenRules,
   onAnswer,
+  onSuggestion,
+  onReview,
   onClose,
 }: AutopilotPanelProps) {
   const proposal = state.kind === 'ask' ? state.proposal : null;
   const [rule, setRule] = useState(proposal ?? '');
-  const [keep, setKeep] = useState(false);
+  const [keep, setKeep] = useState(state.kind === 'ask' && state.learning === true);
+  const rules = (count: number) => (count === 1 ? '1 regla' : `${count} reglas`);
 
   return (
     <section
@@ -128,6 +151,37 @@ export function AutopilotPanel({
             </>
           )}
 
+          {state.kind === 'suggest' && (
+            <p>
+              Estás planeando con {PLANNING_AGENT}. ¿Preparo un archivo de reglas para el piloto
+              automático de este proyecto? Se llenará con los permisos que respondas en esta barra
+              y, al aprobar el plan, con los archivos y comandos que nombre. Al final eliges si
+              usarlo.
+            </p>
+          )}
+
+          {state.kind === 'learning' && (
+            <p>
+              Preparando las reglas mientras planeas, en{' '}
+              <span className="select-text text-fg/70">{state.path}</span>. Se apuntan los permisos
+              que respondas en esta barra; lo que respondas en el propio agente, no.
+            </p>
+          )}
+
+          {state.kind === 'review' && (
+            <>
+              <p>
+                Plan listo para aprobar. Las reglas tienen {rules(state.total)}: {state.fromPlan}{' '}
+                del plan y {state.fromAnswers} de tus respuestas, en{' '}
+                <span className="select-text text-fg/70">{state.path}</span>.
+              </p>
+              <p>
+                ¿Cómo sigue el piloto automático cuando el agente se ponga a trabajar? El plan lo
+                apruebas tú en el agente.
+              </p>
+            </>
+          )}
+
           {state.kind === 'manual' && (
             <p>
               <strong>{state.request.agent}</strong> pide permiso:{' '}
@@ -172,7 +226,36 @@ export function AutopilotPanel({
             Editar reglas
           </button>
         )}
-        {state.kind === 'ask' ? (
+        {(state.kind === 'learning' || state.kind === 'review') && (
+          <button type="button" onClick={onOpenRules} className={button}>
+            Ver archivo
+          </button>
+        )}
+        {state.kind === 'suggest' ? (
+          <>
+            <button type="button" onClick={() => onSuggestion('yes')} className={button}>
+              Sí, prepáralo
+            </button>
+            <button type="button" onClick={() => onSuggestion('later')} className={button}>
+              Ahora no
+            </button>
+            <button type="button" onClick={() => onSuggestion('never')} className={button}>
+              No volver a proponerlo
+            </button>
+          </>
+        ) : state.kind === 'review' ? (
+          <>
+            <button type="button" onClick={() => onReview('use')} className={button}>
+              Usar estas reglas
+            </button>
+            <button type="button" onClick={() => onReview('choose')} className={button}>
+              Usar un archivo mío…
+            </button>
+            <button type="button" onClick={() => onReview('none')} className={button}>
+              Sin piloto
+            </button>
+          </>
+        ) : state.kind === 'ask' ? (
           <>
             <button
               type="button"

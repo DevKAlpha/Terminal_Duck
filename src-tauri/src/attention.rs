@@ -5,6 +5,10 @@
 //! taskbar (an overlay with the number on Windows, the badge elsewhere) and,
 //! when it grows while the window is in the background, a request for
 //! attention: the taskbar button flashes once.
+//!
+//! When the user has to answer, the window also asks for a notification of
+//! the system, with what the agent asks. It is shown from here, not from the
+//! page, and only while the window is not the one in use.
 
 // The overlay picture is drawn only on Windows; other systems get a badge.
 #![cfg_attr(not(windows), allow(dead_code))]
@@ -16,69 +20,26 @@ use tauri::{UserAttentionType, Window};
 /// Side of the overlay picture, in pixels.
 const SIZE: usize = 32;
 
-/// Digits of 3 by 5 dots, and a plus for more than nine.
-const GLYPHS: [[u8; 5]; 11] = [
-    [0b111, 0b101, 0b101, 0b101, 0b111],
-    [0b010, 0b110, 0b010, 0b010, 0b111],
-    [0b111, 0b001, 0b111, 0b100, 0b111],
-    [0b111, 0b001, 0b111, 0b001, 0b111],
-    [0b101, 0b101, 0b111, 0b001, 0b001],
-    [0b111, 0b100, 0b111, 0b001, 0b111],
-    [0b111, 0b100, 0b111, 0b101, 0b111],
-    [0b111, 0b001, 0b001, 0b001, 0b001],
-    [0b111, 0b101, 0b111, 0b101, 0b111],
-    [0b111, 0b101, 0b111, 0b001, 0b111],
-    [0b000, 0b010, 0b111, 0b010, 0b000],
+/// The overlay pictures, 1 to 9 and "9+": a glossy ball in the colours of
+/// the duck with the number, drawn from `icons/badge.svg` (straight RGBA).
+const BADGES: [&[u8; SIZE * SIZE * 4]; 10] = [
+    include_bytes!("../icons/badges/1.rgba"),
+    include_bytes!("../icons/badges/2.rgba"),
+    include_bytes!("../icons/badges/3.rgba"),
+    include_bytes!("../icons/badges/4.rgba"),
+    include_bytes!("../icons/badges/5.rgba"),
+    include_bytes!("../icons/badges/6.rgba"),
+    include_bytes!("../icons/badges/7.rgba"),
+    include_bytes!("../icons/badges/8.rgba"),
+    include_bytes!("../icons/badges/9.rgba"),
+    include_bytes!("../icons/badges/9plus.rgba"),
 ];
 
-const YELLOW: [u8; 4] = [250, 204, 21, 255];
-const INK: [u8; 4] = [31, 28, 27, 255];
-
-/// The overlay picture for `count` waiting agents: a yellow disc, like the
-/// duck, with the number in dark dots. More than nine shows "9+".
+/// The overlay picture for `count` waiting agents (at least one). More
+/// than nine shows "9+".
 pub fn badge_pixels(count: u32) -> Vec<u8> {
-    let mut rgba = vec![0u8; SIZE * SIZE * 4];
-    let mut put = |x: usize, y: usize, colour: [u8; 4]| {
-        if x < SIZE && y < SIZE {
-            let at = (y * SIZE + x) * 4;
-            rgba[at..at + 4].copy_from_slice(&colour);
-        }
-    };
-    let centre = (SIZE as f32 - 1.0) / 2.0;
-    for y in 0..SIZE {
-        for x in 0..SIZE {
-            let distance = ((x as f32 - centre).powi(2) + (y as f32 - centre).powi(2)).sqrt();
-            if distance <= 15.5 {
-                put(x, y, if distance > 14.0 { INK } else { YELLOW });
-            }
-        }
-    }
-    let glyphs: Vec<usize> = if count > 9 {
-        vec![9, 10]
-    } else {
-        vec![count as usize]
-    };
-    // One digit is drawn bigger than two.
-    let scale = if glyphs.len() == 1 { 4 } else { 3 };
-    let width = glyphs.len() * 3 * scale + (glyphs.len() - 1) * scale;
-    let left = (SIZE - width) / 2;
-    let top = (SIZE - 5 * scale) / 2;
-    for (index, glyph) in glyphs.iter().enumerate() {
-        let origin = left + index * 4 * scale;
-        for (row, bits) in GLYPHS[*glyph].iter().enumerate() {
-            for column in 0..3 {
-                if bits & (0b100 >> column) == 0 {
-                    continue;
-                }
-                for dy in 0..scale {
-                    for dx in 0..scale {
-                        put(origin + column * scale + dx, top + row * scale + dy, INK);
-                    }
-                }
-            }
-        }
-    }
-    rgba
+    let index = count.clamp(1, 10) as usize - 1;
+    BADGES[index].to_vec()
 }
 
 /// Shows `count` waiting agents on the window and the taskbar. `ask` asks
@@ -110,6 +71,43 @@ pub fn set_attention(window: Window, count: u32, ask: bool) {
     }
 }
 
+/// Longest title and body of a notification, in characters: what a toast shows.
+const TITLE_MAX: usize = 80;
+const BODY_MAX: usize = 240;
+
+/// `text` cut to `max` characters, control characters out.
+fn clean(text: &str, max: usize) -> String {
+    let plain: String = text.chars().filter(|c| !c.is_control()).collect();
+    if plain.chars().count() <= max {
+        return plain;
+    }
+    let mut cut: String = plain.chars().take(max - 1).collect();
+    cut.push('…');
+    cut
+}
+
+/// A notification of the system: an agent waits for the user. Shown only
+/// when the window is not the one in use; inside it, the squeak and the
+/// numbers already tell.
+#[tauri::command]
+pub fn notify_user<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    window: tauri::Window<R>,
+    title: String,
+    body: String,
+) -> Result<(), String> {
+    use tauri_plugin_notification::NotificationExt;
+    if window.is_focused().unwrap_or(false) && !window.is_minimized().unwrap_or(false) {
+        return Ok(());
+    }
+    app.notification()
+        .builder()
+        .title(clean(&title, TITLE_MAX))
+        .body(clean(&body, BODY_MAX))
+        .show()
+        .map_err(|error| format!("could not show the notification: {error}"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -120,14 +118,34 @@ mod tests {
     }
 
     #[test]
-    fn the_badge_is_a_yellow_disc_with_dark_dots() {
-        let rgba = badge_pixels(1);
+    fn the_badge_is_a_round_mark_with_a_dark_number() {
+        for count in 1..=10 {
+            let rgba = badge_pixels(count);
+            assert_eq!(rgba.len(), SIZE * SIZE * 4);
+            assert_eq!(pixel(&rgba, 0, 0)[3], 0, "the corners are see-through");
+            assert_eq!(pixel(&rgba, 31, 31)[3], 0);
+            // The ball is opaque, and its left side is the duck's yellow.
+            let side = pixel(&rgba, 4, 16);
+            assert_eq!(side[3], 255);
+            assert!(side[0] > 200 && side[1] > 150 && side[2] < 120, "{side:?}");
+            // The number in the middle is dark.
+            let darkest = (12..20)
+                .flat_map(|y| (10..22).map(move |x| (x, y)))
+                .map(|(x, y)| pixel(&rgba, x, y))
+                .map(|[r, g, b, _]| u32::from(r) + u32::from(g) + u32::from(b))
+                .min()
+                .unwrap();
+            assert!(darkest < 200, "count {count}: no dark number");
+        }
+    }
 
-        assert_eq!(rgba.len(), SIZE * SIZE * 4);
-        assert_eq!(pixel(&rgba, 0, 0)[3], 0, "the corners are see-through");
-        assert_eq!(pixel(&rgba, 4, 16), YELLOW);
-        // The middle column of a "1" is drawn.
-        assert_eq!(pixel(&rgba, 16, 16), INK);
+    #[test]
+    fn notification_text_is_short_and_plain() {
+        assert_eq!(clean("Claude Code\u{1b}[31m", 80), "Claude Code[31m");
+        let long = "a".repeat(300);
+        let cut = clean(&long, BODY_MAX);
+        assert_eq!(cut.chars().count(), BODY_MAX);
+        assert!(cut.ends_with('…'));
     }
 
     #[test]
