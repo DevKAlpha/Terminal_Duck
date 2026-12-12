@@ -137,8 +137,8 @@ La terminal se actualiza sola a partir de los releases de este repositorio: no h
 - **Archivos:** pegados o soltados sobre la ventana, entran como rutas, con las comillas de tu shell.
 - **Enlaces:** las direcciones y rutas se abren con un clic, también las que Claude Code marca aunque ocupen varias filas.
 - **Varias líneas:** `Shift+Enter` escribe una línea nueva sin enviar el mensaje.
-- **Aviso de patito:** cuando un agente espera tu permiso, suena un patito de hule y un número amarillo aparece en su pestaña, en su proyecto y en la barra de tareas.
-- **Piloto automático:** responde por ti a los agentes según tus reglas, escritas en un archivo `.md`, y te pregunta lo que no cubren.
+- **Aviso de patito:** cuando un agente espera tu permiso, suena un patito de hule, un número amarillo aparece en su pestaña, en su proyecto y en la barra de tareas, y el sistema te avisa si la ventana no está a la vista.
+- **Piloto automático:** responde por ti a los agentes según tus reglas, escritas en un archivo `.md`, y te pregunta lo que no cubren. Si planeas con Claude Code, te ofrece preparar esas reglas a partir del plan.
 
 ### A tu gusto
 
@@ -444,8 +444,10 @@ Claude Code pliega lo largo para que quepa en pantalla, y la línea de ayuda exp
 
 Un agente de IA pide permiso antes de editar un archivo o ejecutar un comando, y se queda parado hasta que respondes. La terminal te avisa:
 
-- Suena un patito de hule: dos graznidos cortos y suaves, una vez por petición. No suena si estás mirando esa terminal.
-- Un número amarillo aparece en la pestaña del agente, en su proyecto de la barra lateral, en el título de la ventana y en la barra de tareas. Si la ventana está detrás de otras, su botón de la barra de tareas se ilumina.
+- Suena un patito de hule: tres graznidos cortos y claros, una vez por petición, que se oyen aunque tengas música. No suena si estás mirando esa terminal.
+- Un número amarillo aparece en la pestaña del agente, en su proyecto de la barra lateral y en el título de la ventana. En la barra de tareas, sobre el icono, sale una bola amarilla y brillante con el número, como el patito. Si la ventana está detrás de otras, su botón de la barra de tareas se ilumina.
+- Si la ventana no es la que usas (tapada, minimizada o en otra pantalla), el sistema muestra un aviso con lo que pide el agente, por ejemplo «Claude Code espera tu permiso: editar styles/site.css». En Windows, si los avisos del sistema están apagados, no se ve, y el resto sigue igual.
+- Avisa también con la ventana en segundo plano: la terminal le pide a WebView2 que no frene sus relojes cuando la ventana está tapada o minimizada.
 - Al responder, el número baja y desaparece.
 
 ```toml
@@ -453,6 +455,7 @@ Un agente de IA pide permiso antes de editar un archivo o ejecutar un comando, y
 sound = true      # el patito
 volume = 0.5      # de 0 a 1
 badge = true      # los números
+system = true     # el aviso del sistema
 ```
 
 La terminal reconoce la petición leyendo el final de la pantalla del agente, porque ninguno avisa de otra forma: ni campana ni notificación. Claude Code se reconoce entero (qué pide, qué archivo o comando, y con qué teclas se responde). Codex, Gemini CLI, OpenCode y GitHub Copilot CLI se reconocen por las palabras de su pregunta.
@@ -488,7 +491,21 @@ El piloto automático responde por ti a un agente que pide permiso, según tus r
 - Una línea mal escrita no se aplica: el piloto la señala con su número al encenderse.
 - Si editas el archivo, la siguiente petición ya usa las reglas nuevas.
 
-Las reglas se leen tal cual: sin IA y sin internet, siempre igual. Por ahora el piloto solo responde a Claude Code (probado con la versión 2.1.345). Con otros agentes, la terminal te avisa y respondes tú en el agente.
+Las reglas se leen tal cual: sin IA y sin internet, siempre igual. Por ahora el piloto solo responde a Claude Code (probado con la versión 2.1.346). Con otros agentes, la terminal te avisa y respondes tú en el agente.
+
+#### Del plan al piloto
+
+Si planeas con Claude Code (su modo plan, `Shift+Tab`) en un proyecto sin reglas y con el piloto apagado, la terminal te ofrece preparar el archivo de reglas mientras planeas:
+
+- **«Sí, prepáralo»** crea el archivo con las tres secciones vacías. Los permisos que respondas en la barra del piloto se apuntan como reglas (la casilla viene marcada); lo que respondas en el propio agente, no.
+- **Cuando el plan espera tu aprobación,** se añaden a «Permitir» los archivos del proyecto que nombra (`editar` y `crear`, porque un plan no dice cuáles son nuevos) y sus comandos de construir o probar entre comillas invertidas: `npm test`, `cargo test`, `git commit`… Nunca `git push`, `git reset`, nada fuera del proyecto, ni credenciales, ni comandos con `|`, `;`, `&` o `>`. El plan se lee del archivo donde Claude Code lo guarda, y si no lo encuentra, de la pantalla.
+- **Luego eliges cómo sigue:** «Usar estas reglas» enciende el piloto, «Usar un archivo mío…» toma tu propio `.md`, y «Sin piloto» deja el archivo sin encender nada. El plan lo apruebas tú en el agente: el piloto nunca lo responde.
+- **«Ahora no»** calla hasta que cierres el agente. **«No volver a proponerlo»** lo apaga:
+
+```toml
+[autopilot]
+suggest_on_plan = false
+```
 
 ### Personalizar
 
@@ -666,11 +683,14 @@ La ventana solo puede llamar a estos comandos. La regla común: envía identific
 | `clipboard_paste`                                                                                 | Texto, archivos o imagen del portapapeles                                      |                                                                                                     |
 | `ssh_status`                                                                                      | Si hay `ssh` y los equipos de `~/.ssh/config`                                  | Lee nombres, nunca claves; como mucho 1 MB                                                          |
 | `set_attention(count, ask)`                                                                       | Agentes que esperan: título de la ventana, barra de tareas y aviso de atención | Solo un número                                                                                      |
+| `notify_user(title, body)`                                                                        | Aviso del sistema con lo que pide un agente, si la ventana no está en uso      | Texto corto y sin caracteres de control                                                             |
 | `autopilot_rules`, `autopilot_choose`, `autopilot_create`, `autopilot_open`, `autopilot_add_rule` | El archivo de reglas del piloto automático de un proyecto                      | La ventana nombra un proyecto, nunca un archivo; una regla se escribe solo si el usuario la aprueba |
+| `autopilot_plan(tail)`                                                                            | El plan que Claude Code pide aprobar, para sacar sus reglas                    | Solo un `.md` reciente de la carpeta de planes de Claude Code cuyo nombre acaba así                 |
 | `update_status`, `update_install_now`                                                             | La versión nueva lista para instalar, y su instalación inmediata               | Solo instala un archivo con la firma de Terminal_Duck, y solo si lo pides o al cerrar               |
 | `open_app_folder(which)`                                                                          | Abre la carpeta de programa, configuración o datos                             | Un nombre de tres posibles, nunca una ruta                                                          |
 | `set_default_shell(id)`                                                                           | Escribe `default_shell` en el archivo de configuración                         | Solo un shell detectado en el equipo                                                                |
 | `set_shortcut(action, keys)`                                                                      | Cambia o restablece un atajo en `[shortcuts]`                                  | Solo un nombre de acción y una combinación corta, sin caracteres de control                         |
+| `set_plan_suggestion(on)`                                                                         | Escribe `suggest_on_plan` en `[autopilot]`                                     | Solo `true` o `false`                                                                               |
 
 Eventos hacia la ventana: `config-changed`, con la configuración nueva tras guardar el archivo; `config-error`, con el motivo si el archivo tiene un error; y `update-ready`, cuando una versión nueva está descargada y comprobada.
 
@@ -678,30 +698,31 @@ Eventos hacia la ventana: `config-changed`, con la configuración nueva tras gua
 
 Un archivo TOML legible. Todas las claves son opcionales: la que falta toma su valor por defecto, y una clave desconocida se ignora. Se vigila la carpeta, no el archivo, porque muchos editores sustituyen el archivo al guardar. Un archivo con error no se aplica: se conserva la configuración anterior y la ventana muestra el motivo.
 
-| Clave                                      | Por defecto                  | Qué controla                                                                    |
-| ------------------------------------------ | ---------------------------- | ------------------------------------------------------------------------------- |
-| `version`                                  | `1`                          | Formato del archivo. Un archivo de versión mayor se rechaza con un aviso        |
-| `default_shell`                            | la terminal pregunta         | `pwsh`, `powershell`, `cmd`, `git-bash`, `wsl`, `bash`, `zsh` o `fish`          |
-| `scrollback`                               | `5000`                       | Líneas de historial por pestaña                                                 |
-| `padding`                                  | `4`                          | Margen entre el texto y los lados de la ventana, en píxeles (arriba, la mitad)  |
-| `linux_commands`                           | `true`                       | En Windows, añade las herramientas Unix de Git al final del `PATH`              |
-| `[font] family`                            | `Unifont, JetBrains Mono, …` | Lista CSS: gana la primera fuente disponible                                    |
-| `[font] size`                              | `16`                         | Tamaño base. El zoom se suma sin guardarse (de 6 a 48)                          |
-| `[font] line_height`                       | `1.0`                        | Alto de línea, como múltiplo del tamaño                                         |
-| `[cursor] style`, `blink`                  | `block`, `true`              | `block`, `bar` o `underline`                                                    |
-| `[theme] preset`                           | `console`                    | `console`, `dark`, `light` o `high-contrast`                                    |
-| `[theme]` colores                          | los del tema                 | `background`, `foreground`, `cursor`, `selection`, `accent`                     |
-| `[theme]` patito                           | los del tema                 | `hat` (sombrero), `hat_band` (su cinta) y `title` (letras de TERMINAL_DUCK)     |
-| `[theme.ansi]`                             | los del tema                 | Los 16 colores numerados: `black`…`white` y `bright_black`…`bright_white`       |
-| `[background] image`, `dim`                | `""`, `0.75`                 | Imagen de fondo y cuánto la tapa el color de fondo                              |
-| `[input] suggestions`                      | `true`                       | Sugerencia en gris tras el cursor                                               |
-| `[input] hints`                            | `true`                       | Línea de ayuda bajo la terminal                                                 |
-| `[input] history_size`                     | `1000`                       | Comandos recordados. `0` no recuerda ninguno                                    |
-| `[input] select_with`                      | `ctrl`                       | Tecla que, con las flechas, selecciona texto del comando: `ctrl` o `shift`      |
-| `[updates] check`                          | `true`                       | Busca versiones nuevas en GitHub al abrir y cada 6 horas                        |
-| `[notifications] sound`, `volume`, `badge` | `true`, `0.5`, `true`        | El patito y los números cuando un agente espera tu permiso                      |
-| `[shortcuts]` acción = combinación         | los de fábrica               | Atajos cambiados: `new-tab`, `paste`, `go-to-tab`… (la lista de `F1` los edita) |
-| `[[agents]] name`, `command`               | ninguno                      | Entradas propias del menú de pestaña nueva                                      |
+| Clave                                                | Por defecto                   | Qué controla                                                                     |
+| ---------------------------------------------------- | ----------------------------- | -------------------------------------------------------------------------------- |
+| `version`                                            | `1`                           | Formato del archivo. Un archivo de versión mayor se rechaza con un aviso         |
+| `default_shell`                                      | la terminal pregunta          | `pwsh`, `powershell`, `cmd`, `git-bash`, `wsl`, `bash`, `zsh` o `fish`           |
+| `scrollback`                                         | `5000`                        | Líneas de historial por pestaña                                                  |
+| `padding`                                            | `4`                           | Margen entre el texto y los lados de la ventana, en píxeles (arriba, la mitad)   |
+| `linux_commands`                                     | `true`                        | En Windows, añade las herramientas Unix de Git al final del `PATH`               |
+| `[font] family`                                      | `Unifont, JetBrains Mono, …`  | Lista CSS: gana la primera fuente disponible                                     |
+| `[font] size`                                        | `16`                          | Tamaño base. El zoom se suma sin guardarse (de 6 a 48)                           |
+| `[font] line_height`                                 | `1.0`                         | Alto de línea, como múltiplo del tamaño                                          |
+| `[cursor] style`, `blink`                            | `block`, `true`               | `block`, `bar` o `underline`                                                     |
+| `[theme] preset`                                     | `console`                     | `console`, `dark`, `light` o `high-contrast`                                     |
+| `[theme]` colores                                    | los del tema                  | `background`, `foreground`, `cursor`, `selection`, `accent`                      |
+| `[theme]` patito                                     | los del tema                  | `hat` (sombrero), `hat_band` (su cinta) y `title` (letras de TERMINAL_DUCK)      |
+| `[theme.ansi]`                                       | los del tema                  | Los 16 colores numerados: `black`…`white` y `bright_black`…`bright_white`        |
+| `[background] image`, `dim`                          | `""`, `0.75`                  | Imagen de fondo y cuánto la tapa el color de fondo                               |
+| `[input] suggestions`                                | `true`                        | Sugerencia en gris tras el cursor                                                |
+| `[input] hints`                                      | `true`                        | Línea de ayuda bajo la terminal                                                  |
+| `[input] history_size`                               | `1000`                        | Comandos recordados. `0` no recuerda ninguno                                     |
+| `[input] select_with`                                | `ctrl`                        | Tecla que, con las flechas, selecciona texto del comando: `ctrl` o `shift`       |
+| `[updates] check`                                    | `true`                        | Busca versiones nuevas en GitHub al abrir y cada 6 horas                         |
+| `[notifications] sound`, `volume`, `badge`, `system` | `true`, `0.5`, `true`, `true` | El patito, los números y el aviso del sistema cuando un agente espera tu permiso |
+| `[autopilot] suggest_on_plan`                        | `true`                        | Al planear con Claude Code, ofrecer las reglas del piloto sacadas del plan       |
+| `[shortcuts]` acción = combinación                   | los de fábrica                | Atajos cambiados: `new-tab`, `paste`, `go-to-tab`… (la lista de `F1` los edita)  |
+| `[[agents]] name`, `command`                         | ninguno                       | Entradas propias del menú de pestaña nueva                                       |
 
 Un tema parte de un `preset` y cualquier color escrito lo sustituye. xterm.js sube el contraste del texto hasta 4,5:1 (WCAG AA) cuando un programa imprime gris sobre el fondo.
 
@@ -745,6 +766,7 @@ Los datos están en la carpeta local del equipo, no en la que se sincroniza con 
 | `components/Sidebar`, `SidebarIcon`                                                  | Barra lateral e iconos propios                                                                                                                                   |
 | `stores/permissions`                                                                 | Lee del final de la pantalla la petición de permiso de un agente: qué pide y con qué teclas se responde                                                          |
 | `stores/autopilot`, `components/AutopilotPanel`                                      | Las reglas del piloto automático: leerlas, decidir con los límites de seguridad y proponer la regla                                                              |
+| `stores/planning`                                                                    | Del plan al piloto: el modo plan de Claude Code en pantalla y las reglas que sugiere un plan                                                                     |
 | `stores/attention`, `duckSound`, `components/AttentionMarks`                         | Qué terminales esperan, el sonido del patito (Web Audio) y los números amarillos                                                                                 |
 | `stores/update`, `components/UpdateButton`                                           | La versión nueva lista para instalar, su icono con punto azul y la versión dicha con letra (0.2.0 es 0.2A)                                                       |
 | `stores/helpTopics`, `components/HelpPanel`                                          | La guía del botón `?`: temas, sus atajos y el alcance de la terminal                                                                                             |
@@ -780,7 +802,7 @@ Una terminal ejecuta lo que se le pide; lo que debe impedir es que algo se ejecu
 - **Sin puertas de entrada.** La aplicación no escucha en ningún puerto. El control remoto es `ssh` saliendo de tu equipo, y el nombre del equipo solo admite letras, dígitos, puntos, guiones y guiones bajos, nunca un guion inicial.
 - **Historial.** No se recuerda un comando que contenga `password`, `token`, `secret`, `apikey`, `bearer` o similares, ni el que empieza por un espacio.
 - **Instalación.** En Windows el programa queda en una carpeta que solo un administrador puede cambiar.
-- **Piloto automático.** Las reglas se leen en el equipo, sin IA ni internet. Fuera del proyecto, credenciales y comandos destructivos siempre se preguntan. La terminal solo escribe en tu archivo de reglas cuando apruebas una regla, y la ventana nunca nombra archivos: nombra proyectos.
+- **Piloto automático.** Las reglas se leen en el equipo, sin IA ni internet. Fuera del proyecto, credenciales y comandos destructivos siempre se preguntan. La terminal solo escribe en tu archivo de reglas cuando apruebas una regla o aceptas prepararlo desde un plan, y la ventana nunca nombra archivos: nombra proyectos. Para leer un plan, solo abre un `.md` reciente de la carpeta de planes de Claude Code cuyo nombre acaba como el que muestra el agente.
 - **Actualizaciones firmadas.** Solo se instala un archivo con la firma de Terminal_Duck (ed25519). La clave pública va dentro de la aplicación y la dirección que consulta es fija: la configuración no puede cambiarla. Consulta por `https`, solo hacia GitHub, y nunca instala una versión igual o más vieja.
 - **Dependencias.** `cargo audit` y `npm audit` no informan de vulnerabilidades en esta versión.
 
@@ -886,12 +908,12 @@ src-tauri/
   src/commands.rs          Los comandos IPC
   src/state.rs             Estado compartido: sesiones, carpetas, configuración
   src/updates.rs           Actualizaciones desde los releases de GitHub, con su firma
-  src/attention.rs         Agentes que esperan: título y barra de tareas
+  src/attention.rs         Agentes que esperan: título, barra de tareas y aviso del sistema
   src/autopilot.rs         Comandos del archivo de reglas del piloto automático
   capabilities/            Permisos de la ventana
   tauri.conf.json          Ventana, política de contenido e instaladores
   windows/installer.nsi    Plantilla del instalador de Windows
-  icons/                   Icono de la app (icon.svg es el original)
+  icons/                   Icono de la app (icon.svg es el original) y marca de la barra de tareas (badge.svg)
 
 ui/
   index.html, src/main.tsx Entrada de la interfaz
