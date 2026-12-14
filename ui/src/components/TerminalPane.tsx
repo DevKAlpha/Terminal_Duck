@@ -50,7 +50,7 @@ import { usePrograms } from '../stores/programs';
 import { useRemote } from '../stores/remote';
 import { effectiveFontSize, loadFonts, panelTextSize, useSettings } from '../stores/settings';
 import { useTabs, type Tab } from '../stores/tabs';
-import { programOf, showsWorking } from '../stores/working';
+import { agentBusy, programOf, showsWorking } from '../stores/working';
 import { currentBindings } from '../stores/keys';
 import { isAction } from '../stores/shortcuts';
 import { agentTip } from '../stores/agentTips';
@@ -216,8 +216,9 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
   // The folder the shell is in and its Git branch.
   const [place, setPlace] = useState<Place | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  // When the command running now started, while the duck should swim for it.
-  const [working, setWorking] = useState<number | null>(null);
+  // What this terminal is at: a command or an agent at work (see
+  // stores/attention). The duck under the terminal swims for commands.
+  const work = useAttention((state) => state.working[tab.id]);
   // A paste of several lines that waits for the user's yes.
   const [pendingPaste, setPendingPaste] = useState<{ text: string; lines: number } | null>(null);
   // Pictures just pasted or dropped, shown as thumbnails until the next command.
@@ -326,6 +327,19 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     let running: string | null = null;
     // The command the tab was opened with, until the shell starts it.
     let startCommand = tab.initialCommand ?? null;
+    // A command at work, or (`null`) none: an agent's work is left alone.
+    const commandWork = (since: number | null) => {
+      const attention = useAttention.getState();
+      if (since !== null) attention.setWorking(tab.id, { since, by: 'command' });
+      else if (attention.working[tab.id]?.by === 'command') attention.setWorking(tab.id, null);
+    };
+    // An agent at work, by what it shows at the bottom (see `agentBusy`).
+    const agentWork = (busy: boolean) => {
+      const attention = useAttention.getState();
+      const by = attention.working[tab.id]?.by;
+      if (busy && by !== 'agent') attention.setWorking(tab.id, { since: Date.now(), by: 'agent' });
+      if (!busy && by === 'agent') attention.setWorking(tab.id, null);
+    };
 
     // What an AI agent prints is read for a tip about it (see `agentTip`):
     // only while one runs, and the same tip is not set again on every
@@ -476,6 +490,8 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       const rows = program === null ? [] : screenRows(term);
       readPlanning(program === null ? null : detectPlanning(program, rows));
       const request = program === null ? null : detectPermission(program, rows);
+      // An agent that asks is waiting, not working: the number shows instead.
+      agentWork(program !== null && request === null && agentBusy(program, rows));
       // An agent can draw its question in two goes, and a reading in the
       // middle of a redraw can miss it. A change counts once it reads the
       // same twice: one squeak, and no answer to half a question.
@@ -579,14 +595,15 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       onHint: setHint,
       onRun: (command) => {
         running = command;
-        setWorking(showsWorking(command) ? Date.now() : null);
+        commandWork(showsWorking(command) ? Date.now() : null);
       },
       // The prompt is back: the command finished. The first prompt is also
       // when the shell runs the command the tab was opened with.
       onPrompt: () => {
         running = startCommand;
         startCommand = null;
-        setWorking(null);
+        // Back at the prompt: nothing works any more, command or agent.
+        useAttention.getState().setWorking(tab.id, null);
         // The agent is gone: nothing of it waits any more, and its plan
         // offers nothing.
         settle();
@@ -746,10 +763,10 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     // its own (a question, a console). Neither is one that takes the whole
     // screen (an editor, a pager). The duck leaves both alone.
     const typed = term.onKey(({ domEvent }) => {
-      if (domEvent.key !== 'Enter') setWorking(null);
+      if (domEvent.key !== 'Enter') commandWork(null);
     });
     const screens = term.buffer.onBufferChange((buffer) => {
-      if (buffer.type === 'alternate') setWorking(null);
+      if (buffer.type === 'alternate') commandWork(null);
     });
     const resize = term.onResize(({ cols, rows }) => {
       if (sessionId !== null) void resizePty(sessionId, cols, rows);
@@ -1062,7 +1079,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
             <HintBar
               // The swimming duck stays when hints are turned off.
               hint={config.input.hints ? hint : null}
-              working={working}
+              working={work?.by === 'command' ? work.since : null}
               look={config.theme}
               visible={frame !== null}
               // The fourth numbered colour is yellow.

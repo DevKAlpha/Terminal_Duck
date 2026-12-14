@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { countWaiting, LOG_SIZE, useAttention, waitingLabel } from './attention';
+import { countWaiting, earliestWork, LOG_SIZE, useAttention, waitingLabel } from './attention';
 import type { PermissionRequest } from './permissions';
 
 const request = (id: string): PermissionRequest => ({
@@ -12,7 +12,7 @@ const request = (id: string): PermissionRequest => ({
   id,
 });
 
-beforeEach(() => useAttention.setState({ waiting: {}, autopilot: {}, log: {} }));
+beforeEach(() => useAttention.setState({ waiting: {}, working: {}, autopilot: {}, log: {} }));
 
 describe('attention store', () => {
   it('counts the terminals that wait, and forgets the answered ones', () => {
@@ -67,6 +67,19 @@ describe('attention store', () => {
 
     const { waiting, autopilot, log } = useAttention.getState();
     expect([waiting[5], autopilot[5], log[5]]).toEqual([undefined, undefined, undefined]);
+  });
+
+  it('knows which terminals work, since when, and forgets a closed one', () => {
+    const store = useAttention.getState();
+    store.setWorking(1, { since: 500, by: 'command' });
+    store.setWorking(2, { since: 300, by: 'agent' });
+
+    expect(earliestWork(useAttention.getState().working, [1, 2, 3])).toBe(300);
+    expect(earliestWork(useAttention.getState().working, [3])).toBeNull();
+
+    store.setWorking(2, null);
+    store.forget(1);
+    expect(useAttention.getState().working).toEqual({});
   });
 
   it('says the number in words', () => {

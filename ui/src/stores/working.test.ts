@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  agentBusy,
   elapsedLabel,
   showsWorking,
   verbFor,
@@ -54,6 +55,54 @@ describe('showsWorking', () => {
 
   it('nothing typed is nothing to wait for', () => {
     expect(showsWorking('   ')).toBe(false);
+  });
+});
+
+describe('agentBusy', () => {
+  // The bottom of Claude Code 2.1.346, as seen in the terminal.
+  const box = '─'.repeat(40);
+  const working = [
+    '✻ Noodling…',
+    '',
+    box,
+    '❯ ',
+    box,
+    '  ⏸ manual mode on · esc to interrupt',
+    '',
+    '',
+  ];
+  const resting = [
+    '',
+    box,
+    '❯ Try "refactor <filepath>"',
+    box,
+    '  ⏸ manual mode on · ? for shortcuts',
+  ];
+  const asking = [
+    ' Do you want to proceed?',
+    ' ❯ 1. Yes',
+    '   4. No',
+    '',
+    ' tab to amend · ctrl+x r to report unwanted prompt · esc to cancel',
+  ];
+
+  it('sees Claude Code at work by its bottom line', () => {
+    expect(agentBusy('claude', working)).toBe(true);
+  });
+
+  it('a resting agent, or one that asks, is not at work', () => {
+    expect(agentBusy('claude', resting)).toBe(false);
+    expect(agentBusy('claude', asking)).toBe(false);
+  });
+
+  it('the same words higher up are part of the conversation', () => {
+    expect(agentBusy('claude', ['Pulsa esc to interrupt para pararlo', ...resting])).toBe(false);
+  });
+
+  it('knows the words of each agent, and nothing of other programs', () => {
+    expect(agentBusy('codex', ['• Working (12s • esc to interrupt)'])).toBe(true);
+    expect(agentBusy('gemini', ['⠏ Thinking (esc to cancel, 3s)'])).toBe(true);
+    expect(agentBusy('vim', working)).toBe(false);
   });
 });
 
