@@ -28,6 +28,14 @@ const ICONS = {
       <path d="M8 12.2l2.2 1.8L8 15.8" />
     </>
   ),
+  /** Two terminals, one behind the other: a set of terminals from several folders. */
+  set: (
+    <>
+      <path d="M7 4.5h11.5A2.5 2.5 0 0 1 21 7v8" />
+      <rect x="3" y="8" width="14.5" height="11.5" rx="2.5" />
+      <path d="M6.5 12.2l2.2 1.8-2.2 1.8M11 16h3" />
+    </>
+  ),
   /** Three colour cards fanned out: ready-made looks. */
   templates: (
     <>

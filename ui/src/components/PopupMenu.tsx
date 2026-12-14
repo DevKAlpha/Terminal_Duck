@@ -22,6 +22,8 @@ export interface PopupItem {
   label: string;
   /** For a choice of one among several: whether it is the one chosen now. */
   checked?: boolean;
+  /** Choosing it leaves the menu open: a setting for the choice that comes next. */
+  stay?: boolean;
 }
 
 /** Choices under a heading. A group without `label` is a plain list. */
@@ -79,7 +81,8 @@ export function PopupMenu({
   const shown = groups.filter((group) => group.items.length > 0);
 
   const items = () => [
-    ...(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role=menuitem]') ?? []),
+    // Choices of one among several (`menuitemradio`) are reached too.
+    ...(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role^=menuitem]') ?? []),
   ];
 
   // Measured once drawn out of the window, then put where it fits.
@@ -200,7 +203,7 @@ export function PopupMenu({
                     aria-checked={item.checked}
                     tabIndex={-1}
                     onClick={() => {
-                      close();
+                      if (!item.stay) close();
                       onPick(item.key);
                     }}
                     className="flex w-full items-center gap-2 rounded-md px-2.5 py-1 text-left outline-none hover:bg-fg/10 focus:bg-fg/15"

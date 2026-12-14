@@ -36,7 +36,14 @@ import {
   useSettings,
 } from './stores/settings';
 import { ShellPicker } from './components/ShellPicker';
-import { persistWorkspace, tabsOf, useTabs, type TabOptions } from './stores/tabs';
+import {
+  nextSetName,
+  persistWorkspace,
+  tabsOf,
+  toWorkspace,
+  useTabs,
+  type TabOptions,
+} from './stores/tabs';
 import { missingTools, useTools } from './stores/tools';
 import { displayVersion, useUpdate } from './stores/update';
 import { useAttention } from './stores/attention';
@@ -53,10 +60,26 @@ function openTab(shell?: ShellProfile, options?: TabOptions) {
   if (target) useTabs.getState().open(target, options);
 }
 
-/** Opens a terminal of the kind chosen in the menu, in the given project. */
-function openTabIn(projectId: string | null, item: MenuItem) {
-  useTabs.getState().selectProject(projectId);
+/** Opens a terminal of the kind chosen in the menu, in the given project or set. */
+function openTabIn(groupId: string | null, item: MenuItem) {
+  useTabs.getState().selectProject(groupId);
   openTab(item.shell, item.options);
+}
+
+/** A new set of terminals, on screen, with the first name not taken. */
+const addSet = () => useTabs.getState().addSet(nextSetName(useTabs.getState().sets));
+
+/**
+ * Asks the user for a folder for the terminals of a set. The backend starts
+ * a terminal only in a folder that is one of a set's (see `pty_spawn`), so
+ * it is saved before anything opens there. Resolves with whether one was chosen.
+ */
+async function addSetFolder(setId: string): Promise<boolean> {
+  const path = await pickFolder();
+  if (!path) return false;
+  useTabs.getState().addSetFolder(setId, path);
+  await saveWorkspace(toWorkspace(useTabs.getState()));
+  return true;
 }
 
 /** Installs a missing tool in a tab of its own, so the user sees every step. */
@@ -196,10 +219,17 @@ function openMenu(name: 'new-tab' | 'templates' | 'folders' | 'remote') {
   });
 }
 
-/** Shows the project after (`1`) or before (`-1`) the one on screen, general group included. */
+/**
+ * Shows the group after (`1`) or before (`-1`) the one on screen, in the
+ * order of the sidebar: general group, sets, projects.
+ */
 function stepProject(step: 1 | -1) {
   const tabs = useTabs.getState();
-  const order: (string | null)[] = [null, ...tabs.projects.map((project) => project.id)];
+  const order: (string | null)[] = [
+    null,
+    ...tabs.sets.map((item) => item.id),
+    ...tabs.projects.map((project) => project.id),
+  ];
   const index = order.indexOf(tabs.activeProjectId);
   tabs.selectProject(order[(index + step + order.length) % order.length] ?? null);
 }
@@ -350,6 +380,8 @@ export function App() {
   };
   const tabs = useTabs((state) => state.tabs);
   const projects = useTabs((state) => state.projects);
+  const sets = useTabs((state) => state.sets);
+  const setPlaces = useTabs((state) => state.setPlaces);
   const activeProjectId = useTabs((state) => state.activeProjectId);
   const activeId = useTabs((state) => state.activeId);
   const store = useTabs.getState();
@@ -379,6 +411,7 @@ export function App() {
   // The tab bar shows one project at a time; the sidebar shows all of them.
   const visibleTabs = useMemo(() => tabsOf(tabs, activeProjectId), [tabs, activeProjectId]);
   const activeProject = projects.find((project) => project.id === activeProjectId);
+  const activeSet = sets.find((item) => item.id === activeProjectId);
 
   useEffect(() => {
     void start();
@@ -433,6 +466,8 @@ export function App() {
         <>
           <Sidebar
             projects={projects}
+            sets={sets}
+            setPlaces={setPlaces}
             tabs={tabs}
             activeProjectId={activeProjectId}
             activeId={activeId}
@@ -440,6 +475,12 @@ export function App() {
             onAddProject={() => void addProject()}
             onRenameProject={store.renameProject}
             onRemoveProject={store.removeProject}
+            onAddSet={addSet}
+            onRenameSet={store.renameSet}
+            onRemoveSet={store.removeSet}
+            onMoveToSet={store.moveToSet}
+            onSetPlace={store.setSetPlace}
+            onAddSetFolder={addSetFolder}
             menu={menu}
             onPickIn={openTabIn}
             onActivateTab={store.activate}
@@ -590,6 +631,12 @@ export function App() {
               ) : shells.length > 0 ? (
                 <div className="text-center">
                   {activeProject && <p className="mb-3 select-text">{activeProject.path}</p>}
+                  {activeSet && (
+                    <p className="mb-3 max-w-[40ch]">
+                      «{activeSet.name}» junta terminales de varias carpetas. Con el + de su fila en
+                      la barra lateral eliges dónde empieza cada una.
+                    </p>
+                  )}
                   <button
                     type="button"
                     onClick={() => openTab()}
