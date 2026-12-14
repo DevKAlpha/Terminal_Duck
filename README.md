@@ -26,7 +26,7 @@ Una terminal es la ventana donde le das órdenes al equipo escribiendo: instalar
 Terminal_Duck es una terminal completa, con los mismos shells de siempre, y tres ideas encima:
 
 - **Te explica lo que escribes.** Mientras tecleas, una línea bajo la terminal dice qué hace el comando. Avisa si es de otro sistema (`cls` en Linux, `ls -la` en PowerShell), si parece una errata (`gti`) o si es de los que se lamentan (`rm -rf`), y propone el cambio. También sugiere en gris los comandos que ya usaste.
-- **Ordena tu trabajo por proyectos.** Cada proyecto es una carpeta con sus terminales, y al volver a abrir la app siguen ahí. Puedes ver dos terminales lado a lado, con la carpeta y la rama de Git siempre a la vista.
+- **Ordena tu trabajo por proyectos.** Cada proyecto es una carpeta con sus terminales, y al volver a abrir la app siguen ahí. Los conjuntos juntan terminales de varias carpetas, por ejemplo un agente en cada proyecto. Puedes ver dos terminales lado a lado, con la carpeta y la rama de Git siempre a la vista.
 - **Es un buen sitio para tus agentes de IA.** Abre Claude Code, Codex, Gemini CLI, OpenCode o GitHub Copilot CLI desde un menú, y los instala si faltan. Les pasa tus capturas de pantalla como imágenes y convierte en clic sus enlaces y rutas.
 
 La ayuda no usa internet ni IA, y nada de lo que escribes sale de tu equipo. La terminal no abre puertos, y solo se conecta a GitHub para buscar versiones nuevas firmadas.
@@ -118,11 +118,12 @@ La terminal se actualiza sola a partir de los releases de este repositorio: no h
 - **Sugerencias en gris** de tus comandos anteriores, que `Tab` o `→` completan. Sin historial, sugiere comandos habituales.
 - **Comandos de Linux** (`grep`, `ls`, `cat`, `touch`…) también en PowerShell y cmd, con las herramientas de Git para Windows.
 - **Borrar seleccionando:** parte de un comando se borra seleccionándola con el ratón o con el teclado.
-- **Un patito que nada** en la barra inferior mientras un comando largo trabaja, con el tiempo que lleva.
+- **Un patito que nada** en la barra inferior mientras un comando largo trabaja, con el tiempo que lleva. Uno pequeño nada en la pestaña y en la barra lateral de cada terminal que trabaja, también cuando es un agente de IA.
 
 ### Para organizarte
 
 - **Proyectos:** carpetas con sus terminales, en una barra lateral. Se guardan entre sesiones.
+- **Conjuntos:** terminales de varios proyectos o carpetas en un mismo grupo, una a una con pestañas. Se guardan entre sesiones.
 - **Pestañas:** una sesión por pestaña, sea un shell o un agente de IA.
 - **Vista dividida:** dos terminales lado a lado; por ejemplo, un agente a un lado y tu shell al otro.
 - **Dónde estás:** bajo cada terminal, la carpeta, su rama de Git y un botón que la abre en el explorador de archivos.
@@ -204,6 +205,7 @@ La tabla muestra los de fábrica:
 | `Ctrl+Shift+O`                  | Abrir la carpeta actual en el explorador de archivos             |
 | `Ctrl+Shift+R`                  | Menú de control remoto (SSH)                                     |
 | `Ctrl+Shift+A`                  | Piloto automático de la terminal: encender o apagar              |
+| `Ctrl+Shift+L`                  | Ver todo lo que el agente plegó o recortó                        |
 | `F1`                            | Mostrar u ocultar la lista de atajos                             |
 | `Ctrl++` / `Ctrl+-` / `Ctrl+0`  | Texto más grande / más pequeño / tamaño normal                   |
 | `Ctrl+Shift+C`                  | Copiar                                                           |
@@ -218,7 +220,7 @@ La tabla muestra los de fábrica:
 | `Shift+Enter`                   | Línea nueva sin enviar, en agentes de IA                         |
 | Clic en un enlace               | Abrir una dirección web en el navegador                          |
 | Clic en una ruta                | Mostrar el archivo o la carpeta en el explorador de archivos     |
-| `F2` o doble clic en un nombre  | Cambiar el nombre de un proyecto o de una terminal               |
+| `F2` o doble clic en un nombre  | Cambiar el nombre de un proyecto, un conjunto o una terminal     |
 
 ### Proyectos
 
@@ -232,6 +234,20 @@ Un proyecto es una carpeta con sus terminales, como una carpeta de conversacione
 - Quitar un proyecto cierra sus terminales. La carpeta no se toca.
 
 Se guarda la lista (nombres, carpetas, qué ejecuta cada terminal). El texto y el historial de las terminales no se guardan.
+
+### Conjuntos
+
+Un conjunto junta terminales de varios proyectos o carpetas: por ejemplo, un agente en cada proyecto de una misma tarea. Está en la barra lateral, debajo de «General».
+
+- **Crear.** El `+` de «Conjuntos» crea uno y te deja escribir su nombre.
+- **Abrir terminales.** El `+` de su fila abre un menú en dos partes. Arriba, «Dónde empieza»: un proyecto, tu carpeta de usuario, una carpeta que ya elegiste para el conjunto u «Otra carpeta…», que la pide. Elegir el sitio deja el menú abierto. Abajo, qué será: un shell o un agente.
+- **Llevar una terminal.** Al pasar el ratón por una terminal de la barra lateral, su botón de conjunto la lleva a un conjunto, a uno nuevo, o la devuelve a su proyecto (o a «General»). Sigue corriendo: no se reinicia.
+- **Navegar.** La barra de pestañas muestra el conjunto abierto, una terminal a la vez, como un proyecto. `Ctrl+Tab` pasa a la siguiente del conjunto, y `Ctrl+Shift+↓` / `Ctrl+Shift+↑` pasan de grupo en el orden de la barra: General, conjuntos y proyectos.
+- **Cada terminal en su sitio.** Una terminal de un proyecto arranca en su carpeta y usa las reglas de su piloto automático. Una de una carpeta del conjunto arranca allí.
+- **Quitar.** La `×` del conjunto lo quita, sin cerrar nada: sus terminales vuelven a su proyecto o a «General». Quitar un proyecto cierra también sus terminales que estén en un conjunto.
+- Al volver a abrir la app, los conjuntos y sus terminales siguen ahí, y cada terminal arranca cuando la abres.
+
+Una terminal de un conjunto solo arranca en la carpeta de un proyecto, en tu carpeta de usuario o en una carpeta guardada en el conjunto que sigue existiendo. Una ruta cualquiera se rechaza.
 
 ### Espacio de trabajo
 
@@ -323,6 +339,12 @@ Un comando que tarda deja la pantalla quieta, y una pantalla quieta parece colga
 - Vive en la barra bajo la terminal, en el sitio de la línea de ayuda, y aparece también con `hints = false`.
 
 Un programa que espera tu respuesta sin que hayas escrito nada todavía (una pregunta de `Read-Host`, por ejemplo) se ve igual que uno que trabaja: el patito sigue nadando hasta que escribes.
+
+**En las pestañas y en la barra lateral.** Un patito pequeño, con los mismos colores, nada en la pestaña y en la fila de la barra lateral de cada terminal que trabaja, aunque no la estés mirando. Si su grupo está plegado, nada en la cabecera del grupo. Su nombre, para lectores de pantalla, dice cuánto lleva trabajando.
+
+- **Comandos.** Los mismos que el patito de la barra inferior, pasado un segundo.
+- **Agentes de IA.** Mientras piensan o usan sus herramientas, que es cuando muestran abajo la tecla para detenerlos («esc to interrupt» en Claude Code y Codex, «esc to cancel» en Gemini CLI). Cuando te piden permiso, el patito se va y sale el número amarillo. En reposo, esperando tu mensaje, no nada.
+- Todos los patitos reman a la vez, con un solo reloj, y solo mientras alguno está a la vista.
 
 ### Dónde estás
 
@@ -435,10 +457,14 @@ command = "aider"
 
 #### Líneas que un agente oculta
 
-Claude Code pliega lo largo para que quepa en pantalla, y la línea de ayuda explica cómo verlo:
+Claude Code pliega lo largo para que quepa en pantalla. Esas marcas se abren con un clic, y la línea de ayuda explica cómo verlas:
 
-- **«(ctrl+o to expand)»**: `Ctrl+O` muestra todo lo plegado y `Ctrl+O` otra vez vuelve a la conversación. La terminal no usa `Ctrl+O` para nada: llega siempre a Claude.
-- **«✂ N lines hidden»**: Claude recorta la vista previa de un cambio a las filas que caben en la ventana, y ninguna tecla la despliega. Más filas muestran más líneas: `F11` (pantalla completa) o `Ctrl -` (letra más pequeña). Con la letra por defecto, una ventana de 960 × 600 tiene 25 filas.
+- **«… +70 lines»** o **«(ctrl+o to expand)»**, bajo algo que ya hizo: un clic, o `Ctrl+O`, muestra todo lo plegado, y `Ctrl+O` otra vez vuelve a la conversación. La terminal no usa `Ctrl+O` para nada: llega siempre a Claude.
+- **«↑ 66 more lines»**, bajo un cambio que pide permiso para hacer (un archivo largo, por ejemplo): el resto del cambio está encima. Un clic, o `Re Pág`, lo muestra en la propia vista de Claude, y `Ctrl+Fin` vuelve a la pregunta. Mientras miras arriba, la pregunta sigue esperando: no cuenta como respondida ni vuelve a sonar.
+- **`Ctrl+Shift+L`** hace lo mismo desde el teclado: si el agente pregunta, muestra el resto del cambio; si no, todo lo plegado. Sin Claude Code delante, la combinación llega al programa.
+- **«✂ N lines hidden»**, en versiones anteriores de Claude Code: la vista previa se recorta a las filas que caben en la ventana. Más filas muestran más líneas: `F11` (pantalla completa) o `Ctrl -` (letra más pequeña).
+
+Lo que se ve es lo de Claude, entero y tal como lo hará: la terminal solo pulsa sus teclas por ti y no responde a nada.
 
 ### Cuando un agente pide permiso
 
@@ -665,32 +691,32 @@ Cualquier programa, o un archivo mostrado con `cat`, puede imprimir secuencias d
 
 La ventana solo puede llamar a estos comandos. La regla común: envía identificadores, nunca rutas ni programas.
 
-| Comando                                                                                           | Qué hace                                                                       | Qué impide                                                                                          |
-| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| `list_shells`, `list_tools`, `list_agents`                                                        | Lo detectado en el equipo                                                      |                                                                                                     |
-| `list_programs(shell_id)`                                                                         | Programas del `PATH` de ese shell, para la línea de ayuda                      |                                                                                                     |
-| `pty_spawn(shell_id, project_id, cols, rows)`                                                     | Arranca un shell y devuelve el id de sesión                                    | Solo shells detectados, y solo en la carpeta de un proyecto registrado o en la de inicio            |
-| `pty_write`, `pty_resize`, `pty_kill`                                                             | Entrada, tamaño y fin de una sesión                                            | Una sesión que ya no existe se ignora                                                               |
-| `session_place(id)`                                                                               | Carpeta y rama de Git de la sesión                                             |                                                                                                     |
-| `open_folder(id)`                                                                                 | Abre en el explorador la carpeta de la sesión                                  | Solo carpetas que existen; nunca un archivo                                                         |
-| `paths_exist`, `reveal_path`                                                                      | Enlaces de rutas impresas                                                      | Las reglas de `local_path`                                                                          |
-| `image_preview`                                                                                   | Los bytes de una imagen nombrada en la terminal, para su miniatura             | Las reglas de `local_path`; solo PNG, JPG, WebP o GIF (nunca SVG), hasta 25 MB                      |
-| `get_config`, `open_config_file`                                                                  | La configuración y su archivo                                                  |                                                                                                     |
-| `list_templates`, `apply_template(id)`                                                            | Plantillas de aspecto                                                          | Copia antes el archivo como `config.backup.toml`                                                    |
-| `read_background`                                                                                 | Los bytes de la imagen de fondo                                                | Solo el archivo de tu configuración: PNG, JPG, WebP o GIF, hasta 25 MB                              |
-| `load_workspace`, `save_workspace`, `pick_folder`                                                 | Proyectos guardados y diálogo de carpeta del sistema                           |                                                                                                     |
-| `history_list`, `history_add`                                                                     | Comandos recordados                                                            | El filtro de `crates/history`                                                                       |
-| `clipboard_paste`                                                                                 | Texto, archivos o imagen del portapapeles                                      |                                                                                                     |
-| `ssh_status`                                                                                      | Si hay `ssh` y los equipos de `~/.ssh/config`                                  | Lee nombres, nunca claves; como mucho 1 MB                                                          |
-| `set_attention(count, ask)`                                                                       | Agentes que esperan: título de la ventana, barra de tareas y aviso de atención | Solo un número                                                                                      |
-| `notify_user(title, body)`                                                                        | Aviso del sistema con lo que pide un agente, si la ventana no está en uso      | Texto corto y sin caracteres de control                                                             |
-| `autopilot_rules`, `autopilot_choose`, `autopilot_create`, `autopilot_open`, `autopilot_add_rule` | El archivo de reglas del piloto automático de un proyecto                      | La ventana nombra un proyecto, nunca un archivo; una regla se escribe solo si el usuario la aprueba |
-| `autopilot_plan(tail)`                                                                            | El plan que Claude Code pide aprobar, para sacar sus reglas                    | Solo un `.md` reciente de la carpeta de planes de Claude Code cuyo nombre acaba así                 |
-| `update_status`, `update_install_now`                                                             | La versión nueva lista para instalar, y su instalación inmediata               | Solo instala un archivo con la firma de Terminal_Duck, y solo si lo pides o al cerrar               |
-| `open_app_folder(which)`                                                                          | Abre la carpeta de programa, configuración o datos                             | Un nombre de tres posibles, nunca una ruta                                                          |
-| `set_default_shell(id)`                                                                           | Escribe `default_shell` en el archivo de configuración                         | Solo un shell detectado en el equipo                                                                |
-| `set_shortcut(action, keys)`                                                                      | Cambia o restablece un atajo en `[shortcuts]`                                  | Solo un nombre de acción y una combinación corta, sin caracteres de control                         |
-| `set_plan_suggestion(on)`                                                                         | Escribe `suggest_on_plan` en `[autopilot]`                                     | Solo `true` o `false`                                                                               |
+| Comando                                                                                           | Qué hace                                                                       | Qué impide                                                                                             |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `list_shells`, `list_tools`, `list_agents`                                                        | Lo detectado en el equipo                                                      |                                                                                                        |
+| `list_programs(shell_id)`                                                                         | Programas del `PATH` de ese shell, para la línea de ayuda                      |                                                                                                        |
+| `pty_spawn(shell_id, start_in, cols, rows)`                                                       | Arranca un shell y devuelve el id de sesión                                    | Solo shells detectados, y solo en la carpeta de un proyecto, una carpeta de un conjunto o la de inicio |
+| `pty_write`, `pty_resize`, `pty_kill`                                                             | Entrada, tamaño y fin de una sesión                                            | Una sesión que ya no existe se ignora                                                                  |
+| `session_place(id)`                                                                               | Carpeta y rama de Git de la sesión                                             |                                                                                                        |
+| `open_folder(id)`                                                                                 | Abre en el explorador la carpeta de la sesión                                  | Solo carpetas que existen; nunca un archivo                                                            |
+| `paths_exist`, `reveal_path`                                                                      | Enlaces de rutas impresas                                                      | Las reglas de `local_path`                                                                             |
+| `image_preview`                                                                                   | Los bytes de una imagen nombrada en la terminal, para su miniatura             | Las reglas de `local_path`; solo PNG, JPG, WebP o GIF (nunca SVG), hasta 25 MB                         |
+| `get_config`, `open_config_file`                                                                  | La configuración y su archivo                                                  |                                                                                                        |
+| `list_templates`, `apply_template(id)`                                                            | Plantillas de aspecto                                                          | Copia antes el archivo como `config.backup.toml`                                                       |
+| `read_background`                                                                                 | Los bytes de la imagen de fondo                                                | Solo el archivo de tu configuración: PNG, JPG, WebP o GIF, hasta 25 MB                                 |
+| `load_workspace`, `save_workspace`, `pick_folder`                                                 | Proyectos guardados y diálogo de carpeta del sistema                           |                                                                                                        |
+| `history_list`, `history_add`                                                                     | Comandos recordados                                                            | El filtro de `crates/history`                                                                          |
+| `clipboard_paste`                                                                                 | Texto, archivos o imagen del portapapeles                                      |                                                                                                        |
+| `ssh_status`                                                                                      | Si hay `ssh` y los equipos de `~/.ssh/config`                                  | Lee nombres, nunca claves; como mucho 1 MB                                                             |
+| `set_attention(count, ask)`                                                                       | Agentes que esperan: título de la ventana, barra de tareas y aviso de atención | Solo un número                                                                                         |
+| `notify_user(title, body)`                                                                        | Aviso del sistema con lo que pide un agente, si la ventana no está en uso      | Texto corto y sin caracteres de control                                                                |
+| `autopilot_rules`, `autopilot_choose`, `autopilot_create`, `autopilot_open`, `autopilot_add_rule` | El archivo de reglas del piloto automático de un proyecto                      | La ventana nombra un proyecto, nunca un archivo; una regla se escribe solo si el usuario la aprueba    |
+| `autopilot_plan(tail)`                                                                            | El plan que Claude Code pide aprobar, para sacar sus reglas                    | Solo un `.md` reciente de la carpeta de planes de Claude Code cuyo nombre acaba así                    |
+| `update_status`, `update_install_now`                                                             | La versión nueva lista para instalar, y su instalación inmediata               | Solo instala un archivo con la firma de Terminal_Duck, y solo si lo pides o al cerrar                  |
+| `open_app_folder(which)`                                                                          | Abre la carpeta de programa, configuración o datos                             | Un nombre de tres posibles, nunca una ruta                                                             |
+| `set_default_shell(id)`                                                                           | Escribe `default_shell` en el archivo de configuración                         | Solo un shell detectado en el equipo                                                                   |
+| `set_shortcut(action, keys)`                                                                      | Cambia o restablece un atajo en `[shortcuts]`                                  | Solo un nombre de acción y una combinación corta, sin caracteres de control                            |
+| `set_plan_suggestion(on)`                                                                         | Escribe `suggest_on_plan` en `[autopilot]`                                     | Solo `true` o `false`                                                                                  |
 
 Eventos hacia la ventana: `config-changed`, con la configuración nueva tras guardar el archivo; `config-error`, con el motivo si el archivo tiene un error; y `update-ready`, cuando una versión nueva está descargada y comprobada.
 
@@ -732,16 +758,16 @@ Si tu archivo conserva, sin tocar, las líneas de tema o de fuente que escribió
 
 #### Qué se guarda en disco
 
-| Archivo                  | Formato  | Contenido                                                               |
-| ------------------------ | -------- | ----------------------------------------------------------------------- |
-| `config.toml`            | TOML     | Tu configuración                                                        |
-| `config.backup.toml`     | TOML     | La configuración anterior a la última plantilla aplicada                |
-| `workspace.json`         | JSON     | Proyectos: nombre, carpeta y qué ejecuta cada terminal. Nunca su salida |
-| `data/history.txt`       | Texto    | Comandos recordados, uno por línea, el más antiguo primero              |
-| `data/pasted/`           | PNG      | Imágenes pegadas. Se borran a los 7 días                                |
-| `data/shell/zsh/.zshenv` | Texto    | Archivo de arranque para zsh. Se reescribe solo si cambia               |
-| `autopilot.json`         | JSON     | Qué archivo de reglas usa cada proyecto                                 |
-| `autopilot/*.md`         | Markdown | Los archivos de reglas de ejemplo que creas desde la terminal           |
+| Archivo                  | Formato  | Contenido                                                                            |
+| ------------------------ | -------- | ------------------------------------------------------------------------------------ |
+| `config.toml`            | TOML     | Tu configuración                                                                     |
+| `config.backup.toml`     | TOML     | La configuración anterior a la última plantilla aplicada                             |
+| `workspace.json`         | JSON     | Proyectos y conjuntos: nombre, carpetas y qué ejecuta cada terminal. Nunca su salida |
+| `data/history.txt`       | Texto    | Comandos recordados, uno por línea, el más antiguo primero                           |
+| `data/pasted/`           | PNG      | Imágenes pegadas. Se borran a los 7 días                                             |
+| `data/shell/zsh/.zshenv` | Texto    | Archivo de arranque para zsh. Se reescribe solo si cambia                            |
+| `autopilot.json`         | JSON     | Qué archivo de reglas usa cada proyecto                                              |
+| `autopilot/*.md`         | Markdown | Los archivos de reglas de ejemplo que creas desde la terminal                        |
 
 Los datos están en la carpeta local del equipo, no en la que se sincroniza con la cuenta: el historial puede contener lo que el filtro no vio. El ancho de la barra lateral, el reparto de la vista dividida y si la barra está oculta se guardan en el almacenamiento de la ventana.
 
@@ -864,10 +890,10 @@ cargo test --workspace
 
 ### Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 288 de la interfaz (Vitest) y 177 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 332 de la interfaz (Vitest) y 183 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
-- **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas, el rótulo y los fotogramas del patito que nada.
+- **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas y los conjuntos, el rótulo, lo que pliegan los agentes y los fotogramas del patito que nada.
 - **Linux sin equipo Linux:** `cargo clippy` y `cargo test` se pasan también en un contenedor de Debian, y los paquetes `.deb` y `.rpm` se instalan en contenedores limpios de Debian y Fedora.
 - **Estilo:** Prettier, ESLint y `tsc` en modo estricto para la interfaz; `rustfmt` y `clippy` con los avisos como errores para Rust.
 
