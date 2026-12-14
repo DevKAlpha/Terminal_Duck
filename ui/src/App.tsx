@@ -44,6 +44,7 @@ import {
   useTabs,
   type TabOptions,
 } from './stores/tabs';
+import { runPaneAction } from './stores/paneActions';
 import { missingTools, useTools } from './stores/tools';
 import { displayVersion, useUpdate } from './stores/update';
 import { useAttention } from './stores/attention';
@@ -321,6 +322,9 @@ function runShortcut({ id, index }: ShortcutHit): boolean {
       useAttention.getState().toggleAutopilot(active);
       break;
     }
+    case 'show-folded':
+      // Nothing folded on screen: the keys go on to the program.
+      return runPaneAction(tabs.activeId, 'show-folded');
     case 'remote-menu':
       openMenu('remote');
       break;

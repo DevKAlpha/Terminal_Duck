@@ -37,6 +37,7 @@ export type ShortcutId =
   | 'open-folder'
   | 'remote-menu'
   | 'autopilot'
+  | 'show-folded'
   | 'help'
   | 'copy'
   | 'paste'
@@ -250,6 +251,13 @@ export const ACTIONS: readonly ShortcutAction[] = [
     what: 'Piloto automático de la terminal: encender o apagar',
     group: OTHERS,
     defaults: ['Ctrl+Shift+A'],
+    scope: 'app',
+  },
+  {
+    id: 'show-folded',
+    what: 'Ver todo lo que el agente plegó o recortó',
+    group: OTHERS,
+    defaults: ['Ctrl+Shift+L'],
     scope: 'app',
   },
   {

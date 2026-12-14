@@ -51,6 +51,8 @@ import { useRemote } from '../stores/remote';
 import { effectiveFontSize, loadFonts, panelTextSize, useSettings } from '../stores/settings';
 import { useTabs, type Tab } from '../stores/tabs';
 import { agentBusy, programOf, showsWorking } from '../stores/working';
+import { FOLDED_KEYS, questionBelow, type FoldedLink } from '../stores/folded';
+import { registerPaneActions } from '../stores/paneActions';
 import { currentBindings } from '../stores/keys';
 import { isAction } from '../stores/shortcuts';
 import { agentTip } from '../stores/agentTips';
@@ -58,6 +60,7 @@ import { terminalTheme } from '../stores/theme';
 import { HintBar } from './HintBar';
 import { HoveredPicture, PastedPictures } from './PicturePreview';
 import { AutopilotPanel, type PanelState } from './AutopilotPanel';
+import { attachFoldedLinks } from './foldedLinks';
 import { attachPathLinks } from './pathLinks';
 import { attachPromptAssist, type PromptAssist } from './promptAssist';
 import { StatusBar } from './StatusBar';
@@ -490,6 +493,9 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       const rows = program === null ? [] : screenRows(term);
       readPlanning(program === null ? null : detectPlanning(program, rows));
       const request = program === null ? null : detectPermission(program, rows);
+      // Scrolled up in its own view, to see what it folded: the question
+      // is below, out of sight and still waiting. Nothing changed.
+      if (request === null && requestRef.current && questionBelow(rows)) return;
       // An agent that asks is waiting, not working: the number shows instead.
       agentWork(program !== null && request === null && agentBusy(program, rows));
       // An agent can draw its question in two goes, and a reading in the
@@ -707,6 +713,24 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       hover: hoverLink,
       leave: leaveLink,
     });
+    // What Claude Code folded is one of its own keys away (see
+    // stores/folded). Neither answers anything.
+    const claudeRuns = () => running !== null && programOf(running) === 'claude';
+    const showFolded = (kind: FoldedLink['kind'] | 'any'): boolean => {
+      if (!claudeRuns()) return false;
+      // From the keyboard: the rest of the change it asks for, if it asks;
+      // else the whole record of what it did.
+      const shown = kind === 'any' ? (requestRef.current ? 'above' : 'expand') : kind;
+      send(FOLDED_KEYS[shown]);
+      return true;
+    };
+    const foldedLinks = attachFoldedLinks(term, {
+      active: claudeRuns,
+      follows,
+      open: showFolded,
+      host,
+    });
+    const actions = registerPaneActions(tab.id, { 'show-folded': () => showFolded('any') });
     const dropped = onFilesDropped((paths) => {
       if (!activeRef.current) return;
       insertFiles(paths);
@@ -787,6 +811,8 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       window.removeEventListener('focus', readOnFocus);
       void dropped.then((stop) => stop()).catch(() => {});
       pathLinks.dispose();
+      foldedLinks.dispose();
+      actions();
       assist.dispose();
       assistRef.current = null;
       sessionRef.current = null;

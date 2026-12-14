@@ -44,9 +44,9 @@ export const HELP_TOPICS: HelpTopic[] = [
   },
   {
     id: 'projects',
-    title: 'Proyectos y pestañas',
+    title: 'Proyectos, conjuntos y pestañas',
     summary:
-      'Un proyecto es una carpeta con sus terminales. Todo lo que abres dentro de él arranca en esa carpeta.',
+      'Un proyecto es una carpeta con sus terminales. Un conjunto junta terminales de varias carpetas, por ejemplo un agente en cada proyecto.',
     items: [
       {
         text: 'Crea un proyecto con el + de la barra lateral: te pide la carpeta.',
@@ -60,9 +60,18 @@ export const HELP_TOPICS: HelpTopic[] = [
       {
         text: 'La primera vez, la terminal pregunta qué shell abrir por defecto. «Shell por defecto», en la barra lateral, lo cambia cuando quieras.',
       },
-      { text: 'Cambiar de proyecto no detiene nada: lo que corre en los demás sigue corriendo.' },
       {
-        text: 'Al volver a abrir la app, tus proyectos y sus terminales siguen en la lista. «General» agrupa las terminales sueltas y no se guarda.',
+        text: 'Crea un conjunto con el + de «Conjuntos». Su + elige dónde empieza cada terminal (un proyecto, tu carpeta u otra carpeta) y qué es.',
+      },
+      {
+        text: 'El botón de cada terminal en la barra lateral la lleva a un conjunto, o la devuelve, sin reiniciarla.',
+      },
+      {
+        text: 'Cambiar de proyecto o de conjunto no detiene nada: lo que corre en los demás sigue corriendo.',
+        shortcuts: ['next-project', 'previous-project'],
+      },
+      {
+        text: 'Al volver a abrir la app, tus proyectos y conjuntos, con sus terminales, siguen en la lista. «General» agrupa las terminales sueltas y no se guarda.',
       },
       {
         text: 'Oculta la barra lateral para dar todo el ancho a la terminal.',
@@ -108,11 +117,14 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'Si un comando sigue en marcha pasado un segundo, un patito nada en la barra inferior con el tiempo que lleva.',
       },
       {
+        text: 'Un patito pequeño nada también en la pestaña y en la fila de la barra lateral de cada terminal que trabaja, aunque no la mires. Con el grupo plegado, sale en su cabecera.',
+      },
+      {
         text: 'Para detenerlo: Ctrl+C. Si hay texto seleccionado, Ctrl+C lo copia.',
         keys: 'Ctrl+C',
       },
       {
-        text: 'Con programas que hablan contigo (editores, agentes de IA, ssh) el patito no sale.',
+        text: 'Con programas que hablan contigo (editores, ssh) el patito no sale. Con un agente de IA, el patito pequeño nada mientras piensa o usa sus herramientas, y se va cuando te pide permiso.',
       },
     ],
   },
@@ -133,7 +145,10 @@ export const HELP_TOPICS: HelpTopic[] = [
         shortcuts: ['paste'],
       },
       { text: 'Escribe varias líneas sin enviar el mensaje.', shortcuts: ['newline'] },
-      { text: 'Si Claude Code oculta líneas, la barra inferior explica cómo verlas.' },
+      {
+        text: 'Lo que Claude Code pliega se abre con un clic: «… +70 lines» muestra todo lo que hizo (Ctrl+O), y «↑ 66 more lines» muestra el resto del cambio que pide (Re Pág; Ctrl+Fin vuelve a la pregunta).',
+        shortcuts: ['show-folded'],
+      },
       {
         text: 'Cuando un agente espera tu permiso, suena un patito de hule y un número amarillo aparece en su pestaña, en su proyecto y en la barra de tareas. El número se va al entrar en su pestaña. No suena si estás mirando esa terminal.',
       },
