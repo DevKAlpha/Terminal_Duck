@@ -89,6 +89,35 @@ export function showsWorking(command: string): boolean {
   return !(program === 'docker' && attached);
 }
 
+/**
+ * What an AI agent shows at the bottom while it works: the key that stops
+ * it. Claude Code and Codex say «esc to interrupt», Gemini CLI «esc to
+ * cancel». At rest, or asking for permission, they say something else
+ * (Claude Code then says «esc to cancel»: only its own words count).
+ */
+const BUSY: Record<string, RegExp> = {
+  claude: /\besc to interrupt\b/i,
+  codex: /\besc to interrupt\b/i,
+  gemini: /\besc to cancel\b/i,
+  opencode: /\besc (to )?interrupt\b/i,
+  copilot: /\besc to (cancel|interrupt)\b/i,
+};
+
+/** How many of the last written rows hold the line that says the agent works. */
+const BUSY_ROWS = 4;
+
+/**
+ * Whether the AI agent `program` is at work, by the bottom of its screen
+ * (`rows`, top to bottom). Only the last rows with text count: the same
+ * words higher up are part of the conversation.
+ */
+export function agentBusy(program: string, rows: string[]): boolean {
+  const busy = BUSY[program];
+  if (!busy) return false;
+  const written = rows.filter((row) => row.trim() !== '');
+  return written.slice(-BUSY_ROWS).some((row) => busy.test(row));
+}
+
 /** What the duck is doing: one word per command, picked by when it started. */
 export const VERBS = [
   'Remando',
@@ -162,4 +191,17 @@ export function workingFrame(tick: number): string[] {
   wave(CREST, WORKING_HEIGHT - 2);
   wave(WAVE, WORKING_HEIGHT - 1);
   return rows.map((row) => row.join(''));
+}
+
+/**
+ * Whether the system asks for less movement. The duck then swims at a third
+ * of its speed: it still has to show that something is going on, which is
+ * the whole point of it.
+ */
+export function prefersSlow(): boolean {
+  try {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return false;
+  }
 }

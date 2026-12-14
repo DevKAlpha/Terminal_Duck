@@ -10,12 +10,14 @@ import {
   type Tab,
   type TerminalSet,
 } from '../stores/tabs';
-import { countWaiting, waitingLabel } from '../stores/attention';
+import { countWaiting, earliestWork, waitingLabel, type Work } from '../stores/attention';
+import type { DuckLook } from '../stores/banner';
 import { WaitingBadge } from './AttentionMarks';
 import { NewTabMenu } from './NewTabMenu';
 import { PopupMenu, type PopupItem } from './PopupMenu';
 import { SidebarIcon, type SidebarIconName } from './SidebarIcon';
 import { TemplateMenu } from './TemplateMenu';
+import { WorkingMark } from './WorkingMark';
 import { useShortcutKeys } from '../stores/keys';
 
 interface SidebarProps {
@@ -74,6 +76,10 @@ interface SidebarProps {
   /** Terminals whose AI agent waits for the user's permission (shown when `badges`). */
   waiting: Record<number, unknown>;
   badges: boolean;
+  /** Terminals at work: the duck swims next to them. */
+  working: Record<number, Work>;
+  /** The colours of the look in use, for the duck. */
+  look: DuckLook;
 }
 
 const focusRing = 'outline-none focus-visible:ring-2 focus-visible:ring-accent';
@@ -258,6 +264,7 @@ export function Sidebar(props: SidebarProps) {
       <ul className="mt-[0.15em] ml-[1.3em] border-l border-fg/15 pl-[0.6em]">
         {own.map((tab) => {
           const current = tab.id === activeId;
+          const work = props.working[tab.id];
           return (
             <li
               key={tab.id}
@@ -290,6 +297,7 @@ export function Sidebar(props: SidebarProps) {
                   {tab.title}
                 </button>
               )}
+              {work && <WorkingMark since={work.since} look={props.look} />}
               {props.badges && tab.id in props.waiting && (
                 <WaitingBadge count={1} label="Un agente espera tu permiso" />
               )}
@@ -411,6 +419,13 @@ export function Sidebar(props: SidebarProps) {
           own.map((tab) => tab.id),
         )
       : 0;
+    // Folded away, its terminals at work still show: one duck for all.
+    const workingSince = folded.has(key)
+      ? earliestWork(
+          props.working,
+          own.map((tab) => tab.id),
+        )
+      : null;
     const icon: SidebarIconName =
       group.kind === 'general' ? 'general' : group.kind === 'project' ? 'project' : 'set';
     const editKey = group.kind === 'general' ? null : `${group.kind}:${id}`;
@@ -479,6 +494,7 @@ export function Sidebar(props: SidebarProps) {
           </NewTabMenu>
         )}
         {group.kind === 'project' && remove}
+        {workingSince !== null && <WorkingMark since={workingSince} look={props.look} />}
         {waiting > 0 && <WaitingBadge count={waiting} label={waitingLabel(waiting)} />}
         {count > 0 && (
           <span

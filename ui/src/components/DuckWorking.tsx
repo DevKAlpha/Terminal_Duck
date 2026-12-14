@@ -7,6 +7,7 @@ import {
   WORKING_DELAY_MS,
   WORKING_HEIGHT,
   WORKING_WIDTH,
+  prefersSlow,
   workingFrame,
 } from '../stores/working';
 
@@ -20,19 +21,6 @@ interface DuckWorkingProps {
   look: DuckLook;
   /** Whether the terminal is on screen. A hidden one does not animate. */
   visible: boolean;
-}
-
-/**
- * Whether the system asks for less movement. The duck then swims at a third
- * of its speed: it still has to show that something is going on, which is
- * the whole point of it.
- */
-function prefersSlow(): boolean {
-  try {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  } catch {
-    return false;
-  }
 }
 
 /**

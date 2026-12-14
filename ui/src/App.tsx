@@ -392,6 +392,7 @@ export function App() {
   // AI agents that wait for the user, and terminals with the autopilot on.
   const waiting = useAttention((state) => state.waiting);
   const autopilot = useAttention((state) => state.autopilot);
+  const working = useAttention((state) => state.working);
   const badges = config?.notifications.badge ?? true;
   const waitingCount = badges ? Object.keys(waiting).length : 0;
   const shownCount = useRef(0);
@@ -500,6 +501,8 @@ export function App() {
             onMenuDone={focusTerminal}
             waiting={waiting}
             badges={badges}
+            working={working}
+            look={config.theme}
             onApplyTemplate={(id) => void applyTemplate(id)}
           />
           <Divider
@@ -536,6 +539,8 @@ export function App() {
           waiting={waiting}
           badges={badges}
           autopilot={autopilot}
+          working={working}
+          look={config?.theme}
           notice={
             update && (
               <UpdateButton
