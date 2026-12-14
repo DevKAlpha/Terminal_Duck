@@ -703,6 +703,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     spawnPty({
       shellId: tab.shellId,
       projectId: tab.projectId,
+      folder: tab.folder ?? null,
       cols: term.cols,
       rows: term.rows,
       onData: (bytes) => {
@@ -781,7 +782,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       termRef.current = null;
       fitRef.current = null;
     };
-  }, [tab.id, tab.shellId, tab.projectId, tab.initialCommand]);
+  }, [tab.id, tab.shellId, tab.projectId, tab.folder, tab.initialCommand]);
 
   // Apply configuration edits and zoom to the open screen.
   useEffect(() => {
@@ -826,7 +827,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       // Back to the DOM renderer, which draws nothing while hidden.
       webgl?.dispose();
     };
-  }, [onScreen, tab.id, tab.shellId, tab.projectId, tab.initialCommand]);
+  }, [onScreen, tab.id, tab.shellId, tab.projectId, tab.folder, tab.initialCommand]);
 
   useEffect(() => {
     activeRef.current = active;

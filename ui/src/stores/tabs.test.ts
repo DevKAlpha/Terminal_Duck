@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ShellProfile, Workspace } from '../ipc';
-import { persistWorkspace, tabsOf, toWorkspace, useTabs } from './tabs';
+import { nextSetName, persistWorkspace, tabsOf, toWorkspace, useTabs } from './tabs';
 
 const shell = (id: string): ShellProfile => ({ id, name: id.toUpperCase(), program: id, args: [] });
 
@@ -24,6 +24,8 @@ function addProject(name: string) {
 beforeEach(() =>
   useTabs.setState({
     projects: [],
+    sets: [],
+    setPlaces: {},
     tabs: [],
     activeProjectId: null,
     activeId: null,
@@ -188,6 +190,29 @@ describe('saved layout', () => {
         terminals: [
           { title: 'Servidor', shell_id: 'pwsh', command: null },
           { title: 'Claude Code', shell_id: 'pwsh', command: 'claude' },
+        ],
+      },
+    ],
+    sets: [
+      {
+        id: 's1',
+        name: 'Agentes',
+        folders: ['/work/docs'],
+        terminals: [
+          {
+            title: 'Claude Code',
+            shell_id: 'pwsh',
+            command: 'claude',
+            project: 'p1',
+            folder: null,
+          },
+          {
+            title: 'Codex',
+            shell_id: 'pwsh',
+            command: 'codex',
+            project: null,
+            folder: '/work/docs',
+          },
         ],
       },
     ],
@@ -394,5 +419,151 @@ describe('split view', () => {
     store().setSplit(a!, b!);
 
     expect(JSON.stringify(toWorkspace(store()))).toBe(before);
+  });
+});
+
+describe('sets', () => {
+  /** Adds a set and returns its id. It becomes the group on screen. */
+  const addSet = (name = 'Agentes') => store().addSet(name);
+
+  it('a new set is empty, on screen, and named after the ones before', () => {
+    const id = addSet(nextSetName(store().sets));
+
+    expect(store().sets).toEqual([{ id, name: 'Conjunto 1', folders: [] }]);
+    expect(store().activeProjectId).toBe(id);
+    expect(store().activeId).toBeNull();
+    expect(nextSetName(store().sets)).toBe('Conjunto 2');
+  });
+
+  it('holds terminals of different projects, each in its own folder', () => {
+    const web = addProject('web');
+    const api = addProject('api');
+    const set = addSet();
+
+    store().setSetPlace(set, { projectId: web });
+    const [first] = openTabs('pwsh');
+    store().setSetPlace(set, { projectId: api });
+    const [second] = openTabs('bash');
+
+    const own = tabsOf(store().tabs, set);
+    expect(own.map((tab) => [tab.id, tab.projectId])).toEqual([
+      [first, web],
+      [second, api],
+    ]);
+    // Listed in the set, not in their projects.
+    expect(tabsOf(store().tabs, web)).toEqual([]);
+  });
+
+  it('a folder chosen for the set is where its next terminals start', () => {
+    const set = addSet();
+
+    store().addSetFolder(set, '/work/docs');
+    store().addSetFolder(set, '/work/docs');
+    openTabs('pwsh');
+
+    expect(store().sets[0]!.folders).toEqual(['/work/docs']);
+    expect(tabsOf(store().tabs, set)[0]).toMatchObject({ projectId: null, folder: '/work/docs' });
+  });
+
+  it('without a choice, a new terminal starts where the last one of the set is', () => {
+    const web = addProject('web');
+    const set = addSet();
+    store().setSetPlace(set, { projectId: web });
+    openTabs('pwsh');
+    useTabs.setState({ setPlaces: {} });
+
+    openTabs('bash');
+
+    expect(tabsOf(store().tabs, set).map((tab) => tab.projectId)).toEqual([web, web]);
+  });
+
+  it('moves a running terminal into a set and back, without restarting it', () => {
+    const web = addProject('web');
+    const [tab] = openTabs('pwsh');
+    const set = addSet();
+    store().activate(tab!);
+
+    store().moveToSet(tab!, set);
+    const moved = store().tabs.find((candidate) => candidate.id === tab);
+    expect(moved).toMatchObject({ setId: set, projectId: web, started: true });
+    // The user goes with the terminal on screen.
+    expect(store().activeProjectId).toBe(set);
+
+    store().moveToSet(tab!, null);
+    expect(tabsOf(store().tabs, web).map((candidate) => candidate.id)).toEqual([tab]);
+    expect(store().activeProjectId).toBe(web);
+  });
+
+  it('cycles, splits and closes within the set on screen', () => {
+    addProject('web');
+    const set = addSet();
+    const [a, b] = openTabs('a', 'b');
+
+    store().cycle(1);
+    expect(store().activeId).toBe(a);
+    store().toggleSplit();
+    expect(store().split).toEqual({ left: a, right: b });
+    store().close(a!);
+    expect([store().activeId, store().activeProjectId]).toEqual([b, set]);
+  });
+
+  it('removing a set sends its terminals back, still running', () => {
+    const web = addProject('web');
+    const set = addSet();
+    store().setSetPlace(set, { projectId: web });
+    const [inProject] = openTabs('pwsh');
+    store().addSetFolder(set, '/work/docs');
+    const [inFolder] = openTabs('bash');
+
+    store().removeSet(set);
+
+    expect(store().sets).toEqual([]);
+    expect(tabsOf(store().tabs, web).map((tab) => tab.id)).toEqual([inProject]);
+    expect(tabsOf(store().tabs, null)).toMatchObject([{ id: inFolder, folder: '/work/docs' }]);
+    expect(store().activeProjectId).toBeNull();
+  });
+
+  it('removing a project closes its terminals in sets too', () => {
+    const web = addProject('web');
+    const set = addSet();
+    store().setSetPlace(set, { projectId: web });
+    openTabs('pwsh');
+    const [kept] = openTabs('bash');
+    store().setSetPlace(set, { projectId: null });
+    const [home] = openTabs('cmd');
+    store().activate(kept!);
+
+    store().removeProject(web);
+
+    expect(tabsOf(store().tabs, set).map((tab) => tab.id)).toEqual([home]);
+    expect([store().activeProjectId, store().activeId]).toEqual([set, home]);
+    expect(store().setPlaces[set]).toEqual({ projectId: null });
+  });
+
+  it('saves a set with its folders and where each terminal starts, and restores it', () => {
+    const web = addProject('web');
+    const set = addSet('Agentes');
+    store().setSetPlace(set, { projectId: web });
+    store().open(shell('pwsh'), { title: 'Claude Code', initialCommand: 'claude' });
+    store().addSetFolder(set, '/work/docs');
+    openTabs('bash');
+
+    const workspace = toWorkspace(store());
+    expect(workspace.sets).toEqual([
+      {
+        id: set,
+        name: 'Agentes',
+        folders: ['/work/docs'],
+        terminals: [
+          { title: 'Claude Code', shell_id: 'pwsh', command: 'claude', project: web, folder: null },
+          { title: 'BASH', shell_id: 'bash', command: null, project: null, folder: '/work/docs' },
+        ],
+      },
+    ]);
+
+    useTabs.setState({ projects: [], sets: [], tabs: [], activeProjectId: null, activeId: null });
+    store().restore(workspace);
+    expect(toWorkspace(store())).toEqual(workspace);
+    expect(tabsOf(store().tabs, set).every((tab) => !tab.started)).toBe(true);
   });
 });
