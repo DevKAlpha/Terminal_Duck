@@ -3,7 +3,7 @@
 use std::ffi::OsString;
 use std::path::Path;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::ipc::{Channel, InvokeResponseBody, Response};
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
@@ -396,6 +396,15 @@ pub fn update_install_now(app: AppHandle) -> Result<(), String> {
     crate::updates::install_now(&app)
 }
 
+/// Where a new terminal starts: the folder of `project_id`, a `folder` the
+/// user chose for a set, or the home folder when neither is given.
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StartIn {
+    project_id: Option<String>,
+    folder: Option<String>,
+}
+
 /// Starts a shell and returns the id of its session.
 ///
 /// Output goes through `on_data` as raw bytes: JSON would cost a copy and an
@@ -404,23 +413,32 @@ pub fn update_install_now(app: AppHandle) -> Result<(), String> {
 pub fn pty_spawn(
     state: State<'_, AppState>,
     shell_id: String,
-    project_id: Option<String>,
+    start_in: StartIn,
     cols: u16,
     rows: u16,
     on_data: Channel<InvokeResponseBody>,
     on_exit: Channel<Option<u32>>,
 ) -> Result<u32, String> {
-    // The UI sends ids, never paths: it must not be able to run anything
-    // that was not detected on this machine, nor start it anywhere but in a
-    // folder the user registered as a project.
+    // The UI sends ids, and paths only of folders the user chose: it must
+    // not be able to run anything that was not detected on this machine, nor
+    // start it anywhere but in a folder the user registered as a project or
+    // chose for a set.
     let shell = state
         .shells
         .iter()
         .find(|shell| shell.id == shell_id)
         .ok_or_else(|| format!("unknown shell: {shell_id}"))?;
-    let cwd = project_id
-        .and_then(|project| state.project_dir(&project))
-        .or_else(dirs::home_dir);
+    let StartIn { project_id, folder } = start_in;
+    let cwd = match folder {
+        Some(folder) => Some(
+            state
+                .set_folder(&folder)
+                .ok_or_else(|| format!("the folder is not one of a set, or is gone: {folder}"))?,
+        ),
+        None => project_id
+            .and_then(|project| state.project_dir(&project))
+            .or_else(dirs::home_dir),
+    };
 
     // The shell marks its prompt, so the terminal knows which text is the
     // command being typed. Suggestions and editing by selection rest on it.
