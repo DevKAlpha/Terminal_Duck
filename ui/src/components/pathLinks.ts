@@ -18,7 +18,7 @@ export interface PathLinksOptions {
  * The text of a row and, for each of its characters, the column it is drawn
  * in. They differ as soon as the row has a wide character or an emoji.
  */
-function rowText(line: IBufferLine, cols: number) {
+export function rowText(line: IBufferLine, cols: number) {
   let text = '';
   /** `[first column, last column]` of the cell each character belongs to. */
   const columns: [number, number][] = [];
