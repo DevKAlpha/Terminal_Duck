@@ -1,4 +1,5 @@
 //! Projects: named folders, each with the terminals the user keeps in it.
+//! Sets: named groups of terminals from different folders.
 //!
 //! This is what the user builds while working, not configuration they type,
 //! so it lives in its own JSON file that the app reads and writes. Only the
@@ -17,6 +18,7 @@ use crate::{ConfigError, APP_DIR};
 #[serde(default)]
 pub struct Workspace {
     pub projects: Vec<Project>,
+    pub sets: Vec<TerminalSet>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -30,6 +32,20 @@ pub struct Project {
     pub terminals: Vec<SavedTerminal>,
 }
 
+/// Terminals the user groups by hand, each started in its own folder: the
+/// folder of a project, or one of `folders`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TerminalSet {
+    /// Stable key chosen when the set is created.
+    pub id: String,
+    pub name: String,
+    /// Folders the user chose for terminals of this set, outside projects.
+    #[serde(default)]
+    pub folders: Vec<String>,
+    #[serde(default)]
+    pub terminals: Vec<SavedTerminal>,
+}
+
 /// A terminal to offer again on the next run. It is started only when the
 /// user opens it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -39,6 +55,12 @@ pub struct SavedTerminal {
     /// Command run when the terminal starts, for example an AI agent.
     #[serde(default)]
     pub command: Option<String>,
+    /// In a set: the project whose folder it starts in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project: Option<String>,
+    /// In a set: the folder it starts in, one of the set's `folders`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub folder: Option<String>,
 }
 
 /// Where the workspace file lives on this system.
@@ -84,6 +106,17 @@ impl Workspace {
         let folder = PathBuf::from(&project.path);
         folder.is_dir().then_some(folder)
     }
+
+    /// `path`, if it is one of the folders the user chose for a set and it
+    /// is still there. A terminal starts only in a folder the user chose.
+    pub fn set_folder(&self, path: &str) -> Option<PathBuf> {
+        self.sets
+            .iter()
+            .flat_map(|set| &set.folders)
+            .find(|folder| folder.as_str() == path)
+            .map(PathBuf::from)
+            .filter(|folder| folder.is_dir())
+    }
 }
 
 #[cfg(test)]
@@ -101,11 +134,36 @@ mod tests {
                         title: "Servidor".into(),
                         shell_id: "pwsh".into(),
                         command: None,
+                        project: None,
+                        folder: None,
                     },
                     SavedTerminal {
                         title: "Claude Code".into(),
                         shell_id: "pwsh".into(),
                         command: Some("claude".into()),
+                        project: None,
+                        folder: None,
+                    },
+                ],
+            }],
+            sets: vec![TerminalSet {
+                id: "s1".into(),
+                name: "Agentes".into(),
+                folders: vec![path.join("docs").to_string_lossy().into_owned()],
+                terminals: vec![
+                    SavedTerminal {
+                        title: "Claude Code".into(),
+                        shell_id: "pwsh".into(),
+                        command: Some("claude".into()),
+                        project: Some("p1".into()),
+                        folder: None,
+                    },
+                    SavedTerminal {
+                        title: "Codex".into(),
+                        shell_id: "pwsh".into(),
+                        command: Some("codex".into()),
+                        project: None,
+                        folder: Some(path.join("docs").to_string_lossy().into_owned()),
                     },
                 ],
             }],
@@ -166,5 +224,31 @@ mod tests {
             serde_json::from_str(r#"{"projects":[{"id":"a","name":"A","path":"/tmp"}]}"#).unwrap();
 
         assert!(workspace.projects[0].terminals.is_empty());
+        assert!(
+            workspace.sets.is_empty(),
+            "a file of an older version has no sets"
+        );
+    }
+
+    #[test]
+    fn a_set_folder_is_one_the_user_chose_and_still_there() {
+        let folder = tempfile::tempdir().unwrap();
+        let docs = folder.path().join("docs");
+        fs::create_dir(&docs).unwrap();
+        let workspace = sample(folder.path());
+
+        assert_eq!(workspace.set_folder(&docs.to_string_lossy()).unwrap(), docs);
+        assert_eq!(workspace.set_folder(&folder.path().to_string_lossy()), None);
+        fs::remove_dir(&docs).unwrap();
+        assert_eq!(workspace.set_folder(&docs.to_string_lossy()), None);
+    }
+
+    #[test]
+    fn a_terminal_of_a_project_is_saved_without_the_fields_of_sets() {
+        let folder = tempfile::tempdir().unwrap();
+
+        let text = serde_json::to_string(&sample(folder.path()).projects[0]).unwrap();
+
+        assert!(!text.contains("folder") && !text.contains("\"project\""));
     }
 }
