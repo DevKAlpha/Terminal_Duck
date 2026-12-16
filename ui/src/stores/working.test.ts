@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   agentBusy,
+  agentQuestion,
+  askingFrame,
+  asleepFrame,
   elapsedLabel,
   showsWorking,
+  typedByUser,
   verbFor,
   VERBS,
   WORKING_HEIGHT,
@@ -144,5 +148,102 @@ describe('workingFrame', () => {
     expect(water(1).slice(0, -1)).toBe(water(0).slice(1));
     // The waves repeat every six dots, so six frames bring them back.
     expect(water(6)).toBe(water(0));
+  });
+});
+
+describe('agentQuestion', () => {
+  // A question with answers to pick from, in Claude Code 2.1.348.
+  const question = [
+    '  Ask · Site colour',
+    '  Which colour do you prefer for the site: red or blue?',
+    '  ❯ 1. Blue',
+    "       Use blue as the site's main colour.",
+    '    2. Red',
+    "       Use red as the site's main colour.",
+    '    3. Type something else',
+    '  ↑/↓ to navigate · enter to select · esc to cancel',
+  ];
+
+  it('sees the question of Claude Code by its bottom line', () => {
+    expect(agentQuestion('claude', question)).toBe(true);
+    expect(agentQuestion('claude', [...question, '', ''])).toBe(true);
+  });
+
+  it('its own menus, opened by the user, are not a question', () => {
+    const model = [
+      '  ❯ 5.  Haiku 5.5 ✔            Fastest for quick answers',
+      '  ↑/↓ to navigate · s to use this session only · enter to save · esc to cancel',
+    ];
+    expect(agentQuestion('claude', model)).toBe(false);
+    expect(agentQuestion('claude', ['  ⏸ manual mode on · ? for shortcuts'])).toBe(false);
+  });
+
+  it('the same words higher up are part of the conversation', () => {
+    const below = ['', '────', '❯ ', '────', '  ? for shortcuts', 'x', 'y'];
+    expect(agentQuestion('claude', [question.at(-1)!, ...below])).toBe(false);
+  });
+
+  it('knows nothing of other programs', () => {
+    expect(agentQuestion('vim', question)).toBe(false);
+  });
+});
+
+describe('asleepFrame and askingFrame', () => {
+  const frames = [0, 1, 2, 3, 4, 5].flatMap((tick) => [asleepFrame(tick), askingFrame(tick)]);
+
+  it('are the size of the swimming duck: the tab does not move', () => {
+    for (const frame of frames) {
+      expect(frame).toHaveLength(WORKING_HEIGHT);
+      expect(frame.every((row) => row.length === WORKING_WIDTH)).toBe(true);
+    }
+  });
+
+  it('the water is still', () => {
+    for (const frame of frames) expect(frame.at(-1)).toBe('A'.repeat(WORKING_WIDTH));
+  });
+
+  it('the sleeping duck has its eye shut, and a «z» rises', () => {
+    expect(asleepFrame(0).join('')).not.toContain('K');
+    const top = (tick: number) => asleepFrame(tick).findIndex((row) => row.includes('Z'));
+    expect([top(0), top(1), top(2), top(3)]).toEqual([1, 0, -1, 1]);
+  });
+
+  it('the duck that waits shows a «?» that blinks, and flaps its wing', () => {
+    const shown = [0, 1, 2, 3].map((tick) => askingFrame(tick).join('').includes('Q'));
+    expect(shown).toEqual([true, true, true, false]);
+    expect(askingFrame(0)).not.toEqual(askingFrame(1));
+    expect(askingFrame(0).join('')).toContain('K');
+  });
+});
+
+describe('typedByUser', () => {
+  it('keys, pastes and Enter are typed', () => {
+    for (const data of [
+      'x',
+      '\r',
+      '\x1b',
+      '\x15',
+      '\x1b[A',
+      'ls -la\r',
+      '\x1b[200~texto\x1b[201~',
+    ]) {
+      expect(typedByUser(data)).toBe(true);
+    }
+  });
+
+  it('focus, the mouse and the replies of the terminal are not', () => {
+    for (const data of [
+      '\x1b[I',
+      '\x1b[O',
+      '\x1b[<35;12;5M',
+      '\x1b[<0;3;4m',
+      '\x1b[M #!',
+      '\x1b[12;40R',
+      '\x1b[?1;2c',
+      '\x1b[I\x1b[O',
+      '',
+    ]) {
+      expect(typedByUser(data)).toBe(false);
+    }
   });
 });

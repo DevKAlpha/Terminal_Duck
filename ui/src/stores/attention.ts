@@ -13,13 +13,21 @@ export interface AutopilotEntry {
 }
 
 /**
- * A terminal at work: a command that takes a while, or an AI agent that
- * thinks or uses its tools. `since` is `Date.now()` when it began.
+ * What the small duck of a terminal shows in its tab and its row of the
+ * sidebar. `since` is `Date.now()` when it began.
+ * - `working`: a command that takes a while, or an AI agent that thinks or
+ *   uses its tools. It swims.
+ * - `asking`: an AI agent waits for the user's answer to go on (a
+ *   permission, its plan, a question with answers to pick). It looks up at
+ *   a «?».
+ * - `asleep`: nothing runs, and nothing was typed or shown for a while
+ *   (see `SLEEP_AFTER_MS`). It sleeps; `since` is the last thing that
+ *   happened.
  */
-export interface Work {
-  since: number;
-  by: 'command' | 'agent';
-}
+export type Duck =
+  | { kind: 'working'; since: number; by: 'command' | 'agent' }
+  | { kind: 'asking'; since: number }
+  | { kind: 'asleep'; since: number };
 
 /** How many decisions each terminal's log keeps. */
 export const LOG_SIZE = 30;
@@ -30,8 +38,8 @@ interface AttentionState {
    * the user has not seen it yet: what the numbers count.
    */
   waiting: Record<number, PermissionRequest>;
-  /** Terminals at work, by tab id: the duck swims in their tab. */
-  working: Record<number, Work>;
+  /** The duck of each terminal that has one, by tab id (see `Duck`). */
+  ducks: Record<number, Duck>;
   /** Terminals with the autopilot on, by tab id. */
   autopilot: Record<number, boolean>;
   /** What the autopilot of each terminal decided, newest last. */
@@ -42,8 +50,8 @@ interface AttentionState {
    * agent may still wait; a new request counts again.
    */
   markSeen: (tabId: number) => void;
-  /** The terminal began to work, or (`null`) stopped. */
-  setWorking: (tabId: number, work: Work | null) => void;
+  /** What the duck of the terminal shows now, `null` for nothing. */
+  setDuck: (tabId: number, duck: Duck | null) => void;
   setAutopilot: (tabId: number, on: boolean) => void;
   toggleAutopilot: (tabId: number) => void;
   record: (tabId: number, entry: AutopilotEntry) => void;
@@ -59,13 +67,13 @@ const without = <T>(map: Record<number, T>, key: number): Record<number, T> => {
 };
 
 /**
- * Which terminals need the user (an agent waits for permission), which are
- * at work and which have the autopilot on. The terminal panes write it; the tabs, the
+ * Which terminals need the user (an agent waits for permission), what the
+ * duck of each one shows and which have the autopilot on. The terminal panes write it; the tabs, the
  * sidebar and the taskbar show it.
  */
 export const useAttention = create<AttentionState>((set) => ({
   waiting: {},
-  working: {},
+  ducks: {},
   autopilot: {},
   log: {},
   setWaiting: (tabId, request) =>
@@ -73,9 +81,9 @@ export const useAttention = create<AttentionState>((set) => ({
       waiting: request ? { ...state.waiting, [tabId]: request } : without(state.waiting, tabId),
     })),
   markSeen: (tabId) => set((state) => ({ waiting: without(state.waiting, tabId) })),
-  setWorking: (tabId, work) =>
+  setDuck: (tabId, duck) =>
     set((state) => ({
-      working: work ? { ...state.working, [tabId]: work } : without(state.working, tabId),
+      ducks: duck ? { ...state.ducks, [tabId]: duck } : without(state.ducks, tabId),
     })),
   setAutopilot: (tabId, on) =>
     set((state) => ({
@@ -94,19 +102,39 @@ export const useAttention = create<AttentionState>((set) => ({
   forget: (tabId) =>
     set((state) => ({
       waiting: without(state.waiting, tabId),
-      working: without(state.working, tabId),
+      ducks: without(state.ducks, tabId),
       autopilot: without(state.autopilot, tabId),
       log: without(state.log, tabId),
     })),
 }));
 
 /**
- * Since when the first of `tabIds` that works has been at it, or `null`
- * when none works: for a folded group, one duck for all of them.
+ * One duck for all of `tabIds`, for a folded group: an agent that asks
+ * comes first, then the work, from when the first began. It sleeps only
+ * when none of them asks or works, from the last thing that happened.
+ * `null` when none has a duck.
  */
-export function earliestWork(working: Record<number, Work>, tabIds: number[]): number | null {
-  const times = tabIds.flatMap((id) => (working[id] ? [working[id].since] : []));
-  return times.length > 0 ? Math.min(...times) : null;
+export function groupDuck(ducks: Record<number, Duck>, tabIds: number[]): Duck | null {
+  const own = tabIds.flatMap((id) => (ducks[id] ? [ducks[id]] : []));
+  const pick = (kind: Duck['kind'], better: (a: number, b: number) => boolean) =>
+    own
+      .filter((duck) => duck.kind === kind)
+      .reduce<Duck | null>(
+        (best, duck) => (best && !better(duck.since, best.since) ? best : duck),
+        null,
+      );
+  return (
+    pick('asking', (a, b) => a < b) ??
+    pick('working', (a, b) => a < b) ??
+    pick('asleep', (a, b) => a > b)
+  );
+}
+
+/** Whether two ducks show the same thing: drawing it again would change nothing. */
+export function sameDuck(a: Duck | null | undefined, b: Duck | null | undefined): boolean {
+  if (!a || !b) return !a && !b;
+  if (a.kind === 'working' && b.kind === 'working' && a.by !== b.by) return false;
+  return a.kind === b.kind && a.since === b.since;
 }
 
 /** How many of `tabIds` wait for the user. */
