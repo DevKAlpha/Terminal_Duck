@@ -237,3 +237,19 @@ export function suggest(history: string[], typed: string): string | null {
   }
   return null;
 }
+
+/**
+ * Whether `data`, what the terminal sends to the shell in one go, runs the
+ * line, and the text it adds to the line before its Enter. `null`: it does
+ * not run it. Enter alone, or Shift+Enter (Escape + Enter), adds nothing.
+ * Text with an Enter in the same go (pasted with its line end, or sent by
+ * a launcher) runs too, with the text before the first Enter: the screen
+ * does not show it yet. A paste the shell marks as one (it starts with
+ * Escape) is put on the line, not run.
+ */
+export function enteredText(data: string): string | null {
+  if (data === '\r' || data === '\x1b\r') return '';
+  const enter = data.indexOf('\r');
+  if (enter < 0 || data.includes('\x1b')) return null;
+  return data.slice(0, enter).replace(/\n/g, '');
+}
