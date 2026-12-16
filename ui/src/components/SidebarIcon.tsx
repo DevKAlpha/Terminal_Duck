@@ -68,6 +68,13 @@ const ICONS = {
       <path d="M5.5 14v-3l1.5 1.8L8.5 11v3M15.5 12.5h3M17 11v3" />
     </>
   ),
+  /** A pencil: change a name. */
+  rename: (
+    <>
+      <path d="M15.5 5.5l3 3L9 18l-4 1 1-4z" />
+      <path d="M13.5 7.5l3 3" />
+    </>
+  ),
   plus: <path d="M12 6v12M6 12h12" />,
   close: <path d="M7 7l10 10M17 7L7 17" />,
   down: <path d="M7 10l5 5 5-5" />,

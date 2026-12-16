@@ -21,7 +21,9 @@ const request = (id: string): AgentAsk =>
     id,
   });
 
-beforeEach(() => useAttention.setState({ waiting: {}, ducks: {}, autopilot: {}, log: {} }));
+beforeEach(() =>
+  useAttention.setState({ waiting: {}, ducks: {}, agents: {}, autopilot: {}, log: {} }),
+);
 
 describe('attention store', () => {
   it('counts the terminals that wait, and forgets the answered ones', () => {
@@ -87,6 +89,21 @@ describe('attention store', () => {
     store.setDuck(2, null);
     store.forget(1);
     expect(useAttention.getState().ducks).toEqual({});
+  });
+
+  it('knows which agent is open in each terminal, and forgets a closed one', () => {
+    const store = useAttention.getState();
+    store.setAgent(1, 'claude');
+    store.setAgent(2, 'codex');
+    const before = useAttention.getState();
+    store.setAgent(1, 'claude');
+    // The same agent again changes nothing: nobody draws again.
+    expect(useAttention.getState()).toBe(before);
+
+    store.setAgent(2, null);
+    expect(useAttention.getState().agents).toEqual({ 1: 'claude' });
+    store.forget(1);
+    expect(useAttention.getState().agents).toEqual({});
   });
 
   it('a folded group shows the question first, then the work, then sleep', () => {

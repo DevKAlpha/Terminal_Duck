@@ -244,6 +244,13 @@ function runShortcut({ id, index }: ShortcutHit): boolean {
       if (tabs.activeId === null) return false;
       tabs.close(tabs.activeId);
       break;
+    case 'rename-tab':
+      // A name of the sidebar that has the keyboard renames itself.
+      if (tabs.activeId === null || document.activeElement?.closest('[data-renames]')) {
+        return false;
+      }
+      tabs.setRenaming(tabs.activeId);
+      break;
     case 'next-tab':
       tabs.cycle(1);
       break;
@@ -394,6 +401,8 @@ export function App() {
   const waiting = useAttention((state) => state.waiting);
   const autopilot = useAttention((state) => state.autopilot);
   const ducks = useAttention((state) => state.ducks);
+  const agentsOpen = useAttention((state) => state.agents);
+  const renaming = useTabs((state) => state.renaming);
   const badges = config?.notifications.badge ?? true;
   const waitingCount = badges ? Object.keys(waiting).length : 0;
   const shownCount = useRef(0);
@@ -504,6 +513,7 @@ export function App() {
             badges={badges}
             ducks={ducks}
             look={config.theme}
+            agents={agentsOpen}
             onApplyTemplate={(id) => void applyTemplate(id)}
           />
           <Divider
@@ -542,6 +552,10 @@ export function App() {
           autopilot={autopilot}
           ducks={ducks}
           look={config?.theme}
+          agents={agentsOpen}
+          renaming={renaming}
+          onRenaming={store.setRenaming}
+          onRename={store.rename}
           notice={
             update && (
               <UpdateButton

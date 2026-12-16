@@ -7,6 +7,9 @@ import type { DuckLook } from '../stores/banner';
 import { DuckMark } from './DuckMark';
 import { PilotIcon, WaitingBadge } from './AttentionMarks';
 import { NewTabMenu } from './NewTabMenu';
+import { NameInput } from './NameInput';
+import { TINT, tintStyle } from '../stores/agentTint';
+import { AGENT_NAMES } from '../stores/permissions';
 import { useShortcutKeys } from '../stores/keys';
 
 interface TabBarProps {
@@ -43,6 +46,13 @@ interface TabBarProps {
   ducks: Record<number, Duck>;
   /** The colours of the look in use, for the duck (none until the configuration loads). */
   look?: DuckLook;
+  /** The AI agent open in each tab that has one, by tab id: the tab takes its colour. */
+  agents: Record<number, string>;
+  /** The tab whose name is being edited, or `null`. */
+  renaming: number | null;
+  /** Starts editing the name of a tab, or stops with `null`. */
+  onRenaming: (id: number | null) => void;
+  onRename: (id: number, title: string) => void;
   /** Font of the look in use, as in the sidebar; `undefined` before the configuration is read. */
   fontFamily?: string;
   fontSize?: number;
@@ -83,40 +93,69 @@ export function TabBar(props: TabBarProps) {
           const selected = tab.id === activeId;
           // The other half of a split: on screen, without the keyboard.
           const beside = !selected && (tab.id === split?.left || tab.id === split?.right);
+          // An AI agent open in it: the tab takes the agent's colour.
+          const agent = props.agents[tab.id];
+          const tint = tintStyle(agent);
+          const startRename = () => props.onRenaming(tab.id);
           return (
             <div
               key={tab.id}
+              style={tint}
               className={`flex min-w-0 items-center border-r border-fg/10 ${
-                selected
-                  ? 'bg-fg/10 shadow-[inset_0_-2px_0_var(--term-accent)]'
-                  : beside
-                    ? 'bg-fg/5 shadow-[inset_0_-2px_0_color-mix(in_srgb,var(--term-fg)_35%,transparent)]'
-                    : 'text-fg/60'
+                tint
+                  ? selected
+                    ? TINT.selectedTab
+                    : `${TINT.rest} ${beside ? '' : 'text-fg/75'}`
+                  : selected
+                    ? 'bg-fg/10 shadow-[inset_0_-2px_0_var(--term-accent)]'
+                    : beside
+                      ? 'bg-fg/5 shadow-[inset_0_-2px_0_color-mix(in_srgb,var(--term-fg)_35%,transparent)]'
+                      : 'text-fg/60'
               }`}
             >
-              <button
-                type="button"
-                role="tab"
-                id={`tab-${tab.id}`}
-                aria-selected={selected}
-                aria-controls={`panel-${tab.id}`}
-                onClick={() => onSelect(tab.id)}
-                className={`flex h-full min-w-0 items-center gap-1.5 pr-1 pl-3 hover:text-fg ${focusRing}`}
-              >
-                <span className="truncate">{tab.title}</span>
-                {props.look && props.ducks[tab.id] && (
-                  <DuckMark duck={props.ducks[tab.id]!} look={props.look} />
-                )}
-                {props.autopilot[tab.id] && (
-                  <PilotIcon
-                    className="size-3.5 shrink-0 text-accent"
-                    title="Piloto automático encendido"
+              {props.renaming === tab.id ? (
+                <span className="flex h-full min-w-[8em] items-center pr-1 pl-2">
+                  <NameInput
+                    initial={tab.title}
+                    label={`Nombre de la terminal ${tab.title}`}
+                    onDone={(title) => {
+                      if (title) props.onRename(tab.id, title);
+                      props.onRenaming(null);
+                      props.onMenuDone();
+                    }}
                   />
-                )}
-                {props.badges && tab.id in props.waiting && (
-                  <WaitingBadge count={1} label="Un agente espera tu respuesta" />
-                )}
-              </button>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  role="tab"
+                  id={`tab-${tab.id}`}
+                  aria-selected={selected}
+                  aria-controls={`panel-${tab.id}`}
+                  data-renames
+                  title={`${agent ? `${AGENT_NAMES[agent] ?? agent} abierto. ` : ''}Doble clic o ${keysOf('rename-tab')} para cambiar el nombre`}
+                  onClick={() => onSelect(tab.id)}
+                  onDoubleClick={startRename}
+                  onKeyDown={(event) => {
+                    if (event.key === 'F2') startRename();
+                  }}
+                  className={`flex h-full min-w-0 items-center gap-1.5 pr-1 pl-3 hover:text-fg ${focusRing}`}
+                >
+                  <span className="truncate">{tab.title}</span>
+                  {props.look && props.ducks[tab.id] && (
+                    <DuckMark duck={props.ducks[tab.id]!} look={props.look} />
+                  )}
+                  {props.autopilot[tab.id] && (
+                    <PilotIcon
+                      className="size-3.5 shrink-0 text-accent"
+                      title="Piloto automático encendido"
+                    />
+                  )}
+                  {props.badges && tab.id in props.waiting && (
+                    <WaitingBadge count={1} label="Un agente espera tu respuesta" />
+                  )}
+                </button>
+              )}
               <button
                 type="button"
                 aria-label={`Cerrar ${tab.title}`}

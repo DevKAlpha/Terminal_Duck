@@ -11,9 +11,12 @@ import {
   type TerminalSet,
 } from '../stores/tabs';
 import { countWaiting, groupDuck, waitingLabel, type Duck } from '../stores/attention';
+import { AGENT_NAMES } from '../stores/permissions';
 import type { DuckLook } from '../stores/banner';
 import { WaitingBadge } from './AttentionMarks';
 import { DuckMark } from './DuckMark';
+import { NameInput } from './NameInput';
+import { TINT, tintStyle } from '../stores/agentTint';
 import { NewTabMenu } from './NewTabMenu';
 import { PopupMenu, type PopupItem } from './PopupMenu';
 import { SidebarIcon, type SidebarIconName } from './SidebarIcon';
@@ -80,6 +83,8 @@ interface SidebarProps {
   ducks: Record<number, Duck>;
   /** The colours of the look in use, for the duck. */
   look: DuckLook;
+  /** The AI agent open in each terminal that has one, by tab id: its row takes its colour. */
+  agents: Record<number, string>;
 }
 
 const focusRing = 'outline-none focus-visible:ring-2 focus-visible:ring-accent';
@@ -111,36 +116,11 @@ const groupName = (group: Group) =>
 /** The last part of a path: `C:\web\docs` is `docs`. */
 const folderName = (path: string) => path.split(/[\\/]/).filter(Boolean).pop() ?? path;
 
-interface NameInputProps {
-  initial: string;
-  label: string;
-  onDone: (name: string | null) => void;
-}
-
-/** A text box that replaces a name while the user edits it. */
-function NameInput({ initial, label, onDone }: NameInputProps) {
-  const [value, setValue] = useState(initial);
-  const commit = () => onDone(value.trim() || null);
-  return (
-    <input
-      autoFocus
-      aria-label={label}
-      value={value}
-      onChange={(event) => setValue(event.target.value)}
-      onFocus={(event) => event.target.select()}
-      onBlur={commit}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') commit();
-        if (event.key === 'Escape') onDone(null);
-        // Keep app shortcuts and the terminal out of the typing.
-        event.stopPropagation();
-      }}
-      className={`min-w-0 flex-1 rounded-md bg-fg/10 px-1 select-text ${focusRing}`}
-    />
-  );
-}
-
-/** F2 starts a rename, as in a file manager. Double click does the same. */
+/**
+ * F2 starts a rename, as in a file manager. Double click does the same. The
+ * row that has the keyboard renames itself, not the terminal in use (the
+ * window's F2 leaves it to the row: see `data-renames`).
+ */
 const onF2 = (start: () => void) => (event: KeyboardEvent) => {
   if (event.key === 'F2') start();
 };
@@ -265,11 +245,21 @@ export function Sidebar(props: SidebarProps) {
         {own.map((tab) => {
           const current = tab.id === activeId;
           const duck = props.ducks[tab.id];
+          // An AI agent open in it: the row takes the agent's colour.
+          const agent = props.agents[tab.id];
+          const tint = tintStyle(agent);
           return (
             <li
               key={tab.id}
+              style={tint}
               className={`group relative flex items-center gap-1 rounded-xl pr-[0.3em] pl-[0.7em] transition-colors before:absolute before:top-1/2 before:-left-[0.6em] before:w-[0.6em] before:border-t before:border-fg/15 ${
-                current ? 'bg-fg/10' : 'hover:bg-fg/[0.07]'
+                tint
+                  ? current
+                    ? TINT.current
+                    : TINT.rest
+                  : current
+                    ? 'bg-fg/10'
+                    : 'hover:bg-fg/[0.07]'
               }`}
             >
               {editing === `tab:${tab.id}` ? (
@@ -285,7 +275,8 @@ export function Sidebar(props: SidebarProps) {
                 <button
                   type="button"
                   aria-current={current ? 'true' : undefined}
-                  title={`${tab.setId ? `${origin(tab)}. ` : ''}Doble clic o F2 para cambiar el nombre`}
+                  data-renames
+                  title={`${tab.setId ? `${origin(tab)}. ` : ''}${agent ? `${AGENT_NAMES[agent] ?? agent} abierto. ` : ''}Doble clic o F2 para cambiar el nombre`}
                   onClick={() => props.onActivateTab(tab.id)}
                   onDoubleClick={() => setEditing(`tab:${tab.id}`)}
                   onKeyDown={onF2(() => setEditing(`tab:${tab.id}`))}
@@ -306,6 +297,15 @@ export function Sidebar(props: SidebarProps) {
                   <SidebarIcon name="right" size={1} />
                 </span>
               )}
+              <button
+                type="button"
+                aria-label={`Cambiar el nombre de ${tab.title}`}
+                title={`Cambiar el nombre (${keysOf('rename-tab')} en la terminal en uso)`}
+                onClick={() => setEditing(`tab:${tab.id}`)}
+                className={`${smallButton} ${onHover}`}
+              >
+                <SidebarIcon name="rename" size={0.9} />
+              </button>
               <PopupMenu
                 groups={[{ items: setChoices(tab) }]}
                 onPick={(key) => {
@@ -472,6 +472,7 @@ export function Sidebar(props: SidebarProps) {
             onClick={() => props.onSelectProject(id)}
             onDoubleClick={startEditing}
             onKeyDown={onF2(startEditing)}
+            data-renames={editKey ? true : undefined}
             className={`min-w-0 flex-1 truncate rounded-md text-left font-medium ${focusRing}`}
           >
             {name}

@@ -398,6 +398,15 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       stir();
       showDuck();
     };
+    // The AI agent open in this terminal, from the command that runs: its
+    // tab and its row take its colour until the prompt comes back. A shell,
+    // a script or a command of the system is not an agent.
+    const markAgent = () => {
+      const program = running === null ? null : programOf(running);
+      useAttention
+        .getState()
+        .setAgent(tab.id, program !== null && program in AGENT_NAMES ? program : null);
+    };
     // What the AI agent `program` is at, by the bottom of its screen: an
     // agent that asks (`asks`: see stores/asks) waits for the user, also
     // while the user scrolled its view up, and one that shows the key that
@@ -695,6 +704,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       onRun: (command) => {
         running = command;
         agent = null;
+        markAgent();
         commandWork(showsWorking(command) ? Date.now() : null);
       },
       // The prompt is back: the command finished. The first prompt is also
@@ -702,6 +712,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       onPrompt: () => {
         running = startCommand;
         startCommand = null;
+        markAgent();
         promptSeen = true;
         // Back at the prompt: nothing works any more, command or agent.
         commandSince = null;
