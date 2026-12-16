@@ -118,7 +118,7 @@ La terminal se actualiza sola a partir de los releases de este repositorio: no h
 - **Sugerencias en gris** de tus comandos anteriores, que `Tab` o `→` completan. Sin historial, sugiere comandos habituales.
 - **Comandos de Linux** (`grep`, `ls`, `cat`, `touch`…) también en PowerShell y cmd, con las herramientas de Git para Windows.
 - **Borrar seleccionando:** parte de un comando se borra seleccionándola con el ratón o con el teclado.
-- **Un patito que nada** en la barra inferior mientras un comando largo trabaja, con el tiempo que lleva. Uno pequeño nada en la pestaña y en la barra lateral de cada terminal que trabaja, también cuando es un agente de IA.
+- **Un patito que nada** en la barra inferior mientras un comando largo trabaja, con el tiempo que lleva. Uno pequeño, en la pestaña y en la barra lateral de cada terminal, dice qué hace: nada mientras trabaja (también un agente de IA), mira un «?» mientras un agente te pregunta algo para seguir y duerme tras un minuto sin nada en marcha.
 
 ### Para organizarte
 
@@ -340,11 +340,18 @@ Un comando que tarda deja la pantalla quieta, y una pantalla quieta parece colga
 
 Un programa que espera tu respuesta sin que hayas escrito nada todavía (una pregunta de `Read-Host`, por ejemplo) se ve igual que uno que trabaja: el patito sigue nadando hasta que escribes.
 
-**En las pestañas y en la barra lateral.** Un patito pequeño, con los mismos colores, nada en la pestaña y en la fila de la barra lateral de cada terminal que trabaja, aunque no la estés mirando. Si su grupo está plegado, nada en la cabecera del grupo. Su nombre, para lectores de pantalla, dice cuánto lleva trabajando.
+**En las pestañas y en la barra lateral.** Un patito pequeño, con los mismos colores, dice en la pestaña y en la fila de la barra lateral qué hace cada terminal, aunque no la estés mirando. Su nombre, para lectores de pantalla, dice qué hace y desde cuándo. Hace una de tres cosas:
 
-- **Comandos.** Los mismos que el patito de la barra inferior, pasado un segundo.
-- **Agentes de IA.** Mientras piensan o usan sus herramientas, que es cuando muestran abajo la tecla para detenerlos («esc to interrupt» en Claude Code y Codex, «esc to cancel» en Gemini CLI). Cuando te piden permiso, el patito se va y sale el número amarillo. En reposo, esperando tu mensaje, no nada.
-- Todos los patitos reman a la vez, con un solo reloj, y solo mientras alguno está a la vista.
+- **Nada** mientras la terminal trabaja.
+  - Comandos: los mismos que el patito de la barra inferior, pasado un segundo.
+  - Agentes de IA: mientras piensan o usan sus herramientas, que es cuando muestran abajo la tecla para detenerlos («esc to interrupt» en Claude Code y Codex, «esc to cancel» en Gemini CLI).
+- **Mira un «?» amarillo**, que parpadea, y aletea mientras un agente espera tu respuesta para seguir: un permiso, aprobar su plan o una pregunta con opciones («enter to select · esc to cancel» en Claude Code). Sale aunque estés mirando esa terminal. Si es un permiso y no la estás mirando, el número amarillo sale también, a su lado.
+- **Duerme**, con el ojo cerrado y una «z» que sube, cuando no hay nada en marcha y en un minuto no ha pasado nada.
+  - Nada en marcha: el shell espera un comando en su prompt (hacen falta las marcas de prompt) o el agente espera tu siguiente mensaje. Un editor o una consola abiertos sí son algo en marcha.
+  - El minuto cuenta desde lo último que pasó: una tecla, una línea del shell o el agente que termina.
+  - Lo que escribes o pegas lo despierta. Cambiar de pestaña o mover el ratón, no.
+
+Si el grupo está plegado, su cabecera muestra un solo patito: el que pregunta si alguna terminal pregunta; si no, el que nada; y duerme solo cuando ninguna trabaja ni pregunta. Los patitos que hacen lo mismo se mueven a la vez, y un reloj solo corre mientras alguno está a la vista. Si el sistema pide menos movimiento, van más despacio, pero se mueven.
 
 ### Dónde estás
 
@@ -786,7 +793,7 @@ Los datos están en la carpeta local del equipo, no en la que se sincroniza con 
 | `stores/pathLinks`, `components/pathLinks`                                           | Rutas impresas convertidas en enlaces                                                                                                                            |
 | `stores/remote`                                                                      | El único sitio que construye un comando `ssh`, con el nombre de equipo validado                                                                                  |
 | `stores/shortcuts`, `stores/keys`                                                    | Las acciones con sus combinaciones de fábrica y las tuyas: qué tecla es un atajo, qué combinación se puede usar y el editor de `F1`                              |
-| `stores/working`, `components/DuckWorking`                                           | El patito que nada mientras un comando trabaja: cuándo sale, sus fotogramas y el tiempo                                                                          |
+| `stores/working`, `components/DuckWorking`, `DuckMark`                               | Los patitos: el que nada mientras un comando trabaja, cuándo sale y el tiempo; los fotogramas del que nada, del que pregunta y del que duerme                    |
 | `stores/banner`, `components/Welcome`                                                | El rótulo: rejillas de puntos convertidas en formas                                                                                                              |
 | `components/TerminalPane`                                                            | Una pestaña: una pantalla de xterm.js unida a una sesión                                                                                                         |
 | `components/Sidebar`, `SidebarIcon`                                                  | Barra lateral e iconos propios                                                                                                                                   |
@@ -890,10 +897,10 @@ cargo test --workspace
 
 ### Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 332 de la interfaz (Vitest) y 183 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 344 de la interfaz (Vitest) y 183 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
-- **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas y los conjuntos, el rótulo, lo que pliegan los agentes y los fotogramas del patito que nada.
+- **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas y los conjuntos, el rótulo, lo que pliegan los agentes y los fotogramas de los patitos.
 - **Linux sin equipo Linux:** `cargo clippy` y `cargo test` se pasan también en un contenedor de Debian, y los paquetes `.deb` y `.rpm` se instalan en contenedores limpios de Debian y Fedora.
 - **Estilo:** Prettier, ESLint y `tsc` en modo estricto para la interfaz; `rustfmt` y `clippy` con los avisos como errores para Rust.
 
