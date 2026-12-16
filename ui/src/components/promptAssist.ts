@@ -4,6 +4,7 @@ import { completeCommand, hintFor, type GuideContext, type Hint } from '../store
 import { TIPS } from '../stores/guideData';
 import {
   deleteKeys,
+  enteredText,
   moveFocus,
   rangeOfSelection,
   readInputLine,
@@ -309,12 +310,15 @@ export function attachPromptAssist(term: Terminal, options: PromptAssistOptions)
 
     beforeInput(data) {
       // Enter runs the command. Shift+Enter arrives as Escape + Enter and
-      // shells treat it the same.
-      if (data === '\r' || data === '\x1b\r') {
+      // shells treat it the same. Text that comes with its Enter (pasted
+      // with its line end) runs too, and the screen does not show it yet.
+      const entered = enteredText(data);
+      if (entered !== null) {
         const line = currentLine();
-        if (line && line.text.trim()) {
-          options.record(line.text);
-          options.onRun(line.text);
+        const command = line ? line.text + entered : '';
+        if (command.trim()) {
+          options.record(command);
+          options.onRun(command);
           ranCommand = true;
         }
         leavePrompt();

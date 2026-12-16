@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   deleteKeys,
+  enteredText,
   moveFocus,
   rangeOfSelection,
   readInputLine,
@@ -277,5 +278,25 @@ describe('suggest', () => {
 
   it('respects upper and lower case, because the rest is typed as it is', () => {
     expect(suggest(history, 'GIT')).toBeNull();
+  });
+});
+
+describe('enteredText', () => {
+  it('Enter and Shift+Enter run the line and add nothing', () => {
+    expect(enteredText('\r')).toBe('');
+    expect(enteredText('\x1b\r')).toBe('');
+  });
+
+  it('text with its Enter runs, with the text before the first Enter', () => {
+    expect(enteredText('claude --model haiku\r')).toBe('claude --model haiku');
+    expect(enteredText('npm test\r\n')).toBe('npm test');
+    expect(enteredText('git status\rgit log\r')).toBe('git status');
+  });
+
+  it('typing, keys and a paste the shell takes as one do not run it', () => {
+    expect(enteredText('c')).toBeNull();
+    expect(enteredText('claude')).toBeNull();
+    expect(enteredText('\x1b[A')).toBeNull();
+    expect(enteredText('\x1b[200~claude\r\x1b[201~')).toBeNull();
   });
 });
