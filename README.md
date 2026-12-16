@@ -525,6 +525,8 @@ La terminal reconoce la pregunta leyendo el final de la pantalla del agente, por
 
 El piloto automático responde por ti a un agente que pide permiso, según tus reglas. Se enciende en cada terminal con su botón de la barra inferior o con `Ctrl+Shift+A`. La primera vez eliges tu archivo `.md` o creas uno de ejemplo, y cada proyecto recuerda el suyo.
 
+Mientras está encendido, su marca es un patito robótico: antena con una luz roja, visor que brilla y cuerpo de metal, con la forma del patito pequeño de las pestañas. Sale en la pestaña de la terminal, en su botón de la barra inferior y en su barra de arriba. Apagado, el botón muestra un avión de papel.
+
 ```markdown
 ## Permitir
 
@@ -927,7 +929,7 @@ cargo test --workspace
 
 ### Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 352 de la interfaz (Vitest) y 183 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 354 de la interfaz (Vitest) y 183 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
 - **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas y los conjuntos, el rótulo, lo que pliegan los agentes y los fotogramas de los patitos.
