@@ -8,17 +8,18 @@ import {
   waitingLabel,
   type Duck,
 } from './attention';
-import type { PermissionRequest } from './permissions';
+import { permissionAsk, type AgentAsk } from './asks';
 
-const request = (id: string): PermissionRequest => ({
-  program: 'claude',
-  agent: 'Claude Code',
-  action: 'comando',
-  target: 'npm test',
-  question: 'Do you want to proceed?',
-  keys: { accept: '1', reject: '4' },
-  id,
-});
+const request = (id: string): AgentAsk =>
+  permissionAsk({
+    program: 'claude',
+    agent: 'Claude Code',
+    action: 'comando',
+    target: 'npm test',
+    question: 'Do you want to proceed?',
+    keys: { accept: '1', reject: '4' },
+    id,
+  });
 
 beforeEach(() => useAttention.setState({ waiting: {}, ducks: {}, autopilot: {}, log: {} }));
 
@@ -119,7 +120,7 @@ describe('attention store', () => {
   });
 
   it('says the number in words', () => {
-    expect(waitingLabel(1)).toBe('1 agente espera tu permiso');
-    expect(waitingLabel(3)).toBe('3 agentes esperan tu permiso');
+    expect(waitingLabel(1)).toBe('1 agente espera tu respuesta');
+    expect(waitingLabel(3)).toBe('3 agentes esperan tu respuesta');
   });
 });

@@ -204,27 +204,6 @@ export const ASLEEP_MS = 1000;
 export const ASKING_MS = 400;
 
 /**
- * The question of an AI agent with answers to pick from, the one that
- * stops it until the user picks one. Claude Code's ends «enter to select ·
- * esc to cancel»; its own menus («/model», «/resume») say something else.
- */
-const QUESTION_FOOTER: Record<string, RegExp> = {
-  claude: /\benter to select\b.*\besc to cancel\b/i,
-};
-
-/**
- * Whether the AI agent `program` shows a question with answers to pick
- * from at the bottom of its screen (`rows`, top to bottom). Its requests
- * for permission are read elsewhere (`stores/permissions`).
- */
-export function agentQuestion(program: string, rows: string[]): boolean {
-  const footer = QUESTION_FOOTER[program];
-  if (!footer) return false;
-  const written = rows.filter((row) => row.trim() !== '');
-  return written.slice(-BUSY_ROWS).some((row) => footer.test(row));
-}
-
-/**
  * What the terminal sends on its own, not typed by the user: the window
  * gaining or losing focus, the mouse over a program that follows it, and
  * the replies to a program that asks where the cursor is or what the

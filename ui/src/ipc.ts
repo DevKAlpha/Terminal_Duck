@@ -286,6 +286,13 @@ export const setAttention = (count: number, ask: boolean) =>
 export const notifyUser = (title: string, body: string) =>
   invoke<void>('notify_user', { title, body });
 
+/**
+ * Whether the window is the one in use: in front and not minimized, as the
+ * system says. `document.hasFocus()` stays true after the window is
+ * minimized.
+ */
+export const windowInUse = () => invoke<boolean>('window_in_use');
+
 /** The rules file of the autopilot of a project (`null`: the general group). */
 export interface RulesFile {
   /** Where it is, to show the user. */

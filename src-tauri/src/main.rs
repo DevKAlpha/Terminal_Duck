@@ -84,6 +84,7 @@ fn main() {
             commands::set_plan_suggestion,
             attention::set_attention,
             attention::notify_user,
+            attention::window_in_use,
             autopilot::autopilot_rules,
             autopilot::autopilot_choose,
             autopilot::autopilot_create,

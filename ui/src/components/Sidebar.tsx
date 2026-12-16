@@ -299,7 +299,7 @@ export function Sidebar(props: SidebarProps) {
               )}
               {duck && <DuckMark duck={duck} look={props.look} />}
               {props.badges && tab.id in props.waiting && (
-                <WaitingBadge count={1} label="Un agente espera tu permiso" />
+                <WaitingBadge count={1} label="Un agente espera tu respuesta" />
               )}
               {current && (
                 <span className="text-fg/70 group-focus-within:hidden group-hover:hidden">

@@ -13,33 +13,22 @@
  * makes it loud without clipping. Never repeated for the same request.
  */
 
-let context: AudioContext | null = null;
-
-/** The audio context, made on first use and woken if the web view paused it. */
+/**
+ * A new audio context for each squeak, closed once it ends. One kept for
+ * the whole session can be left silent by the system (an output that
+ * sleeps or changes) without saying so, and every squeak after it is lost.
+ * The window starts with sound allowed without a key press first
+ * (`--autoplay-policy` in the configuration of the window).
+ */
 function audio(): AudioContext | null {
   try {
-    context ??= new AudioContext();
-    if (context.state === 'suspended') void context.resume();
+    const context = new AudioContext();
+    if (context.state === 'suspended') void context.resume().catch(() => {});
     return context;
   } catch {
     // No sound on this system: the number on the tabs still tells.
     return null;
   }
-}
-
-/**
- * Web views may keep sound off until the user has pressed a key or
- * clicked. The first key press or click wakes it, so the first squeak is
- * heard even if it comes while the user looks elsewhere.
- */
-export function primeDuckSound(): void {
-  const wake = () => {
-    audio();
-    window.removeEventListener('keydown', wake, true);
-    window.removeEventListener('pointerdown', wake, true);
-  };
-  window.addEventListener('keydown', wake, true);
-  window.addEventListener('pointerdown', wake, true);
 }
 
 /**
@@ -122,9 +111,6 @@ export function playDuckSqueak(volume: number): void {
   squeak(ctx, press, now, level, 1);
   squeak(ctx, press, now + 0.22, level, 0.94);
   squeak(ctx, press, now + 0.44, level * 0.9, 0.88);
-  // The nodes go once the last squeak ends.
-  window.setTimeout(() => {
-    press.disconnect();
-    makeUp.disconnect();
-  }, 1200);
+  // The context goes once the last squeak ends.
+  window.setTimeout(() => void ctx.close().catch(() => {}), 1200);
 }
