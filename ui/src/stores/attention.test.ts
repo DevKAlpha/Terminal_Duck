@@ -1,5 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { countWaiting, earliestWork, LOG_SIZE, useAttention, waitingLabel } from './attention';
+import {
+  countWaiting,
+  groupDuck,
+  LOG_SIZE,
+  sameDuck,
+  useAttention,
+  waitingLabel,
+  type Duck,
+} from './attention';
 import type { PermissionRequest } from './permissions';
 
 const request = (id: string): PermissionRequest => ({
@@ -12,7 +20,7 @@ const request = (id: string): PermissionRequest => ({
   id,
 });
 
-beforeEach(() => useAttention.setState({ waiting: {}, working: {}, autopilot: {}, log: {} }));
+beforeEach(() => useAttention.setState({ waiting: {}, ducks: {}, autopilot: {}, log: {} }));
 
 describe('attention store', () => {
   it('counts the terminals that wait, and forgets the answered ones', () => {
@@ -69,17 +77,45 @@ describe('attention store', () => {
     expect([waiting[5], autopilot[5], log[5]]).toEqual([undefined, undefined, undefined]);
   });
 
-  it('knows which terminals work, since when, and forgets a closed one', () => {
+  it('knows what the duck of each terminal shows, and forgets a closed one', () => {
     const store = useAttention.getState();
-    store.setWorking(1, { since: 500, by: 'command' });
-    store.setWorking(2, { since: 300, by: 'agent' });
+    store.setDuck(1, { kind: 'working', since: 500, by: 'command' });
+    store.setDuck(2, { kind: 'asleep', since: 300 });
+    expect(useAttention.getState().ducks[2]).toEqual({ kind: 'asleep', since: 300 });
 
-    expect(earliestWork(useAttention.getState().working, [1, 2, 3])).toBe(300);
-    expect(earliestWork(useAttention.getState().working, [3])).toBeNull();
-
-    store.setWorking(2, null);
+    store.setDuck(2, null);
     store.forget(1);
-    expect(useAttention.getState().working).toEqual({});
+    expect(useAttention.getState().ducks).toEqual({});
+  });
+
+  it('a folded group shows the question first, then the work, then sleep', () => {
+    const ducks: Record<number, Duck> = {
+      1: { kind: 'asleep', since: 100 },
+      2: { kind: 'asleep', since: 900 },
+      3: { kind: 'working', since: 500, by: 'command' },
+      4: { kind: 'working', since: 300, by: 'agent' },
+      5: { kind: 'asking', since: 700 },
+    };
+    expect(groupDuck(ducks, [1, 2, 3, 4, 5])).toBe(ducks[5]);
+    // The work from when the first began.
+    expect(groupDuck(ducks, [1, 3, 4])).toBe(ducks[4]);
+    // Asleep from the last thing that happened in any of them.
+    expect(groupDuck(ducks, [1, 2, 6])).toBe(ducks[2]);
+    expect(groupDuck(ducks, [6])).toBeNull();
+  });
+
+  it('tells when a duck would be drawn the same', () => {
+    expect(sameDuck(null, undefined)).toBe(true);
+    expect(sameDuck({ kind: 'asleep', since: 1 }, { kind: 'asleep', since: 1 })).toBe(true);
+    expect(sameDuck({ kind: 'asleep', since: 1 }, { kind: 'asleep', since: 2 })).toBe(false);
+    expect(sameDuck({ kind: 'asleep', since: 1 }, { kind: 'asking', since: 1 })).toBe(false);
+    expect(
+      sameDuck(
+        { kind: 'working', since: 1, by: 'agent' },
+        { kind: 'working', since: 1, by: 'command' },
+      ),
+    ).toBe(false);
+    expect(sameDuck({ kind: 'asleep', since: 1 }, null)).toBe(false);
   });
 
   it('says the number in words', () => {

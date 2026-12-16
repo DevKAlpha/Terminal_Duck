@@ -1,0 +1,85 @@
+import type { Duck } from '../stores/attention';
+import { dotsPath, duckColours, marksOf, type DuckLook } from '../stores/banner';
+import {
+  ASKING_MS,
+  ASLEEP_MS,
+  askingFrame,
+  asleepFrame,
+  elapsedLabel,
+  FRAME_MS,
+  prefersSlow,
+  WORKING_DELAY_MS,
+  WORKING_HEIGHT,
+  WORKING_WIDTH,
+  workingFrame,
+} from '../stores/working';
+import { useClock } from './duckClock';
+
+/** Height of the duck, in the letter around it: it grows with the text. */
+const HEIGHT_EM = 1.25;
+
+interface DuckMarkProps {
+  /** What the duck shows, and since when. */
+  duck: Duck;
+  /** The colours of the look in use. */
+  look: DuckLook;
+}
+
+/**
+ * Time between two frames. With less movement asked by the system, each
+ * duck goes slower but still moves: a duck that stands still says nothing,
+ * which is the whole point of it.
+ */
+function paceOf(kind: Duck['kind'], slow: boolean): number {
+  if (kind === 'working') return slow ? FRAME_MS * 3 : FRAME_MS;
+  if (kind === 'asking') return slow ? ASKING_MS * 2.5 : ASKING_MS;
+  return slow ? ASLEEP_MS * 2 : ASLEEP_MS;
+}
+
+/**
+ * The duck of a terminal, small enough for a tab or a row of the sidebar:
+ * it swims while the terminal works, looks up at a «?» while an agent waits
+ * for an answer, and sleeps when nothing happened for a while. The swimming
+ * duck shows nothing during the first second, like the duck under the
+ * terminal.
+ */
+export function DuckMark({ duck, look }: DuckMarkProps) {
+  const slow = prefersSlow();
+  const pace = paceOf(duck.kind, slow);
+  const time = useClock(pace);
+  const elapsed = Math.max(0, time - duck.since);
+  if (duck.kind === 'working' && elapsed < WORKING_DELAY_MS) return null;
+  const tick = Math.floor(elapsed / pace);
+  const frame =
+    duck.kind === 'working'
+      ? workingFrame(tick)
+      : duck.kind === 'asking'
+        ? askingFrame(tick)
+        : asleepFrame(tick);
+  const colours = duckColours(look);
+  const since = elapsedLabel(elapsed);
+  const label =
+    duck.kind === 'working'
+      ? `Trabajando desde hace ${since}`
+      : duck.kind === 'asking'
+        ? `Espera tu respuesta desde hace ${since}`
+        : `Sin hacer nada desde hace ${since}`;
+  return (
+    <svg
+      role="img"
+      aria-label={label}
+      viewBox={`0 0 ${WORKING_WIDTH} ${WORKING_HEIGHT}`}
+      shapeRendering="crispEdges"
+      style={{
+        height: `${HEIGHT_EM}em`,
+        width: `${(HEIGHT_EM * WORKING_WIDTH) / WORKING_HEIGHT}em`,
+      }}
+      className="shrink-0"
+    >
+      <title>{label}</title>
+      {marksOf(frame).map((mark) => (
+        <path key={mark} d={dotsPath(frame, mark)} style={{ fill: colours[mark] }} />
+      ))}
+    </svg>
+  );
+}

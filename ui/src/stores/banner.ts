@@ -105,7 +105,9 @@ export interface DuckLook {
  * The CSS colour of each mark of the duck, taken from the look in use: its
  * hat and band, and its 16 numbered colours for the rest. The shaded side
  * of the hat is the hat a little darker. `A` is the water the small duck
- * swims in (`stores/working`).
+ * swims in (`stores/working`), `Z` the «z» of the sleeping duck, in the
+ * colour of the text, and `Q` the «?» of the duck that waits for an
+ * answer, in the yellow of the number that counts requests.
  */
 export function duckColours(look: DuckLook): Record<string, string> {
   const { ansi } = look;
@@ -126,6 +128,8 @@ export function duckColours(look: DuckLook): Record<string, string> {
     G: '#f4f4f4',
     E: '#ffffff',
     A: `color-mix(in srgb, ${cyan} 75%, var(--term-bg))`,
+    Z: 'color-mix(in srgb, var(--term-fg) 70%, var(--term-bg))',
+    Q: '#facc15',
   };
 }
 

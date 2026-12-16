@@ -2,9 +2,9 @@ import type { ReactNode } from 'react';
 import { panelTextSize } from '../stores/settings';
 import type { MenuGroup, MenuItem } from '../stores/menu';
 import type { Split, Tab } from '../stores/tabs';
-import type { Work } from '../stores/attention';
+import type { Duck } from '../stores/attention';
 import type { DuckLook } from '../stores/banner';
-import { WorkingMark } from './WorkingMark';
+import { DuckMark } from './DuckMark';
 import { PilotIcon, WaitingBadge } from './AttentionMarks';
 import { NewTabMenu } from './NewTabMenu';
 import { useShortcutKeys } from '../stores/keys';
@@ -39,8 +39,8 @@ interface TabBarProps {
   badges: boolean;
   /** Tabs with the autopilot on. */
   autopilot: Record<number, boolean>;
-  /** Tabs at work: the duck swims in them. */
-  working: Record<number, Work>;
+  /** The duck of each tab that has one: it swims, asks or sleeps (see `Duck`). */
+  ducks: Record<number, Duck>;
   /** The colours of the look in use, for the duck (none until the configuration loads). */
   look?: DuckLook;
   /** Font of the look in use, as in the sidebar; `undefined` before the configuration is read. */
@@ -104,8 +104,8 @@ export function TabBar(props: TabBarProps) {
                 className={`flex h-full min-w-0 items-center gap-1.5 pr-1 pl-3 hover:text-fg ${focusRing}`}
               >
                 <span className="truncate">{tab.title}</span>
-                {props.look && props.working[tab.id] && (
-                  <WorkingMark since={props.working[tab.id]!.since} look={props.look} />
+                {props.look && props.ducks[tab.id] && (
+                  <DuckMark duck={props.ducks[tab.id]!} look={props.look} />
                 )}
                 {props.autopilot[tab.id] && (
                   <PilotIcon

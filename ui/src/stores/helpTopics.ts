@@ -120,11 +120,17 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'Un patito pequeño nada también en la pestaña y en la fila de la barra lateral de cada terminal que trabaja, aunque no la mires. Con el grupo plegado, sale en su cabecera.',
       },
       {
+        text: 'Cuando un agente te pregunta algo para seguir (un permiso, su plan o una pregunta con opciones), el patito pequeño mira un «?» amarillo hasta que respondes.',
+      },
+      {
+        text: 'Una terminal sin nada en marcha que pasa un minuto sin teclas ni salida se duerme: su patito cierra el ojo. Lo que escribes lo despierta.',
+      },
+      {
         text: 'Para detenerlo: Ctrl+C. Si hay texto seleccionado, Ctrl+C lo copia.',
         keys: 'Ctrl+C',
       },
       {
-        text: 'Con programas que hablan contigo (editores, ssh) el patito no sale. Con un agente de IA, el patito pequeño nada mientras piensa o usa sus herramientas, y se va cuando te pide permiso.',
+        text: 'Con programas que hablan contigo (editores, ssh) el patito no sale. Con un agente de IA, el patito pequeño nada mientras piensa o usa sus herramientas.',
       },
     ],
   },

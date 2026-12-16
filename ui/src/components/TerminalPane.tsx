@@ -31,9 +31,14 @@ import {
   type RulesFile,
 } from '../ipc';
 import { playDuckSqueak } from '../duckSound';
-import { useAttention, type AutopilotEntry } from '../stores/attention';
+import { sameDuck, useAttention, type AutopilotEntry, type Duck } from '../stores/attention';
 import { decide, parseRules, proposeRule, rejectionMessage } from '../stores/autopilot';
-import { describeRequest, detectPermission, type PermissionRequest } from '../stores/permissions';
+import {
+  AGENT_NAMES,
+  describeRequest,
+  detectPermission,
+  type PermissionRequest,
+} from '../stores/permissions';
 import { CONFIRM_MS, readDelay, sight, type Sighting } from '../stores/screenRead';
 import {
   detectPlanning,
@@ -50,7 +55,14 @@ import { usePrograms } from '../stores/programs';
 import { useRemote } from '../stores/remote';
 import { effectiveFontSize, loadFonts, panelTextSize, useSettings } from '../stores/settings';
 import { useTabs, type Tab } from '../stores/tabs';
-import { agentBusy, programOf, showsWorking } from '../stores/working';
+import {
+  agentBusy,
+  agentQuestion,
+  programOf,
+  showsWorking,
+  SLEEP_AFTER_MS,
+  typedByUser,
+} from '../stores/working';
 import { FOLDED_KEYS, questionBelow, type FoldedLink } from '../stores/folded';
 import { registerPaneActions } from '../stores/paneActions';
 import { currentBindings } from '../stores/keys';
@@ -219,9 +231,10 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
   // The folder the shell is in and its Git branch.
   const [place, setPlace] = useState<Place | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  // What this terminal is at: a command or an agent at work (see
-  // stores/attention). The duck under the terminal swims for commands.
-  const work = useAttention((state) => state.working[tab.id]);
+  // What the duck of this terminal shows: work, an agent's question or
+  // sleep (see stores/attention). The duck under the terminal swims for
+  // commands.
+  const duck = useAttention((state) => state.ducks[tab.id]);
   // A paste of several lines that waits for the user's yes.
   const [pendingPaste, setPendingPaste] = useState<{ text: string; lines: number } | null>(null);
   // Pictures just pasted or dropped, shown as thumbnails until the next command.
@@ -330,18 +343,86 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     let running: string | null = null;
     // The command the tab was opened with, until the shell starts it.
     let startCommand = tab.initialCommand ?? null;
+    // What the duck in the tab shows (see stores/attention) comes from what
+    // this terminal is at. A shell prompt has been seen (with the prompt
+    // marks): `running` at `null` means a prompt, not a shell starting.
+    let promptSeen = false;
+    // A command at work since then, `null` for none.
+    let commandSince: number | null = null;
+    // What the AI agent in the foreground is at, by its screen, and since
+    // when. `null` with no agent.
+    let agent: { state: 'working' | 'asking' | 'resting'; since: number } | null = null;
+    // The last thing typed, line shown by the shell or change of the above.
+    let stirredAt = Date.now();
+    // Nothing happened for `SLEEP_AFTER_MS` while at rest.
+    let asleep = false;
+    let sleepTimer = 0;
+    const showDuck = () => {
+      const next: Duck | null =
+        commandSince !== null
+          ? { kind: 'working', since: commandSince, by: 'command' }
+          : agent?.state === 'working'
+            ? { kind: 'working', since: agent.since, by: 'agent' }
+            : agent?.state === 'asking'
+              ? { kind: 'asking', since: agent.since }
+              : asleep
+                ? { kind: 'asleep', since: stirredAt }
+                : null;
+      const attention = useAttention.getState();
+      if (!sameDuck(attention.ducks[tab.id], next)) attention.setDuck(tab.id, next);
+    };
+    // Nothing runs: the shell waits at its prompt, or the agent for the
+    // user's next message. A program that talks with the user (an editor, a
+    // console) is running something.
+    const resting = () =>
+      commandSince === null && ((promptSeen && running === null) || agent?.state === 'resting');
+    // Falls asleep once nothing happened for long enough.
+    const doze = () => {
+      sleepTimer = 0;
+      if (disposed || asleep || !resting()) return;
+      const left = SLEEP_AFTER_MS - (Date.now() - stirredAt);
+      if (left > 0) {
+        sleepTimer = window.setTimeout(doze, left);
+        return;
+      }
+      asleep = true;
+      showDuck();
+    };
+    // Something happened: the duck wakes up, and counts again from now.
+    // Cheap, as it runs at every key and every output: the timer, once
+    // set, reads `stirredAt` when it goes off.
+    const stir = () => {
+      stirredAt = Date.now();
+      if (asleep) {
+        asleep = false;
+        showDuck();
+      }
+      if (!sleepTimer) sleepTimer = window.setTimeout(doze, SLEEP_AFTER_MS);
+    };
     // A command at work, or (`null`) none: an agent's work is left alone.
     const commandWork = (since: number | null) => {
-      const attention = useAttention.getState();
-      if (since !== null) attention.setWorking(tab.id, { since, by: 'command' });
-      else if (attention.working[tab.id]?.by === 'command') attention.setWorking(tab.id, null);
+      if (since === commandSince) return;
+      commandSince = since;
+      stir();
+      showDuck();
     };
-    // An agent at work, by what it shows at the bottom (see `agentBusy`).
-    const agentWork = (busy: boolean) => {
-      const attention = useAttention.getState();
-      const by = attention.working[tab.id]?.by;
-      if (busy && by !== 'agent') attention.setWorking(tab.id, { since: Date.now(), by: 'agent' });
-      if (!busy && by === 'agent') attention.setWorking(tab.id, null);
+    // What the AI agent `program` is at, by the bottom of its screen: an
+    // agent that asks (`asks`: a permission or its plan, or a question with
+    // answers to pick) waits for the user, one that shows the key that
+    // stops it works (see `agentBusy`). Other programs are not agents.
+    const readAgent = (program: string | null, rows: string[], asks: boolean) => {
+      const state =
+        program === null || !(program in AGENT_NAMES)
+          ? null
+          : asks || agentQuestion(program, rows) || questionBelow(rows)
+            ? 'asking'
+            : agentBusy(program, rows)
+              ? 'working'
+              : 'resting';
+      if (state === (agent?.state ?? null)) return;
+      agent = state === null ? null : { state, since: Date.now() };
+      stir();
+      showDuck();
     };
 
     // What an AI agent prints is read for a tip about it (see `agentTip`):
@@ -491,13 +572,15 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       unreadSince = 0;
       const program = running === null ? null : programOf(running);
       const rows = program === null ? [] : screenRows(term);
-      readPlanning(program === null ? null : detectPlanning(program, rows));
+      const planning = program === null ? null : detectPlanning(program, rows);
+      readPlanning(planning);
       const request = program === null ? null : detectPermission(program, rows);
+      // An agent that asks is waiting, not working: the duck looks up at a
+      // «?», next to the number.
+      readAgent(program, rows, request !== null || planning === 'approval');
       // Scrolled up in its own view, to see what it folded: the question
       // is below, out of sight and still waiting. Nothing changed.
       if (request === null && requestRef.current && questionBelow(rows)) return;
-      // An agent that asks is waiting, not working: the number shows instead.
-      agentWork(program !== null && request === null && agentBusy(program, rows));
       // An agent can draw its question in two goes, and a reading in the
       // middle of a redraw can miss it. A change counts once it reads the
       // same twice: one squeak, and no answer to half a question.
@@ -601,6 +684,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       onHint: setHint,
       onRun: (command) => {
         running = command;
+        agent = null;
         commandWork(showsWorking(command) ? Date.now() : null);
       },
       // The prompt is back: the command finished. The first prompt is also
@@ -608,8 +692,12 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       onPrompt: () => {
         running = startCommand;
         startCommand = null;
+        promptSeen = true;
         // Back at the prompt: nothing works any more, command or agent.
-        useAttention.getState().setWorking(tab.id, null);
+        commandSince = null;
+        agent = null;
+        stir();
+        showDuck();
         // The agent is gone: nothing of it waits any more, and its plan
         // offers nothing.
         settle();
@@ -750,6 +838,9 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       onData: (bytes) => {
         term.write(bytes, settle);
         readAgentOutput(bytes);
+        // What the shell or a command shows keeps the duck awake. An agent
+        // redraws its screen on its own: its state counts instead.
+        if (agent === null) stir();
       },
       // A pane that is already gone killed its own shell (see the cleanup
       // below); that exit must not close the tab a second time.
@@ -780,6 +871,9 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       // The line is read from the screen before Enter makes the shell move on.
       assist.beforeInput(data);
       send(data);
+      // What the user types wakes the duck up; what xterm.js answers on its
+      // own (focus, mouse) does not.
+      if (typedByUser(data)) stir();
       // The pasted pictures went with the command they were pasted into.
       if (data.includes('\r')) setPasted(null);
     });
@@ -805,6 +899,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       disposed = true;
       window.clearTimeout(tipTimer);
       window.clearTimeout(settleTimer);
+      window.clearTimeout(sleepTimer);
       useAttention.getState().forget(tab.id);
       observer.disconnect();
       window.removeEventListener('focus', refreshPlace);
@@ -1105,7 +1200,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
             <HintBar
               // The swimming duck stays when hints are turned off.
               hint={config.input.hints ? hint : null}
-              working={work?.by === 'command' ? work.since : null}
+              working={duck?.kind === 'working' && duck.by === 'command' ? duck.since : null}
               look={config.theme}
               visible={frame !== null}
               // The fourth numbered colour is yellow.
