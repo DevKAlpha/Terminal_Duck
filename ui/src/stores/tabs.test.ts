@@ -273,6 +273,10 @@ describe('saved layout', () => {
     store().selectProject(null);
     expect(save).not.toHaveBeenCalled();
 
+    // Editing a name is not saved; the new name is.
+    store().setRenaming(first!);
+    store().setRenaming(null);
+    expect(save).not.toHaveBeenCalled();
     store().rename(first!, 'Servidor');
     expect(save).toHaveBeenCalledTimes(1);
     expect(save.mock.calls[0]![0].projects[0].terminals[0].title).toBe('Servidor');

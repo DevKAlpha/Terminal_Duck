@@ -41,6 +41,11 @@ interface AttentionState {
   waiting: Record<number, AgentAsk>;
   /** The duck of each terminal that has one, by tab id (see `Duck`). */
   ducks: Record<number, Duck>;
+  /**
+   * The AI agent open in each terminal that has one, by tab id: its program
+   * (`claude`, `codex`...). Its tab and its row take the agent's colour.
+   */
+  agents: Record<number, string>;
   /** Terminals with the autopilot on, by tab id. */
   autopilot: Record<number, boolean>;
   /** What the autopilot of each terminal decided, newest last. */
@@ -53,6 +58,8 @@ interface AttentionState {
   markSeen: (tabId: number) => void;
   /** What the duck of the terminal shows now, `null` for nothing. */
   setDuck: (tabId: number, duck: Duck | null) => void;
+  /** The AI agent open in the terminal now, `null` for none. */
+  setAgent: (tabId: number, program: string | null) => void;
   setAutopilot: (tabId: number, on: boolean) => void;
   toggleAutopilot: (tabId: number) => void;
   record: (tabId: number, entry: AutopilotEntry) => void;
@@ -75,6 +82,7 @@ const without = <T>(map: Record<number, T>, key: number): Record<number, T> => {
 export const useAttention = create<AttentionState>((set) => ({
   waiting: {},
   ducks: {},
+  agents: {},
   autopilot: {},
   log: {},
   setWaiting: (tabId, ask) =>
@@ -86,6 +94,14 @@ export const useAttention = create<AttentionState>((set) => ({
     set((state) => ({
       ducks: duck ? { ...state.ducks, [tabId]: duck } : without(state.ducks, tabId),
     })),
+  setAgent: (tabId, program) =>
+    set((state) =>
+      state.agents[tabId] === (program ?? undefined)
+        ? state
+        : {
+            agents: program ? { ...state.agents, [tabId]: program } : without(state.agents, tabId),
+          },
+    ),
   setAutopilot: (tabId, on) =>
     set((state) => ({
       autopilot: on ? { ...state.autopilot, [tabId]: true } : without(state.autopilot, tabId),
@@ -104,6 +120,7 @@ export const useAttention = create<AttentionState>((set) => ({
     set((state) => ({
       waiting: without(state.waiting, tabId),
       ducks: without(state.ducks, tabId),
+      agents: without(state.agents, tabId),
       autopilot: without(state.autopilot, tabId),
       log: without(state.log, tabId),
     })),

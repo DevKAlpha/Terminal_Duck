@@ -15,6 +15,7 @@
 export type ShortcutId =
   | 'new-tab'
   | 'close-tab'
+  | 'rename-tab'
   | 'next-tab'
   | 'previous-tab'
   | 'go-to-tab'
@@ -115,6 +116,13 @@ export const ACTIONS: readonly ShortcutAction[] = [
     what: 'Cerrar la terminal',
     group: TERMINALS,
     defaults: ['Ctrl+Shift+W'],
+    scope: 'app',
+  },
+  {
+    id: 'rename-tab',
+    what: 'Cambiar el nombre de la terminal',
+    group: TERMINALS,
+    defaults: ['F2'],
     scope: 'app',
   },
   {

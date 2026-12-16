@@ -89,6 +89,8 @@ interface TabsState {
    * the one that has the keyboard.
    */
   split: Split | null;
+  /** The tab whose name is being edited in the tab bar, or `null`. Not saved. */
+  renaming: number | null;
 
   /** Opens a terminal for `shell` in the active group and shows it. */
   open: (shell: ShellProfile, options?: TabOptions) => void;
@@ -99,6 +101,8 @@ interface TabsState {
   /** Moves `step` terminals within the active group, wrapping around. */
   cycle: (step: 1 | -1) => void;
   rename: (id: number, title: string) => void;
+  /** Starts editing the name of a tab in the tab bar, or stops with `null`. */
+  setRenaming: (id: number | null) => void;
   /** Shows a group (a project, a set, or `null`) with the terminal it showed last. */
   selectProject: (id: string | null) => void;
   /** Creates a project for the folder `path` and shows it. */
@@ -214,6 +218,7 @@ export const useTabs = create<TabsState>((set) => ({
   activeId: null,
   lastActive: {},
   split: null,
+  renaming: null,
 
   open: (shell, options) =>
     set((state) => {
@@ -304,6 +309,8 @@ export const useTabs = create<TabsState>((set) => ({
     set((state) => ({
       tabs: state.tabs.map((tab) => (tab.id === id ? { ...tab, title } : tab)),
     })),
+
+  setRenaming: (id) => set({ renaming: id }),
 
   selectProject: (id) =>
     set((state) => {

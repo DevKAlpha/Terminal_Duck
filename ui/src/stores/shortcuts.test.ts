@@ -36,6 +36,7 @@ describe('the factory shortcuts', () => {
     expect(id('ctrl+shift+T')).toBe('new-tab');
     expect(id('ctrl+shift+t')).toBe('new-tab');
     expect(id('ctrl+shift+W')).toBe('close-tab');
+    expect(id('F2')).toBe('rename-tab');
     expect(id('ctrl+shift+B')).toBe('toggle-sidebar');
     expect(id('ctrl+shift+D')).toBe('toggle-split');
     expect(id('ctrl+shift+E')).toBe('other-half');
@@ -198,7 +199,8 @@ describe('checkCombo', () => {
   it('lets the terminal use moving keys, and F keys anywhere', () => {
     expect(check('End', 'accept-suggestion')).toEqual({});
     expect(check('Home', 'new-tab').error).toBeDefined();
-    expect(check('F2', 'new-tab')).toEqual({});
+    expect(check('F3', 'new-tab')).toEqual({});
+    expect(check('F2', 'new-tab').error).toContain('Cambiar el nombre');
   });
 
   it('warns about keys a shell uses, without refusing them', () => {

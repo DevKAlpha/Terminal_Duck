@@ -67,6 +67,13 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'El botón de cada terminal en la barra lateral la lleva a un conjunto, o la devuelve, sin reiniciarla.',
       },
       {
+        text: 'Cambia el nombre de una terminal como quieras: doble clic en su pestaña o en su fila, el lápiz de su fila, o la tecla para la terminal en uso.',
+        shortcuts: ['rename-tab'],
+      },
+      {
+        text: 'Mientras un agente de IA está abierto en una terminal, su pestaña y su fila llevan el color del agente. Un shell o un comando del sistema no cambian de color.',
+      },
+      {
         text: 'Cambiar de proyecto o de conjunto no detiene nada: lo que corre en los demás sigue corriendo.',
         shortcuts: ['next-project', 'previous-project'],
       },
