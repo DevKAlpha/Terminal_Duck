@@ -2,6 +2,8 @@
  * The marks of an AI agent that waits for the user, and of the autopilot.
  * Yellow, like the duck: it is the duck that squeaks when an agent waits.
  */
+import { dotsPath, duckColours, marksOf, ROBOT_DUCK } from '../stores/banner';
+import { useSettings } from '../stores/settings';
 
 interface WaitingBadgeProps {
   count: number;
@@ -30,7 +32,7 @@ interface PilotIconProps {
   title?: string;
 }
 
-/** A paper plane: the autopilot. */
+/** A paper plane: the autopilot, while it is off. */
 export function PilotIcon({ className = '', title }: PilotIconProps) {
   return (
     <svg
@@ -47,6 +49,49 @@ export function PilotIcon({ className = '', title }: PilotIconProps) {
       {title && <title>{title}</title>}
       <path d="M1.8 7.4 14.2 2.2l-3.6 11.6-3-4.4z" />
       <path d="m7.6 9.4 6.6-7.2" />
+    </svg>
+  );
+}
+
+interface AutopilotMarkProps {
+  /** Whether the autopilot is on: a robot duck then, a paper plane otherwise. */
+  on: boolean;
+  /** Its size and colour, for the paper plane. The robot duck takes the height of the text. */
+  className?: string;
+  /** Tooltip; without it the mark is decoration. */
+  title?: string;
+}
+
+/** Height of the robot duck, in the letter around it, like the duck of the tabs. */
+const ROBOT_HEIGHT_EM = 1.1;
+const ROBOT_WIDTH = ROBOT_DUCK[0]!.length;
+
+/**
+ * The mark of the autopilot: a robot duck while it is on, in the colours of
+ * the look in use; the paper plane while it is off, and before the
+ * configuration is read.
+ */
+export function AutopilotMark({ on, className = '', title }: AutopilotMarkProps) {
+  const look = useSettings((state) => state.config?.theme);
+  if (!on || !look) return <PilotIcon className={className} title={title} />;
+  const colours = duckColours(look);
+  return (
+    <svg
+      viewBox={`0 0 ${ROBOT_WIDTH} ${ROBOT_DUCK.length}`}
+      shapeRendering="crispEdges"
+      style={{
+        height: `${ROBOT_HEIGHT_EM}em`,
+        width: `${(ROBOT_HEIGHT_EM * ROBOT_WIDTH) / ROBOT_DUCK.length}em`,
+      }}
+      className="shrink-0"
+      role={title ? 'img' : undefined}
+      aria-label={title}
+      aria-hidden={title ? undefined : true}
+    >
+      {title && <title>{title}</title>}
+      {marksOf(ROBOT_DUCK).map((mark) => (
+        <path key={mark} d={dotsPath(ROBOT_DUCK, mark)} style={{ fill: colours[mark] }} />
+      ))}
     </svg>
   );
 }

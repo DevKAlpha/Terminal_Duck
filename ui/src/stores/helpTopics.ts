@@ -180,7 +180,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Responde por ti a los agentes de IA cuando piden permiso, según tus reglas, escritas en un archivo .md.',
     items: [
       {
-        text: 'Enciéndelo con el botón «Piloto automático» de la barra inferior de cada terminal. La primera vez eliges tu .md o creas uno de ejemplo.',
+        text: 'Enciéndelo con el botón «Piloto automático» de la barra inferior de cada terminal. La primera vez eliges tu .md o creas uno de ejemplo. Encendido, su marca es un patito robótico, también en la pestaña.',
         shortcuts: ['autopilot'],
       },
       {

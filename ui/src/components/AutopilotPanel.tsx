@@ -3,7 +3,7 @@ import type { AutopilotEntry } from '../stores/attention';
 import type { RuleError } from '../stores/autopilot';
 import { describeRequest, type PermissionRequest } from '../stores/permissions';
 import { PLANNING_AGENT } from '../stores/planning';
-import { PilotIcon } from './AttentionMarks';
+import { AutopilotMark } from './AttentionMarks';
 
 /** What the autopilot needs to say above a terminal. */
 export type PanelState =
@@ -36,6 +36,8 @@ export type PanelState =
 interface AutopilotPanelProps {
   state: PanelState;
   log: AutopilotEntry[];
+  /** Whether the autopilot of the terminal is on: its mark is then the robot duck. */
+  on: boolean;
   /** The letter of the look and its size, like the sidebar. */
   font?: CSSProperties;
   onChoose: () => void;
@@ -66,6 +68,7 @@ const time = (at: number) =>
 export function AutopilotPanel({
   state,
   log,
+  on,
   font,
   onChoose,
   onCreate,
@@ -90,7 +93,7 @@ export function AutopilotPanel({
       }}
     >
       <div className="flex items-start gap-2">
-        <PilotIcon className="mt-0.5 size-4 shrink-0 text-accent" />
+        <AutopilotMark on={on} className="mt-0.5 size-4 shrink-0 text-accent" />
         <div className="min-w-0 flex-1 space-y-1.5">
           {state.kind === 'setup' && (
             <p>

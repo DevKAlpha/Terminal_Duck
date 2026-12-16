@@ -107,7 +107,10 @@ export interface DuckLook {
  * of the hat is the hat a little darker. `A` is the water the small duck
  * swims in (`stores/working`), `Z` the «z» of the sleeping duck, in the
  * colour of the text, and `Q` the «?» of the duck that waits for an
- * answer, in the yellow of the number that counts requests.
+ * answer, in the yellow of the number that counts requests. The robot duck
+ * of the autopilot (`ROBOT_DUCK`) is steel (`M`, darker `N`), with a
+ * light at the tip of its antenna (`R`, the red of the look) and a visor
+ * that glows (`L`).
  */
 export function duckColours(look: DuckLook): Record<string, string> {
   const { ansi } = look;
@@ -130,8 +133,29 @@ export function duckColours(look: DuckLook): Record<string, string> {
     A: `color-mix(in srgb, ${cyan} 75%, var(--term-bg))`,
     Z: 'color-mix(in srgb, var(--term-fg) 70%, var(--term-bg))',
     Q: '#facc15',
+    M: '#b4bcc6',
+    N: '#6c7682',
+    L: '#5ce1ff',
+    R: red,
   };
 }
+
+/**
+ * The duck of the autopilot, a robot: an antenna with a light where the
+ * hat goes, a visor for an eye, a steel body with a plate for a wing. The
+ * same shape as the small duck that swims (`stores/working`), facing the
+ * same way, so they read as one family.
+ */
+export const ROBOT_DUCK = [
+  '......R....',
+  '......N....',
+  '....MMMM...',
+  '....MLLMOO.',
+  '....MMMM...',
+  'M..MMMMM...',
+  'MMMMMMMMMM.',
+  '.MMMNNMMM..',
+];
 
 /** The dots of `text` in one row, one empty column between letters. */
 export function textDots(text: string): string[] {
