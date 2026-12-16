@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { DUCK, dotsPath, duckGrid, hatOf, marksOf, textDots } from './banner';
+import {
+  DUCK,
+  dotsPath,
+  duckColours,
+  duckGrid,
+  hatOf,
+  marksOf,
+  ROBOT_DUCK,
+  textDots,
+} from './banner';
 
 describe('textDots', () => {
   it('puts the letters side by side with one empty column between them', () => {
@@ -68,5 +77,27 @@ describe('the hats', () => {
     const ghost = duckGrid('gibus').slice(0, 6).join('\n');
     expect(ghost).toContain('G');
     expect(ghost.match(/K/g)).toHaveLength(2);
+  });
+});
+
+describe('the robot duck of the autopilot', () => {
+  const look = {
+    preset: 'classic',
+    ansi: Array.from({ length: 16 }, (_, i) => `#0000${i.toString(16).padStart(2, '0')}`),
+    hat: '#ffffff',
+    hat_band: '#000000',
+  };
+
+  it('has the shape of the small duck, every dot with a colour', () => {
+    // Eleven dots wide, like the duck that swims in the tabs.
+    expect(ROBOT_DUCK.every((row) => row.length === 11)).toBe(true);
+    const colours = duckColours(look);
+    for (const mark of marksOf(ROBOT_DUCK)) expect(colours[mark]).toBeDefined();
+  });
+
+  it('wears an antenna with a light where the others wear a hat', () => {
+    expect(ROBOT_DUCK[0]).toContain('R');
+    expect(duckColours(look).R).toBe(look.ansi[1]);
+    expect(marksOf(ROBOT_DUCK)).not.toContain('W');
   });
 });

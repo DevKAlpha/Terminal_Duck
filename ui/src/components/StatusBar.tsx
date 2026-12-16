@@ -1,7 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import type { Place, SshHost } from '../ipc';
 import { sshCommand } from '../stores/remote';
-import { PilotIcon } from './AttentionMarks';
+import { AutopilotMark } from './AttentionMarks';
 import { PopupMenu } from './PopupMenu';
 import { useShortcutKeys } from '../stores/keys';
 
@@ -256,7 +256,7 @@ export function StatusBar(props: StatusBarProps) {
           onClick={props.autopilot.onToggle}
           className={`${action} ${props.autopilot.on ? 'text-accent' : ''}`}
         >
-          <PilotIcon className="size-3.5" />
+          <AutopilotMark on={props.autopilot.on} className="size-3.5" />
           <span className={label}>
             Piloto automático
             {props.autopilot.on && props.autopilot.rules !== null && ` · ${props.autopilot.rules}`}

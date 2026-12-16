@@ -1196,6 +1196,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
         <AutopilotPanel
           key={shownPanel.kind === 'ask' ? shownPanel.request.id : shownPanel.kind}
           state={shownPanel}
+          on={autopilotOn}
           font={panelFont}
           log={log}
           onChoose={() =>

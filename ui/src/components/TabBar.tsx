@@ -5,7 +5,7 @@ import type { Split, Tab } from '../stores/tabs';
 import type { Duck } from '../stores/attention';
 import type { DuckLook } from '../stores/banner';
 import { DuckMark } from './DuckMark';
-import { PilotIcon, WaitingBadge } from './AttentionMarks';
+import { AutopilotMark, WaitingBadge } from './AttentionMarks';
 import { NewTabMenu } from './NewTabMenu';
 import { NameInput } from './NameInput';
 import { TINT, tintStyle } from '../stores/agentTint';
@@ -146,7 +146,8 @@ export function TabBar(props: TabBarProps) {
                     <DuckMark duck={props.ducks[tab.id]!} look={props.look} />
                   )}
                   {props.autopilot[tab.id] && (
-                    <PilotIcon
+                    <AutopilotMark
+                      on
                       className="size-3.5 shrink-0 text-accent"
                       title="Piloto automático encendido"
                     />
