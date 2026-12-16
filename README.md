@@ -189,6 +189,7 @@ La tabla muestra los de fábrica:
 | ------------------------------- | ---------------------------------------------------------------- |
 | `Ctrl+Shift+T`                  | Nueva pestaña con el shell predeterminado, sin preguntar         |
 | `Ctrl+Shift+W`                  | Cerrar pestaña                                                   |
+| `F2`                            | Cambiar el nombre de la terminal en uso, en su pestaña           |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab`   | Pestaña siguiente / anterior, dentro del proyecto                |
 | `Ctrl+Shift+B`                  | Mostrar u ocultar la barra de proyectos                          |
 | `Ctrl+Shift+D`                  | Vista dividida: dos terminales lado a lado, o volver a una       |
@@ -220,7 +221,25 @@ La tabla muestra los de fábrica:
 | `Shift+Enter`                   | Línea nueva sin enviar, en agentes de IA                         |
 | Clic en un enlace               | Abrir una dirección web en el navegador                          |
 | Clic en una ruta                | Mostrar el archivo o la carpeta en el explorador de archivos     |
-| `F2` o doble clic en un nombre  | Cambiar el nombre de un proyecto, un conjunto o una terminal     |
+| Doble clic en un nombre         | Cambiar el nombre de una pestaña, un proyecto o un conjunto      |
+
+### Nombre y color de cada terminal
+
+**Cambiar el nombre.** Cada terminal se llama como quieras.
+
+- `F2` cambia el de la terminal en uso, en su pestaña.
+- También un doble clic en su pestaña o en su fila de la barra lateral, o el lápiz que sale al pasar el ratón por su fila.
+- En la barra lateral, `F2` sobre un nombre que tiene el teclado cambia ese, también el de un proyecto o un conjunto.
+- `Enter` o salir de la casilla guarda el nombre. `Esc` lo deja como estaba, y un nombre vacío también.
+- El nombre se guarda con su proyecto o su conjunto.
+- `F2` ya no llega al shell. PowerShell 7 lo usa para cambiar la vista de sus predicciones: si lo usas, elige otra tecla en la lista de atajos (`F1`).
+
+**El color del agente.** Mientras un agente de IA está abierto en una terminal, su pestaña y su fila de la barra lateral llevan su color, en un tono suave con un borde fino.
+
+- Claude Code terracota, Codex verde, Gemini CLI azul, OpenCode cian y GitHub Copilot CLI morado.
+- El color sale al abrir el agente y se va al salir de él. Mientras tanto no cambia, trabaje, pregunte o espere: eso lo dice el patito.
+- Un shell, un script o un comando del sistema no cambian de color.
+- El agente se reconoce por el comando que lo abre, así que hacen falta las marcas de prompt del shell, como para sus avisos.
 
 ### Proyectos
 
@@ -806,6 +825,7 @@ Los datos están en la carpeta local del equipo, no en la que se sincroniza con 
 | `stores/banner`, `components/Welcome`                                                | El rótulo: rejillas de puntos convertidas en formas                                                                                                              |
 | `components/TerminalPane`                                                            | Una pestaña: una pantalla de xterm.js unida a una sesión                                                                                                         |
 | `components/Sidebar`, `SidebarIcon`                                                  | Barra lateral e iconos propios                                                                                                                                   |
+| `components/NameInput`, `stores/agentTint`                                           | Cambiar un nombre en su sitio, y el color de cada agente en su pestaña y su fila                                                                                 |
 | `stores/permissions`                                                                 | Lee del final de la pantalla la petición de permiso de un agente: qué pide y con qué teclas se responde                                                          |
 | `stores/asks`                                                                        | Todo lo que un agente pregunta para seguir (un permiso, su plan, una pregunta con opciones) y el texto de su aviso                                               |
 | `stores/autopilot`, `components/AutopilotPanel`                                      | Las reglas del piloto automático: leerlas, decidir con los límites de seguridad y proponer la regla                                                              |
@@ -907,7 +927,7 @@ cargo test --workspace
 
 ### Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 349 de la interfaz (Vitest) y 183 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 352 de la interfaz (Vitest) y 183 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
 - **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas y los conjuntos, el rótulo, lo que pliegan los agentes y los fotogramas de los patitos.
