@@ -48,7 +48,6 @@ import { runPaneAction } from './stores/paneActions';
 import { missingTools, useTools } from './stores/tools';
 import { displayVersion, useUpdate } from './stores/update';
 import { useAttention } from './stores/attention';
-import { primeDuckSound } from './duckSound';
 import { setAttention } from './ipc';
 
 /**
@@ -139,8 +138,6 @@ async function start() {
   persistWorkspace((workspace) => void saveWorkspace(workspace));
   void useHistory.getState().load();
   void useUpdate.getState().load();
-  // Web views keep sound off until the user does something: the first key wakes it.
-  primeDuckSound();
   // The first time, the user says which shell opens by default.
   const { config, shells } = useSettings.getState();
   if (needsShellChoice(config, shells)) useSettings.getState().setShellChoice(true);

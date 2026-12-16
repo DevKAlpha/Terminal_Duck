@@ -26,3 +26,8 @@ term-paste = { path = "../crates/paste" }
 term-pty = { path = "../crates/pty" }
 term-shell = { path = "../crates/shell" }
 term-tools = { path = "../crates/tools" }
+
+# Which window is in front, asked of Windows itself (see attention.rs). The
+# same version Tauri uses, so its window handle is the same type.
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }

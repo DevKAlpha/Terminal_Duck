@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   agentBusy,
-  agentQuestion,
   askingFrame,
   asleepFrame,
   elapsedLabel,
@@ -148,43 +147,6 @@ describe('workingFrame', () => {
     expect(water(1).slice(0, -1)).toBe(water(0).slice(1));
     // The waves repeat every six dots, so six frames bring them back.
     expect(water(6)).toBe(water(0));
-  });
-});
-
-describe('agentQuestion', () => {
-  // A question with answers to pick from, in Claude Code 2.1.348.
-  const question = [
-    '  Ask · Site colour',
-    '  Which colour do you prefer for the site: red or blue?',
-    '  ❯ 1. Blue',
-    "       Use blue as the site's main colour.",
-    '    2. Red',
-    "       Use red as the site's main colour.",
-    '    3. Type something else',
-    '  ↑/↓ to navigate · enter to select · esc to cancel',
-  ];
-
-  it('sees the question of Claude Code by its bottom line', () => {
-    expect(agentQuestion('claude', question)).toBe(true);
-    expect(agentQuestion('claude', [...question, '', ''])).toBe(true);
-  });
-
-  it('its own menus, opened by the user, are not a question', () => {
-    const model = [
-      '  ❯ 5.  Haiku 5.5 ✔            Fastest for quick answers',
-      '  ↑/↓ to navigate · s to use this session only · enter to save · esc to cancel',
-    ];
-    expect(agentQuestion('claude', model)).toBe(false);
-    expect(agentQuestion('claude', ['  ⏸ manual mode on · ? for shortcuts'])).toBe(false);
-  });
-
-  it('the same words higher up are part of the conversation', () => {
-    const below = ['', '────', '❯ ', '────', '  ? for shortcuts', 'x', 'y'];
-    expect(agentQuestion('claude', [question.at(-1)!, ...below])).toBe(false);
-  });
-
-  it('knows nothing of other programs', () => {
-    expect(agentQuestion('vim', question)).toBe(false);
   });
 });
 

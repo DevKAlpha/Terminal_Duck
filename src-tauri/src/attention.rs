@@ -9,6 +9,11 @@
 //! When the user has to answer, the window also asks for a notification of
 //! the system, with what the agent asks. It is shown from here, not from the
 //! page, and only while the window is not the one in use.
+//!
+//! Whether the window is the one in use is asked of the system each time
+//! (`in_use`). The web view's own idea (`document.hasFocus()`) and the
+//! focus Tauri keeps both stay "focused" after the window is minimized from
+//! the taskbar: the user was taken as looking, and nothing told them.
 
 // The overlay picture is drawn only on Windows; other systems get a badge.
 #![cfg_attr(not(windows), allow(dead_code))]
@@ -16,6 +21,32 @@
 #[cfg(windows)]
 use tauri::image::Image;
 use tauri::{UserAttentionType, Window};
+
+/// Whether `window` is the one in use: in front of the others and not
+/// minimized. On Windows the system says which window is in front.
+pub fn in_use<R: tauri::Runtime>(window: &Window<R>) -> bool {
+    #[cfg(windows)]
+    {
+        use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, IsIconic};
+        let Ok(hwnd) = window.hwnd() else {
+            return window.is_focused().unwrap_or(false);
+        };
+        // SAFETY: both only read the state of a window by its handle; a
+        // handle that is gone gives "not in front" and "not minimized".
+        unsafe { GetForegroundWindow() == hwnd && !IsIconic(hwnd).as_bool() }
+    }
+    #[cfg(not(windows))]
+    {
+        window.is_focused().unwrap_or(false) && !window.is_minimized().unwrap_or(false)
+    }
+}
+
+/// Whether the window is the one in use, for the page: a request the user
+/// is looking at does not squeak (see `in_use`).
+#[tauri::command]
+pub fn window_in_use(window: Window) -> bool {
+    in_use(&window)
+}
 
 /// Side of the overlay picture, in pixels.
 const SIZE: usize = 32;
@@ -66,7 +97,7 @@ pub fn set_attention(window: Window, count: u32, ask: bool) {
     {
         let _ = window.set_badge_count((count > 0).then_some(i64::from(count)));
     }
-    if ask && !window.is_focused().unwrap_or(true) {
+    if ask && !in_use(&window) {
         let _ = window.request_user_attention(Some(UserAttentionType::Informational));
     }
 }
@@ -97,7 +128,7 @@ pub fn notify_user<R: tauri::Runtime>(
     body: String,
 ) -> Result<(), String> {
     use tauri_plugin_notification::NotificationExt;
-    if window.is_focused().unwrap_or(false) && !window.is_minimized().unwrap_or(false) {
+    if in_use(&window) {
         return Ok(());
     }
     app.notification()

@@ -114,7 +114,7 @@ export function TabBar(props: TabBarProps) {
                   />
                 )}
                 {props.badges && tab.id in props.waiting && (
-                  <WaitingBadge count={1} label="Un agente espera tu permiso" />
+                  <WaitingBadge count={1} label="Un agente espera tu respuesta" />
                 )}
               </button>
               <button

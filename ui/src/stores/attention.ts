@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { PermissionRequest } from './permissions';
+import type { AgentAsk } from './asks';
 
 /** One decision about a request, for the autopilot's log. */
 export interface AutopilotEntry {
@@ -34,17 +34,18 @@ export const LOG_SIZE = 30;
 
 interface AttentionState {
   /**
-   * Terminals whose agent waits for the user's permission, by tab id, and
-   * the user has not seen it yet: what the numbers count.
+   * Terminals whose agent waits for the user's answer (a permission, its
+   * plan, a question; see `stores/asks`), by tab id, and the user has not
+   * seen it yet: what the numbers count.
    */
-  waiting: Record<number, PermissionRequest>;
+  waiting: Record<number, AgentAsk>;
   /** The duck of each terminal that has one, by tab id (see `Duck`). */
   ducks: Record<number, Duck>;
   /** Terminals with the autopilot on, by tab id. */
   autopilot: Record<number, boolean>;
   /** What the autopilot of each terminal decided, newest last. */
   log: Record<number, AutopilotEntry[]>;
-  setWaiting: (tabId: number, request: PermissionRequest | null) => void;
+  setWaiting: (tabId: number, ask: AgentAsk | null) => void;
   /**
    * The user is looking at the terminal: its request stops counting. The
    * agent may still wait; a new request counts again.
@@ -76,9 +77,9 @@ export const useAttention = create<AttentionState>((set) => ({
   ducks: {},
   autopilot: {},
   log: {},
-  setWaiting: (tabId, request) =>
+  setWaiting: (tabId, ask) =>
     set((state) => ({
-      waiting: request ? { ...state.waiting, [tabId]: request } : without(state.waiting, tabId),
+      waiting: ask ? { ...state.waiting, [tabId]: ask } : without(state.waiting, tabId),
     })),
   markSeen: (tabId) => set((state) => ({ waiting: without(state.waiting, tabId) })),
   setDuck: (tabId, duck) =>
@@ -142,7 +143,7 @@ export function countWaiting(waiting: Record<number, unknown>, tabIds: number[])
   return tabIds.filter((id) => id in waiting).length;
 }
 
-/** The number to show to the user, in words: «2 agentes esperan tu permiso». */
+/** The number to show to the user, in words: «2 agentes esperan tu respuesta». */
 export function waitingLabel(count: number): string {
-  return count === 1 ? '1 agente espera tu permiso' : `${count} agentes esperan tu permiso`;
+  return count === 1 ? '1 agente espera tu respuesta' : `${count} agentes esperan tu respuesta`;
 }

@@ -25,6 +25,7 @@ import {
   revealPath,
   sessionPlace,
   spawnPty,
+  windowInUse,
   writePty,
   type Config,
   type Place,
@@ -33,12 +34,8 @@ import {
 import { playDuckSqueak } from '../duckSound';
 import { sameDuck, useAttention, type AutopilotEntry, type Duck } from '../stores/attention';
 import { decide, parseRules, proposeRule, rejectionMessage } from '../stores/autopilot';
-import {
-  AGENT_NAMES,
-  describeRequest,
-  detectPermission,
-  type PermissionRequest,
-} from '../stores/permissions';
+import { askTitle, detectAsk, permissionAsk, type AgentAsk } from '../stores/asks';
+import { AGENT_NAMES, describeRequest, type PermissionRequest } from '../stores/permissions';
 import { CONFIRM_MS, readDelay, sight, type Sighting } from '../stores/screenRead';
 import {
   detectPlanning,
@@ -55,14 +52,7 @@ import { usePrograms } from '../stores/programs';
 import { useRemote } from '../stores/remote';
 import { effectiveFontSize, loadFonts, panelTextSize, useSettings } from '../stores/settings';
 import { useTabs, type Tab } from '../stores/tabs';
-import {
-  agentBusy,
-  agentQuestion,
-  programOf,
-  showsWorking,
-  SLEEP_AFTER_MS,
-  typedByUser,
-} from '../stores/working';
+import { agentBusy, programOf, showsWorking, SLEEP_AFTER_MS, typedByUser } from '../stores/working';
 import { FOLDED_KEYS, questionBelow, type FoldedLink } from '../stores/folded';
 import { registerPaneActions } from '../stores/paneActions';
 import { currentBindings } from '../stores/keys';
@@ -273,6 +263,8 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
   // What the effect below knows and the rest of the pane uses.
   const placeRef = useRef<Place | null>(null);
   const requestRef = useRef<PermissionRequest | null>(null);
+  // What the agent asks now, a request for permission or not (see stores/asks).
+  const askRef = useRef<AgentAsk | null>(null);
   const sendRef = useRef<(data: string) => void>(() => {});
   const pilotRef = useRef<(request: PermissionRequest) => void>(() => {});
   const planPhaseRef = useRef<PlanPhase>('idle');
@@ -407,14 +399,14 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       showDuck();
     };
     // What the AI agent `program` is at, by the bottom of its screen: an
-    // agent that asks (`asks`: a permission or its plan, or a question with
-    // answers to pick) waits for the user, one that shows the key that
+    // agent that asks (`asks`: see stores/asks) waits for the user, also
+    // while the user scrolled its view up, and one that shows the key that
     // stops it works (see `agentBusy`). Other programs are not agents.
     const readAgent = (program: string | null, rows: string[], asks: boolean) => {
       const state =
         program === null || !(program in AGENT_NAMES)
           ? null
-          : asks || agentQuestion(program, rows) || questionBelow(rows)
+          : asks || questionBelow(rows)
             ? 'asking'
             : agentBusy(program, rows)
               ? 'working'
@@ -469,19 +461,27 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     let unreadSince = 0;
     // The request that counts, and a change seen once.
     let sighting: Sighting = { shown: null };
+    // Whether the user is looking at this very terminal: it is the one on
+    // screen, and the window is the one in use. The system says that: the
+    // web view's own focus stays on after the window is minimized, and
+    // every question after it went unheard.
+    const looking = (): Promise<boolean> =>
+      activeRef.current ? windowInUse().catch(() => document.hasFocus()) : Promise.resolve(false);
     // The user has to answer: the duck squeaks and, with the window out of
-    // sight, the system shows what the agent asks.
-    const squeak = (request: PermissionRequest | null) => {
+    // sight, the system shows what the agent asks. Not while the user is
+    // looking at this very terminal; nothing else holds it back.
+    const squeak = (ask: AgentAsk) => {
       const notifications = useSettings.getState().config?.notifications;
-      // Not while the user is looking at this very terminal.
-      const looking = activeRef.current && document.hasFocus();
-      if (!notifications || looking) return;
-      if (notifications.sound) playDuckSqueak(notifications.volume);
-      if (notifications.system && request) {
-        void notifyUser(`${request.agent} espera tu permiso`, describeRequest(request)).catch(
-          () => {},
-        );
-      }
+      if (!notifications) return;
+      void looking().then((seen) => {
+        if (seen || disposed) return;
+        if (notifications.system) void notifyUser(askTitle(ask), ask.text).catch(() => {});
+        try {
+          if (notifications.sound) playDuckSqueak(notifications.volume);
+        } catch {
+          // No sound this time: the number and the system still tell.
+        }
+      });
     };
     // An agent that plans: preparing the autopilot's rules is offered, once
     // per run of the agent, to a project without rules and with the
@@ -524,7 +524,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
         proposal: guarded ? null : proposeRule(request, cwd),
         learning: true,
       });
-      squeak(request);
+      squeak(permissionAsk(request));
     };
     // The plan approved: what it names goes into the rules, and the user
     // says how the autopilot goes on. The plan is read from the agent's file
@@ -574,28 +574,27 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       const rows = program === null ? [] : screenRows(term);
       const planning = program === null ? null : detectPlanning(program, rows);
       readPlanning(planning);
-      const request = program === null ? null : detectPermission(program, rows);
+      // A permission, its plan or a question: anything the agent waits for.
+      const ask = program === null ? null : detectAsk(program, rows, planning);
+      const request = ask?.request ?? null;
       // An agent that asks is waiting, not working: the duck looks up at a
       // «?», next to the number.
-      readAgent(program, rows, request !== null || planning === 'approval');
+      readAgent(program, rows, ask !== null);
       // Scrolled up in its own view, to see what it folded: the question
       // is below, out of sight and still waiting. Nothing changed.
-      if (request === null && requestRef.current && questionBelow(rows)) return;
+      if (ask === null && askRef.current && questionBelow(rows)) return;
       // An agent can draw its question in two goes, and a reading in the
       // middle of a redraw can miss it. A change counts once it reads the
       // same twice: one squeak, and no answer to half a question.
-      const { now, verdict } = sight(sighting, request?.id ?? null);
+      const { now, verdict } = sight(sighting, ask?.id ?? null);
       sighting = now;
       if (verdict === 'same') return;
       if (verdict === 'again') {
         settleTimer = window.setTimeout(readRequest, CONFIRM_MS);
         return;
       }
+      askRef.current = ask;
       requestRef.current = request;
-      // A request the user is looking at does not count: the number is for
-      // terminals out of sight.
-      const looking = activeRef.current && document.hasFocus();
-      useAttention.getState().setWaiting(tab.id, looking ? null : request);
       if (!request) {
         // Answered, here or in the agent: its question goes too.
         setPanel((current) =>
@@ -603,11 +602,22 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
             ? restingPanel(learningPathRef.current)
             : current,
         );
+      }
+      if (!ask) {
+        useAttention.getState().setWaiting(tab.id, null);
         return;
       }
-      if (useAttention.getState().autopilot[tab.id]) pilotRef.current(request);
+      // A question the user is looking at does not count: the number is
+      // for terminals out of sight.
+      void looking().then((seen) => {
+        if (!disposed && askRef.current?.id === ask.id) {
+          useAttention.getState().setWaiting(tab.id, seen ? null : ask);
+        }
+      });
+      if (!request) squeak(ask);
+      else if (useAttention.getState().autopilot[tab.id]) pilotRef.current(request);
       else if (planPhaseRef.current === 'learning' && request.keys) askWhileLearning(request);
-      else squeak(request);
+      else squeak(ask);
     };
     const settle = () => {
       if (running === null && sighting.shown === null) return;
@@ -626,7 +636,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     pilotRef.current = (request) => {
       if (!request.keys) {
         setPanel({ kind: 'manual', request });
-        squeak(request);
+        squeak(permissionAsk(request));
         return;
       }
       const keys = request.keys;
@@ -638,7 +648,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
           if (!useAttention.getState().autopilot[tab.id]) return;
           if (!file) {
             setPanel({ kind: 'setup' });
-            squeak(request);
+            squeak(permissionAsk(request));
             return;
           }
           const parsed = parseRules(file.text);
@@ -665,7 +675,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
               reason: decision.reason,
               proposal: guarded ? null : proposeRule(request, cwd),
             });
-            squeak(request);
+            squeak(permissionAsk(request));
           }
         });
     };
@@ -723,6 +733,12 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       settle();
     };
     window.addEventListener('focus', readOnFocus);
+    // Coming back from a minimized window may bring no focus event (see
+    // `looking`): a click or a key in the terminal says it is seen.
+    const seen = () => {
+      if (tab.id in useAttention.getState().waiting) useAttention.getState().markSeen(tab.id);
+    };
+    host.addEventListener('pointerdown', seen);
     assistRef.current = assist;
 
     // Files go into a terminal as their paths, written for its shell. That
@@ -808,7 +824,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       if (!claudeRuns()) return false;
       // From the keyboard: the rest of the change it asks for, if it asks;
       // else the whole record of what it did.
-      const shown = kind === 'any' ? (requestRef.current ? 'above' : 'expand') : kind;
+      const shown = kind === 'any' ? (askRef.current ? 'above' : 'expand') : kind;
       send(FOLDED_KEYS[shown]);
       return true;
     };
@@ -871,9 +887,12 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       // The line is read from the screen before Enter makes the shell move on.
       assist.beforeInput(data);
       send(data);
-      // What the user types wakes the duck up; what xterm.js answers on its
-      // own (focus, mouse) does not.
-      if (typedByUser(data)) stir();
+      // What the user types wakes the duck up and says the terminal is
+      // seen; what xterm.js answers on its own (focus, mouse) does not.
+      if (typedByUser(data)) {
+        stir();
+        seen();
+      }
       // The pasted pictures went with the command they were pasted into.
       if (data.includes('\r')) setPasted(null);
     });
@@ -904,6 +923,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       observer.disconnect();
       window.removeEventListener('focus', refreshPlace);
       window.removeEventListener('focus', readOnFocus);
+      host.removeEventListener('pointerdown', seen);
       void dropped.then((stop) => stop()).catch(() => {});
       pathLinks.dispose();
       foldedLinks.dispose();
