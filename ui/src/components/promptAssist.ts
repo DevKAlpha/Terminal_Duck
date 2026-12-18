@@ -292,8 +292,31 @@ export function attachPromptAssist(term: Terminal, options: PromptAssistOptions)
         select(line, move);
         return true;
       }
+      // With Shift, Ctrl+Shift selects by words, as in a text box.
+      const byWord =
+        settings.select_with === 'shift' &&
+        event.shiftKey &&
+        event.ctrlKey &&
+        !event.altKey &&
+        !event.metaKey;
+      if (byWord && (move === 'left' || move === 'right')) {
+        select(line, move === 'left' ? 'wordLeft' : 'wordRight');
+        return true;
+      }
       if ((event.key === 'Delete' || event.key === 'Backspace') && plain) {
         return deleteSelection(line);
+      }
+      // Typing over a selection replaces it: the selection goes, and the
+      // character follows it to the shell.
+      const typed =
+        [...event.key].length === 1 &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        !event.metaKey &&
+        !event.isComposing;
+      if (typed && term.hasSelection()) {
+        deleteSelection(line);
+        return false;
       }
       if (event.key === 'Escape' && plain && keyboardSelection) {
         keyboardSelection = null;
