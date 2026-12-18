@@ -236,12 +236,23 @@ export function Sidebar(props: SidebarProps) {
     props.onMoveToSet(tab.id, key.slice('to:'.length));
   };
 
-  /** The terminals of one group, hanging from a line under its heading. */
-  const terminals = (id: string | null) => {
+  /**
+   * The terminals of one group, hanging from a line under its heading, each
+   * one a card of its own with a gap between them. The terminals of a set
+   * (`combined`) are the parts of one card instead: they work together.
+   * Each card, or part, takes the colour of the agent open in it.
+   */
+  const terminals = (id: string | null, combined = false) => {
     const own = tabsOf(tabs, id);
     if (own.length === 0 || folded.has(id ?? 'general')) return null;
     return (
-      <ul className="mt-[0.15em] ml-[1.3em] border-l border-fg/15 pl-[0.6em]">
+      <ul
+        className={
+          combined
+            ? 'mt-[0.3em] ml-[1.3em] divide-y divide-fg/15 overflow-hidden rounded-xl border border-fg/20'
+            : 'mt-[0.3em] ml-[1.3em] flex flex-col gap-[0.4em] border-l border-fg/15 pl-[0.6em]'
+        }
+      >
         {own.map((tab) => {
           const current = tab.id === activeId;
           const duck = props.ducks[tab.id];
@@ -252,14 +263,24 @@ export function Sidebar(props: SidebarProps) {
             <li
               key={tab.id}
               style={tint}
-              className={`group relative flex items-center gap-1 rounded-xl pr-[0.3em] pl-[0.7em] transition-colors before:absolute before:top-1/2 before:-left-[0.6em] before:w-[0.6em] before:border-t before:border-fg/15 ${
+              className={`group relative flex items-center gap-1 pr-[0.3em] pl-[0.7em] transition-colors ${
+                combined
+                  ? ''
+                  : 'rounded-xl before:absolute before:top-1/2 before:-left-[0.6em] before:w-[0.6em] before:border-t before:border-fg/15'
+              } ${
                 tint
-                  ? current
-                    ? TINT.current
-                    : TINT.rest
+                  ? combined
+                    ? current
+                      ? TINT.partCurrent
+                      : TINT.part
+                    : current
+                      ? TINT.current
+                      : TINT.rest
                   : current
                     ? 'bg-fg/10'
-                    : 'hover:bg-fg/[0.07]'
+                    : combined
+                      ? 'hover:bg-fg/[0.07]'
+                      : 'bg-fg/[0.04] hover:bg-fg/[0.07]'
               }`}
             >
               {editing === `tab:${tab.id}` ? (
@@ -592,7 +613,7 @@ export function Sidebar(props: SidebarProps) {
           <section key={item.id}>
             {heading({ kind: 'set', set: item })}
             {confirmRemove(item.id, item.name, 'set')}
-            {terminals(item.id)}
+            {terminals(item.id, true)}
           </section>
         ))}
 

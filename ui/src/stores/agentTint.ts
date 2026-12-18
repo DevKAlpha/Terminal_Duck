@@ -41,6 +41,13 @@ export const TINT = {
   rest: 'bg-[color-mix(in_srgb,var(--agent)_13%,transparent)] hover:bg-[color-mix(in_srgb,var(--agent)_20%,transparent)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--agent)_45%,transparent)]',
   current:
     'bg-[color-mix(in_srgb,var(--agent)_24%,transparent)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--agent)_70%,transparent)]',
+  /**
+   * A part of the one card of a set: the colour fills it, with a bar of it
+   * at its left edge. The card draws the edge around all of them.
+   */
+  part: 'bg-[color-mix(in_srgb,var(--agent)_13%,transparent)] hover:bg-[color-mix(in_srgb,var(--agent)_20%,transparent)] shadow-[inset_3px_0_0_var(--agent)]',
+  partCurrent:
+    'bg-[color-mix(in_srgb,var(--agent)_26%,transparent)] shadow-[inset_3px_0_0_var(--agent)]',
   /** The tab in use keeps the line of the accent under it. */
   selectedTab:
     'bg-[color-mix(in_srgb,var(--agent)_24%,transparent)] shadow-[inset_0_-2px_0_var(--term-accent),inset_0_0_0_1px_color-mix(in_srgb,var(--agent)_70%,transparent)]',

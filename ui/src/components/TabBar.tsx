@@ -88,7 +88,11 @@ export function TabBar(props: TabBarProps) {
         ☰
       </button>
 
-      <div role="tablist" aria-label="Pestañas" className="flex min-w-0 items-stretch">
+      <div
+        role="tablist"
+        aria-label="Pestañas"
+        className="flex min-w-0 items-stretch gap-1 px-1 pt-1"
+      >
         {tabs.map((tab) => {
           const selected = tab.id === activeId;
           // The other half of a split: on screen, without the keyboard.
@@ -101,7 +105,7 @@ export function TabBar(props: TabBarProps) {
             <div
               key={tab.id}
               style={tint}
-              className={`flex min-w-0 items-center border-r border-fg/10 ${
+              className={`flex min-w-0 items-center rounded-t-lg ${
                 tint
                   ? selected
                     ? TINT.selectedTab
@@ -110,7 +114,7 @@ export function TabBar(props: TabBarProps) {
                     ? 'bg-fg/10 shadow-[inset_0_-2px_0_var(--term-accent)]'
                     : beside
                       ? 'bg-fg/5 shadow-[inset_0_-2px_0_color-mix(in_srgb,var(--term-fg)_35%,transparent)]'
-                      : 'text-fg/60'
+                      : 'bg-fg/[0.04] text-fg/60 hover:bg-fg/[0.07]'
               }`}
             >
               {props.renaming === tab.id ? (
