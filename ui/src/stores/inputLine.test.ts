@@ -175,6 +175,18 @@ describe('moveFocus', () => {
     expect(moveFocus(line, 5, 'end')).toBe(12);
   });
 
+  it('moves by words, to the start of a word, as in a text box', () => {
+    const words = readInputLine(screen(['$ git comm', '~it  -m x']), at(2, 0), at(8, 1), COLS)!;
+    // "git commit  -m x": the words start at 0, 4, 12 and 15.
+    expect(moveFocus(words, 16, 'wordLeft')).toBe(15);
+    expect(moveFocus(words, 15, 'wordLeft')).toBe(12);
+    expect(moveFocus(words, 12, 'wordLeft')).toBe(4);
+    expect(moveFocus(words, 0, 'wordLeft')).toBe(0);
+    expect(moveFocus(words, 0, 'wordRight')).toBe(4);
+    expect(moveFocus(words, 5, 'wordRight')).toBe(12);
+    expect(moveFocus(words, 15, 'wordRight')).toBe(16);
+  });
+
   it('moves by rows on a line that wraps, keeping the column', () => {
     // Index 10 is "c", column 2 of the second row. Above it is "1", column 2.
     expect(moveFocus(line, 10, 'up')).toBe(0);

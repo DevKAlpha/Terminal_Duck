@@ -145,17 +145,32 @@ export function rangeOfSelection(line: InputLine, start: Cell, end: Cell): Range
   return from < to ? { from, to } : null;
 }
 
-export type Move = 'left' | 'right' | 'up' | 'down' | 'home' | 'end';
+export type Move = 'left' | 'right' | 'up' | 'down' | 'home' | 'end' | 'wordLeft' | 'wordRight';
+
+const isSpace = (char: string | undefined) => char === undefined || /\s/.test(char);
 
 /**
  * Where the moving end of a keyboard selection goes. Left and right move one
- * character; up and down one row of a line that wraps; home and end jump to
- * the ends of the line.
+ * character; by words, to the start of the word before or of the next one,
+ * as in a text box; up and down one row of a line that wraps; home and end
+ * jump to the ends of the line.
  */
 export function moveFocus(line: InputLine, focus: number, move: Move): number {
   const last = line.chars.length;
   if (move === 'left') return Math.max(0, focus - 1);
   if (move === 'right') return Math.min(last, focus + 1);
+  if (move === 'wordLeft') {
+    let at = focus;
+    while (at > 0 && isSpace(line.chars[at - 1])) at--;
+    while (at > 0 && !isSpace(line.chars[at - 1])) at--;
+    return at;
+  }
+  if (move === 'wordRight') {
+    let at = focus;
+    while (at < last && !isSpace(line.chars[at])) at++;
+    while (at < last && isSpace(line.chars[at])) at++;
+    return at;
+  }
   if (move === 'home') return 0;
   if (move === 'end') return last;
 
