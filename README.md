@@ -241,6 +241,8 @@ La tabla muestra los de fábrica:
 - Un shell, un script o un comando del sistema no cambian de color.
 - El agente se reconoce por el comando que lo abre, así que hacen falta las marcas de prompt del shell, como para sus avisos.
 
+**Tarjetas y pestañas.** En la barra lateral, cada terminal de un proyecto o de «General» es una tarjeta, con un hueco entre una y otra. Las terminales de un conjunto forman una sola tarjeta, dividida en partes: cada parte lleva el color del agente abierto en ella y una barra de ese color a la izquierda. Las pestañas de arriba también van separadas, con las esquinas de arriba redondeadas.
+
 ### Proyectos
 
 Un proyecto es una carpeta con sus terminales, como una carpeta de conversaciones. Se crean con el `+` de la barra lateral, que pide la carpeta.
