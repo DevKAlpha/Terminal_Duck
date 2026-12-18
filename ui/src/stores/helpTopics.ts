@@ -108,7 +108,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         shortcuts: ['apply-fix'],
       },
       {
-        text: 'Para borrar parte del comando, selecciónala con el ratón (o con Ctrl y las flechas) y pulsa Supr.',
+        text: 'Como en un chat: Shift y las flechas seleccionan parte del comando (Ctrl+Shift, por palabras), Supr o Retroceso la borran y escribir encima la reemplaza. Lo seleccionado con el ratón, también.',
       },
       {
         text: 'Recuerda tus comandos en un archivo de texto. No guarda los que parecen llevar una contraseña o un token, ni los que empiezan por un espacio.',
@@ -158,6 +158,9 @@ export const HELP_TOPICS: HelpTopic[] = [
         shortcuts: ['paste'],
       },
       { text: 'Escribe varias líneas sin enviar el mensaje.', shortcuts: ['newline'] },
+      {
+        text: 'En el mensaje a Claude Code se selecciona como en un chat: Shift y las flechas, o el ratón. Supr o Retroceso borran lo seleccionado y escribir encima lo reemplaza.',
+      },
       {
         text: 'Lo que Claude Code pliega se abre con un clic: «… +70 lines» muestra todo lo que hizo (Ctrl+O), y «↑ 66 more lines» muestra el resto del cambio que pide (Re Pág; Ctrl+Fin vuelve a la pregunta).',
         shortcuts: ['show-folded'],
