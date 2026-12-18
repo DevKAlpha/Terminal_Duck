@@ -117,7 +117,7 @@ La terminal se actualiza sola a partir de los releases de este repositorio: no h
 - **Línea de ayuda:** qué hace el comando, si es de otro sistema, si parece una errata o si es fácil de lamentar. `Ctrl+.` aplica el cambio que propone.
 - **Sugerencias en gris** de tus comandos anteriores, que `Tab` o `→` completan. Sin historial, sugiere comandos habituales.
 - **Comandos de Linux** (`grep`, `ls`, `cat`, `touch`…) también en PowerShell y cmd, con las herramientas de Git para Windows.
-- **Borrar seleccionando:** parte de un comando se borra seleccionándola con el ratón o con el teclado.
+- **Seleccionar como en un chat:** `Shift` y las flechas seleccionan (con `Ctrl`, por palabras); `Supr` o `Retroceso` borran lo seleccionado y escribir encima lo reemplaza. También lo seleccionado con el ratón.
 - **Un patito que nada** en la barra inferior mientras un comando largo trabaja, con el tiempo que lleva. Uno pequeño, en la pestaña y en la barra lateral de cada terminal, dice qué hace: nada mientras trabaja (también un agente de IA), mira un «?» mientras un agente te pregunta algo para seguir y duerme tras un minuto sin nada en marcha.
 
 ### Para organizarte
@@ -138,6 +138,7 @@ La terminal se actualiza sola a partir de los releases de este repositorio: no h
 - **Archivos:** pegados o soltados sobre la ventana, entran como rutas, con las comillas de tu shell.
 - **Enlaces:** las direcciones y rutas se abren con un clic, también las que Claude Code marca aunque ocupen varias filas.
 - **Varias líneas:** `Shift+Enter` escribe una línea nueva sin enviar el mensaje.
+- **Seleccionar en el mensaje:** en Claude Code, `Shift` y las flechas o el ratón seleccionan parte del mensaje; `Supr` o `Retroceso` la borran y escribir encima la reemplaza.
 - **Aviso de patito:** cuando un agente espera tu respuesta (un permiso, aprobar su plan o una pregunta con opciones), suena un patito de hule, un número amarillo aparece en su pestaña, en su proyecto y en la barra de tareas, y el sistema te avisa si la ventana no es la que usas.
 - **Piloto automático:** responde por ti a los agentes según tus reglas, escritas en un archivo `.md`, y te pregunta lo que no cubren. Si planeas con Claude Code, te ofrece preparar esas reglas a partir del plan.
 
@@ -308,23 +309,25 @@ Cuando propone un cambio, `Ctrl+.` o el botón «Cambiar» lo aplican, y sigues 
 
 La ayuda sale de una lista local de comandos habituales y de los programas instalados en el equipo. No usa internet ni IA, y nada de lo que escribes sale de la app. Solo mira el primer comando de la línea.
 
-**Borrar seleccionando.** Selecciona parte del comando y pulsa `Supr` o `Retroceso` para borrarla:
+**Seleccionar como en un chat.** Selecciona parte del comando y pulsa `Supr` o `Retroceso` para borrarla, o escribe encima para reemplazarla:
 
+- Con el teclado: mantén `Shift` y mueve con las flechas; con `Ctrl+Shift`, por palabras. Funciona también en comandos largos que ocupan varias filas.
 - Con el ratón: arrastra sobre el texto del comando.
-- Con el teclado: mantén `Ctrl` y mueve con las flechas. Funciona también en comandos largos que ocupan varias filas.
 
-Todo esto funciona en PowerShell, cmd, Git Bash, bash, zsh, fish y WSL (cuando el shell de la distribución es bash). Solo actúa mientras escribes un comando: dentro de un programa (un editor, un agente de IA) todas las teclas van al programa sin cambios.
+En el mensaje que escribes a Claude Code se selecciona igual: `Shift` y las flechas (con `Ctrl`, por palabras), o el ratón, arrastrando con `Shift` o sin él. Claude Code no tiene una selección que se pueda borrar: la terminal lleva su cursor con las flechas sobre lo seleccionado, cuenta los caracteres y borra exactamente esos. Si el cursor no va adonde debe, no borra nada.
+
+Todo esto funciona en PowerShell, cmd, Git Bash, bash, zsh, fish y WSL (cuando el shell de la distribución es bash). Solo actúa mientras escribes un comando, o un mensaje a Claude Code para seleccionar: dentro de otro programa (un editor, otro agente de IA) todas las teclas van al programa sin cambios.
 
 - PowerShell y fish ya dibujan su propia sugerencia tras el cursor. Donde la muestran, la terminal no pinta la suya encima.
 - En fish, la terminal dibuja esa sugerencia atenuada para distinguirla de lo que escribes.
 - En zsh, la terminal lee un archivo de arranque propio, guardado en su carpeta de datos, que carga después los tuyos. Tus archivos de zsh no se tocan.
 - En WSL, la ayuda no sabe qué programas hay dentro de Linux: no avisa de erratas ni de programas sin instalar.
 
-Con `Ctrl` como tecla de selección, `Ctrl+←` y `Ctrl+→` dejan de saltar por palabras mientras escribes un comando. Si prefieres conservar ese salto, selecciona con `Shift`:
+Si prefieres seleccionar el comando con `Ctrl` y las flechas, como antes, cámbialo en la configuración. Entonces `Ctrl+←` y `Ctrl+→` dejan de saltar por palabras mientras escribes un comando. En Claude Code se selecciona siempre con `Shift`.
 
 ```toml
 [input]
-select_with = "shift"
+select_with = "ctrl"
 ```
 
 **Qué se guarda.** Los comandos se guardan en un archivo de texto que puedes leer, editar o borrar:
@@ -931,7 +934,7 @@ cargo test --workspace
 
 ### Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 354 de la interfaz (Vitest) y 183 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 369 de la interfaz (Vitest) y 183 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
 - **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas y los conjuntos, el rótulo, lo que pliegan los agentes y los fotogramas de los patitos.
