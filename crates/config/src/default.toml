@@ -85,9 +85,11 @@ hints = true
 # que empiezan por un espacio.
 history_size = 1000
 # Tecla que, mantenida, selecciona texto del comando con las flechas:
-# "ctrl" o "shift". Supr o Retroceso borran lo seleccionado.
-# Con "ctrl", Ctrl + flecha deja de saltar por palabras mientras escribes.
-select_with = "ctrl"
+# "shift" o "ctrl". Supr o Retroceso borran lo seleccionado, y escribir
+# encima lo reemplaza, como en un chat. Con "shift", Ctrl+Shift selecciona
+# por palabras. Con "ctrl", Ctrl + flecha deja de saltar por palabras
+# mientras escribes.
+select_with = "shift"
 
 [updates]
 # Busca versiones nuevas en GitHub al abrir la terminal y cada 6 horas. La
