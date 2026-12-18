@@ -65,6 +65,7 @@ import { AutopilotPanel, type PanelState } from './AutopilotPanel';
 import { attachFoldedLinks } from './foldedLinks';
 import { attachPathLinks } from './pathLinks';
 import { attachPromptAssist, type PromptAssist } from './promptAssist';
+import { attachAgentEdit, type AgentEdit } from './agentEdit';
 import { StatusBar } from './StatusBar';
 
 /**
@@ -152,11 +153,16 @@ const REASON_AFTER_MS = 900;
 const LOADED_FOR_MS = 6000;
 const NO_ENTRIES: AutopilotEntry[] = [];
 
-function terminalKeys(term: Terminal, assist: PromptAssist, paste: () => void) {
+function terminalKeys(
+  term: Terminal,
+  assist: PromptAssist,
+  agentEdit: AgentEdit,
+  paste: () => void,
+) {
   return (event: KeyboardEvent): boolean => {
     // Suggestions and editing by selection come first: they only take a key
-    // while the user is typing a command at a prompt.
-    if (event.type === 'keydown' && assist.handleKey(event)) {
+    // while the user is typing a command at a prompt, or writing to an agent.
+    if (event.type === 'keydown' && (assist.handleKey(event) || agentEdit.handleKey(event))) {
       event.preventDefault();
       return false;
     }
@@ -851,7 +857,12 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       insertFiles(paths);
       showPictures(paths, 'Soltada como ruta');
     });
-    term.attachCustomKeyEventHandler(terminalKeys(term, assist, paste));
+    // In the box of Claude Code, the selection is edited as in a chat.
+    const agentEdit = attachAgentEdit(term, {
+      active: () => useAttention.getState().agents[tab.id] === 'claude',
+      send,
+    });
+    term.attachCustomKeyEventHandler(terminalKeys(term, assist, agentEdit, paste));
     // A program installed a moment ago starts to work in this new terminal,
     // so this is when the list of programs is read again.
     void usePrograms.getState().refresh(tab.shellId);
