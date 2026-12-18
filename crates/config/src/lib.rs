@@ -273,7 +273,7 @@ impl Default for Input {
             suggestions: true,
             hints: true,
             history_size: 1000,
-            select_with: SelectWith::Ctrl,
+            select_with: SelectWith::Shift,
         }
     }
 }
@@ -575,7 +575,7 @@ dim = 0.5
 suggestions = false
 hints = false
 history_size = 0
-select_with = 'shift'
+select_with = 'ctrl'
 ",
         )
         .unwrap();
@@ -583,7 +583,7 @@ select_with = 'shift'
         assert!(!config.input.suggestions);
         assert!(!config.input.hints);
         assert_eq!(config.input.history_size, 0);
-        assert_eq!(config.input.select_with, SelectWith::Shift);
+        assert_eq!(config.input.select_with, SelectWith::Ctrl);
     }
 
     #[test]
