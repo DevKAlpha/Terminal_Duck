@@ -1,0 +1,12 @@
+[package]
+name = "term-browser"
+description = "The browser of the side panel as AI agents see it: the MCP tools it offers, the addresses it opens, the scripts it runs in a page and the lines it adds to each agent's configuration."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+# Key order is kept, so an agent's configuration file changes only where
+# the browser is added or taken out.
+serde_json = { version = "1", features = ["preserve_order"] }
+url = "2"
