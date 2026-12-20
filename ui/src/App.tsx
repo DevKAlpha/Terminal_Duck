@@ -19,7 +19,6 @@ import {
   type Config,
   type ShellProfile,
   type Template,
-  type ToolStatus,
 } from './ipc';
 import { useHistory } from './stores/history';
 import { sshCommand, useRemote } from './stores/remote';
@@ -45,7 +44,8 @@ import {
   type TabOptions,
 } from './stores/tabs';
 import { runPaneAction } from './stores/paneActions';
-import { missingTools, useTools } from './stores/tools';
+import { installTool } from './stores/install';
+import { needsOf, useTools } from './stores/tools';
 import { displayVersion, useUpdate } from './stores/update';
 import { useAttention } from './stores/attention';
 import { setAttention } from './ipc';
@@ -80,16 +80,6 @@ async function addSetFolder(setId: string): Promise<boolean> {
   useTabs.getState().addSetFolder(setId, path);
   await saveWorkspace(toWorkspace(useTabs.getState()));
   return true;
-}
-
-/** Installs a missing tool in a tab of its own, so the user sees every step. */
-function installTool(tool: ToolStatus) {
-  if (!tool.install_command) return;
-  openTab(undefined, {
-    title: `Instalar ${tool.name}`,
-    initialCommand: tool.install_command,
-    transient: true,
-  });
 }
 
 /** Creates a project for a folder the user picks, with a first terminal. */
@@ -396,6 +386,9 @@ export function App() {
   const tools = useTools((state) => state.tools);
   const agents = useTools((state) => state.agents);
   const toolsHidden = useTools((state) => state.hidden);
+  const toolNeeds = useTools((state) => state.needs);
+  const skippedTools = useTools((state) => state.skipped);
+  const skipTools = useTools((state) => state.skip);
   const update = useUpdate((state) => state.ready);
   // AI agents that wait for the user, and terminals with the autopilot on.
   const waiting = useAttention((state) => state.waiting);
@@ -568,9 +561,17 @@ export function App() {
           }
         />
 
-        {!toolsHidden && (
-          <ToolsBar missing={missingTools(tools)} onInstall={installTool} onHide={hideTools} />
-        )}
+        <ToolsBar
+          tools={tools}
+          needs={needsOf(toolNeeds, activeId)}
+          skipped={skippedTools}
+          hidden={toolsHidden}
+          fontFamily={config?.font.family}
+          fontSize={config?.font.size}
+          onInstall={installTool}
+          onSkip={skipTools}
+          onHide={hideTools}
+        />
 
         {configError && (
           <div

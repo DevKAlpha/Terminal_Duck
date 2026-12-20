@@ -253,7 +253,11 @@ export const HELP_TOPICS: HelpTopic[] = [
     summary: 'Lo que la terminal comprueba en tu equipo, y dónde guarda sus archivos.',
     items: [
       {
-        text: 'Si faltan Node.js o Docker, una barra avisa y los instala con un clic, en una pestaña donde ves el comando.',
+        text: 'Una barra recomienda las herramientas que faltan: las que pide el proyecto de la terminal en uso (package.json pide Node.js, Cargo.toml pide Rust) y las que necesitan los agentes. «Ver todas» muestra las 14 que conoce, por grupos. Las instala con un clic, en una pestaña donde ves el comando.',
+      },
+      {
+        text: 'Al escribir un comando de una herramienta que falta (cargo, python, rg), la línea de ayuda ofrece instalarla.',
+        shortcuts: ['apply-fix'],
       },
       {
         text: 'En Windows, con Git para Windows, comandos de Linux como grep, ls o cat funcionan también en PowerShell y cmd.',
