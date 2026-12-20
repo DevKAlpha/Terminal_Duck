@@ -80,16 +80,31 @@ export interface AgentStatus {
   website: string;
 }
 
-/** A developer tool (Node.js, Docker) and whether this machine has it. */
+/** A developer tool (Git, Node.js, Docker…) and whether this machine has it. */
 export interface ToolStatus {
   id: string;
   name: string;
   /** The commands the user gains, for example "node, npm, npx". */
   provides: string;
+  /** What it is for, in a few words. */
+  about: string;
+  group: 'basic' | 'language' | 'utility';
+  /** What the user types to use it, in lower case. */
+  commands: string[];
   installed: boolean;
   /** Command that installs it here, or `null` when only `website` can help. */
   install_command: string | null;
   website: string;
+  /** Why the AI agents the terminal opens need it here, or `null`. */
+  for_agents: string | null;
+}
+
+/** A tool the project around a folder calls for, and the file that says so. */
+export interface Need {
+  /** Id of the tool. */
+  tool: string;
+  /** The name of the file, as on disk: `Cargo.toml`. */
+  because: string;
 }
 
 /** A terminal kept for the next run, as the Rust side stores it. */
@@ -404,6 +419,8 @@ export interface Place {
   } | null;
   /** Whether `openFolder` can show the folder (not one inside WSL). */
   can_open: boolean;
+  /** The tools the project around the folder calls for, the nearest file first. */
+  needs: Need[];
 }
 
 /**

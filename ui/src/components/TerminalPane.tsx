@@ -49,6 +49,8 @@ import { useHistory } from '../stores/history';
 import { isPicture, nativeImagePaste, pathsToInput, planPaste } from '../stores/paste';
 import { opensLink } from '../stores/pathLinks';
 import { usePrograms } from '../stores/programs';
+import { installTool } from '../stores/install';
+import { installableCommands, useTools } from '../stores/tools';
 import { useRemote } from '../stores/remote';
 import { effectiveFontSize, loadFonts, panelTextSize, useSettings } from '../stores/settings';
 import { useTabs, type Tab } from '../stores/tabs';
@@ -461,6 +463,8 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
           placeRef.current = next;
           setPlace(next);
           setNotice(null);
+          // What the project here calls for, for the bar of missing tools.
+          useTools.getState().setNeeds(tab.id, next?.needs ?? []);
         })
         // The bar keeps what it showed: a place that cannot be read is not
         // worth interrupting the user for.
@@ -705,8 +709,10 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       guide: () => ({
         shell: tab.shellId,
         programs: usePrograms.getState().byShell[tab.shellId] ?? null,
+        installable: installableCommands(useTools.getState().tools),
       }),
       onHint: setHint,
+      install: installTool,
       onRun: (command) => {
         running = command;
         agent = null;
@@ -942,6 +948,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       window.clearTimeout(settleTimer);
       window.clearTimeout(sleepTimer);
       useAttention.getState().forget(tab.id);
+      useTools.getState().forgetNeeds(tab.id);
       observer.disconnect();
       window.removeEventListener('focus', refreshPlace);
       window.removeEventListener('focus', readOnFocus);
