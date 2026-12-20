@@ -67,6 +67,29 @@ describe('hintFor: what a command does', () => {
     });
   });
 
+  it('offers to install the missing tool that brings a command', () => {
+    const installable = new Map([['cargo', { id: 'rust', name: 'Rust' }]]);
+    const context: GuideContext = { ...on('pwsh', 'git'), installable };
+
+    expect(hintFor('Cargo build', context)).toEqual({
+      tone: 'info',
+      subject: 'Cargo',
+      text: 'no está instalado en este equipo. Viene con Rust.',
+      install: { id: 'rust', name: 'Rust' },
+    });
+    // There after all: what it does, and nothing to install.
+    expect(hintFor('cargo build', { ...on('pwsh', 'cargo'), installable })).toMatchObject({
+      text: 'Compila el proyecto',
+    });
+    expect(
+      hintFor('cargo build', { ...on('pwsh', 'cargo'), installable })?.install,
+    ).toBeUndefined();
+    // Without the list of programs (inside WSL) an install from here would not reach it.
+    expect(
+      hintFor('cargo build', { shell: 'wsl', programs: null, installable })?.install,
+    ).toBeUndefined();
+  });
+
   it('gives programs the benefit of the doubt when the list is unknown', () => {
     const wsl: GuideContext = { shell: 'wsl', programs: null };
 

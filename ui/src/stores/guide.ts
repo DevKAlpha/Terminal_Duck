@@ -33,6 +33,11 @@ export interface GuideContext {
    * program then gets the benefit of the doubt.
    */
   programs: ReadonlySet<string> | null;
+  /**
+   * Commands (lower case) of missing tools that can be installed from here,
+   * with the tool that brings each one (see stores/tools).
+   */
+  installable?: ReadonlyMap<string, { id: string; name: string }>;
 }
 
 /** A change to the line the user can accept with one key. */
@@ -50,6 +55,8 @@ export interface Hint {
   subject?: string;
   text: string;
   fix?: Fix;
+  /** A missing tool that brings the command, offered for install instead of a fix. */
+  install?: { id: string; name: string };
 }
 
 const FAMILIES: readonly Family[] = ['posix', 'cmd', 'powershell'];
@@ -235,6 +242,18 @@ function isWritten(task: Task, family: Family, spelling: string): boolean {
   );
 }
 
+/** A command of a tool that is missing here and can be installed: the offer to install it. */
+function missingTool(word: string, context: GuideContext): Hint | null {
+  const tool = context.installable?.get(word.toLowerCase());
+  if (!tool) return null;
+  return {
+    tone: 'info',
+    subject: word,
+    text: `no está instalado en este equipo. Viene con ${tool.name}.`,
+    install: tool,
+  };
+}
+
 /** What the command at the start of the line does. */
 function explain(line: string, context: GuideContext): Hint | null {
   const family = familyOf(context.shell);
@@ -270,7 +289,7 @@ export function hintFor(typed: string, context: GuideContext): Hint | null {
   const hint =
     rewrite(line, context) ??
     (named && !runsHere(word.toLowerCase(), context)
-      ? (foreign(line, word, context) ?? typo(word, context))
+      ? (missingTool(word, context) ?? foreign(line, word, context) ?? typo(word, context))
       : null) ??
     danger(line) ??
     explain(line, context);
