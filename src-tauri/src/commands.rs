@@ -13,7 +13,7 @@ use term_context::GitBranch;
 use term_paste::Clip;
 use term_pty::{PtySession, SpawnOptions};
 use term_shell::{CwdScanner, Os, ShellProfile};
-use term_tools::{AgentStatus, SshStatus, ToolStatus};
+use term_tools::{AgentStatus, Need, SshStatus, ToolStatus};
 
 use crate::state::{AppState, Whereabouts};
 
@@ -539,6 +539,9 @@ pub struct Place {
     branch: Option<GitBranch>,
     /// Whether `open_folder` can show this folder in the file manager.
     can_open: bool,
+    /// The tools the project around the folder calls for, read from the
+    /// names of its files (`Cargo.toml` asks for Rust).
+    needs: Vec<Need>,
 }
 
 /// The folder the shell of session `id` is in and its Git branch. `None`
@@ -553,12 +556,16 @@ pub fn session_place(state: State<'_, AppState>, id: u32) -> Option<Place> {
             label: term_context::short_label(&folder, dirs::home_dir().as_deref()),
             branch: term_context::git_branch(&folder),
             can_open: true,
+            needs: term_tools::project_needs(&folder, dirs::home_dir().as_deref()),
         },
         Whereabouts::Elsewhere(path) => Place {
             label: path.clone(),
             path,
             branch: None,
             can_open: false,
+            // Inside WSL or on another machine: an install from here would
+            // not reach it.
+            needs: Vec::new(),
         },
     })
 }
