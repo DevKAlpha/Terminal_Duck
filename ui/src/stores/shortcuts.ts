@@ -249,7 +249,7 @@ export const ACTIONS: readonly ShortcutAction[] = [
   },
   {
     id: 'remote-menu',
-    what: 'Menú de control remoto (SSH)',
+    what: 'Menú de Cinema Duck (SSH)',
     group: OTHERS,
     defaults: ['Ctrl+Shift+R'],
     scope: 'app',

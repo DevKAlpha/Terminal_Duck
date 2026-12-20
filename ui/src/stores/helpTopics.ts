@@ -236,13 +236,13 @@ export const HELP_TOPICS: HelpTopic[] = [
   },
   {
     id: 'place',
-    title: 'Dónde estás y control remoto',
+    title: 'Dónde estás y Cinema Duck',
     summary: 'La barra bajo cada terminal dice dónde estás y qué puedes hacer desde ahí.',
     items: [
       { text: 'Muestra la carpeta en la que está el shell y su rama de Git.' },
       { text: '«Explorador de archivos» abre esa carpeta.', shortcuts: ['open-folder'] },
       {
-        text: '«Control remoto» abre una terminal en otro equipo por SSH, con tus equipos de ~/.ssh/config en un menú.',
+        text: '«Cinema Duck» abre una terminal en otro equipo por SSH, con tus equipos de ~/.ssh/config en un menú. Su icono es la pantalla de un cine.',
         shortcuts: ['remote-menu'],
       },
       {
