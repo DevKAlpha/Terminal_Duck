@@ -90,6 +90,105 @@ export function showsWorking(command: string): boolean {
 }
 
 /**
+ * Package managers, and the words after them that install or update
+ * something. Two words when the program needs both (`dotnet tool install`).
+ */
+const INSTALL_WORDS: Record<string, readonly string[]> = {
+  winget: ['install', 'add', 'upgrade', 'update'],
+  choco: ['install', 'upgrade'],
+  scoop: ['install', 'update'],
+  'apt-get': ['install', 'reinstall', 'upgrade', 'dist-upgrade', 'full-upgrade'],
+  apt: ['install', 'reinstall', 'upgrade', 'full-upgrade'],
+  dnf: ['install', 'in', 'reinstall', 'upgrade', 'update'],
+  yum: ['install', 'reinstall', 'upgrade', 'update'],
+  zypper: ['install', 'in', 'update', 'up', 'dist-upgrade', 'dup'],
+  apk: ['add', 'upgrade'],
+  brew: ['install', 'reinstall', 'upgrade'],
+  snap: ['install', 'refresh'],
+  flatpak: ['install', 'update'],
+  npm: ['install', 'i', 'ci', 'add', 'update', 'up', 'upgrade'],
+  pnpm: ['install', 'i', 'add', 'update', 'up', 'upgrade'],
+  yarn: ['install', 'add', 'upgrade', 'up'],
+  bun: ['install', 'i', 'add', 'update'],
+  pip: ['install'],
+  pip3: ['install'],
+  pipx: ['install', 'reinstall', 'upgrade'],
+  uv: ['add', 'sync', 'pip install', 'tool install'],
+  poetry: ['install', 'add', 'update'],
+  conda: ['install', 'update', 'create'],
+  mamba: ['install', 'update', 'create'],
+  cargo: ['install'],
+  rustup: ['install', 'update', 'toolchain install', 'component add', 'target add'],
+  go: ['install', 'get'],
+  gem: ['install', 'update'],
+  bundle: ['install', 'update'],
+  composer: ['install', 'require', 'update'],
+  dotnet: ['add package', 'tool install', 'tool update', 'workload install', 'workload update'],
+};
+
+/** Programs that install by a flag rather than a word: `wsl --install`, `pacman -S`. */
+const INSTALL_FLAGS: Record<string, RegExp> = {
+  wsl: /^--install$/,
+  msiexec: /^\/(i|package)$/i,
+  pacman: /^(-S[yu]*|--sync|-U)$/,
+  yay: /^(-S[yu]*|--sync|-U)$/,
+  paru: /^(-S[yu]*|--sync|-U)$/,
+};
+
+/** Programs that install whatever follows them, or with nothing after them. */
+const INSTALLERS = new Set([
+  'install-module',
+  'install-package',
+  'install-psresource',
+  'install-script',
+  'update-module',
+]);
+const INSTALL_ALONE = new Set(['yarn', 'bundle']);
+
+/** An install script fetched from the network and handed to a shell. */
+const INSTALL_SCRIPT =
+  /\b(curl|wget|irm|iwr|invoke-restmethod|invoke-webrequest)\b[^|]*install[^|]*\|\s*(sudo\s+)?(sh|bash|zsh|iex|invoke-expression)\b/i;
+
+/** Whether one simple command, without `&&` or `;`, installs something. */
+function installs(command: string): boolean {
+  const words = command.trim().split(/\s+/);
+  while (words[0] === 'sudo' || words[0] === 'doas') words.shift();
+  const program = programOf(words.join(' '));
+  const rest = words.slice(1);
+  if (INSTALLERS.has(program)) return true;
+  const flag = INSTALL_FLAGS[program];
+  if (flag) return rest.some((word) => flag.test(word));
+  // `python -m pip install`, `py -3 -m pip install`.
+  if (program === 'python' || program === 'python3' || program === 'py') {
+    const at = rest.indexOf('-m');
+    if (at < 0 || !/^pip3?$/.test(rest[at + 1] ?? '')) return false;
+    return (
+      rest
+        .slice(at + 2)
+        .find((word) => !word.startsWith('-'))
+        ?.toLowerCase() === 'install'
+    );
+  }
+  const known = INSTALL_WORDS[program];
+  if (!known) return false;
+  // The words of package managers, unlike their flags, are said in any case.
+  const verbs = rest.filter((word) => !word.startsWith('-')).map((word) => word.toLowerCase());
+  if (verbs.length === 0) return INSTALL_ALONE.has(program);
+  return known.includes(verbs[0]!) || known.includes(verbs.slice(0, 2).join(' '));
+}
+
+/**
+ * Whether `command` installs or updates something: a package manager at
+ * work (`winget install`, `npm install`, `sudo apt-get install`,
+ * `pacman -S`…) or an install script handed to a shell. The duck then works
+ * as an engineer, with a hard hat and a wrench.
+ */
+export function installsSomething(command: string): boolean {
+  if (INSTALL_SCRIPT.test(command)) return true;
+  return command.split(/&&|\|\||;/).some(installs);
+}
+
+/**
  * What an AI agent shows at the bottom while it works: the key that stops
  * it. Claude Code and Codex say «esc to interrupt», Gemini CLI «esc to
  * cancel». At rest, or asking for permission, they say something else
@@ -132,6 +231,13 @@ export const VERBS = [
 
 export function verbFor(since: number): string {
   return VERBS[Math.floor(since / 1000) % VERBS.length]!;
+}
+
+/** What the engineer duck is doing while something installs. */
+export const INSTALL_VERBS = ['Instalando', 'Atornillando', 'Apretando tuercas', 'Montando piezas'];
+
+export function installVerbFor(since: number): string {
+  return INSTALL_VERBS[Math.floor(since / 1000) % INSTALL_VERBS.length]!;
 }
 
 /** Time gone by, the way people say it: `12 s`, `1 min 05 s`, `1 h 02 min`. */
@@ -291,6 +397,45 @@ export function askingFrame(tick: number): string[] {
   const step = tick % 4;
   const rows = stillDuck(LOOKER, step % 2 === 0 ? WING_DOWN : WING_UP);
   if (step !== 3) stamp(rows, QUESTION, 12, 0);
+  return rows.map((row) => row.join(''));
+}
+
+/** Time between two frames of the engineer duck: one blow of the wrench takes four. */
+export const INSTALL_MS = 180;
+
+/**
+ * The duck while something installs: an engineer in a hard hat (`J`, its
+ * peak `I`), the same duck as the one that swims.
+ */
+const ENGINEER = [
+  '....JJJ....',
+  '...JJJJJ...',
+  '...IIIIIII.',
+  '....YYYY...',
+  '....YKYYOO.',
+  'Y..YYYYY...',
+  'YYYYYYYYYY.',
+  '.YYYDDYYY..',
+];
+/**
+ * Its wrench, steel (`M`, the handle darker `N`), held in front of its
+ * chest: up, half way, and down on the bolt, where it strikes sparks (`X`).
+ * Each comes with the place of its top left corner.
+ */
+const WRENCH_UP: [string[], number, number] = [['M.M', 'MMM', '.N.', '.N.', '.N.', 'N..'], 12, 2];
+const WRENCH_HALF: [string[], number, number] = [['..M', '.MM', '.N.', 'N..'], 12, 4];
+const WRENCH_DOWN: [string[], number, number] = [['NNM', '..M'], 12, 7];
+const SPARKS: [string[], number, number] = [['X.X', '.X.', 'X.X'], 12, 4];
+/** One blow: up, half way, down with sparks, half way back up. */
+const BLOW = [[WRENCH_UP], [WRENCH_HALF], [WRENCH_DOWN, SPARKS], [WRENCH_HALF]];
+
+/**
+ * Frame `tick` of the engineer duck, the same size as the swimming one: in
+ * its hard hat, on still water, it hammers away with its wrench.
+ */
+export function installingFrame(tick: number): string[] {
+  const rows = stillDuck(ENGINEER);
+  for (const [glyph, x, y] of BLOW[tick % BLOW.length]!) stamp(rows, glyph, x, y);
   return rows.map((row) => row.join(''));
 }
 

@@ -110,7 +110,9 @@ export interface DuckLook {
  * answer, in the yellow of the number that counts requests. The robot duck
  * of the autopilot (`ROBOT_DUCK`) is steel (`M`, darker `N`), with a
  * light at the tip of its antenna (`R`, the red of the look) and a visor
- * that glows (`L`).
+ * that glows (`L`). The engineer duck that works while something installs
+ * wears a safety-orange hard hat (`J`, its peak `I` darker) and strikes
+ * sparks (`X`) with a wrench of the same steel.
  */
 export function duckColours(look: DuckLook): Record<string, string> {
   const { ansi } = look;
@@ -137,6 +139,9 @@ export function duckColours(look: DuckLook): Record<string, string> {
     N: '#6c7682',
     L: '#5ce1ff',
     R: red,
+    J: '#ff9f1c',
+    I: '#c96f00',
+    X: '#fff3a3',
   };
 }
 

@@ -127,6 +127,9 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'Un patito pequeño nada también en la pestaña y en la fila de la barra lateral de cada terminal que trabaja, aunque no la mires. Con el grupo plegado, sale en su cabecera.',
       },
       {
+        text: 'Mientras algo se instala (winget install, npm install, pip install…), el patito trabaja de ingeniero: casco de obra y una llave inglesa que saca chispas.',
+      },
+      {
         text: 'Cuando un agente te pregunta algo para seguir (un permiso, su plan o una pregunta con opciones), el patito pequeño mira un «?» amarillo hasta que respondes.',
       },
       {
