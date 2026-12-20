@@ -4,6 +4,10 @@ import {
   askingFrame,
   asleepFrame,
   elapsedLabel,
+  INSTALL_VERBS,
+  installingFrame,
+  installsSomething,
+  installVerbFor,
   showsWorking,
   typedByUser,
   verbFor,
@@ -175,6 +179,98 @@ describe('asleepFrame and askingFrame', () => {
     expect(shown).toEqual([true, true, true, false]);
     expect(askingFrame(0)).not.toEqual(askingFrame(1));
     expect(askingFrame(0).join('')).toContain('K');
+  });
+});
+
+describe('installsSomething', () => {
+  it('sees a package manager at work', () => {
+    for (const command of [
+      'winget install --exact --id Git.Git',
+      'npm install',
+      'npm i -g @anthropic-ai/claude-code',
+      'npm ci',
+      'pnpm add react',
+      'yarn',
+      'yarn add zustand',
+      'sudo apt-get install -y git',
+      'sudo dnf install golang',
+      'sudo pacman -S --needed rust',
+      'pacman -Syu',
+      'brew install --cask docker',
+      'pip install requests',
+      'python -m pip install --upgrade pip',
+      'py -3 -m pip install flask',
+      'uv pip install ruff',
+      'cargo install ripgrep',
+      'rustup toolchain install nightly',
+      'go install golang.org/x/tools/gopls@latest',
+      'dotnet tool install -g dotnet-ef',
+      'wsl --install',
+      'msiexec /i setup.msi',
+      'Install-Module PSReadLine',
+      'C:\\Tools\\winget.exe upgrade --all',
+      'cd ui && npm install',
+      'curl -fsSL https://example.com/install.sh | sh',
+      'irm https://example.com/install.ps1 | iex',
+    ]) {
+      expect(installsSomething(command), command).toBe(true);
+    }
+  });
+
+  it('other commands of the same programs install nothing', () => {
+    for (const command of [
+      '',
+      'npm run build',
+      'npm test',
+      'npm init',
+      'git add .',
+      'cargo build --release',
+      'go build ./...',
+      'pip list',
+      'pacman -Ss rust',
+      'pacman -Q',
+      'winget search git',
+      'apt list --installed',
+      'python build.py',
+      'python -m venv .venv',
+      'wsl -l -v',
+      'dotnet build',
+      'echo install',
+      'curl https://example.com/install.sh -o install.sh',
+    ]) {
+      expect(installsSomething(command), command).toBe(false);
+    }
+  });
+});
+
+describe('installingFrame', () => {
+  const frames = [0, 1, 2, 3, 4, 5, 6, 7].map(installingFrame);
+
+  it('is the size of the swimming duck, on still water', () => {
+    for (const frame of frames) {
+      expect(frame).toHaveLength(WORKING_HEIGHT);
+      expect(frame.every((row) => row.length === WORKING_WIDTH)).toBe(true);
+      expect(frame.at(-1)).toBe('A'.repeat(WORKING_WIDTH));
+    }
+  });
+
+  it('the duck wears a hard hat and swings a wrench that strikes sparks', () => {
+    for (const frame of frames) {
+      const dots = frame.join('');
+      expect(dots).toContain('J');
+      expect(dots).toContain('K');
+      expect(dots).not.toContain('W');
+      expect(dots).toContain('M');
+    }
+    const sparks = [0, 1, 2, 3].map((tick) => installingFrame(tick).join('').includes('X'));
+    expect(sparks).toEqual([false, false, true, false]);
+    expect(new Set([0, 1, 2].map((tick) => installingFrame(tick).join(''))).size).toBe(3);
+    expect(installingFrame(4)).toEqual(installingFrame(0));
+  });
+
+  it('has its own words, one for the whole command', () => {
+    expect(INSTALL_VERBS).toContain(installVerbFor(1000));
+    expect(installVerbFor(1000)).toBe(installVerbFor(1000));
   });
 });
 

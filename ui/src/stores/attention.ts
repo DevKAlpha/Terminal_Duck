@@ -16,7 +16,9 @@ export interface AutopilotEntry {
  * What the small duck of a terminal shows in its tab and its row of the
  * sidebar. `since` is `Date.now()` when it began.
  * - `working`: a command that takes a while, or an AI agent that thinks or
- *   uses its tools. It swims.
+ *   uses its tools. It swims. A command that installs something (`by`
+ *   `install`, see `installsSomething`) makes it an engineer instead, with
+ *   a hard hat and a wrench.
  * - `asking`: an AI agent waits for the user's answer to go on (a
  *   permission, its plan, a question with answers to pick). It looks up at
  *   a «?».
@@ -25,7 +27,7 @@ export interface AutopilotEntry {
  *   happened.
  */
 export type Duck =
-  | { kind: 'working'; since: number; by: 'command' | 'agent' }
+  | { kind: 'working'; since: number; by: 'command' | 'install' | 'agent' }
   | { kind: 'asking'; since: number }
   | { kind: 'asleep'; since: number };
 

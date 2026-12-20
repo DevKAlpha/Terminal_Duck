@@ -54,7 +54,14 @@ import { installableCommands, useTools } from '../stores/tools';
 import { useRemote } from '../stores/remote';
 import { effectiveFontSize, loadFonts, panelTextSize, useSettings } from '../stores/settings';
 import { useTabs, type Tab } from '../stores/tabs';
-import { agentBusy, programOf, showsWorking, SLEEP_AFTER_MS, typedByUser } from '../stores/working';
+import {
+  agentBusy,
+  installsSomething,
+  programOf,
+  showsWorking,
+  SLEEP_AFTER_MS,
+  typedByUser,
+} from '../stores/working';
 import { FOLDED_KEYS, questionBelow, type FoldedLink } from '../stores/folded';
 import { registerPaneActions } from '../stores/paneActions';
 import { currentBindings } from '../stores/keys';
@@ -347,8 +354,10 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     // this terminal is at. A shell prompt has been seen (with the prompt
     // marks): `running` at `null` means a prompt, not a shell starting.
     let promptSeen = false;
-    // A command at work since then, `null` for none.
+    // A command at work since then, `null` for none, and whether it
+    // installs something (see `installsSomething`).
     let commandSince: number | null = null;
+    let commandInstalls = false;
     // What the AI agent in the foreground is at, by its screen, and since
     // when. `null` with no agent.
     let agent: { state: 'working' | 'asking' | 'resting'; since: number } | null = null;
@@ -360,7 +369,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     const showDuck = () => {
       const next: Duck | null =
         commandSince !== null
-          ? { kind: 'working', since: commandSince, by: 'command' }
+          ? { kind: 'working', since: commandSince, by: commandInstalls ? 'install' : 'command' }
           : agent?.state === 'working'
             ? { kind: 'working', since: agent.since, by: 'agent' }
             : agent?.state === 'asking'
@@ -400,9 +409,11 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       if (!sleepTimer) sleepTimer = window.setTimeout(doze, SLEEP_AFTER_MS);
     };
     // A command at work, or (`null`) none: an agent's work is left alone.
-    const commandWork = (since: number | null) => {
-      if (since === commandSince) return;
+    // `installs`: the command installs something.
+    const commandWork = (since: number | null, installs = false) => {
+      if (since === commandSince && installs === commandInstalls) return;
       commandSince = since;
+      commandInstalls = since !== null && installs;
       stir();
       showDuck();
     };
@@ -717,17 +728,21 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
         running = command;
         agent = null;
         markAgent();
-        commandWork(showsWorking(command) ? Date.now() : null);
+        commandWork(showsWorking(command) ? Date.now() : null, installsSomething(command));
       },
       // The prompt is back: the command finished. The first prompt is also
       // when the shell runs the command the tab was opened with.
       onPrompt: () => {
+        const started = startCommand;
         running = startCommand;
         startCommand = null;
         markAgent();
         promptSeen = true;
-        // Back at the prompt: nothing works any more, command or agent.
-        commandSince = null;
+        // Back at the prompt: nothing works any more, command or agent. On
+        // the first one, the command the tab was opened with goes to work,
+        // and the duck with it (an install tab shows the engineer).
+        commandSince = started !== null && showsWorking(started) ? Date.now() : null;
+        commandInstalls = commandSince !== null && installsSomething(started ?? '');
         agent = null;
         stir();
         showDuck();
@@ -1250,7 +1265,8 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
             <HintBar
               // The swimming duck stays when hints are turned off.
               hint={config.input.hints ? hint : null}
-              working={duck?.kind === 'working' && duck.by === 'command' ? duck.since : null}
+              working={duck?.kind === 'working' && duck.by !== 'agent' ? duck.since : null}
+              installing={duck?.kind === 'working' && duck.by === 'install'}
               look={config.theme}
               visible={frame !== null}
               // The fourth numbered colour is yellow.

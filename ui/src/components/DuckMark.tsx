@@ -7,6 +7,8 @@ import {
   asleepFrame,
   elapsedLabel,
   FRAME_MS,
+  INSTALL_MS,
+  installingFrame,
   prefersSlow,
   WORKING_DELAY_MS,
   WORKING_HEIGHT,
@@ -30,36 +32,40 @@ interface DuckMarkProps {
  * duck goes slower but still moves: a duck that stands still says nothing,
  * which is the whole point of it.
  */
-function paceOf(kind: Duck['kind'], slow: boolean): number {
-  if (kind === 'working') return slow ? FRAME_MS * 3 : FRAME_MS;
-  if (kind === 'asking') return slow ? ASKING_MS * 2.5 : ASKING_MS;
+function paceOf(duck: Duck, slow: boolean): number {
+  if (duck.kind === 'working' && duck.by === 'install') return slow ? INSTALL_MS * 3 : INSTALL_MS;
+  if (duck.kind === 'working') return slow ? FRAME_MS * 3 : FRAME_MS;
+  if (duck.kind === 'asking') return slow ? ASKING_MS * 2.5 : ASKING_MS;
   return slow ? ASLEEP_MS * 2 : ASLEEP_MS;
 }
 
 /**
  * The duck of a terminal, small enough for a tab or a row of the sidebar:
- * it swims while the terminal works, looks up at a «?» while an agent waits
- * for an answer, and sleeps when nothing happened for a while. The swimming
- * duck shows nothing during the first second, like the duck under the
- * terminal.
+ * it swims while the terminal works, hammers away in a hard hat while
+ * something installs, looks up at a «?» while an agent waits for an answer,
+ * and sleeps when nothing happened for a while. The working ducks show
+ * nothing during the first second, like the duck under the terminal.
  */
 export function DuckMark({ duck, look }: DuckMarkProps) {
   const slow = prefersSlow();
-  const pace = paceOf(duck.kind, slow);
+  const pace = paceOf(duck, slow);
   const time = useClock(pace);
   const elapsed = Math.max(0, time - duck.since);
   if (duck.kind === 'working' && elapsed < WORKING_DELAY_MS) return null;
   const tick = Math.floor(elapsed / pace);
-  const frame =
-    duck.kind === 'working'
+  const installing = duck.kind === 'working' && duck.by === 'install';
+  const frame = installing
+    ? installingFrame(tick)
+    : duck.kind === 'working'
       ? workingFrame(tick)
       : duck.kind === 'asking'
         ? askingFrame(tick)
         : asleepFrame(tick);
   const colours = duckColours(look);
   const since = elapsedLabel(elapsed);
-  const label =
-    duck.kind === 'working'
+  const label = installing
+    ? `Instalando desde hace ${since}`
+    : duck.kind === 'working'
       ? `Trabajando desde hace ${since}`
       : duck.kind === 'asking'
         ? `Espera tu respuesta desde hace ${since}`

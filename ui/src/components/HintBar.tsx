@@ -7,6 +7,8 @@ interface HintBarProps {
   hint: Hint | null;
   /** When the command running now started, or `null` when the duck stays away. */
   working: number | null;
+  /** Whether that command installs something: the duck works as an engineer. */
+  installing?: boolean;
   /** The colours of the look in use, for the duck. */
   look: DuckLook;
   /** Whether the terminal is on screen. */
@@ -25,7 +27,8 @@ interface HintBarProps {
  * and saying something or nothing never resizes the terminal: the shell
  * redraws its prompt on every resize.
  */
-export function HintBar({ hint, working, look, visible, warningColor, onFix }: HintBarProps) {
+export function HintBar(props: HintBarProps) {
+  const { hint, working, installing, look, visible, warningColor, onFix } = props;
   return (
     <div
       role="status"
@@ -33,7 +36,7 @@ export function HintBar({ hint, working, look, visible, warningColor, onFix }: H
       className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden"
     >
       {working !== null ? (
-        <DuckWorking since={working} look={look} visible={visible} />
+        <DuckWorking since={working} installing={installing} look={look} visible={visible} />
       ) : (
         hint && (
           <>
