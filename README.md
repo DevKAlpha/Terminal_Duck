@@ -118,6 +118,7 @@ La terminal se actualiza sola a partir de los releases de este repositorio: no h
 - **Sugerencias en gris** de tus comandos anteriores, que `Tab` o `→` completan. Sin historial, sugiere comandos habituales.
 - **Comandos de Linux** (`grep`, `ls`, `cat`, `touch`…) también en PowerShell y cmd, con las herramientas de Git para Windows.
 - **Seleccionar como en un chat:** `Shift` y las flechas seleccionan (con `Ctrl`, por palabras); `Supr` o `Retroceso` borran lo seleccionado y escribir encima lo reemplaza. También lo seleccionado con el ratón.
+- **Herramientas que faltan:** recomienda las que pide tu proyecto y las que necesitan los agentes, entre 14 habituales (Git, Node.js, Python, Docker, Rust, Go…), y las instala con un clic, en una pestaña donde ves el comando.
 - **Un patito que nada** en la barra inferior mientras un comando largo trabaja, con el tiempo que lleva. Uno pequeño, en la pestaña y en la barra lateral de cada terminal, dice qué hace: nada mientras trabaja (también un agente de IA), mira un «?» mientras un agente te pregunta algo para seguir y duerme tras un minuto sin nada en marcha.
 
 ### Para organizarte
@@ -420,6 +421,36 @@ En Windows hay tres formas de usar comandos de Linux:
 
 En PowerShell, `ls`, `cat`, `rm`, `cp` y `mv` son nombres de comandos propios de PowerShell y no aceptan las opciones de Linux. La línea de ayuda avisa y propone la forma de PowerShell.
 
+### Herramientas que faltan
+
+La terminal conoce 14 herramientas habituales. Las que faltan en tu equipo salen en una barra bajo las pestañas, con la letra del aspecto en uso:
+
+- **Lo básico:** Git, Node.js, Python, Docker y GitHub CLI.
+- **Lenguajes:** Rust, Go, Java (JDK) y .NET SDK.
+- **Shell y utilidades:** PowerShell 7 y WSL (en Windows), ripgrep, fzf y jq.
+
+Primero propone las que te sirven ahora:
+
+- **Las que pide tu proyecto**, el de la terminal en uso, por los nombres de sus archivos:
+  - `package.json` pide Node.js y `Cargo.toml`, Rust;
+  - `pyproject.toml` o `requirements.txt` piden Python, y `go.mod`, Go;
+  - `pom.xml` o `build.gradle` piden Java, y un `.csproj` o un `.sln`, .NET;
+  - un `Dockerfile` o un `compose.yaml` piden Docker, y un repositorio, Git.
+  - Dentro de un repositorio cuentan también las carpetas de encima, hasta su raíz, sin pasar de tu carpeta personal. Solo se leen nombres de archivo, nunca su contenido.
+- **Las que necesitan los agentes de IA:** Node.js, porque se instalan con npm, y en Windows Git, que Claude Code necesita.
+
+«Ver todas» abre la lista de todo lo que falta, por grupos, con lo que hace cada herramienta. «Ahora no» deja de proponer las recomendadas hasta que cierres la terminal. «No volver a mostrar» oculta para siempre la lista completa y lo que piden los agentes; lo que pide un proyecto se sigue proponiendo.
+
+Al escribir un comando de una herramienta que falta (`cargo`, `python`, `rg`…), la línea de ayuda lo dice y ofrece instalarla: `Ctrl+.` o «Instalar».
+
+Nada se instala sin un clic:
+
+- «Instalar» abre una pestaña que ejecuta el comando del gestor de paquetes del sistema: winget en Windows; apt, dnf, pacman o Homebrew en Linux. Ves cada paso, y el comando exacto sale al pasar el ratón por el botón.
+- Sin un gestor conocido, la barra da la página de descarga.
+- Al cerrar esa pestaña, o al volver a la ventana, la terminal comprueba otra vez qué hay instalado.
+
+WSL cuenta como instalado cuando tiene una distribución de Linux. Python no cuenta si solo está el acceso a la Microsoft Store que trae Windows.
+
 ### Enlaces y rutas
 
 Lo que un programa imprime y se puede abrir queda subrayado al pasar el ratón, con el puntero de mano. Un clic lo abre, como en una página web (`Ctrl+clic` también sirve), según lo que sea:
@@ -682,15 +713,15 @@ Terminal_Duck es una aplicación [Tauri 2](https://tauri.app): un proceso nativo
 
 #### Qué hace cada crate
 
-| Crate            | Responsabilidad                                                                                                                                                                                                               |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `crates/pty`     | Una sesión = un proceso unido a un pseudo-terminal (`portable-pty`: ConPTY en Windows, forkpty en Unix). Entrega la salida en bloques de hasta 8192 bytes por una función de retorno. Soltar la sesión mata el proceso.       |
-| `crates/shell`   | Detecta los shells instalados, con su ruta absoluta. Genera las marcas de prompt de cada shell (módulo `integration`). Lee la carpeta que el shell anuncia y convierte texto impreso en rutas locales fiables (módulo `cwd`). |
-| `crates/config`  | `config.toml`: lectura, valores por defecto, vigilancia en caliente y versión de formato. Temas (`theme`), plantillas (`templates`), proyectos guardados (`workspace`) y carpetas de la app (`folders`).                      |
-| `crates/history` | Comandos recordados en un archivo de texto, uno por línea. Decide qué no se guarda: credenciales, comandos que empiezan por espacio, entradas de varias líneas o de más de 2000 caracteres.                                   |
-| `crates/tools`   | Informa de qué hay instalado (Node.js, Docker, agentes de IA, `ssh`) y del comando que instala lo que falta. Nunca ejecuta un instalador. Lee los nombres de equipo de `~/.ssh/config` (módulo `ssh`), nunca las claves.      |
-| `crates/context` | La rama de Git de una carpeta, leída de los archivos de `.git` sin arrancar `git`: se consulta tras cada comando.                                                                                                             |
-| `crates/paste`   | Lee el portapapeles: texto, archivos copiados o una imagen, que guarda como PNG (las capturas, como `Screen Shot N`). Borra las imágenes de más de 7 días.                                                                    |
+| Crate            | Responsabilidad                                                                                                                                                                                                                                                                                                 |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `crates/pty`     | Una sesión = un proceso unido a un pseudo-terminal (`portable-pty`: ConPTY en Windows, forkpty en Unix). Entrega la salida en bloques de hasta 8192 bytes por una función de retorno. Soltar la sesión mata el proceso.                                                                                         |
+| `crates/shell`   | Detecta los shells instalados, con su ruta absoluta. Genera las marcas de prompt de cada shell (módulo `integration`). Lee la carpeta que el shell anuncia y convierte texto impreso en rutas locales fiables (módulo `cwd`).                                                                                   |
+| `crates/config`  | `config.toml`: lectura, valores por defecto, vigilancia en caliente y versión de formato. Temas (`theme`), plantillas (`templates`), proyectos guardados (`workspace`) y carpetas de la app (`folders`).                                                                                                        |
+| `crates/history` | Comandos recordados en un archivo de texto, uno por línea. Decide qué no se guarda: credenciales, comandos que empiezan por espacio, entradas de varias líneas o de más de 2000 caracteres.                                                                                                                     |
+| `crates/tools`   | Informa de qué hay instalado (14 herramientas habituales, agentes de IA, `ssh`), del comando que instala lo que falta y de lo que pide el proyecto de una carpeta, por los nombres de sus archivos. Nunca ejecuta un instalador. Lee los nombres de equipo de `~/.ssh/config` (módulo `ssh`), nunca las claves. |
+| `crates/context` | La rama de Git de una carpeta, leída de los archivos de `.git` sin arrancar `git`: se consulta tras cada comando.                                                                                                                                                                                               |
+| `crates/paste`   | Lee el portapapeles: texto, archivos copiados o una imagen, que guarda como PNG (las capturas, como `Screen Shot N`). Borra las imágenes de más de 7 días.                                                                                                                                                      |
 
 #### Recorrido de una tecla y de la salida
 
@@ -934,7 +965,7 @@ cargo test --workspace
 
 ### Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 369 de la interfaz (Vitest) y 183 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 377 de la interfaz (Vitest) y 196 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
 - **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas y los conjuntos, el rótulo, lo que pliegan los agentes y los fotogramas de los patitos.
@@ -967,7 +998,9 @@ crates/
   history/src/lib.rs       Comandos recordados, con filtro de credenciales
   paste/src/lib.rs         Portapapeles: texto, archivos e imágenes como rutas
   tools/src/
-    lib.rs                 Node.js y Docker: qué falta y cómo instalarlo
+    lib.rs                 Qué herramientas faltan y cómo instalarlas
+    catalogue.rs           Las 14 herramientas conocidas y sus instaladores
+    project.rs             Lo que pide el proyecto de una carpeta
     agents.rs              Agentes de IA conocidos
     ssh.rs                 Equipos de ~/.ssh/config
     path.rs                El PATH al día y los programas que contiene
