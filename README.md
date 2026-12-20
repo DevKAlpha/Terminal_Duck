@@ -43,7 +43,7 @@ Por dentro es una aplicación [Tauri 2](https://tauri.app): un núcleo en Rust q
 
 ## Instalar
 
-Versión 0.2A. Los instaladores y los gestores de paquetes solo admiten números, así que en ellos figura como 0.2.0.
+Versión 0.3A. Los instaladores y los gestores de paquetes solo admiten números, así que en ellos figura como 0.3.0.
 
 Hay dos formas en cada sistema: con un comando o con un instalador. Las dos instalan lo mismo, completo: la aplicación y lo que necesita para funcionar. Los archivos están en la página de [versiones](https://github.com/DevKAlpha/Terminal_Duck/releases/latest).
 
@@ -119,7 +119,7 @@ La terminal se actualiza sola a partir de los releases de este repositorio: no h
 - **Comandos de Linux** (`grep`, `ls`, `cat`, `touch`…) también en PowerShell y cmd, con las herramientas de Git para Windows.
 - **Seleccionar como en un chat:** `Shift` y las flechas seleccionan (con `Ctrl`, por palabras); `Supr` o `Retroceso` borran lo seleccionado y escribir encima lo reemplaza. También lo seleccionado con el ratón.
 - **Herramientas que faltan:** recomienda las que pide tu proyecto y las que necesitan los agentes, entre 14 habituales (Git, Node.js, Python, Docker, Rust, Go…), y las instala con un clic, en una pestaña donde ves el comando.
-- **Un patito que nada** en la barra inferior mientras un comando largo trabaja, con el tiempo que lleva. Uno pequeño, en la pestaña y en la barra lateral de cada terminal, dice qué hace: nada mientras trabaja (también un agente de IA), mira un «?» mientras un agente te pregunta algo para seguir y duerme tras un minuto sin nada en marcha.
+- **Un patito que nada** en la barra inferior mientras un comando largo trabaja, con el tiempo que lleva. Uno pequeño, en la pestaña y en la barra lateral de cada terminal, dice qué hace: nada mientras trabaja (también un agente de IA), trabaja de ingeniero, con casco y llave inglesa, mientras algo se instala, mira un «?» mientras un agente te pregunta algo para seguir y duerme tras un minuto sin nada en marcha.
 
 ### Para organizarte
 
@@ -128,7 +128,7 @@ La terminal se actualiza sola a partir de los releases de este repositorio: no h
 - **Pestañas:** una sesión por pestaña, sea un shell o un agente de IA.
 - **Vista dividida:** dos terminales lado a lado; por ejemplo, un agente a un lado y tu shell al otro.
 - **Dónde estás:** bajo cada terminal, la carpeta, su rama de Git y un botón que la abre en el explorador de archivos.
-- **Control remoto:** una terminal en otro equipo por SSH, con tus equipos de `~/.ssh/config` en un menú.
+- **Cinema Duck:** una terminal en otro equipo por SSH, con tus equipos de `~/.ssh/config` en un menú. Su icono es la pantalla de un cine.
 - **Ayuda a mano:** atajos de teclado para todo, y todos se pueden cambiar (`F1` los muestra), y una guía dentro de la app (botón `?`).
 - **Tu shell:** la primera vez, la terminal pregunta qué shell abrir por defecto. «Shell por defecto», en la barra lateral, lo cambia.
 
@@ -206,7 +206,7 @@ La tabla muestra los de fábrica:
 | `Ctrl+Shift+S`                  | Abrir el archivo de configuración                                |
 | `Ctrl+Shift+F`                  | Menú de carpetas de la terminal                                  |
 | `Ctrl+Shift+O`                  | Abrir la carpeta actual en el explorador de archivos             |
-| `Ctrl+Shift+R`                  | Menú de control remoto (SSH)                                     |
+| `Ctrl+Shift+R`                  | Menú de Cinema Duck (SSH)                                        |
 | `Ctrl+Shift+A`                  | Piloto automático de la terminal: encender o apagar              |
 | `Ctrl+Shift+L`                  | Ver todo lo que el agente plegó o recortó                        |
 | `F1`                            | Mostrar u ocultar la lista de atajos                             |
@@ -365,9 +365,15 @@ Un comando que tarda deja la pantalla quieta, y una pantalla quieta parece colga
 
 Un programa que espera tu respuesta sin que hayas escrito nada todavía (una pregunta de `Read-Host`, por ejemplo) se ve igual que uno que trabaja: el patito sigue nadando hasta que escribes.
 
+**Mientras algo se instala**, el patito trabaja de ingeniero: con casco de obra naranja, golpea con una llave inglesa que saca chispas, y la línea dice `Instalando`, `Atornillando`, `Apretando tuercas` o `Montando piezas`.
+
+- Sale con los gestores de paquetes cuando instalan o actualizan: `winget install`, `npm install`, `pip install`, `cargo install`, `sudo apt-get install`, `pacman -S`, `brew install`, `Install-Module`, `wsl --install` y más. También con un script de instalación que se descarga y se pasa a un shell (`curl … install.sh | sh`).
+- Sale también en las pestañas que abren «Instalar» de la barra de herramientas y el menú de agentes, desde el primer segundo.
+- Los demás comandos de esos programas (`npm run build`, `pip list`, `winget search`) siguen con el patito que nada.
+
 **En las pestañas y en la barra lateral.** Un patito pequeño, con los mismos colores, dice en la pestaña y en la fila de la barra lateral qué hace cada terminal, aunque no la estés mirando. Su nombre, para lectores de pantalla, dice qué hace y desde cuándo. Hace una de tres cosas:
 
-- **Nada** mientras la terminal trabaja.
+- **Nada** mientras la terminal trabaja, o **trabaja de ingeniero** si lo que hace es instalar algo.
   - Comandos: los mismos que el patito de la barra inferior, pasado un segundo.
   - Agentes de IA: mientras piensan o usan sus herramientas, que es cuando muestran abajo la tecla para detenerlos («esc to interrupt» en Claude Code y Codex, «esc to cancel» en Gemini CLI).
 - **Mira un «?» amarillo**, que parpadea, y aletea mientras un agente espera tu respuesta para seguir: un permiso, aprobar su plan o una pregunta con opciones («enter to select · esc to cancel» en Claude Code). Sale aunque estés mirando esa terminal. Si no la estás mirando, el número amarillo sale también, a su lado.
@@ -385,7 +391,7 @@ Bajo cada terminal hay una barra. A la izquierda dice dónde estás; a la derech
 - **La carpeta** en la que está el shell. Tu carpeta personal se escribe `~`. Si la ruta no cabe, se corta por el principio; al pasar el ratón se ve entera.
 - **La rama de Git**, cuando la carpeta está dentro de un repositorio. Si no hay rama (estás en un commit suelto), muestra el principio del commit.
 - **Explorador de archivos**: abre esa carpeta en el explorador del sistema.
-- **Control remoto**: abre una terminal en otro equipo (ver más abajo).
+- **Cinema Duck**: abre una terminal en otro equipo (ver más abajo).
 
 La barra sigue al shell: se actualiza después de cada comando (`cd`, `git switch`...) y al volver a la ventana. Funciona en PowerShell, cmd, Git Bash, bash, zsh y fish. Dentro de un programa (un editor, un agente de IA) muestra la última carpeta que anunció el shell.
 
@@ -394,9 +400,9 @@ La barra sigue al shell: se actualiza después de cada comando (`cd`, `git switc
 - En PowerShell, si entras en el registro (`cd HKLM:`), la barra sigue mostrando la última carpeta de archivos.
 - Las carpetas compartidas por otro equipo (`\\servidor\carpeta`) no se muestran. Mirarlas enviaría tus credenciales a ese equipo sin que lo hayas pedido.
 
-### Control remoto
+### Cinema Duck
 
-«Control remoto», en la barra bajo la terminal, abre una terminal en otro equipo por SSH: un servidor, otra máquina de tu red, una Raspberry Pi.
+«Cinema Duck», en la barra bajo la terminal (su icono es la pantalla de un cine), abre una terminal en otro equipo por SSH: un servidor, otra máquina de tu red, una Raspberry Pi.
 
 - El menú lista los equipos que ya tienes en tu configuración de SSH (`~/.ssh/config`), por su nombre.
 - «Otro equipo…» pide el equipo a mano, como `usuario@equipo` o solo `equipo`. `Enter` conecta, `Esc` cancela.
@@ -869,11 +875,11 @@ Los datos están en la carpeta local del equipo, no en la que se sincroniza con 
 | `stores/autopilot`, `components/AutopilotPanel`                                      | Las reglas del piloto automático: leerlas, decidir con los límites de seguridad y proponer la regla                                                              |
 | `stores/planning`                                                                    | Del plan al piloto: el modo plan de Claude Code en pantalla y las reglas que sugiere un plan                                                                     |
 | `stores/attention`, `duckSound`, `components/AttentionMarks`                         | Qué terminales esperan, el sonido del patito (Web Audio) y los números amarillos                                                                                 |
-| `stores/update`, `components/UpdateButton`                                           | La versión nueva lista para instalar, su icono con punto azul y la versión dicha con letra (0.2.0 es 0.2A)                                                       |
+| `stores/update`, `components/UpdateButton`                                           | La versión nueva lista para instalar, su icono con punto azul y la versión dicha con letra (0.3.0 es 0.3A)                                                       |
 | `stores/helpTopics`, `components/HelpPanel`                                          | La guía del botón `?`: temas, sus atajos y el alcance de la terminal                                                                                             |
 | `components/ShellPicker`                                                             | La pregunta del primer arranque: qué shell abrir por defecto                                                                                                     |
 | `components/TemplateMenu`, `DuckPicture`                                             | El menú de plantillas, cada una dibujada con su patito                                                                                                           |
-| `components/PopupMenu`, `stores/popupMenu`                                           | Los demás menús (terminal nueva, carpetas, control remoto): dibujados por la app, del ancho de su texto más largo y siempre dentro de la ventana                 |
+| `components/PopupMenu`, `stores/popupMenu`                                           | Los demás menús (terminal nueva, carpetas, Cinema Duck): dibujados por la app, del ancho de su texto más largo y siempre dentro de la ventana                    |
 | `components/StatusBar`, `HintBar`, `TabBar`, `ToolsBar`, `Divider`, `ShortcutsPanel` | Las demás piezas de la ventana                                                                                                                                   |
 
 Las pestañas inactivas siguen montadas y ocultas: su pantalla y su historial sobreviven al cambio de pestaña, y el shell vive lo mismo que la pestaña. Solo las terminales a la vista dibujan con WebGL: una oculta vuelve al dibujo por DOM, que no dibuja nada mientras no se ve, y recibe un WebGL nuevo al mostrarse. Todas comparten una caché de letras dibujadas, y una oculta con WebGL se quedaba con una copia vieja de ella (letras equivocadas al volver); además así no se agotan los contextos WebGL que admite una página. xterm.js usa las tablas de anchura de Unicode 11, para que emojis y caracteres anchos no desplacen el cursor en las pantallas de los agentes.
@@ -900,7 +906,7 @@ Una terminal ejecuta lo que se le pide; lo que debe impedir es que algo se ejecu
 - **No se puede depurar desde fuera.** La versión instalada borra de su entorno las variables de WebView2 que abrirían un puerto de depuración o cambiarían el navegador o su perfil.
 - **Pegado.** Lo pegado entra sin caracteres de control: un texto con la marca de fin de pegado (`ESC [ 201 ~`) ya no puede cerrar el pegado protegido y ejecutar lo que sigue. Si el shell no protege el pegado (PowerShell y cmd), un texto de varias líneas pide confirmación, con el foco en «Cancelar», y una sola línea nunca se ejecuta sola.
 - **Rutas pegadas.** Cada ruta se escribe con las comillas de su shell: el nombre de un archivo no puede colar un comando.
-- **Sin puertas de entrada.** La aplicación no escucha en ningún puerto. El control remoto es `ssh` saliendo de tu equipo, y el nombre del equipo solo admite letras, dígitos, puntos, guiones y guiones bajos, nunca un guion inicial.
+- **Sin puertas de entrada.** La aplicación no escucha en ningún puerto. Cinema Duck es `ssh` saliendo de tu equipo, y el nombre del equipo solo admite letras, dígitos, puntos, guiones y guiones bajos, nunca un guion inicial.
 - **Historial.** No se recuerda un comando que contenga `password`, `token`, `secret`, `apikey`, `bearer` o similares, ni el que empieza por un espacio.
 - **Instalación.** En Windows el programa queda en una carpeta que solo un administrador puede cambiar.
 - **Piloto automático.** Las reglas se leen en el equipo, sin IA ni internet. Fuera del proyecto, credenciales y comandos destructivos siempre se preguntan. La terminal solo escribe en tu archivo de reglas cuando apruebas una regla o aceptas prepararlo desde un plan, y la ventana nunca nombra archivos: nombra proyectos. Para leer un plan, solo abre un `.md` reciente de la carpeta de planes de Claude Code cuyo nombre acaba como el que muestra el agente.
@@ -935,7 +941,7 @@ Cómo se trabaja:
 2. Haz el cambio con sus tests y pasa las comprobaciones de abajo.
 3. Un commit por cambio, con [Conventional Commits](https://www.conventionalcommits.org/) y el área entre paréntesis: `feat(ui): ...`, `fix(config): ...`, `docs: ...`.
 4. Integra en `develop` con `git merge --no-ff area/<área>`, para que cada área quede a la vista en el historial.
-5. `main` solo se mueve al publicar una versión, con su etiqueta (`v0.2A`).
+5. `main` solo se mueve al publicar una versión, con su etiqueta (`v0.3A`).
 
 Un cambio que toca varias áreas va en la rama de la principal y nombra las demás en el commit.
 
@@ -965,7 +971,7 @@ cargo test --workspace
 
 ### Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 377 de la interfaz (Vitest) y 196 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 382 de la interfaz (Vitest) y 196 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
 - **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas y los conjuntos, el rótulo, lo que pliegan los agentes y los fotogramas de los patitos.
