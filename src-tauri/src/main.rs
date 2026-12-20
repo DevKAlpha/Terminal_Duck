@@ -7,9 +7,18 @@
 // No console window behind the app on Windows release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod agent_setup;
 mod attention;
 mod autopilot;
+#[cfg(windows)]
+mod bridge;
+#[cfg_attr(not(windows), path = "browser_other.rs")]
+mod browser;
+#[cfg(windows)]
+mod cdp;
+mod code;
 mod commands;
+mod relay;
 mod state;
 mod updates;
 
@@ -28,6 +37,15 @@ const WEB_VIEW_OVERRIDES: [&str; 4] = [
 ];
 
 fn main() {
+    // Started by an agent as its MCP server: no window, only the link to
+    // the browser of the app it runs under.
+    if std::env::args_os()
+        .nth(1)
+        .is_some_and(|arg| arg == term_browser::RELAY_ARG)
+    {
+        std::process::exit(relay::run());
+    }
+
     // An installed build never takes them from its environment. This runs
     // before any other thread exists and before the web view is created.
     #[cfg(all(windows, not(debug_assertions)))]
@@ -43,7 +61,14 @@ fn main() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(state::AppState::load())
         .manage(updates::Updates::default())
+        .manage(browser::Browser::default())
+        .manage(code::CodeWatch::default())
         .setup(|app| {
+            #[cfg(windows)]
+            {
+                use tauri::Manager;
+                app.manage(bridge::Bridge::default());
+            }
             state::watch_config(app.handle());
             // Pictures pasted days ago are private data nobody needs any more.
             commands::sweep_pasted_pictures();
@@ -91,6 +116,18 @@ fn main() {
             autopilot::autopilot_open,
             autopilot::autopilot_add_rule,
             autopilot::autopilot_plan,
+            browser::browser_tabs,
+            browser::browser_new_tab,
+            browser::browser_go,
+            browser::browser_step,
+            browser::browser_close_tab,
+            browser::browser_view,
+            browser::browser_place,
+            browser::browser_stop_agent,
+            agent_setup::agent_browser_set,
+            code::code_watch,
+            code::code_unwatch,
+            code::code_read,
         ])
         .build(tauri::generate_context!())
         .expect("the application failed to start");
