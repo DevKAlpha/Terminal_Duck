@@ -79,10 +79,15 @@ const OpenIcon = () => (
   </Icon>
 );
 
-const RemoteIcon = () => (
+/** A cinema: the big curved screen, and the heads of the audience in front of it. */
+const CinemaIcon = () => (
   <Icon>
-    <rect x="1.5" y="2.5" width="13" height="8.5" rx="1" />
-    <path d="M5.5 13.5h5M5 5.5l2 1.5-2 1.5M8.5 8.5h2.5" />
+    <path d="M1.5 2.5q6.5-1.6 13 0v6.5q-6.5-1.6-13 0z" />
+    <g fill="currentColor" stroke="none">
+      <circle cx="3.5" cy="13.5" r="1.5" />
+      <circle cx="8" cy="13.5" r="1.5" />
+      <circle cx="12.5" cy="13.5" r="1.5" />
+    </g>
   </Icon>
 );
 
@@ -94,8 +99,8 @@ interface RemoteControlProps {
 }
 
 /**
- * Opens a terminal on another machine over SSH. The connection always goes
- * out from here, through the `ssh` program of the system; nothing in the
+ * Cinema Duck: opens a terminal on another machine over SSH. The connection
+ * always goes out from here, through the `ssh` program of the system; nothing in the
  * app listens for connections.
  */
 function RemoteControl({ available, hosts, onConnect, onCancel }: RemoteControlProps) {
@@ -111,8 +116,8 @@ function RemoteControl({ available, hosts, onConnect, onCancel }: RemoteControlP
         title="No se encontró el programa ssh en este equipo"
         className={action}
       >
-        <RemoteIcon />
-        <span className={label}>Control remoto</span>
+        <CinemaIcon />
+        <span className={label}>Cinema Duck</span>
       </button>
     );
   }
@@ -129,7 +134,7 @@ function RemoteControl({ available, hosts, onConnect, onCancel }: RemoteControlP
           setTyped(null);
         }}
       >
-        <RemoteIcon />
+        <CinemaIcon />
         <input
           autoFocus
           aria-label="Equipo al que conectar por SSH"
@@ -178,15 +183,15 @@ function RemoteControl({ available, hosts, onConnect, onCancel }: RemoteControlP
         else onConnect(key);
       }}
       onDone={onCancel}
-      label="Control remoto: conectar a otro equipo por SSH"
+      label="Cinema Duck: conectar a otro equipo por SSH"
       title={`Abre una terminal en otro equipo por SSH (${keysOf('remote-menu')})`}
       name="remote"
       side="above"
       align="end"
       className={action}
     >
-      <RemoteIcon />
-      <span className={label}>Control remoto</span>
+      <CinemaIcon />
+      <span className={label}>Cinema Duck</span>
     </PopupMenu>
   );
 }
