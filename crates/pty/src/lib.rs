@@ -49,6 +49,7 @@ pub struct PtySession {
     master: Box<dyn MasterPty + Send>,
     writer: Box<dyn Write + Send>,
     killer: Box<dyn ChildKiller + Send + Sync>,
+    process_id: Option<u32>,
 }
 
 impl PtySession {
@@ -90,6 +91,7 @@ impl PtySession {
         drop(pair.slave);
 
         let killer = child.clone_killer();
+        let process_id = child.process_id();
         let mut reader = pair
             .master
             .try_clone_reader()
@@ -120,7 +122,13 @@ impl PtySession {
             master: pair.master,
             writer,
             killer,
+            process_id,
         })
+    }
+
+    /// The id the system gave the shell's process, when it says.
+    pub fn process_id(&self) -> Option<u32> {
+        self.process_id
     }
 
     /// Sends input (keystrokes or pasted text) to the shell.

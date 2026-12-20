@@ -4721,6 +4721,7 @@ name = "terminal-app"
 version = "0.3.0"
 dependencies = [
  "dirs 6.0.0",
+ "notify",
  "serde",
  "serde_json",
  "tauri",
@@ -4730,6 +4731,7 @@ dependencies = [
  "tauri-plugin-notification",
  "tauri-plugin-opener",
  "tauri-plugin-updater",
+ "term-browser",
  "term-config",
  "term-context",
  "term-history",
@@ -4737,6 +4739,7 @@ dependencies = [
  "term-pty",
  "term-shell",
  "term-tools",
+ "webview2-com",
  "windows",
 ]
 
