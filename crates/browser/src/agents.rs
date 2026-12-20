@@ -1,0 +1,388 @@
+//! Telling each AI agent about the browser, and taking it back.
+//!
+//! An agent learns about an MCP server from its own configuration. Claude
+//! Code has a command for that (`claude mcp add`); Gemini CLI, OpenCode and
+//! GitHub Copilot CLI read a JSON file. Here is only text in and text out:
+//! the entry for the browser is added or removed and everything else in the
+//! file stays as it was, in the same order. A file that is not plain JSON
+//! (with comments, say) is left alone: the user is told instead.
+
+use std::path::{Path, PathBuf};
+
+use serde_json::{json, Map, Value};
+
+use crate::{RELAY_ARG, SERVER_NAME};
+
+/// An agent whose configuration file lists its MCP servers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FileAgent {
+    Gemini,
+    OpenCode,
+    Copilot,
+}
+
+impl FileAgent {
+    pub const ALL: [FileAgent; 3] = [FileAgent::Gemini, FileAgent::OpenCode, FileAgent::Copilot];
+
+    /// The name people know it by.
+    pub fn name(self) -> &'static str {
+        match self {
+            FileAgent::Gemini => "Gemini CLI",
+            FileAgent::OpenCode => "OpenCode",
+            FileAgent::Copilot => "GitHub Copilot CLI",
+        }
+    }
+
+    /// Its folder in the home folder: the agent is there when it is.
+    pub fn folder(self, home: &Path) -> PathBuf {
+        match self {
+            FileAgent::Gemini => home.join(".gemini"),
+            FileAgent::OpenCode => home.join(".config").join("opencode"),
+            FileAgent::Copilot => home.join(".copilot"),
+        }
+    }
+
+    /// The file where its MCP servers are listed, for the whole user.
+    pub fn config_file(self, home: &Path) -> PathBuf {
+        let folder = self.folder(home);
+        match self {
+            FileAgent::Gemini => folder.join("settings.json"),
+            FileAgent::OpenCode => folder.join("opencode.json"),
+            FileAgent::Copilot => folder.join("mcp-config.json"),
+        }
+    }
+
+    /// The keys, from the top of the file, of the object that holds the
+    /// servers. OpenCode moved them from `mcp` to `mcp.servers`: a file
+    /// that already lists servers the old way keeps that way.
+    fn servers_path(self, root: &Map<String, Value>) -> &'static [&'static str] {
+        match self {
+            FileAgent::Gemini | FileAgent::Copilot => &["mcpServers"],
+            FileAgent::OpenCode => {
+                let old_way = root
+                    .get("mcp")
+                    .and_then(Value::as_object)
+                    .is_some_and(|mcp| {
+                        !mcp.contains_key("servers")
+                            && mcp.values().any(|server| server.get("type").is_some())
+                    });
+                if old_way {
+                    &["mcp"]
+                } else {
+                    &["mcp", "servers"]
+                }
+            }
+        }
+    }
+
+    /// The entry that starts the link to the browser: the app itself, `exe`,
+    /// with `RELAY_ARG`.
+    fn entry(self, exe: &str, old_way: bool) -> Value {
+        match self {
+            FileAgent::Gemini => json!({ "command": exe, "args": [RELAY_ARG] }),
+            FileAgent::OpenCode if old_way => {
+                json!({ "type": "local", "command": [exe, RELAY_ARG], "enabled": true })
+            }
+            FileAgent::OpenCode => json!({ "type": "local", "command": [exe, RELAY_ARG] }),
+            FileAgent::Copilot => {
+                json!({ "type": "local", "command": exe, "args": [RELAY_ARG], "tools": ["*"] })
+            }
+        }
+    }
+}
+
+/// The object at `path` in `root`, made when missing.
+fn servers_mut<'a>(
+    root: &'a mut Map<String, Value>,
+    path: &[&str],
+) -> Result<&'a mut Map<String, Value>, ConfigError> {
+    let mut object = root;
+    for key in path {
+        object = object
+            .entry(*key)
+            .or_insert_with(|| Value::Object(Map::new()))
+            .as_object_mut()
+            .ok_or(ConfigError::Unexpected)?;
+    }
+    Ok(object)
+}
+
+/// The object at `path` in `root`, if there is one.
+fn servers<'a>(root: &'a Map<String, Value>, path: &[&str]) -> Option<&'a Map<String, Value>> {
+    let mut object = root;
+    for key in path {
+        object = object.get(*key)?.as_object()?;
+    }
+    Some(object)
+}
+
+/// Why a configuration file was left as it was.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ConfigError {
+    /// Not plain JSON: comments, or a mistake. Changing it would lose them.
+    NotJson,
+    /// JSON, but not an object at the top, or its list of servers is not one.
+    Unexpected,
+}
+
+/// `text`, the agent's configuration file (empty when there is none), with
+/// the browser among its MCP servers. `None` when it is there already, as is.
+pub fn with_browser(
+    agent: FileAgent,
+    text: &str,
+    exe: &str,
+) -> Result<Option<String>, ConfigError> {
+    let mut root = parse(text)?;
+    let path = agent.servers_path(&root);
+    let entry = agent.entry(exe, path.len() == 1 && agent == FileAgent::OpenCode);
+    let servers = servers_mut(&mut root, path)?;
+    if servers.get(SERVER_NAME) == Some(&entry) {
+        return Ok(None);
+    }
+    servers.insert(SERVER_NAME.to_owned(), entry);
+    Ok(Some(write(&root)))
+}
+
+/// `text` without the browser among its MCP servers. `None` when it was not
+/// there. Nothing else is taken out, not even a list left empty.
+pub fn without_browser(agent: FileAgent, text: &str) -> Result<Option<String>, ConfigError> {
+    if text.trim().is_empty() {
+        return Ok(None);
+    }
+    let mut root = parse(text)?;
+    let path = agent.servers_path(&root);
+    if servers(&root, path).is_none_or(|servers| !servers.contains_key(SERVER_NAME)) {
+        return Ok(None);
+    }
+    servers_mut(&mut root, path)?.shift_remove(SERVER_NAME);
+    Ok(Some(write(&root)))
+}
+
+/// Whether the browser is among the agent's MCP servers in `text`.
+pub fn has_browser(agent: FileAgent, text: &str) -> bool {
+    parse(text).is_ok_and(|root| {
+        servers(&root, agent.servers_path(&root))
+            .is_some_and(|servers| servers.contains_key(SERVER_NAME))
+    })
+}
+
+/// The arguments of `claude` that add the browser to Claude Code, for the
+/// user (every project).
+pub fn claude_add_args(exe: &str) -> Vec<String> {
+    [
+        "mcp",
+        "add",
+        "--scope",
+        "user",
+        SERVER_NAME,
+        "--",
+        exe,
+        RELAY_ARG,
+    ]
+    .map(str::to_owned)
+    .to_vec()
+}
+
+/// The arguments of `claude` that take the browser out of Claude Code.
+pub fn claude_remove_args() -> Vec<String> {
+    ["mcp", "remove", "--scope", "user", SERVER_NAME]
+        .map(str::to_owned)
+        .to_vec()
+}
+
+fn parse(text: &str) -> Result<Map<String, Value>, ConfigError> {
+    if text.trim().is_empty() {
+        return Ok(Map::new());
+    }
+    // A byte order mark is not part of the JSON.
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    match serde_json::from_str::<Value>(text) {
+        Ok(Value::Object(root)) => Ok(root),
+        Ok(_) => Err(ConfigError::Unexpected),
+        Err(_) => Err(ConfigError::NotJson),
+    }
+}
+
+fn write(root: &Map<String, Value>) -> String {
+    let mut text = serde_json::to_string_pretty(root).unwrap_or_default();
+    text.push('\n');
+    text
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const EXE: &str = r"C:\Program Files (x86)\Terminal_Duck\terminal-duck.exe";
+
+    #[test]
+    fn adds_the_browser_to_an_agent_without_a_file() {
+        let text = with_browser(FileAgent::Gemini, "", EXE).unwrap().unwrap();
+        let root: Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(root["mcpServers"][SERVER_NAME]["command"], EXE);
+        assert_eq!(root["mcpServers"][SERVER_NAME]["args"], json!([RELAY_ARG]));
+        assert!(has_browser(FileAgent::Gemini, &text));
+    }
+
+    #[test]
+    fn keeps_everything_else_in_its_order() {
+        let before = r#"{
+  "theme": "Dracula",
+  "mcpServers": {
+    "github": { "command": "gh-mcp" }
+  },
+  "zzz": 1
+}"#;
+        let after = with_browser(FileAgent::Gemini, before, EXE)
+            .unwrap()
+            .unwrap();
+        let keys: Vec<_> = serde_json::from_str::<Map<String, Value>>(&after)
+            .unwrap()
+            .keys()
+            .cloned()
+            .collect();
+        assert_eq!(keys, ["theme", "mcpServers", "zzz"]);
+        let servers: Map<String, Value> = serde_json::from_value(
+            serde_json::from_str::<Value>(&after).unwrap()["mcpServers"].clone(),
+        )
+        .unwrap();
+        assert_eq!(servers.keys().collect::<Vec<_>>(), ["github", SERVER_NAME]);
+
+        // Taken out, the file is as it was, but for the spacing.
+        let back = without_browser(FileAgent::Gemini, &after).unwrap().unwrap();
+        assert_eq!(
+            serde_json::from_str::<Value>(&back).unwrap(),
+            serde_json::from_str::<Value>(before).unwrap()
+        );
+    }
+
+    #[test]
+    fn each_agent_has_its_own_entry() {
+        let open = with_browser(FileAgent::OpenCode, "{}", EXE)
+            .unwrap()
+            .unwrap();
+        let root: Value = serde_json::from_str(&open).unwrap();
+        assert_eq!(root["mcp"]["servers"][SERVER_NAME]["type"], "local");
+        assert_eq!(
+            root["mcp"]["servers"][SERVER_NAME]["command"],
+            json!([EXE, RELAY_ARG])
+        );
+        assert!(has_browser(FileAgent::OpenCode, &open));
+        assert!(without_browser(FileAgent::OpenCode, &open)
+            .unwrap()
+            .is_some());
+
+        // A file that lists its servers the old way keeps that way.
+        let old = r#"{"mcp":{"github":{"type":"local","command":["gh-mcp"],"enabled":true}}}"#;
+        let open = with_browser(FileAgent::OpenCode, old, EXE)
+            .unwrap()
+            .unwrap();
+        let root: Value = serde_json::from_str(&open).unwrap();
+        assert_eq!(root["mcp"][SERVER_NAME]["enabled"], true);
+        assert!(root["mcp"].get("servers").is_none());
+        assert!(has_browser(FileAgent::OpenCode, &open));
+        let back = without_browser(FileAgent::OpenCode, &open)
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            serde_json::from_str::<Value>(&back).unwrap(),
+            serde_json::from_str::<Value>(old).unwrap()
+        );
+
+        let copilot = with_browser(FileAgent::Copilot, "", EXE).unwrap().unwrap();
+        let root: Value = serde_json::from_str(&copilot).unwrap();
+        assert_eq!(root["mcpServers"][SERVER_NAME]["command"], EXE);
+        assert_eq!(root["mcpServers"][SERVER_NAME]["tools"], json!(["*"]));
+    }
+
+    #[test]
+    fn adding_twice_changes_nothing() {
+        let once = with_browser(FileAgent::Copilot, "", EXE).unwrap().unwrap();
+        assert_eq!(with_browser(FileAgent::Copilot, &once, EXE).unwrap(), None);
+        // Another place for the app: the entry is brought up to date.
+        assert!(with_browser(FileAgent::Copilot, &once, r"D:\td.exe")
+            .unwrap()
+            .is_some());
+    }
+
+    #[test]
+    fn removing_what_is_not_there_changes_nothing() {
+        assert_eq!(without_browser(FileAgent::Gemini, "").unwrap(), None);
+        assert_eq!(
+            without_browser(FileAgent::Gemini, r#"{"a":1}"#).unwrap(),
+            None
+        );
+        assert_eq!(
+            without_browser(FileAgent::Gemini, r#"{"mcpServers":{"x":{}}}"#).unwrap(),
+            None
+        );
+    }
+
+    #[test]
+    fn a_file_it_cannot_read_is_left_alone() {
+        let commented = "{\n  // my settings\n  \"theme\": \"x\"\n}";
+        assert_eq!(
+            with_browser(FileAgent::Gemini, commented, EXE),
+            Err(ConfigError::NotJson)
+        );
+        assert_eq!(
+            without_browser(FileAgent::Gemini, commented),
+            Err(ConfigError::NotJson)
+        );
+        assert_eq!(
+            with_browser(FileAgent::Gemini, "[1,2]", EXE),
+            Err(ConfigError::Unexpected)
+        );
+        assert_eq!(
+            with_browser(FileAgent::Gemini, r#"{"mcpServers":[]}"#, EXE),
+            Err(ConfigError::Unexpected)
+        );
+        assert!(!has_browser(FileAgent::Gemini, commented));
+    }
+
+    #[test]
+    fn a_byte_order_mark_is_not_a_mistake() {
+        let text = "\u{feff}{\"theme\":\"x\"}";
+        assert!(with_browser(FileAgent::Gemini, text, EXE)
+            .unwrap()
+            .is_some());
+    }
+
+    #[test]
+    fn claude_code_is_told_with_its_own_command() {
+        assert_eq!(
+            claude_add_args(EXE),
+            [
+                "mcp",
+                "add",
+                "--scope",
+                "user",
+                SERVER_NAME,
+                "--",
+                EXE,
+                RELAY_ARG
+            ]
+        );
+        assert_eq!(
+            claude_remove_args(),
+            ["mcp", "remove", "--scope", "user", SERVER_NAME]
+        );
+    }
+
+    #[test]
+    fn each_agent_keeps_its_file_in_its_folder() {
+        let home = Path::new("/home/ana");
+        assert_eq!(
+            FileAgent::Gemini.config_file(home),
+            Path::new("/home/ana/.gemini/settings.json")
+        );
+        assert_eq!(
+            FileAgent::OpenCode.config_file(home),
+            Path::new("/home/ana/.config/opencode/opencode.json")
+        );
+        assert_eq!(
+            FileAgent::Copilot.config_file(home),
+            Path::new("/home/ana/.copilot/mcp-config.json")
+        );
+    }
+}
