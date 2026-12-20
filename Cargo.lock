@@ -4641,7 +4641,7 @@ dependencies = [
 
 [[package]]
 name = "term-config"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "dirs 6.0.0",
  "notify",
@@ -4654,7 +4654,7 @@ dependencies = [
 
 [[package]]
 name = "term-context"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
  "tempfile",
@@ -4662,7 +4662,7 @@ dependencies = [
 
 [[package]]
 name = "term-history"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "dirs 6.0.0",
  "tempfile",
@@ -4670,7 +4670,7 @@ dependencies = [
 
 [[package]]
 name = "term-paste"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "arboard",
  "png",
@@ -4679,7 +4679,7 @@ dependencies = [
 
 [[package]]
 name = "term-pty"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "portable-pty",
  "tempfile",
@@ -4689,7 +4689,7 @@ dependencies = [
 
 [[package]]
 name = "term-shell"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
  "tempfile",
@@ -4698,7 +4698,7 @@ dependencies = [
 
 [[package]]
 name = "term-tools"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
  "tempfile",
@@ -4708,7 +4708,7 @@ dependencies = [
 
 [[package]]
 name = "terminal-app"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "dirs 6.0.0",
  "serde",
