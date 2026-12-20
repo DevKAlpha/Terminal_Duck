@@ -34,6 +34,8 @@ export interface PromptAssistOptions {
   onHint: (hint: Hint | null) => void;
   /** Called each time the shell shows a prompt: the last command has finished. */
   onPrompt: () => void;
+  /** Installs the missing tool with id `id`, in a tab of its own. */
+  install?: (id: string) => void;
 }
 
 export interface PromptAssist {
@@ -100,7 +102,8 @@ export function attachPromptAssist(term: Terminal, options: PromptAssistOptions)
     const same =
       next?.text === hint?.text &&
       next?.subject === hint?.subject &&
-      next?.fix?.text === hint?.fix?.text;
+      next?.fix?.text === hint?.fix?.text &&
+      next?.install?.id === hint?.install?.id;
     hint = next;
     if (!same) options.onHint(next);
   }
@@ -111,12 +114,21 @@ export function attachPromptAssist(term: Terminal, options: PromptAssistOptions)
     return ranCommand ? null : tip;
   }
 
-  /** Replaces the part of the line the hint points at with what it proposes. */
+  /**
+   * Replaces the part of the line the hint points at with what it proposes,
+   * or installs the missing tool it offers. The line stays as it is then: it
+   * runs once the tool is there.
+   */
   function applyFix(): boolean {
     const line = currentLine();
     // Worked out again from the line as it is now: the hint on screen may
     // be one frame behind the shell.
-    const fix = line && options.settings()?.hints ? hintOf(line)?.fix : undefined;
+    const now = line && options.settings()?.hints ? hintOf(line) : null;
+    if (now?.install && options.install) {
+      options.install(now.install.id);
+      return true;
+    }
+    const fix = now?.fix;
     if (!line || !fix) return false;
     options.send(replaceKeys(line.cursor, fix, fix.text, term.modes.applicationCursorKeysMode));
     term.clearSelection();
@@ -277,7 +289,7 @@ export function attachPromptAssist(term: Terminal, options: PromptAssistOptions)
       }
       // Ctrl+. out of the factory: the "quick fix" key of code editors, and
       // no shell uses it.
-      if (options.isKey(event, 'apply-fix') && hint?.fix) return applyFix();
+      if (options.isKey(event, 'apply-fix') && (hint?.fix || hint?.install)) return applyFix();
 
       const line = currentLine();
       if (!line) return false;

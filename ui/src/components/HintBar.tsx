@@ -13,7 +13,7 @@ interface HintBarProps {
   visible: boolean;
   /** Colour of the word that opens a warning: the theme's yellow. */
   warningColor: string;
-  /** The user accepted the change the hint proposes. */
+  /** The user accepted the change the hint proposes, or the install it offers. */
   onFix: () => void;
 }
 
@@ -59,6 +59,17 @@ export function HintBar({ hint, working, look, visible, warningColor, onFix }: H
                 className="shrink-0 rounded border border-fg/25 px-1.5 text-fg outline-none hover:bg-fg/10 focus-visible:ring-2 focus-visible:ring-accent"
               >
                 Cambiar <span className="text-fg/60">Ctrl+.</span>
+              </button>
+            )}
+            {hint.install && (
+              <button
+                type="button"
+                title={`Abre una pestaña e instala ${hint.install.name}`}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={onFix}
+                className="shrink-0 rounded border border-fg/25 px-1.5 text-fg outline-none hover:bg-fg/10 focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                Instalar <span className="text-fg/60">Ctrl+.</span>
               </button>
             )}
           </>
