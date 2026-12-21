@@ -46,7 +46,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     id: 'projects',
     title: 'Proyectos, conjuntos y pestañas',
     summary:
-      'Un proyecto es una carpeta con sus terminales. Un conjunto junta terminales de varias carpetas, por ejemplo un agente en cada proyecto.',
+      'Un proyecto es una carpeta con sus terminales. Dentro de un proyecto, un conjunto junta las terminales que tú elijas, por ejemplo un agente y el servidor que prueba.',
     items: [
       {
         text: 'Crea un proyecto con el + de la barra lateral: te pide la carpeta.',
@@ -61,10 +61,10 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'La primera vez, la terminal pregunta qué shell abrir por defecto. «Shell por defecto», en la barra lateral, lo cambia cuando quieras.',
       },
       {
-        text: 'Crea un conjunto con el + de «Conjuntos». Su + elige dónde empieza cada terminal (un proyecto, tu carpeta u otra carpeta) y qué es.',
+        text: 'Para crear un conjunto, elige varias terminales de un proyecto con Ctrl+clic (una más) o Mayús+clic (todas las de en medio), en la barra lateral o en las pestañas, y pulsa «Crear conjunto». Sus terminales arrancan en la carpeta del proyecto.',
       },
       {
-        text: 'El botón de cada terminal en la barra lateral la lleva a un conjunto, o la devuelve, sin reiniciarla.',
+        text: 'El botón de cada terminal en la barra lateral la lleva a otro conjunto de su proyecto, o la saca del suyo, sin reiniciarla.',
       },
       {
         text: 'Cambia el nombre de una terminal como quieras: doble clic en su pestaña o en su fila, el lápiz de su fila, o la tecla para la terminal en uso.',

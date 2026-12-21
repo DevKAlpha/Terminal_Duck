@@ -3,10 +3,11 @@ import type { AppFolder, ShellProfile, Template } from '../ipc';
 import type { MenuGroup, MenuItem } from '../stores/menu';
 import { panelTextSize } from '../stores/settings';
 import {
-  defaultPlace,
+  projectOrder,
+  setsOf,
   tabsOf,
+  type PickMode,
   type Project,
-  type SetPlace,
   type Tab,
   type TerminalSet,
 } from '../stores/tabs';
@@ -25,11 +26,12 @@ import { useShortcutKeys } from '../stores/keys';
 
 interface SidebarProps {
   projects: Project[];
-  /** Terminals grouped by hand, from several folders. */
+  /** Terminals of a project the user grouped, listed under it. */
   sets: TerminalSet[];
-  /** Where the next terminal of each set starts, when the user chose. */
-  setPlaces: Record<string, SetPlace>;
   tabs: Tab[];
+  /** Terminals picked with Ctrl+click or Shift+click, to group them in a set. */
+  picked: number[];
+  onPick: (id: number, mode: PickMode) => void;
   activeProjectId: string | null;
   activeId: number | null;
   /** Shows a group: a project, a set, or `null` for the general group. */
@@ -38,16 +40,10 @@ interface SidebarProps {
   onAddProject: () => void;
   onRenameProject: (id: string, name: string) => void;
   onRemoveProject: (id: string) => void;
-  /** Creates an empty set and returns its id. */
-  onAddSet: () => string;
   onRenameSet: (id: string, name: string) => void;
   onRemoveSet: (id: string) => void;
-  /** Puts a terminal in a set, or back in its project with `null`. */
+  /** Puts a terminal in a set of its project, or back with the rest of its project with `null`. */
   onMoveToSet: (tabId: number, setId: string | null) => void;
-  /** Where the next terminal of a set starts. */
-  onSetPlace: (setId: string, place: SetPlace) => void;
-  /** Asks the user for a folder for a set. Resolves with whether they chose one. */
-  onAddSetFolder: (setId: string) => Promise<boolean>;
   /** What a new terminal can be: shells, agents, installs. */
   menu: MenuGroup[];
   /** Opens a new terminal of the chosen kind in the given group. */
@@ -112,9 +108,6 @@ const groupName = (group: Group) =>
     : group.kind === 'project'
       ? group.project.name
       : group.set.name;
-
-/** The last part of a path: `C:\web\docs` is `docs`. */
-const folderName = (path: string) => path.split(/[\\/]/).filter(Boolean).pop() ?? path;
 
 /**
  * F2 starts a rename, as in a file manager. Double click does the same. The
@@ -181,11 +174,11 @@ function SectionTitle(props: { title: string; add: string; addTitle: string; onA
 }
 
 /**
- * Projects on the left, each with its terminals, like folders of chats, the
- * sets of terminals the user groups by hand, and the options of the app
- * under them. Terminals outside any project live in the "General" group.
- * Presentational: the only state here is which name is being edited, which
- * group is being removed and which groups are folded.
+ * Projects on the left, each with its terminals, like folders of chats, and
+ * under each project the sets in which the user grouped some of them; the
+ * options of the app at the bottom. Terminals outside any project live in
+ * the "General" group. Presentational: the only state here is which name is
+ * being edited, which group is being removed and which groups are folded.
  */
 export function Sidebar(props: SidebarProps) {
   const keysOf = useShortcutKeys();
@@ -201,40 +194,19 @@ export function Sidebar(props: SidebarProps) {
       return next;
     });
 
-  /** Where a terminal of a set starts, in a few words, for its tooltip. */
-  const origin = (tab: Tab) => {
-    if (tab.folder) return tab.folder;
-    const project = projects.find((candidate) => candidate.id === tab.projectId);
-    return project ? `Proyecto ${project.name}` : 'Carpeta de usuario';
-  };
-
-  /** The choices of the menu that puts a terminal in a set, or takes it out. */
+  /**
+   * The choices of the menu that puts a terminal in another set of its
+   * project, or takes it out of its set. A new set is made from several
+   * picked terminals (see `PickedBar`).
+   */
   const setChoices = (tab: Tab): PopupItem[] => [
-    ...sets
+    ...setsOf(sets, tab.projectId)
       .filter((item) => item.id !== tab.setId)
       .map((item) => ({ key: `to:${item.id}`, label: `Llevar a «${item.name}»` })),
-    { key: 'new', label: 'Llevar a un conjunto nuevo' },
-    ...(tab.setId
-      ? [
-          {
-            key: 'out',
-            label: tab.projectId
-              ? `Devolver a su proyecto (${projects.find((p) => p.id === tab.projectId)?.name ?? ''})`
-              : 'Devolver a General',
-          },
-        ]
-      : []),
+    ...(tab.setId ? [{ key: 'out', label: 'Sacar del conjunto' }] : []),
   ];
-  const pickSet = (tab: Tab, key: string) => {
-    if (key === 'out') return props.onMoveToSet(tab.id, null);
-    if (key === 'new') {
-      const id = props.onAddSet();
-      props.onMoveToSet(tab.id, id);
-      setEditing(`set:${id}`);
-      return;
-    }
-    props.onMoveToSet(tab.id, key.slice('to:'.length));
-  };
+  const pickSet = (tab: Tab, key: string) =>
+    props.onMoveToSet(tab.id, key === 'out' ? null : key.slice('to:'.length));
 
   /**
    * The terminals of one group, hanging from a line under its heading, each
@@ -255,6 +227,8 @@ export function Sidebar(props: SidebarProps) {
       >
         {own.map((tab) => {
           const current = tab.id === activeId;
+          const picked = props.picked.includes(tab.id);
+          const choices = setChoices(tab);
           const duck = props.ducks[tab.id];
           // An AI agent open in it: the row takes the agent's colour.
           const agent = props.agents[tab.id];
@@ -264,6 +238,8 @@ export function Sidebar(props: SidebarProps) {
               key={tab.id}
               style={tint}
               className={`group relative flex items-center gap-1 pr-[0.3em] pl-[0.7em] transition-colors ${
+                picked ? 'outline-2 -outline-offset-2 outline-accent' : ''
+              } ${
                 combined
                   ? ''
                   : 'rounded-xl before:absolute before:top-1/2 before:-left-[0.6em] before:w-[0.6em] before:border-t before:border-fg/15'
@@ -297,8 +273,16 @@ export function Sidebar(props: SidebarProps) {
                   type="button"
                   aria-current={current ? 'true' : undefined}
                   data-renames
-                  title={`${tab.setId ? `${origin(tab)}. ` : ''}${agent ? `${AGENT_NAMES[agent] ?? agent} abierto. ` : ''}Doble clic o F2 para cambiar el nombre`}
-                  onClick={() => props.onActivateTab(tab.id)}
+                  title={`${picked ? 'Elegida. ' : ''}${agent ? `${AGENT_NAMES[agent] ?? agent} abierto. ` : ''}Doble clic o F2 para cambiar el nombre. Ctrl+clic o Mayús+clic para elegir varias y juntarlas en un conjunto.`}
+                  // Ctrl or Shift pick terminals, as in a file manager, to group them.
+                  onMouseDown={(event) => {
+                    if (event.shiftKey) event.preventDefault();
+                  }}
+                  onClick={(event) => {
+                    if (event.ctrlKey || event.metaKey) props.onPick(tab.id, 'toggle');
+                    else if (event.shiftKey) props.onPick(tab.id, 'range');
+                    else props.onActivateTab(tab.id);
+                  }}
                   onDoubleClick={() => setEditing(`tab:${tab.id}`)}
                   onKeyDown={onF2(() => setEditing(`tab:${tab.id}`))}
                   // A terminal that has not been started yet reads as dimmer.
@@ -327,20 +311,25 @@ export function Sidebar(props: SidebarProps) {
               >
                 <SidebarIcon name="rename" size={0.9} />
               </button>
-              <PopupMenu
-                groups={[{ items: setChoices(tab) }]}
-                onPick={(key) => {
-                  pickSet(tab, key);
-                  // A new set's name is being typed: the keyboard stays there.
-                  if (key !== 'new') props.onMenuDone();
-                }}
-                onDone={props.onMenuDone}
-                label={`Conjunto de ${tab.title}`}
-                title={tab.setId ? 'Llevar a otro conjunto o devolver' : 'Llevar a un conjunto'}
-                className={`${smallButton} ${onHover}`}
-              >
-                <SidebarIcon name="set" size={0.9} />
-              </PopupMenu>
+              {choices.length > 0 && (
+                <PopupMenu
+                  groups={[{ items: choices }]}
+                  onPick={(key) => {
+                    pickSet(tab, key);
+                    props.onMenuDone();
+                  }}
+                  onDone={props.onMenuDone}
+                  label={`Conjunto de ${tab.title}`}
+                  title={
+                    tab.setId
+                      ? 'Llevar a otro conjunto o sacar del conjunto'
+                      : 'Llevar a un conjunto'
+                  }
+                  className={`${smallButton} ${onHover}`}
+                >
+                  <SidebarIcon name="set" size={0.9} />
+                </PopupMenu>
+              )}
               <button
                 type="button"
                 aria-label={`Cerrar ${tab.title}`}
@@ -356,83 +345,14 @@ export function Sidebar(props: SidebarProps) {
     );
   };
 
-  /**
-   * The menu of a set's +: where the new terminal starts (it stays open
-   * while the user picks), then what it is.
-   */
-  const setMenu = (item: TerminalSet) => {
-    const place = defaultPlace({ tabs, setPlaces: props.setPlaces }, item.id);
-    const menuName = `set-new-${item.id}`;
-    const places: PopupItem[] = [
-      ...projects.map((project) => ({
-        key: `project:${project.id}`,
-        label: `Proyecto ${project.name}`,
-        checked: !place.folder && place.projectId === project.id,
-        stay: true,
-      })),
-      ...item.folders.map((folder, index) => ({
-        key: `folder:${index}`,
-        label: folderName(folder),
-        checked: place.folder === folder,
-        stay: true,
-      })),
-      {
-        key: 'home',
-        label: 'Carpeta de usuario',
-        checked: !place.folder && place.projectId === null,
-        stay: true,
-      },
-      { key: 'pick', label: 'Otra carpeta…' },
-    ];
-    const kinds = props.menu.flatMap((group) => group.items);
-    return (
-      <PopupMenu
-        groups={[
-          { label: 'Dónde empieza', items: places },
-          ...props.menu.map((group) => ({
-            label: group.label,
-            items: group.items.map((kind) => ({ key: `kind:${kind.key}`, label: kind.label })),
-          })),
-        ]}
-        onPick={(key) => {
-          if (key.startsWith('project:')) {
-            props.onSetPlace(item.id, { projectId: key.slice('project:'.length) });
-          } else if (key.startsWith('folder:')) {
-            const folder = item.folders[Number(key.slice('folder:'.length))];
-            if (folder) props.onSetPlace(item.id, { projectId: null, folder });
-          } else if (key === 'home') {
-            props.onSetPlace(item.id, { projectId: null });
-          } else if (key === 'pick') {
-            // The menu comes back once the folder is chosen, to say what opens there.
-            void props.onAddSetFolder(item.id).then((chosen) => {
-              if (!chosen) return props.onMenuDone();
-              requestAnimationFrame(() =>
-                document.querySelector<HTMLElement>(`[data-menu="${menuName}"]`)?.click(),
-              );
-            });
-          } else {
-            const kind = kinds.find((candidate) => `kind:${candidate.key}` === key);
-            if (kind) props.onPickIn(item.id, kind);
-          }
-        }}
-        onDone={props.onMenuDone}
-        name={menuName}
-        label={`Nueva terminal en ${item.name}`}
-        title="Nueva terminal en este conjunto: elige dónde empieza y qué es"
-        className={`${smallButton} border border-fg/20`}
-      >
-        <SidebarIcon name="plus" size={0.9} />
-      </PopupMenu>
-    );
-  };
-
   /** The heading row of a group: its icon, its name and its actions. */
   const heading = (group: Group) => {
     const id = groupId(group);
     const name = groupName(group);
     const current = id === activeProjectId;
     const key = id ?? 'general';
-    const own = tabsOf(tabs, id);
+    // A project counts the terminals of its sets too.
+    const own = group.kind === 'set' ? tabsOf(tabs, id) : projectOrder({ tabs, sets }, id);
     const count = own.length;
     const waiting = props.badges
       ? countWaiting(
@@ -455,10 +375,8 @@ export function Sidebar(props: SidebarProps) {
       group.kind === 'project'
         ? group.project.path
         : group.kind === 'set'
-          ? 'Conjunto de terminales de varias carpetas'
+          ? `Conjunto de terminales de ${projects.find((p) => p.id === group.set.projectId)?.name ?? 'un proyecto'}`
           : 'Terminales fuera de un proyecto';
-    // A set's + is always there: its × comes in before it, so the + stays
-    // put under the pointer going to it.
     const remove = id !== null && (
       <button
         type="button"
@@ -499,23 +417,17 @@ export function Sidebar(props: SidebarProps) {
             {name}
           </button>
         )}
-        {group.kind === 'set' && remove}
-        {group.kind === 'set' ? (
-          // Always in sight: a set is made of what the user puts in it.
-          setMenu(group.set)
-        ) : (
-          <NewTabMenu
-            menu={props.menu}
-            onPick={(item) => props.onPickIn(id, item)}
-            onDone={props.onMenuDone}
-            label={`Nueva terminal en ${name}`}
-            title="Nueva terminal aquí: elige un shell o un agente de IA"
-            className={`${smallButton} border border-fg/20 ${onHover}`}
-          >
-            <SidebarIcon name="plus" size={0.9} />
-          </NewTabMenu>
-        )}
-        {group.kind === 'project' && remove}
+        <NewTabMenu
+          menu={props.menu}
+          onPick={(item) => props.onPickIn(id, item)}
+          onDone={props.onMenuDone}
+          label={`Nueva terminal en ${name}`}
+          title="Nueva terminal aquí: elige un shell o un agente de IA"
+          className={`${smallButton} border border-fg/20 ${onHover}`}
+        >
+          <SidebarIcon name="plus" size={0.9} />
+        </NewTabMenu>
+        {remove}
         {duck && <DuckMark duck={duck} look={props.look} />}
         {waiting > 0 && <WaitingBadge count={waiting} label={waitingLabel(waiting)} />}
         {count > 0 && (
@@ -551,8 +463,8 @@ export function Sidebar(props: SidebarProps) {
       >
         <p>
           {kind === 'set'
-            ? `¿Quitar «${name}»? Sus terminales siguen abiertas y vuelven a su proyecto o a General.`
-            : `¿Quitar «${name}»? Se cierran sus terminales, también las que estén en un conjunto. La carpeta no se borra.`}
+            ? `¿Quitar «${name}»? Sus terminales siguen abiertas y vuelven a su proyecto.`
+            : `¿Quitar «${name}»? Se cierran sus terminales, también las de sus conjuntos. La carpeta no se borra.`}
         </p>
         <div className="mt-2 flex gap-2">
           <button
@@ -578,9 +490,6 @@ export function Sidebar(props: SidebarProps) {
       </div>
     );
 
-  /** A new set, on screen, with its name ready to be typed. */
-  const addSet = () => setEditing(`set:${props.onAddSet()}`);
-
   return (
     <nav
       aria-label="Proyectos"
@@ -598,26 +507,6 @@ export function Sidebar(props: SidebarProps) {
         </section>
 
         <SectionTitle
-          title="Conjuntos"
-          add="Nuevo conjunto"
-          addTitle="Nuevo conjunto: junta terminales de varios proyectos o carpetas"
-          onAdd={addSet}
-        />
-        {sets.length === 0 && (
-          <p className={note}>
-            Junta terminales de varios proyectos, por ejemplo un agente en cada uno. Créalo con el
-            botón +.
-          </p>
-        )}
-        {sets.map((item) => (
-          <section key={item.id}>
-            {heading({ kind: 'set', set: item })}
-            {confirmRemove(item.id, item.name, 'set')}
-            {terminals(item.id, true)}
-          </section>
-        ))}
-
-        <SectionTitle
           title="Proyectos"
           add="Nuevo proyecto"
           addTitle="Nuevo proyecto: elige su carpeta"
@@ -627,9 +516,26 @@ export function Sidebar(props: SidebarProps) {
           <section key={project.id}>
             {heading({ kind: 'project', project })}
             {confirmRemove(project.id, project.name, 'project')}
+            {/* Its sets hang from it, before its other terminals, and fold with it. */}
+            {!folded.has(project.id) &&
+              setsOf(sets, project.id).map((item) => (
+                <div key={item.id} className="mt-[0.3em] ml-[1.3em]">
+                  {heading({ kind: 'set', set: item })}
+                  {confirmRemove(item.id, item.name, 'set')}
+                  {terminals(item.id, true)}
+                </div>
+              ))}
             {terminals(project.id)}
           </section>
         ))}
+
+        {/* How a set is made, until the user makes the first one. */}
+        {sets.length === 0 && projects.some((project) => tabsOf(tabs, project.id).length > 1) && (
+          <p className={note}>
+            Para juntar terminales de un proyecto en un conjunto, elígelas con Ctrl+clic o
+            Mayús+clic y pulsa «Crear conjunto».
+          </p>
+        )}
 
         {/* A hint for the start: gone with the first project, or a second terminal. */}
         {projects.length === 0 && tabs.length <= 1 && (

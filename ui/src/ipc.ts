@@ -112,27 +112,18 @@ export interface SavedTerminal {
   title: string;
   shell_id: string;
   command: string | null;
-  /** In a set: the project whose folder it starts in. */
-  project?: string | null;
-  /** In a set: the folder it starts in, one of the set's `folders`. */
-  folder?: string | null;
 }
 
-/** The saved projects and sets, as the Rust side stores them. */
+/** The saved projects, each with its sets, as the Rust side stores them. */
 export interface Workspace {
   projects: {
     id: string;
     name: string;
     path: string;
+    /** Terminals of the project outside its sets. */
     terminals: SavedTerminal[];
-  }[];
-  /** Terminals grouped by hand, each in its own folder. Absent in older files. */
-  sets?: {
-    id: string;
-    name: string;
-    /** Folders the user chose for terminals of the set, outside projects. */
-    folders: string[];
-    terminals: SavedTerminal[];
+    /** Terminals of the project the user grouped. */
+    sets: { id: string; name: string; terminals: SavedTerminal[] }[];
   }[];
 }
 
@@ -366,8 +357,6 @@ export interface SpawnPtyOptions {
   shellId: string;
   /** Project whose folder the shell starts in. `null` means the home folder. */
   projectId: string | null;
-  /** A folder the user chose for a set: it wins over `projectId`. */
-  folder?: string | null;
   cols: number;
   rows: number;
   /** Raw output. A chunk can end in the middle of a character. */
@@ -377,21 +366,13 @@ export interface SpawnPtyOptions {
 }
 
 /** Starts a shell and resolves with the id of its session. */
-export function spawnPty({
-  shellId,
-  projectId,
-  folder,
-  cols,
-  rows,
-  onData,
-  onExit,
-}: SpawnPtyOptions) {
+export function spawnPty({ shellId, projectId, cols, rows, onData, onExit }: SpawnPtyOptions) {
   // Output arrives as binary; small chunks may come as a plain number array.
   const dataChannel = new Channel<ArrayBuffer | number[]>((chunk) => onData(new Uint8Array(chunk)));
   const exitChannel = new Channel<number | null>(onExit);
   return invoke<number>('pty_spawn', {
     shellId,
-    startIn: { projectId, folder: folder ?? null },
+    startIn: { projectId },
     cols,
     rows,
     onData: dataChannel,

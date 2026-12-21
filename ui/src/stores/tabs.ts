@@ -10,24 +10,15 @@ export interface Project {
 }
 
 /**
- * Terminals the user groups by hand, from different folders: an agent in
- * each project of a task, side by side in one list. Each terminal keeps the
- * folder it started in.
+ * Terminals of one project that the user grouped, to work with them
+ * together: an agent and the server it tests, side by side in one list.
+ * They start in the project's folder, like the rest of its terminals.
  */
 export interface TerminalSet {
   id: string;
   name: string;
-  /** Folders the user chose for terminals of this set, outside projects. */
-  folders: string[];
-}
-
-/**
- * Where the next terminal of a set starts: the folder of a project, one of
- * the set's own folders, or (neither) the home folder.
- */
-export interface SetPlace {
-  projectId: string | null;
-  folder?: string;
+  /** The project it belongs to. */
+  projectId: string;
 }
 
 /** One terminal. Its shell process belongs to the `TerminalPane` that shows it. */
@@ -39,16 +30,14 @@ export interface Tab {
   initialCommand?: string;
   /**
    * Project whose folder it starts in, and whose autopilot rules it uses.
-   * `null` is outside any project: the general group, or the home folder.
+   * `null` is outside any project: the general group, in the home folder.
    */
   projectId: string | null;
   /**
-   * The set it is shown in, if any. A terminal of a set is listed there and
-   * not in its project, which it still belongs to for its folder and rules.
+   * The set of its project it is shown in, if any. A terminal of a set is
+   * listed there and not with the other terminals of its project.
    */
   setId?: string;
-  /** In a set: a folder the user chose for it, which wins over the project's. */
-  folder?: string;
   /**
    * Whether its shell has been started. Terminals restored from the last run
    * wait until the user opens them: a saved agent must not start, and use the
@@ -68,11 +57,12 @@ export interface Split {
 /** What a new tab can override. */
 export type TabOptions = Partial<Pick<Tab, 'title' | 'initialCommand' | 'transient'>>;
 
+/** How a click with a key held picks terminals: one more (Ctrl), or a run of them (Shift). */
+export type PickMode = 'toggle' | 'range';
+
 interface TabsState {
   projects: Project[];
   sets: TerminalSet[];
-  /** Where the next terminal of each set starts, by set id. Not saved. */
-  setPlaces: Record<string, SetPlace>;
   tabs: Tab[];
   /**
    * The group on screen: a project, a set (by its id), or `null` for the
@@ -91,12 +81,19 @@ interface TabsState {
   split: Split | null;
   /** The tab whose name is being edited in the tab bar, or `null`. Not saved. */
   renaming: number | null;
+  /**
+   * Terminals the user picked with Ctrl+click or Shift+click, all of one
+   * project (or all outside projects), to group them in a set. Not saved.
+   */
+  picked: number[];
+  /** Where the next Shift+click starts its run: the terminal picked last. Not saved. */
+  pickAnchor: number | null;
 
   /** Opens a terminal for `shell` in the active group and shows it. */
   open: (shell: ShellProfile, options?: TabOptions) => void;
   /** Closes a terminal. If it was on screen, its neighbour takes its place. */
   close: (id: number) => void;
-  /** Shows a terminal, switching to its group if needed. */
+  /** Shows a terminal, switching to its group if needed. The picked terminals are let go. */
   activate: (id: number) => void;
   /** Moves `step` terminals within the active group, wrapping around. */
   cycle: (step: 1 | -1) => void;
@@ -116,21 +113,28 @@ interface TabsState {
   /** Shows two terminals of the active group side by side; `right` gets the keyboard. */
   setSplit: (left: number, right: number) => void;
   /**
-   * Removes a project and closes its terminals, those in sets too: their
-   * folder is no longer one the terminal knows. The folder is not touched.
+   * Removes a project with its sets and closes its terminals. The folder is
+   * not touched.
    */
   removeProject: (id: string) => void;
-  /** Creates an empty set, shows it and returns its id. */
-  addSet: (name: string) => string;
+  /** Picks the terminal `id`, or lets it go, the way a file manager does (see `pickedAfter`). */
+  pick: (id: number, mode: PickMode) => void;
+  /** Lets go of every picked terminal. */
+  clearPicked: () => void;
+  /**
+   * Groups the picked terminals of a project in a new set named `name`,
+   * shows it and returns its id. They keep running. Returns `null`, and
+   * changes nothing, when fewer than two of one project are picked.
+   */
+  addSet: (name: string) => string | null;
   renameSet: (id: string, name: string) => void;
-  /** Removes a set. Its terminals go back to their project, or to the general group. */
+  /** Removes a set. Its terminals go back to its project, still running. */
   removeSet: (id: string) => void;
-  /** Puts a terminal in a set, or back in its project with `null`. It keeps running. */
+  /**
+   * Puts a terminal in a set of its own project, or back with the other
+   * terminals of its project with `null`. It keeps running.
+   */
   moveToSet: (tabId: number, setId: string | null) => void;
-  /** Where the next terminal of the set `id` starts. */
-  setSetPlace: (id: string, place: SetPlace) => void;
-  /** Adds a folder the user chose to the set `id` and starts its next terminal there. */
-  addSetFolder: (id: string, folder: string) => void;
   /** Loads the projects and sets of the last run. Their terminals are not started. */
   restore: (workspace: Workspace) => void;
 }
@@ -150,6 +154,56 @@ export function tabsOf(tabs: Tab[], groupId: string | null): Tab[] {
   return tabs.filter((tab) => groupOf(tab) === groupId);
 }
 
+/** The sets of the project `projectId`, in order. */
+export function setsOf(sets: TerminalSet[], projectId: string | null): TerminalSet[] {
+  return sets.filter((item) => item.projectId === projectId);
+}
+
+/**
+ * All the terminals of a project as the sidebar lists them: those of each
+ * of its sets first, then the rest. `null` is the general group.
+ */
+export function projectOrder(
+  state: Pick<TabsState, 'tabs' | 'sets'>,
+  projectId: string | null,
+): Tab[] {
+  return [
+    ...setsOf(state.sets, projectId).flatMap((item) => tabsOf(state.tabs, item.id)),
+    ...tabsOf(state.tabs, projectId),
+  ];
+}
+
+/**
+ * The picked terminals after a click on `id` with Ctrl (`toggle`) or Shift
+ * (`range`), as in a file manager. Ctrl picks one more or lets it go; the
+ * first Ctrl+click also picks the terminal on screen, which reads as picked
+ * already. Shift picks the run from the terminal picked last to `id`, in the
+ * order of the sidebar. Picked terminals are of one project only: a click in
+ * another one starts again there.
+ */
+export function pickedAfter(
+  state: Pick<TabsState, 'tabs' | 'sets' | 'picked' | 'pickAnchor' | 'activeId'>,
+  id: number,
+  mode: PickMode,
+): { picked: number[]; pickAnchor: number | null } {
+  const tab = state.tabs.find((candidate) => candidate.id === id);
+  if (!tab) return { picked: state.picked, pickAnchor: state.pickAnchor };
+  const order = projectOrder(state, tab.projectId).map((candidate) => candidate.id);
+  const inProject = (other: number | null) => other !== null && order.includes(other);
+  // What the click adds to: the picked terminals, or the one on screen.
+  const before = state.picked.filter(inProject);
+  const base =
+    before.length > 0 ? before : inProject(state.activeId) ? [state.activeId as number] : [];
+
+  if (mode === 'range') {
+    const anchor = inProject(state.pickAnchor) ? state.pickAnchor! : (base[0] ?? id);
+    const [from, to] = [order.indexOf(anchor), order.indexOf(id)].sort((a, b) => a - b);
+    return { picked: order.slice(from, to! + 1), pickAnchor: anchor };
+  }
+  const picked = base.includes(id) ? base.filter((other) => other !== id) : [...base, id];
+  return { picked: order.filter((other) => picked.includes(other)), pickAnchor: id };
+}
+
 /**
  * The split after the terminal `next` takes the keyboard from `previous`.
  * One of the two shown only gets the keyboard. Any other terminal takes the
@@ -164,23 +218,21 @@ function splitAfter(split: Split | null, previous: number | null, next: number):
 const start = (tabs: Tab[], id: number | null) =>
   tabs.map((tab) => (tab.id === id && !tab.started ? { ...tab, started: true } : tab));
 
-/** Where a new terminal of a set starts, when the user did not choose. */
-export function defaultPlace(
-  state: Pick<TabsState, 'tabs' | 'setPlaces'>,
-  setId: string,
-): SetPlace {
-  const chosen = state.setPlaces[setId];
-  if (chosen) return chosen;
-  // Where its last terminal is: a set is mostly opened again in the same place.
-  const last = tabsOf(state.tabs, setId).at(-1);
-  return last ? { projectId: last.projectId, folder: last.folder } : { projectId: null };
-}
-
-/** `tab` out of its set: back in its project, or the general group. */
+/** `tab` out of its set: back with the other terminals of its project. */
 function outOfSet(tab: Tab): Tab {
   const copy = { ...tab };
   delete copy.setId;
   return copy;
+}
+
+/**
+ * `sets` without those of `left` that have no terminal in `tabs`: a set
+ * whose terminals all went to another one is not kept empty.
+ */
+function withoutEmptied(sets: TerminalSet[], tabs: Tab[], left: (string | undefined)[]) {
+  return sets.filter(
+    (item) => !left.includes(item.id) || tabs.some((tab) => tab.setId === item.id),
+  );
 }
 
 /** The state after leaving the group on screen, for the general group. */
@@ -196,7 +248,7 @@ function toGeneral(state: Pick<TabsState, 'lastActive'>, tabs: Tab[]) {
 }
 
 /** A restored terminal, not started. */
-function restored(terminal: SavedTerminal, projectId: string | null, setId?: string): Tab {
+function restored(terminal: SavedTerminal, projectId: string, setId?: string): Tab {
   return {
     id: nextId++,
     title: terminal.title,
@@ -204,7 +256,6 @@ function restored(terminal: SavedTerminal, projectId: string | null, setId?: str
     initialCommand: terminal.command ?? undefined,
     projectId,
     ...(setId ? { setId } : {}),
-    ...(terminal.folder ? { folder: terminal.folder } : {}),
     started: false,
   };
 }
@@ -212,26 +263,25 @@ function restored(terminal: SavedTerminal, projectId: string | null, setId?: str
 export const useTabs = create<TabsState>((set) => ({
   projects: [],
   sets: [],
-  setPlaces: {},
   tabs: [],
   activeProjectId: null,
   activeId: null,
   lastActive: {},
   split: null,
   renaming: null,
+  picked: [],
+  pickAnchor: null,
 
   open: (shell, options) =>
     set((state) => {
       const group = state.activeProjectId;
-      const inSet = state.sets.some((candidate) => candidate.id === group);
-      const place = inSet && group ? defaultPlace(state, group) : null;
+      const inSet = state.sets.find((candidate) => candidate.id === group);
       const tab: Tab = {
         id: nextId++,
         title: shell.name,
         shellId: shell.id,
-        projectId: place ? place.projectId : group,
-        ...(place && group ? { setId: group } : {}),
-        ...(place?.folder ? { folder: place.folder } : {}),
+        projectId: inSet ? inSet.projectId : group,
+        ...(inSet ? { setId: inSet.id } : {}),
         started: true,
         ...options,
       };
@@ -249,13 +299,15 @@ export const useTabs = create<TabsState>((set) => ({
       if (!closing) return state;
       const group = groupOf(closing);
       const tabs = state.tabs.filter((tab) => tab.id !== id);
+      const picked = state.picked.filter((other) => other !== id);
       // Closing one half of a split leaves the other one filling the window.
       const { split } = state;
       const other = split?.left === id ? split.right : split?.right === id ? split.left : null;
-      if (state.activeId !== id) return { tabs, split: other === null ? split : null };
+      if (state.activeId !== id) return { tabs, picked, split: other === null ? split : null };
       if (other !== null) {
         return {
           tabs,
+          picked,
           activeId: other,
           split: null,
           lastActive: { ...state.lastActive, [keyOf(group)]: other },
@@ -271,6 +323,7 @@ export const useTabs = create<TabsState>((set) => ({
       else delete lastActive[keyOf(group)];
       return {
         tabs: start(tabs, neighbour?.id ?? null),
+        picked,
         activeId: neighbour?.id ?? null,
         lastActive,
       };
@@ -288,6 +341,9 @@ export const useTabs = create<TabsState>((set) => ({
         lastActive: { ...state.lastActive, [keyOf(group)]: id },
         // A split belongs to the group on screen.
         split: group === state.activeProjectId ? splitAfter(state.split, state.activeId, id) : null,
+        // A plain click picks nothing, as in a file manager.
+        picked: [],
+        pickAnchor: id,
       };
     }),
 
@@ -370,33 +426,50 @@ export const useTabs = create<TabsState>((set) => ({
   removeProject: (id) =>
     set((state) => {
       const projects = state.projects.filter((project) => project.id !== id);
+      const gone = new Set([id, ...setsOf(state.sets, id).map((item) => item.id)]);
+      const sets = state.sets.filter((item) => item.projectId !== id);
       const tabs = state.tabs.filter((tab) => tab.projectId !== id);
-      // A set that would start its next terminal there starts it at home.
-      const setPlaces = Object.fromEntries(
-        Object.entries(state.setPlaces).filter(([, place]) => place.projectId !== id),
-      );
+      const picked = state.picked.filter((other) => tabs.some((tab) => tab.id === other));
       // Back to the general group, on the terminal it showed last.
-      if (state.activeProjectId === id) return { projects, setPlaces, ...toGeneral(state, tabs) };
-      if (tabs.some((tab) => tab.id === state.activeId)) return { projects, tabs, setPlaces };
-      // The terminal on screen was in a set: another of that set takes its place.
-      const next = tabsOf(tabs, state.activeProjectId)[0] ?? null;
-      return {
-        projects,
-        setPlaces,
-        tabs: start(tabs, next?.id ?? null),
-        activeId: next?.id ?? null,
-        split: null,
-      };
+      if (gone.has(state.activeProjectId ?? '')) {
+        return { projects, sets, picked, ...toGeneral(state, tabs) };
+      }
+      return { projects, sets, picked, tabs };
     }),
 
+  pick: (id, mode) => set((state) => pickedAfter(state, id, mode)),
+
+  clearPicked: () => set({ picked: [] }),
+
   addSet: (name) => {
+    const state = useTabs.getState();
+    const first = state.tabs.find((tab) => tab.id === state.picked[0]);
+    const projectId = first?.projectId ?? null;
+    const members = state.tabs.filter(
+      (tab) => state.picked.includes(tab.id) && tab.projectId === projectId,
+    );
+    if (projectId === null || members.length < 2) return null;
     const id = crypto.randomUUID();
-    set((state) => ({
-      sets: [...state.sets, { id, name, folders: [] }],
+    const ids = new Set(members.map((tab) => tab.id));
+    // The terminal on screen stays on screen if it is one of them.
+    const shown = ids.has(state.activeId ?? -1) ? state.activeId! : members[0]!.id;
+    const tabs = start(
+      state.tabs.map((tab) => (ids.has(tab.id) ? { ...tab, setId: id } : tab)),
+      shown,
+    );
+    set({
+      sets: withoutEmptied(
+        [...state.sets, { id, name, projectId }],
+        tabs,
+        members.map((tab) => tab.setId),
+      ),
+      tabs,
       activeProjectId: id,
-      activeId: null,
+      activeId: shown,
+      lastActive: { ...state.lastActive, [id]: shown },
       split: null,
-    }));
+      picked: [],
+    });
     return id;
   },
 
@@ -407,27 +480,38 @@ export const useTabs = create<TabsState>((set) => ({
 
   removeSet: (id) =>
     set((state) => {
+      const gone = state.sets.find((item) => item.id === id);
+      if (!gone) return state;
       const sets = state.sets.filter((item) => item.id !== id);
-      const setPlaces = { ...state.setPlaces };
-      delete setPlaces[id];
-      // Back where they belong, still running. One in a folder of the set
-      // alone goes to the general group.
+      // Back with the other terminals of the project, still running.
       const tabs = state.tabs.map((tab) => (tab.setId === id ? outOfSet(tab) : tab));
-      if (state.activeProjectId !== id) return { sets, setPlaces, tabs };
-      return { sets, setPlaces, ...toGeneral(state, tabs) };
+      if (state.activeProjectId !== id) return { sets, tabs };
+      // The user goes with them, on the terminal that was on screen.
+      const shown = state.activeId;
+      return {
+        sets,
+        tabs,
+        activeProjectId: gone.projectId,
+        lastActive:
+          shown === null ? state.lastActive : { ...state.lastActive, [gone.projectId]: shown },
+        split: null,
+      };
     }),
 
   moveToSet: (tabId, setId) =>
     set((state) => {
       const tab = state.tabs.find((candidate) => candidate.id === tabId);
-      if (!tab || (setId !== null && !state.sets.some((item) => item.id === setId))) return state;
+      const target = state.sets.find((item) => item.id === setId);
+      if (!tab || (setId !== null && target?.projectId !== tab.projectId)) return state;
       const moved: Tab = setId === null ? outOfSet(tab) : { ...tab, setId };
       const tabs = state.tabs.map((candidate) => (candidate.id === tabId ? moved : candidate));
+      const sets = withoutEmptied(state.sets, tabs, [tab.setId]);
       const group = groupOf(moved);
       // The terminal on screen goes with the user, to the group it went to.
       if (state.activeId === tabId) {
         return {
           tabs,
+          sets,
           activeProjectId: group,
           lastActive: { ...state.lastActive, [keyOf(group)]: tabId },
           split: null,
@@ -435,65 +519,50 @@ export const useTabs = create<TabsState>((set) => ({
       }
       // A half of the split that leaves the group on screen ends the split.
       const leaves = state.split?.left === tabId || state.split?.right === tabId;
-      return { tabs, split: leaves ? null : state.split };
+      return { tabs, sets, split: leaves ? null : state.split };
     }),
-
-  setSetPlace: (id, place) => set((state) => ({ setPlaces: { ...state.setPlaces, [id]: place } })),
-
-  addSetFolder: (id, folder) =>
-    set((state) => ({
-      sets: state.sets.map((item) =>
-        item.id === id && !item.folders.includes(folder)
-          ? { ...item, folders: [...item.folders, folder] }
-          : item,
-      ),
-      setPlaces: { ...state.setPlaces, [id]: { projectId: null, folder } },
-    })),
 
   restore: (workspace) =>
     set((state) => ({
       projects: workspace.projects.map(({ id, name, path }) => ({ id, name, path })),
-      sets: (workspace.sets ?? []).map(({ id, name, folders }) => ({ id, name, folders })),
+      sets: workspace.projects.flatMap((project) =>
+        (project.sets ?? []).map(({ id, name }) => ({ id, name, projectId: project.id })),
+      ),
       tabs: [
         ...tabsOf(state.tabs, null),
-        ...workspace.projects.flatMap((project) =>
-          project.terminals.map((terminal) => restored(terminal, project.id)),
-        ),
-        ...(workspace.sets ?? []).flatMap((item) =>
-          item.terminals.map((terminal) => restored(terminal, terminal.project ?? null, item.id)),
-        ),
+        ...workspace.projects.flatMap((project) => [
+          ...project.terminals.map((terminal) => restored(terminal, project.id)),
+          ...(project.sets ?? []).flatMap((item) =>
+            item.terminals.map((terminal) => restored(terminal, project.id, item.id)),
+          ),
+        ]),
       ],
     })),
 }));
 
-/** A terminal as it is saved: what it is, and in a set, where it starts. */
-function saved(tab: Tab, inSet: boolean): SavedTerminal {
-  const terminal: SavedTerminal = {
-    title: tab.title,
-    shell_id: tab.shellId,
-    command: tab.initialCommand ?? null,
-  };
-  if (inSet) {
-    terminal.project = tab.projectId;
-    terminal.folder = tab.folder ?? null;
-  }
-  return terminal;
+/** A terminal as it is saved: what it is. */
+function saved(tab: Tab): SavedTerminal {
+  return { title: tab.title, shell_id: tab.shellId, command: tab.initialCommand ?? null };
 }
 
 /**
- * What is saved between runs: the projects and the sets, with the terminals
- * kept in each. The general group and one-off terminals are left out.
+ * What is saved between runs: the projects, with the terminals kept in each
+ * and its sets. The general group and one-off terminals are left out.
  */
 export function toWorkspace(state: Pick<TabsState, 'projects' | 'sets' | 'tabs'>): Workspace {
-  const kept = (groupId: string) => tabsOf(state.tabs, groupId).filter((tab) => !tab.transient);
+  const kept = (groupId: string) =>
+    tabsOf(state.tabs, groupId)
+      .filter((tab) => !tab.transient)
+      .map(saved);
   return {
     projects: state.projects.map((project) => ({
       ...project,
-      terminals: kept(project.id).map((tab) => saved(tab, false)),
-    })),
-    sets: state.sets.map((item) => ({
-      ...item,
-      terminals: kept(item.id).map((tab) => saved(tab, true)),
+      terminals: kept(project.id),
+      sets: setsOf(state.sets, project.id).map(({ id, name }) => ({
+        id,
+        name,
+        terminals: kept(id),
+      })),
     })),
   };
 }
@@ -519,10 +588,10 @@ export function isSet(sets: TerminalSet[], groupId: string | null): boolean {
   return groupId !== null && sets.some((item) => item.id === groupId);
 }
 
-/** Names `Conjunto 1`, `Conjunto 2`... the first one not taken. */
-export function nextSetName(sets: TerminalSet[]): string {
-  const taken = new Set(sets.map((item) => item.name));
-  let number = sets.length + 1;
+/** Names `Conjunto 1`, `Conjunto 2`... the first one not taken in the project. */
+export function nextSetName(sets: TerminalSet[], projectId: string): string {
+  const taken = new Set(setsOf(sets, projectId).map((item) => item.name));
+  let number = 1;
   while (taken.has(`Conjunto ${number}`)) number++;
   return `Conjunto ${number}`;
 }
