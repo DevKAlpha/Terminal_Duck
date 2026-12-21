@@ -177,6 +177,11 @@ impl AppState {
         lock(&self.workspace).project_dir(project)
     }
 
+    /// Whether `path` is the folder the user kept for a saved terminal.
+    pub fn is_terminal_folder(&self, path: &str) -> bool {
+        lock(&self.workspace).is_terminal_folder(path)
+    }
+
     /// The remembered commands, oldest first.
     pub fn history(&self) -> Vec<String> {
         lock(&self.history).entries().to_vec()

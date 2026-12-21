@@ -1,12 +1,13 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Least privilege for the main web view, and only for it (the tabs of the browser in the side panel get nothing): the commands of the app, core IPC, full screen, the clipboard for copy and paste, and opening web links printed in the terminal (http and https only) in the system browser.",
+  "description": "Least privilege for the main web view, and only for it (the tabs of the browser in the side panel get nothing): the commands of the app, core IPC, full screen, closing the window once the user answered what to keep, the clipboard for copy and paste, and opening web links printed in the terminal (http and https only) in the system browser.",
   "webviews": ["main"],
   "permissions": [
     "core:default",
     "core:window:allow-set-fullscreen",
     "core:window:allow-is-fullscreen",
+    "core:window:allow-destroy",
     "clipboard-manager:allow-read-text",
     "clipboard-manager:allow-write-text",
     {
@@ -49,6 +50,7 @@
     "allow-update-status",
     "allow-update-install-now",
     "allow-set-default-shell",
+    "allow-set-start-folder",
     "allow-set-shortcut",
     "allow-set-plan-suggestion",
     "allow-set-attention",

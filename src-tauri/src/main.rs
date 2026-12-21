@@ -105,6 +105,7 @@ fn main() {
             commands::update_status,
             commands::update_install_now,
             commands::set_default_shell,
+            commands::set_start_folder,
             commands::set_shortcut,
             commands::set_plan_suggestion,
             attention::set_attention,

@@ -1,7 +1,7 @@
 //! IPC commands the UI can call. Each one is a thin call into a core crate.
 
 use std::ffi::OsString;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 use tauri::ipc::{Channel, InvokeResponseBody, Response};
@@ -147,6 +147,22 @@ fn edit_config(state: &AppState, change: impl FnOnce(&str) -> String) -> Result<
         std::fs::read_to_string(path).unwrap_or_else(|_| term_config::DEFAULT_TOML.to_owned());
     std::fs::write(path, change(&current))
         .map_err(|error| format!("could not write the configuration file: {error}"))
+}
+
+/// Makes `path` the folder the terminals outside projects start in, or
+/// gives them back the home folder with `None`. Only a folder that exists
+/// can be chosen.
+#[tauri::command]
+pub fn set_start_folder(state: State<'_, AppState>, path: Option<String>) -> Result<(), String> {
+    if let Some(path) = &path {
+        if !Path::new(path).is_dir() {
+            return Err(format!("not a folder: {path}"));
+        }
+    }
+    let value = path.as_deref().map(term_config::toml_string);
+    edit_config(&state, |text| {
+        term_config::set_top_value(text, "start_folder", value.as_deref())
+    })
 }
 
 /// Makes the shell `id` the one new tabs open with. Only a shell found on
@@ -396,13 +412,15 @@ pub fn update_install_now(app: AppHandle) -> Result<(), String> {
     crate::updates::install_now(&app)
 }
 
-/// Where a new terminal starts: the folder of `project_id`, or the home
-/// folder when it is not given. A terminal of a set starts in the folder of
-/// the set's project.
+/// Where a new terminal starts: a `folder` the user kept for it on closing
+/// the app, else the start folder of `project_id`, else (outside projects)
+/// the `start_folder` of the configuration, else the home folder. A
+/// terminal of a set starts where those of the set's project do.
 #[derive(Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StartIn {
     project_id: Option<String>,
+    folder: Option<String>,
 }
 
 /// Starts a shell and returns the id of its session.
@@ -419,17 +437,33 @@ pub fn pty_spawn(
     on_data: Channel<InvokeResponseBody>,
     on_exit: Channel<Option<u32>>,
 ) -> Result<u32, String> {
-    // The UI sends ids, never paths: it must not be able to run anything
-    // that was not detected on this machine, nor start it anywhere but in a
-    // folder the user registered as a project.
+    // The UI sends ids, and paths only of folders the user chose: it must
+    // not be able to run anything that was not detected on this machine, nor
+    // start it anywhere but in a folder the user registered as a project,
+    // chose as the start folder, or kept for a saved terminal.
     let shell = state
         .shells
         .iter()
         .find(|shell| shell.id == shell_id)
         .ok_or_else(|| format!("unknown shell: {shell_id}"))?;
-    let StartIn { project_id } = start_in;
-    let cwd = project_id
-        .and_then(|project| state.project_dir(&project))
+    let StartIn { project_id, folder } = start_in;
+    let kept = match folder {
+        Some(folder) if !state.is_terminal_folder(&folder) => {
+            return Err(format!("the folder was not kept for a terminal: {folder}"));
+        }
+        // A kept folder that is gone: the terminal starts where the others do.
+        Some(folder) => Some(PathBuf::from(folder)).filter(|folder| folder.is_dir()),
+        None => None,
+    };
+    let cwd = kept
+        .or_else(|| match project_id {
+            Some(project) => state.project_dir(&project),
+            None => state
+                .config()
+                .start_folder
+                .map(PathBuf::from)
+                .filter(|folder| folder.is_dir()),
+        })
         .or_else(dirs::home_dir);
 
     // The shell marks its prompt, so the terminal knows which text is the
