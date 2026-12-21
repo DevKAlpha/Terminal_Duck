@@ -251,14 +251,31 @@ La tabla muestra los de fábrica:
 
 Un proyecto es una carpeta con sus terminales, como una carpeta de conversaciones. Se crean con el `+` de la barra lateral, que pide la carpeta.
 
-- Las terminales de un proyecto arrancan en su carpeta.
+- Las terminales de un proyecto arrancan en su ruta de inicio: su carpeta, u otra que elijas (ver «Rutas de inicio»).
 - La barra de pestañas muestra el proyecto que tienes abierto. La barra lateral los muestra todos.
 - Cambiar de proyecto no detiene nada: lo que corre en los demás sigue corriendo.
-- Al volver a abrir la app, los proyectos y sus terminales siguen en la lista. Cada terminal arranca cuando la abres, no antes: un agente guardado no se pone en marcha solo.
+- Al volver a abrir la app, cada proyecto vuelve con las mismas terminales que tenía al cerrar, y todas arrancan solas, también las que abren un agente de IA: el agente se pone en marcha y empieza a usar tu cuenta.
 - «General» agrupa las terminales que no son de ningún proyecto. No se guarda.
 - Quitar un proyecto cierra sus terminales, también las de sus conjuntos. La carpeta no se toca.
 
-Se guarda la lista (nombres, carpetas, qué ejecuta cada terminal). El texto y el historial de las terminales no se guardan.
+Se guarda la lista (nombres, carpetas, qué ejecuta cada terminal y dónde arranca). El texto y el historial de las terminales no se guardan.
+
+### Rutas de inicio
+
+Cada terminal nueva arranca ya en su carpeta, sin tener que escribir `cd`:
+
+- **General:** en la ruta por defecto. «Ruta por defecto», en la barra lateral, la elige («Elegir carpeta…») o vuelve a tu carpeta de usuario. También es `start_folder` en el archivo de configuración.
+- **Un proyecto:** en su carpeta, o en otra que elijas para él, por ejemplo una subcarpeta. El botón de carpeta de su fila, al pasar el ratón, la cambia. Las terminales ya abiertas no se mueven.
+
+**Al cerrar la app.** Si alguna terminal está en otra carpeta que donde arrancaría la próxima vez (hiciste `cd`), la app pregunta antes de cerrarse: «¿Guardar las rutas para la próxima vez?».
+
+- Lista cada terminal de un proyecto con la carpeta en la que está, marcada. Las que dejes marcadas arrancarán ahí al abrir la app; las demás, en la ruta de su proyecto.
+- Una terminal de «General» no se guarda, así que su carpeta se ofrece como ruta por defecto de General, sin marcar.
+- «Guardar y cerrar», «Cerrar sin guardar» o «Cancelar», que deja la app abierta.
+- «No volver a preguntar» lo apaga. «Ruta por defecto», en la barra lateral, lo vuelve a encender.
+- Solo cuentan las carpetas de este equipo: una terminal dentro de WSL o conectada a otra máquina no se ofrece.
+
+Una terminal arranca solo en la carpeta de un proyecto, en la ruta de inicio que elegiste para él, en la ruta por defecto, en una carpeta que guardaste al cerrar o en tu carpeta de usuario. Si la carpeta guardada ya no existe, arranca en la ruta de su proyecto.
 
 ### Conjuntos
 
@@ -271,7 +288,7 @@ Un conjunto junta algunas terminales de un proyecto para trabajar con ellas a la
 - **Llevar una terminal.** Al pasar el ratón por una terminal de la barra lateral, su botón de conjunto la lleva a otro conjunto de su proyecto, o la saca del suyo. Sigue corriendo: no se reinicia. Un conjunto que se queda sin terminales porque pasaron a otro sitio desaparece; uno cuyas terminales cerraste sigue en la lista.
 - **Navegar.** La barra de pestañas muestra el conjunto abierto, una terminal a la vez, como un proyecto. `Ctrl+Tab` pasa a la siguiente del conjunto, y `Ctrl+Shift+↓` / `Ctrl+Shift+↑` pasan de grupo en el orden de la barra: General, y cada proyecto seguido de sus conjuntos.
 - **Quitar.** La `×` del conjunto lo quita, sin cerrar nada: sus terminales vuelven a su proyecto.
-- Al volver a abrir la app, los conjuntos siguen dentro de su proyecto, y cada terminal arranca cuando la abres.
+- Al volver a abrir la app, los conjuntos siguen dentro de su proyecto, con sus terminales en marcha.
 
 Las terminales de un conjunto arrancan en la carpeta de su proyecto y usan las reglas de su piloto automático, como las demás del proyecto.
 
@@ -803,37 +820,38 @@ Cualquier programa, o un archivo mostrado con `cat`, puede imprimir secuencias d
 
 La ventana solo puede llamar a estos comandos. La regla común: envía identificadores, nunca rutas ni programas.
 
-| Comando                                                                                           | Qué hace                                                                       | Qué impide                                                                                          |
-| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| `list_shells`, `list_tools`, `list_agents`                                                        | Lo detectado en el equipo                                                      |                                                                                                     |
-| `list_programs(shell_id)`                                                                         | Programas del `PATH` de ese shell, para la línea de ayuda                      |                                                                                                     |
-| `pty_spawn(shell_id, start_in, cols, rows)`                                                       | Arranca un shell y devuelve el id de sesión                                    | Solo shells detectados, y solo en la carpeta de un proyecto o la de inicio                          |
-| `pty_write`, `pty_resize`, `pty_kill`                                                             | Entrada, tamaño y fin de una sesión                                            | Una sesión que ya no existe se ignora                                                               |
-| `session_place(id)`                                                                               | Carpeta y rama de Git de la sesión                                             |                                                                                                     |
-| `open_folder(id)`                                                                                 | Abre en el explorador la carpeta de la sesión                                  | Solo carpetas que existen; nunca un archivo                                                         |
-| `paths_exist`, `reveal_path`                                                                      | Enlaces de rutas impresas                                                      | Las reglas de `local_path`                                                                          |
-| `image_preview`                                                                                   | Los bytes de una imagen nombrada en la terminal, para su miniatura             | Las reglas de `local_path`; solo PNG, JPG, WebP o GIF (nunca SVG), hasta 25 MB                      |
-| `get_config`, `open_config_file`                                                                  | La configuración y su archivo                                                  |                                                                                                     |
-| `list_templates`, `apply_template(id)`                                                            | Plantillas de aspecto                                                          | Copia antes el archivo como `config.backup.toml`                                                    |
-| `read_background`                                                                                 | Los bytes de la imagen de fondo                                                | Solo el archivo de tu configuración: PNG, JPG, WebP o GIF, hasta 25 MB                              |
-| `load_workspace`, `save_workspace`, `pick_folder`                                                 | Proyectos guardados y diálogo de carpeta del sistema                           |                                                                                                     |
-| `history_list`, `history_add`                                                                     | Comandos recordados                                                            | El filtro de `crates/history`                                                                       |
-| `clipboard_paste`                                                                                 | Texto, archivos o imagen del portapapeles                                      |                                                                                                     |
-| `ssh_status`                                                                                      | Si hay `ssh` y los equipos de `~/.ssh/config`                                  | Lee nombres, nunca claves; como mucho 1 MB                                                          |
-| `set_attention(count, ask)`                                                                       | Agentes que esperan: título de la ventana, barra de tareas y aviso de atención | Solo un número                                                                                      |
-| `notify_user(title, body)`                                                                        | Aviso del sistema con lo que pide un agente, si la ventana no está en uso      | Texto corto y sin caracteres de control                                                             |
-| `autopilot_rules`, `autopilot_choose`, `autopilot_create`, `autopilot_open`, `autopilot_add_rule` | El archivo de reglas del piloto automático de un proyecto                      | La ventana nombra un proyecto, nunca un archivo; una regla se escribe solo si el usuario la aprueba |
-| `autopilot_plan(tail)`                                                                            | El plan que Claude Code pide aprobar, para sacar sus reglas                    | Solo un `.md` reciente de la carpeta de planes de Claude Code cuyo nombre acaba así                 |
-| `update_status`, `update_install_now`                                                             | La versión nueva lista para instalar, y su instalación inmediata               | Solo instala un archivo con la firma de Terminal_Duck, y solo si lo pides o al cerrar               |
-| `open_app_folder(which)`                                                                          | Abre la carpeta de programa, configuración o datos                             | Un nombre de tres posibles, nunca una ruta                                                          |
-| `set_default_shell(id)`                                                                           | Escribe `default_shell` en el archivo de configuración                         | Solo un shell detectado en el equipo                                                                |
-| `set_shortcut(action, keys)`                                                                      | Cambia o restablece un atajo en `[shortcuts]`                                  | Solo un nombre de acción y una combinación corta, sin caracteres de control                         |
-| `code_watch(id)`, `code_unwatch`, `code_read(id)`                                                 | Vigila la carpeta de la sesión y lee un archivo que cambió                     | La ventana nombra una sesión o un archivo visto cambiar, nunca una ruta; hasta 512 KB, solo texto   |
-| `browser_new_tab`, `browser_go`, `browser_step`, `browser_close_tab`                              | Pestañas del navegador del panel                                               | Solo direcciones `http` y `https`; nunca las páginas de la propia app                               |
-| `browser_view`, `browser_place`, `browser_tabs`                                                   | Dónde y cuándo se ve la pestaña                                                |                                                                                                     |
-| `browser_stop_agent(id, stop)`                                                                    | Quita la pestaña a su agente, o se la devuelve                                 |                                                                                                     |
-| `agent_browser_set(on, tell_agents)`                                                              | Abre o cierra la tubería de los agentes, y los avisa                           | Solo escribe la entrada `terminal-duck-browser`; un archivo con comentarios no se toca              |
-| `set_plan_suggestion(on)`                                                                         | Escribe `suggest_on_plan` en `[autopilot]`                                     | Solo `true` o `false`                                                                               |
+| Comando                                                                                           | Qué hace                                                                       | Qué impide                                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `list_shells`, `list_tools`, `list_agents`                                                        | Lo detectado en el equipo                                                      |                                                                                                                                                              |
+| `list_programs(shell_id)`                                                                         | Programas del `PATH` de ese shell, para la línea de ayuda                      |                                                                                                                                                              |
+| `pty_spawn(shell_id, start_in, cols, rows)`                                                       | Arranca un shell y devuelve el id de sesión                                    | Solo shells detectados, y solo en la carpeta o la ruta de inicio de un proyecto, la ruta por defecto, una carpeta guardada para esa terminal o la de usuario |
+| `pty_write`, `pty_resize`, `pty_kill`                                                             | Entrada, tamaño y fin de una sesión                                            | Una sesión que ya no existe se ignora                                                                                                                        |
+| `session_place(id)`                                                                               | Carpeta y rama de Git de la sesión                                             |                                                                                                                                                              |
+| `open_folder(id)`                                                                                 | Abre en el explorador la carpeta de la sesión                                  | Solo carpetas que existen; nunca un archivo                                                                                                                  |
+| `paths_exist`, `reveal_path`                                                                      | Enlaces de rutas impresas                                                      | Las reglas de `local_path`                                                                                                                                   |
+| `image_preview`                                                                                   | Los bytes de una imagen nombrada en la terminal, para su miniatura             | Las reglas de `local_path`; solo PNG, JPG, WebP o GIF (nunca SVG), hasta 25 MB                                                                               |
+| `get_config`, `open_config_file`                                                                  | La configuración y su archivo                                                  |                                                                                                                                                              |
+| `list_templates`, `apply_template(id)`                                                            | Plantillas de aspecto                                                          | Copia antes el archivo como `config.backup.toml`                                                                                                             |
+| `read_background`                                                                                 | Los bytes de la imagen de fondo                                                | Solo el archivo de tu configuración: PNG, JPG, WebP o GIF, hasta 25 MB                                                                                       |
+| `load_workspace`, `save_workspace`, `pick_folder`                                                 | Proyectos guardados y diálogo de carpeta del sistema                           |                                                                                                                                                              |
+| `history_list`, `history_add`                                                                     | Comandos recordados                                                            | El filtro de `crates/history`                                                                                                                                |
+| `clipboard_paste`                                                                                 | Texto, archivos o imagen del portapapeles                                      |                                                                                                                                                              |
+| `ssh_status`                                                                                      | Si hay `ssh` y los equipos de `~/.ssh/config`                                  | Lee nombres, nunca claves; como mucho 1 MB                                                                                                                   |
+| `set_attention(count, ask)`                                                                       | Agentes que esperan: título de la ventana, barra de tareas y aviso de atención | Solo un número                                                                                                                                               |
+| `notify_user(title, body)`                                                                        | Aviso del sistema con lo que pide un agente, si la ventana no está en uso      | Texto corto y sin caracteres de control                                                                                                                      |
+| `autopilot_rules`, `autopilot_choose`, `autopilot_create`, `autopilot_open`, `autopilot_add_rule` | El archivo de reglas del piloto automático de un proyecto                      | La ventana nombra un proyecto, nunca un archivo; una regla se escribe solo si el usuario la aprueba                                                          |
+| `autopilot_plan(tail)`                                                                            | El plan que Claude Code pide aprobar, para sacar sus reglas                    | Solo un `.md` reciente de la carpeta de planes de Claude Code cuyo nombre acaba así                                                                          |
+| `update_status`, `update_install_now`                                                             | La versión nueva lista para instalar, y su instalación inmediata               | Solo instala un archivo con la firma de Terminal_Duck, y solo si lo pides o al cerrar                                                                        |
+| `open_app_folder(which)`                                                                          | Abre la carpeta de programa, configuración o datos                             | Un nombre de tres posibles, nunca una ruta                                                                                                                   |
+| `set_start_folder(path)`                                                                          | Escribe `start_folder` en el archivo de configuración, o lo quita              | Solo una carpeta que existe                                                                                                                                  |
+| `set_default_shell(id)`                                                                           | Escribe `default_shell` en el archivo de configuración                         | Solo un shell detectado en el equipo                                                                                                                         |
+| `set_shortcut(action, keys)`                                                                      | Cambia o restablece un atajo en `[shortcuts]`                                  | Solo un nombre de acción y una combinación corta, sin caracteres de control                                                                                  |
+| `code_watch(id)`, `code_unwatch`, `code_read(id)`                                                 | Vigila la carpeta de la sesión y lee un archivo que cambió                     | La ventana nombra una sesión o un archivo visto cambiar, nunca una ruta; hasta 512 KB, solo texto                                                            |
+| `browser_new_tab`, `browser_go`, `browser_step`, `browser_close_tab`                              | Pestañas del navegador del panel                                               | Solo direcciones `http` y `https`; nunca las páginas de la propia app                                                                                        |
+| `browser_view`, `browser_place`, `browser_tabs`                                                   | Dónde y cuándo se ve la pestaña                                                |                                                                                                                                                              |
+| `browser_stop_agent(id, stop)`                                                                    | Quita la pestaña a su agente, o se la devuelve                                 |                                                                                                                                                              |
+| `agent_browser_set(on, tell_agents)`                                                              | Abre o cierra la tubería de los agentes, y los avisa                           | Solo escribe la entrada `terminal-duck-browser`; un archivo con comentarios no se toca                                                                       |
+| `set_plan_suggestion(on)`                                                                         | Escribe `suggest_on_plan` en `[autopilot]`                                     | Solo `true` o `false`                                                                                                                                        |
 
 Eventos hacia la ventana: `config-changed`, con la configuración nueva tras guardar el archivo; `config-error`, con el motivo si el archivo tiene un error; `update-ready`, cuando una versión nueva está descargada y comprobada; `code-changed`, con cada archivo que cambia en la carpeta vigilada; y `browser-tabs` y `browser-reveal`, con las pestañas del navegador y la que un agente acaba de abrir.
 
@@ -845,6 +863,7 @@ Un archivo TOML legible. Todas las claves son opcionales: la que falta toma su v
 | ---------------------------------------------------- | ----------------------------- | ---------------------------------------------------------------------------------- |
 | `version`                                            | `1`                           | Formato del archivo. Un archivo de versión mayor se rechaza con un aviso           |
 | `default_shell`                                      | la terminal pregunta          | `pwsh`, `powershell`, `cmd`, `git-bash`, `wsl`, `bash`, `zsh` o `fish`             |
+| `start_folder`                                       | tu carpeta de usuario         | Carpeta donde arrancan las terminales de General                                   |
 | `scrollback`                                         | `5000`                        | Líneas de historial por pestaña                                                    |
 | `padding`                                            | `4`                           | Margen entre el texto y los lados de la ventana, en píxeles (arriba, la mitad)     |
 | `linux_commands`                                     | `true`                        | En Windows, añade las herramientas Unix de Git al final del `PATH`                 |
@@ -875,18 +894,18 @@ Si tu archivo conserva, sin tocar, las líneas de tema o de fuente que escribió
 
 #### Qué se guarda en disco
 
-| Archivo                  | Formato  | Contenido                                                                                  |
-| ------------------------ | -------- | ------------------------------------------------------------------------------------------ |
-| `config.toml`            | TOML     | Tu configuración                                                                           |
-| `config.backup.toml`     | TOML     | La configuración anterior a la última plantilla aplicada                                   |
-| `workspace.json`         | JSON     | Proyectos, con sus conjuntos: nombre, carpeta y qué ejecuta cada terminal. Nunca su salida |
-| `data/history.txt`       | Texto    | Comandos recordados, uno por línea, el más antiguo primero                                 |
-| `data/pasted/`           | PNG      | Imágenes pegadas. Se borran a los 7 días                                                   |
-| `data/shell/zsh/.zshenv` | Texto    | Archivo de arranque para zsh. Se reescribe solo si cambia                                  |
-| `autopilot.json`         | JSON     | Qué archivo de reglas usa cada proyecto                                                    |
-| `autopilot/*.md`         | Markdown | Los archivos de reglas de ejemplo que creas desde la terminal                              |
+| Archivo                  | Formato  | Contenido                                                                                                                                      |
+| ------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `config.toml`            | TOML     | Tu configuración                                                                                                                               |
+| `config.backup.toml`     | TOML     | La configuración anterior a la última plantilla aplicada                                                                                       |
+| `workspace.json`         | JSON     | Proyectos, con sus conjuntos: nombre, carpeta, ruta de inicio, qué ejecuta cada terminal y la carpeta que guardaste para ella. Nunca su salida |
+| `data/history.txt`       | Texto    | Comandos recordados, uno por línea, el más antiguo primero                                                                                     |
+| `data/pasted/`           | PNG      | Imágenes pegadas. Se borran a los 7 días                                                                                                       |
+| `data/shell/zsh/.zshenv` | Texto    | Archivo de arranque para zsh. Se reescribe solo si cambia                                                                                      |
+| `autopilot.json`         | JSON     | Qué archivo de reglas usa cada proyecto                                                                                                        |
+| `autopilot/*.md`         | Markdown | Los archivos de reglas de ejemplo que creas desde la terminal                                                                                  |
 
-Los datos están en la carpeta local del equipo, no en la que se sincroniza con la cuenta: el historial puede contener lo que el filtro no vio. El ancho de la barra lateral, el reparto de la vista dividida, si la barra está oculta, el ancho del panel lateral, si está abierto y si «Agentes» está encendido se guardan en el almacenamiento de la ventana. El navegador del panel no guarda nada: su perfil es privado. Fuera de estas carpetas, solo se escribe la entrada `terminal-duck-browser` en la configuración de cada agente, al encender o apagar «Agentes».
+Los datos están en la carpeta local del equipo, no en la que se sincroniza con la cuenta: el historial puede contener lo que el filtro no vio. El ancho de la barra lateral, el reparto de la vista dividida, si la barra está oculta, el ancho del panel lateral, si está abierto, si «Agentes» está encendido y si al cerrar se pregunta por las rutas se guardan en el almacenamiento de la ventana. El navegador del panel no guarda nada: su perfil es privado. Fuera de estas carpetas, solo se escribe la entrada `terminal-duck-browser` en la configuración de cada agente, al encender o apagar «Agentes».
 
 #### La interfaz por dentro
 
@@ -1009,7 +1028,7 @@ cargo test --workspace
 
 ### Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 395 de la interfaz (Vitest) y 225 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 401 de la interfaz (Vitest) y 228 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
 - **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas y los conjuntos, el rótulo, lo que pliegan los agentes y los fotogramas de los patitos.
