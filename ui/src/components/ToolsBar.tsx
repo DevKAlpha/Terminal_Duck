@@ -96,7 +96,7 @@ export function ToolsBar(props: ToolsBarProps) {
         )}
 
         {showAll && (
-          <span className="ml-auto flex items-center gap-3">
+          <span className="ml-auto flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
             <span className="text-fg/70">
               {offered.length > 0
                 ? `Faltan ${others} más en este equipo`

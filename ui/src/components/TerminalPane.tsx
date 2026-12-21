@@ -53,6 +53,7 @@ import { installTool } from '../stores/install';
 import { installableCommands, useTools } from '../stores/tools';
 import { useRemote } from '../stores/remote';
 import { effectiveFontSize, loadFonts, panelTextSize, useSettings } from '../stores/settings';
+import { useSessions } from '../stores/sessions';
 import { useTabs, type Tab } from '../stores/tabs';
 import {
   agentBusy,
@@ -912,6 +913,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
         if (disposed) return void killPty(id);
         sessionId = id;
         sessionRef.current = id;
+        useSessions.getState().link(tab.id, id);
         // The folder it starts in, before the shell says anything.
         refreshPlace();
         // The answer to the shell's start-up question goes first, then the
@@ -979,6 +981,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       typed.dispose();
       screens.dispose();
       resize.dispose();
+      useSessions.getState().unlink(tab.id);
       if (sessionId !== null) void killPty(sessionId);
       term.dispose();
       termRef.current = null;
