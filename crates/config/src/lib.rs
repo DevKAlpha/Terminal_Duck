@@ -62,6 +62,9 @@ pub struct Config {
     pub version: u32,
     /// Id of the shell for new tabs. `None` means the first one detected.
     pub default_shell: Option<String>,
+    /// Folder the terminals outside projects start in. `None`, or a folder
+    /// that is gone, means the home folder.
+    pub start_folder: Option<String>,
     /// Lines of history kept per tab.
     pub scrollback: u32,
     /// Space between the text and the edge of the window, in pixels.
@@ -219,6 +222,7 @@ impl Default for Config {
         Self {
             version: CURRENT_VERSION,
             default_shell: None,
+            start_folder: None,
             scrollback: 5000,
             padding: 4,
             linux_commands: true,

@@ -8,6 +8,11 @@ version = 1
 # "bash", "zsh" o "fish". Sin valor se usa el primero que se encuentre.
 # default_shell = "pwsh"
 
+# Carpeta donde arrancan las terminales que no son de un proyecto. Sin valor,
+# o si la carpeta ya no existe, tu carpeta de usuario. También se elige en la
+# barra lateral, en «Ruta por defecto».
+# start_folder = 'C:\Users\tu-nombre\proyectos'
+
 # Líneas de historial que guarda cada pestaña.
 scrollback = 5000
 
