@@ -32,6 +32,7 @@ const COMMANDS: &[&str] = &[
     "update_status",
     "update_install_now",
     "set_default_shell",
+    "set_start_folder",
     "set_shortcut",
     "set_plan_suggestion",
     "set_attention",
