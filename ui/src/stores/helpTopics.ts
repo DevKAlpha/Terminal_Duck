@@ -78,7 +78,13 @@ export const HELP_TOPICS: HelpTopic[] = [
         shortcuts: ['next-project', 'previous-project'],
       },
       {
-        text: 'Al volver a abrir la app, tus proyectos y conjuntos, con sus terminales, siguen en la lista. «General» agrupa las terminales sueltas y no se guarda.',
+        text: 'Al volver a abrir la app, cada proyecto vuelve con las terminales que tenía, y todas arrancan solas, también las que abren un agente. «General» agrupa las terminales sueltas y no se guarda.',
+      },
+      {
+        text: '«Ruta por defecto», en la barra lateral, elige la carpeta donde arrancan las terminales de General. El botón de carpeta de la fila de un proyecto elige dónde arrancan las suyas.',
+      },
+      {
+        text: 'Al cerrar la app, si alguna terminal está en otra carpeta, la app pregunta si guardar esa ruta para la próxima vez. «No volver a preguntar» lo apaga; «Ruta por defecto» lo vuelve a encender.',
       },
       {
         text: 'Oculta la barra lateral para dar todo el ancho a la terminal.',

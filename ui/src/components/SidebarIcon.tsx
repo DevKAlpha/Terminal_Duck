@@ -60,6 +60,15 @@ const ICONS = {
       <path d="M3.2 18.2l2-6.4a2 2 0 0 1 1.9-1.4h12.4a1.5 1.5 0 0 1 1.4 2l-1.7 5.3a2 2 0 0 1-1.9 1.4H4.6a1.5 1.5 0 0 1-1.4-.9z" />
     </>
   ),
+  /** A closed folder with a pin: where terminals start. */
+  start: (
+    <>
+      <path d="M3.5 18V7A2.5 2.5 0 0 1 6 4.5h3.3l2 2.2H18A2.5 2.5 0 0 1 20.5 9.2V11" />
+      <path d="M3.5 9.5h9M3.5 18a1.5 1.5 0 0 0 1.5 1.5h6" />
+      <path d="M17 21s-3.5-3.1-3.5-5.6a3.5 3.5 0 0 1 7 0C20.5 17.9 17 21 17 21z" />
+      <circle cx="17" cy="15.4" r="1.1" />
+    </>
+  ),
   /** Two keycaps: keyboard shortcuts. */
   shortcuts: (
     <>

@@ -23,6 +23,8 @@ export interface ShellProfile {
 export interface Config {
   version: number;
   default_shell: string | null;
+  /** Folder the terminals outside projects start in; `null` is the home folder. */
+  start_folder: string | null;
   scrollback: number;
   /** Space between the text and the edge of the window, in pixels. */
   padding: number;
@@ -112,6 +114,8 @@ export interface SavedTerminal {
   title: string;
   shell_id: string;
   command: string | null;
+  /** Folder it starts in, kept by the user on closing the app. */
+  folder?: string | null;
 }
 
 /** The saved projects, each with its sets, as the Rust side stores them. */
@@ -120,6 +124,8 @@ export interface Workspace {
     id: string;
     name: string;
     path: string;
+    /** Folder its new terminals start in, when the user chose one other than `path`. */
+    start?: string | null;
     /** Terminals of the project outside its sets. */
     terminals: SavedTerminal[];
     /** Terminals of the project the user grouped. */
@@ -338,6 +344,12 @@ export const autopilotAddRule = (
   line: string,
 ) => invoke<RulesFile>('autopilot_add_rule', { projectId, section, line });
 
+/**
+ * Makes `path` the folder the terminals outside projects start in, in the
+ * configuration file, or the home folder again with `null`.
+ */
+export const setStartFolder = (path: string | null) => invoke<void>('set_start_folder', { path });
+
 /** Makes `id` the shell new tabs open with, in the configuration file. */
 export const setDefaultShell = (id: string) => invoke<void>('set_default_shell', { id });
 
@@ -355,8 +367,13 @@ export const onConfigError = (handler: (message: string) => void): Promise<Unlis
 
 export interface SpawnPtyOptions {
   shellId: string;
-  /** Project whose folder the shell starts in. `null` means the home folder. */
+  /**
+   * Project whose start folder the shell starts in. `null` means the start
+   * folder of the configuration, or the home folder.
+   */
   projectId: string | null;
+  /** A folder kept for this terminal on closing the app: it wins over the project's. */
+  folder?: string | null;
   cols: number;
   rows: number;
   /** Raw output. A chunk can end in the middle of a character. */
@@ -366,13 +383,21 @@ export interface SpawnPtyOptions {
 }
 
 /** Starts a shell and resolves with the id of its session. */
-export function spawnPty({ shellId, projectId, cols, rows, onData, onExit }: SpawnPtyOptions) {
+export function spawnPty({
+  shellId,
+  projectId,
+  folder,
+  cols,
+  rows,
+  onData,
+  onExit,
+}: SpawnPtyOptions) {
   // Output arrives as binary; small chunks may come as a plain number array.
   const dataChannel = new Channel<ArrayBuffer | number[]>((chunk) => onData(new Uint8Array(chunk)));
   const exitChannel = new Channel<number | null>(onExit);
   return invoke<number>('pty_spawn', {
     shellId,
-    startIn: { projectId },
+    startIn: { projectId, folder: folder ?? null },
     cols,
     rows,
     onData: dataChannel,

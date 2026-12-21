@@ -206,30 +206,71 @@ describe('saved layout', () => {
     ],
   };
 
-  it('restores projects without starting their terminals', () => {
+  it('restores each project with as many terminals as it had, all started', () => {
     const [general] = openTabs('a');
 
     store().restore(saved);
 
     expect(store().projects).toEqual([{ id: 'p1', name: 'Web', path: '/work/web' }]);
     expect(tabsOf(store().tabs, 'p1').map((tab) => [tab.title, tab.started])).toEqual([
-      ['Servidor', false],
-      ['Claude Code', false],
+      ['Servidor', true],
+      ['Claude Code', true],
     ]);
+    expect(tabsOf(store().tabs, 's1')).toHaveLength(2);
+    expect(store().tabs.every((tab) => tab.started)).toBe(true);
+    // What is on screen does not change.
     expect(store().activeId).toBe(general);
   });
 
-  it('starts a restored terminal only when the user opens it', () => {
+  it('restores the start folder of a project and the folder kept for a terminal', () => {
+    const withFolders: Workspace = {
+      projects: [
+        {
+          ...saved.projects[0]!,
+          start: '/work/web/app',
+          terminals: [
+            { title: 'Servidor', shell_id: 'pwsh', command: null, folder: '/work/web/api' },
+          ],
+        },
+      ],
+    };
+
+    store().restore(withFolders);
+
+    expect(store().projects[0]!.start).toBe('/work/web/app');
+    expect(tabsOf(store().tabs, 'p1')[0]!.folder).toBe('/work/web/api');
+    expect(toWorkspace(store())).toEqual(withFolders);
+  });
+
+  it('saves the folders the user chose to keep on closing, without moving any terminal', () => {
     store().restore(saved);
+    const [servidor, claude] = tabsOf(store().tabs, 'p1');
 
-    store().selectProject('p1');
+    const workspace = toWorkspace(store(), { [claude!.id]: '/work/web/ui' });
 
-    const [first, second] = tabsOf(store().tabs, 'p1');
-    expect(first!.started).toBe(true);
-    expect(second!.started).toBe(false);
+    expect(workspace.projects[0]!.terminals).toEqual([
+      { title: 'Servidor', shell_id: 'pwsh', command: null },
+      { title: 'Claude Code', shell_id: 'pwsh', command: 'claude', folder: '/work/web/ui' },
+    ]);
+    expect(store().tabs.find((tab) => tab.id === claude!.id)!.folder).toBeUndefined();
+    expect(servidor).toBeDefined();
+  });
 
-    store().activate(second!.id);
-    expect(tabsOf(store().tabs, 'p1')[1]!.started).toBe(true);
+  it('a project can start its new terminals in another folder, and back in its own', () => {
+    const web = addProject('web');
+
+    store().setProjectStart(web, '/work/web/app');
+    expect(store().projects[0]).toEqual({
+      id: web,
+      name: 'web',
+      path: '/work/web',
+      start: '/work/web/app',
+    });
+    store().setProjectStart(web, '/work/web');
+    expect(store().projects[0]!.start).toBeUndefined();
+    store().setProjectStart(web, '/work/web/app');
+    store().setProjectStart(web, null);
+    expect(store().projects[0]!.start).toBeUndefined();
   });
 
   it('saves projects with their terminals, and what it restored comes back equal', () => {
@@ -640,6 +681,6 @@ describe('sets', () => {
     useTabs.setState({ projects: [], sets: [], tabs: [], activeProjectId: null, activeId: null });
     store().restore(workspace);
     expect(toWorkspace(store())).toEqual(workspace);
-    expect(tabsOf(store().tabs, set).every((tab) => !tab.started)).toBe(true);
+    expect(tabsOf(store().tabs, set).every((tab) => tab.started)).toBe(true);
   });
 });
