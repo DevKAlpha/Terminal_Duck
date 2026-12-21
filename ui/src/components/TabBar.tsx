@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { panelTextSize } from '../stores/settings';
 import type { MenuGroup, MenuItem } from '../stores/menu';
-import type { Split, Tab } from '../stores/tabs';
+import type { PickMode, Split, Tab } from '../stores/tabs';
 import type { Duck } from '../stores/attention';
 import type { DuckLook } from '../stores/banner';
 import { DuckMark } from './DuckMark';
@@ -20,6 +20,9 @@ interface TabBarProps {
   sidebarOpen: boolean;
   onToggleSidebar: () => void;
   onSelect: (id: number) => void;
+  /** Terminals picked with Ctrl+click or Shift+click, to group them in a set. */
+  picked: number[];
+  onPickTab: (id: number, mode: PickMode) => void;
   onClose: (id: number) => void;
   /** Opens a tab with the default shell. */
   onNew: () => void;
@@ -104,11 +107,14 @@ export function TabBar(props: TabBarProps) {
           const agent = props.agents[tab.id];
           const tint = tintStyle(agent);
           const startRename = () => props.onRenaming(tab.id);
+          const picked = props.picked.includes(tab.id);
           return (
             <div
               key={tab.id}
               style={tint}
               className={`flex min-w-0 items-center rounded-t-lg ${
+                picked ? 'outline-2 -outline-offset-2 outline-accent' : ''
+              } ${
                 tint
                   ? selected
                     ? TINT.selectedTab
@@ -140,8 +146,16 @@ export function TabBar(props: TabBarProps) {
                   aria-selected={selected}
                   aria-controls={`panel-${tab.id}`}
                   data-renames
-                  title={`${agent ? `${AGENT_NAMES[agent] ?? agent} abierto. ` : ''}Doble clic o ${keysOf('rename-tab')} para cambiar el nombre`}
-                  onClick={() => onSelect(tab.id)}
+                  title={`${picked ? 'Elegida. ' : ''}${agent ? `${AGENT_NAMES[agent] ?? agent} abierto. ` : ''}Doble clic o ${keysOf('rename-tab')} para cambiar el nombre. Ctrl+clic o Mayús+clic para elegir varias.`}
+                  // Ctrl or Shift pick terminals, as in a file manager, to group them.
+                  onMouseDown={(event) => {
+                    if (event.shiftKey) event.preventDefault();
+                  }}
+                  onClick={(event) => {
+                    if (event.ctrlKey || event.metaKey) props.onPickTab(tab.id, 'toggle');
+                    else if (event.shiftKey) props.onPickTab(tab.id, 'range');
+                    else onSelect(tab.id);
+                  }}
                   onDoubleClick={startRename}
                   onKeyDown={(event) => {
                     if (event.key === 'F2') startRename();

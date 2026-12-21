@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ShellProfile, Workspace } from '../ipc';
-import { nextSetName, persistWorkspace, tabsOf, toWorkspace, useTabs } from './tabs';
+import { nextSetName, persistWorkspace, projectOrder, tabsOf, toWorkspace, useTabs } from './tabs';
 
 const shell = (id: string): ShellProfile => ({ id, name: id.toUpperCase(), program: id, args: [] });
 
@@ -25,12 +25,13 @@ beforeEach(() =>
   useTabs.setState({
     projects: [],
     sets: [],
-    setPlaces: {},
     tabs: [],
     activeProjectId: null,
     activeId: null,
     lastActive: {},
     split: null,
+    picked: [],
+    pickAnchor: null,
   }),
 );
 
@@ -191,27 +192,14 @@ describe('saved layout', () => {
           { title: 'Servidor', shell_id: 'pwsh', command: null },
           { title: 'Claude Code', shell_id: 'pwsh', command: 'claude' },
         ],
-      },
-    ],
-    sets: [
-      {
-        id: 's1',
-        name: 'Agentes',
-        folders: ['/work/docs'],
-        terminals: [
+        sets: [
           {
-            title: 'Claude Code',
-            shell_id: 'pwsh',
-            command: 'claude',
-            project: 'p1',
-            folder: null,
-          },
-          {
-            title: 'Codex',
-            shell_id: 'pwsh',
-            command: 'codex',
-            project: null,
-            folder: '/work/docs',
+            id: 's1',
+            name: 'Agentes',
+            terminals: [
+              { title: 'Gemini', shell_id: 'pwsh', command: 'gemini' },
+              { title: 'Codex', shell_id: 'pwsh', command: 'codex' },
+            ],
           },
         ],
       },
@@ -426,144 +414,228 @@ describe('split view', () => {
   });
 });
 
+describe('picking terminals', () => {
+  it('Ctrl+click picks the terminal on screen and the one clicked, then one more or one less', () => {
+    addProject('web');
+    const [a, b, c] = openTabs('a', 'b', 'c');
+    store().activate(a!);
+
+    store().pick(b!, 'toggle');
+    expect(store().picked).toEqual([a, b]);
+    store().pick(c!, 'toggle');
+    expect(store().picked).toEqual([a, b, c]);
+    store().pick(a!, 'toggle');
+    expect(store().picked).toEqual([b, c]);
+    // Picking changes nothing on screen.
+    expect(store().activeId).toBe(a);
+  });
+
+  it('Shift+click picks the run from the terminal picked last, in the order of the sidebar', () => {
+    addProject('web');
+    const [a, b, c, d] = openTabs('a', 'b', 'c', 'd');
+    store().activate(b!);
+
+    store().pick(d!, 'range');
+    expect(store().picked).toEqual([b, c, d]);
+    store().pick(a!, 'range');
+    expect(store().picked).toEqual([a, b]);
+  });
+
+  it('keeps to one project: a click in another one starts again there', () => {
+    addProject('web');
+    const [a, b] = openTabs('a', 'b');
+    addProject('api');
+    const [c] = openTabs('c');
+    store().activate(a!);
+    store().pick(b!, 'toggle');
+
+    store().pick(c!, 'toggle');
+
+    expect(store().picked).toEqual([c]);
+  });
+
+  it('a plain click, or closing a picked terminal, lets it go', () => {
+    addProject('web');
+    const [a, b, c] = openTabs('a', 'b', 'c');
+    store().activate(a!);
+    store().pick(b!, 'toggle');
+    store().pick(c!, 'toggle');
+
+    store().close(b!);
+    expect(store().picked).toEqual([a, c]);
+    store().activate(c!);
+    expect(store().picked).toEqual([]);
+  });
+});
+
 describe('sets', () => {
-  /** Adds a set and returns its id. It becomes the group on screen. */
-  const addSet = (name = 'Agentes') => store().addSet(name);
+  /** Picks the terminals `ids` of one project and groups them in a set. */
+  function group(ids: number[], name = 'Agentes') {
+    store().activate(ids[0]!);
+    for (const id of ids.slice(1)) store().pick(id, 'toggle');
+    return store().addSet(name);
+  }
 
-  it('a new set is empty, on screen, and named after the ones before', () => {
-    const id = addSet(nextSetName(store().sets));
+  it('groups the picked terminals of a project, running, and shows the set', () => {
+    const web = addProject('web');
+    const [a, b, c] = openTabs('a', 'b', 'c');
 
-    expect(store().sets).toEqual([{ id, name: 'Conjunto 1', folders: [] }]);
-    expect(store().activeProjectId).toBe(id);
-    expect(store().activeId).toBeNull();
-    expect(nextSetName(store().sets)).toBe('Conjunto 2');
+    const set = group([a!, c!])!;
+
+    expect(store().sets).toEqual([{ id: set, name: 'Agentes', projectId: web }]);
+    expect(tabsOf(store().tabs, set).map((tab) => tab.id)).toEqual([a, c]);
+    expect(tabsOf(store().tabs, web).map((tab) => tab.id)).toEqual([b]);
+    expect(store().tabs.every((tab) => tab.started)).toBe(true);
+    expect([store().activeProjectId, store().activeId]).toEqual([set, a]);
+    expect(store().picked).toEqual([]);
+    // Listed in the sidebar under the project, before its other terminals.
+    expect(projectOrder(store(), web).map((tab) => tab.id)).toEqual([a, c, b]);
   });
 
-  it('holds terminals of different projects, each in its own folder', () => {
+  it('needs two terminals of one project', () => {
+    addProject('web');
+    const [a] = openTabs('a');
+    store().selectProject(null);
+    const [b, c] = openTabs('b', 'c');
+
+    store().activate(a!);
+    expect(store().addSet('Uno')).toBeNull();
+    // Outside projects there are no sets: they are saved with a project.
+    expect(group([b!, c!])).toBeNull();
+    expect(store().sets).toEqual([]);
+  });
+
+  it('names a new set after the ones of its project', () => {
     const web = addProject('web');
+    const [a, b, c, d] = openTabs('a', 'b', 'c', 'd');
+    group([a!, b!], nextSetName(store().sets, web));
     const api = addProject('api');
-    const set = addSet();
 
-    store().setSetPlace(set, { projectId: web });
-    const [first] = openTabs('pwsh');
-    store().setSetPlace(set, { projectId: api });
-    const [second] = openTabs('bash');
-
-    const own = tabsOf(store().tabs, set);
-    expect(own.map((tab) => [tab.id, tab.projectId])).toEqual([
-      [first, web],
-      [second, api],
-    ]);
-    // Listed in the set, not in their projects.
-    expect(tabsOf(store().tabs, web)).toEqual([]);
+    expect(nextSetName(store().sets, web)).toBe('Conjunto 2');
+    expect(nextSetName(store().sets, api)).toBe('Conjunto 1');
+    group([c!, d!], nextSetName(store().sets, web));
+    expect(store().sets.map((item) => item.name)).toEqual(['Conjunto 1', 'Conjunto 2']);
+    // A name the user chose does not count: the first number free is taken.
+    store().renameSet(store().sets[0]!.id, 'Agentes');
+    expect(nextSetName(store().sets, web)).toBe('Conjunto 1');
   });
 
-  it('a folder chosen for the set is where its next terminals start', () => {
-    const set = addSet();
-
-    store().addSetFolder(set, '/work/docs');
-    store().addSetFolder(set, '/work/docs');
-    openTabs('pwsh');
-
-    expect(store().sets[0]!.folders).toEqual(['/work/docs']);
-    expect(tabsOf(store().tabs, set)[0]).toMatchObject({ projectId: null, folder: '/work/docs' });
-  });
-
-  it('without a choice, a new terminal starts where the last one of the set is', () => {
+  it('opens a new terminal of the set in it, in the folder of its project', () => {
     const web = addProject('web');
-    const set = addSet();
-    store().setSetPlace(set, { projectId: web });
-    openTabs('pwsh');
-    useTabs.setState({ setPlaces: {} });
+    const [a, b] = openTabs('a', 'b');
+    const set = group([a!, b!])!;
 
-    openTabs('bash');
+    const [c] = openTabs('c');
 
-    expect(tabsOf(store().tabs, set).map((tab) => tab.projectId)).toEqual([web, web]);
+    expect(store().tabs.find((tab) => tab.id === c)).toMatchObject({ setId: set, projectId: web });
   });
 
-  it('moves a running terminal into a set and back, without restarting it', () => {
+  it('moves a terminal into a set of its project only, and back', () => {
     const web = addProject('web');
-    const [tab] = openTabs('pwsh');
-    const set = addSet();
-    store().activate(tab!);
+    const [a, b, c] = openTabs('a', 'b', 'c');
+    const set = group([a!, b!])!;
+    addProject('api');
+    const [other] = openTabs('x');
 
-    store().moveToSet(tab!, set);
-    const moved = store().tabs.find((candidate) => candidate.id === tab);
-    expect(moved).toMatchObject({ setId: set, projectId: web, started: true });
-    // The user goes with the terminal on screen.
-    expect(store().activeProjectId).toBe(set);
+    store().moveToSet(other!, set);
+    expect(tabsOf(store().tabs, set)).toHaveLength(2);
 
-    store().moveToSet(tab!, null);
-    expect(tabsOf(store().tabs, web).map((candidate) => candidate.id)).toEqual([tab]);
+    store().moveToSet(c!, set);
+    expect(tabsOf(store().tabs, set).map((tab) => tab.id)).toEqual([a, b, c]);
+    store().activate(c!);
+    store().moveToSet(c!, null);
+    expect(tabsOf(store().tabs, web).map((tab) => tab.id)).toEqual([c]);
     expect(store().activeProjectId).toBe(web);
+  });
+
+  it('does not keep a set whose terminals all went to another one', () => {
+    const web = addProject('web');
+    const [a, b, c] = openTabs('a', 'b', 'c');
+    const first = group([a!, b!])!;
+
+    // A new set made of all the terminals of the first one.
+    const second = group([a!, b!, c!])!;
+    expect(store().sets.map((item) => item.id)).toEqual([second]);
+
+    // The last terminal taken out of a set by its menu.
+    store().moveToSet(a!, null);
+    store().moveToSet(b!, null);
+    expect(store().sets.map((item) => item.id)).toEqual([second]);
+    store().activate(c!);
+    store().moveToSet(c!, null);
+    expect(store().sets).toEqual([]);
+    expect(tabsOf(store().tabs, web)).toHaveLength(3);
+    expect(store().activeProjectId).toBe(web);
+    expect(first).not.toBe(second);
   });
 
   it('cycles, splits and closes within the set on screen', () => {
     addProject('web');
-    const set = addSet();
     const [a, b] = openTabs('a', 'b');
+    const set = group([a!, b!])!;
 
     store().cycle(1);
-    expect(store().activeId).toBe(a);
+    expect(store().activeId).toBe(b);
     store().toggleSplit();
-    expect(store().split).toEqual({ left: a, right: b });
-    store().close(a!);
-    expect([store().activeId, store().activeProjectId]).toEqual([b, set]);
+    expect(store().split).toEqual({ left: b, right: a });
+    store().close(b!);
+    expect([store().activeId, store().activeProjectId]).toEqual([a, set]);
   });
 
-  it('removing a set sends its terminals back, still running', () => {
+  it('removing a set sends its terminals back to its project, still running', () => {
     const web = addProject('web');
-    const set = addSet();
-    store().setSetPlace(set, { projectId: web });
-    const [inProject] = openTabs('pwsh');
-    store().addSetFolder(set, '/work/docs');
-    const [inFolder] = openTabs('bash');
+    const [a, b, c] = openTabs('a', 'b', 'c');
+    const set = group([a!, b!])!;
 
     store().removeSet(set);
 
     expect(store().sets).toEqual([]);
-    expect(tabsOf(store().tabs, web).map((tab) => tab.id)).toEqual([inProject]);
-    expect(tabsOf(store().tabs, null)).toMatchObject([{ id: inFolder, folder: '/work/docs' }]);
-    expect(store().activeProjectId).toBeNull();
+    expect(tabsOf(store().tabs, web).map((tab) => tab.id)).toEqual([a, b, c]);
+    expect([store().activeProjectId, store().activeId]).toEqual([web, a]);
   });
 
-  it('removing a project closes its terminals in sets too', () => {
+  it('removing a project removes its sets and closes their terminals', () => {
     const web = addProject('web');
-    const set = addSet();
-    store().setSetPlace(set, { projectId: web });
-    openTabs('pwsh');
-    const [kept] = openTabs('bash');
-    store().setSetPlace(set, { projectId: null });
-    const [home] = openTabs('cmd');
-    store().activate(kept!);
+    const [a, b] = openTabs('a', 'b');
+    group([a!, b!]);
+    store().selectProject(null);
+    const [general] = openTabs('g');
+    store().activate(a!);
 
     store().removeProject(web);
 
-    expect(tabsOf(store().tabs, set).map((tab) => tab.id)).toEqual([home]);
-    expect([store().activeProjectId, store().activeId]).toEqual([set, home]);
-    expect(store().setPlaces[set]).toEqual({ projectId: null });
+    expect(store().sets).toEqual([]);
+    expect(store().tabs.map((tab) => tab.id)).toEqual([general]);
+    expect([store().activeProjectId, store().activeId]).toEqual([null, general]);
   });
 
-  it('saves a set with its folders and where each terminal starts, and restores it', () => {
+  it('saves a set inside its project, and restores it', () => {
     const web = addProject('web');
-    const set = addSet('Agentes');
-    store().setSetPlace(set, { projectId: web });
     store().open(shell('pwsh'), { title: 'Claude Code', initialCommand: 'claude' });
-    store().addSetFolder(set, '/work/docs');
-    openTabs('bash');
+    const [b, c] = openTabs('bash', 'cmd');
+    const first = store().tabs[0]!.id;
+    const set = group([first, b!])!;
 
     const workspace = toWorkspace(store());
-    expect(workspace.sets).toEqual([
+    expect(workspace.projects).toEqual([
       {
-        id: set,
-        name: 'Agentes',
-        folders: ['/work/docs'],
-        terminals: [
-          { title: 'Claude Code', shell_id: 'pwsh', command: 'claude', project: web, folder: null },
-          { title: 'BASH', shell_id: 'bash', command: null, project: null, folder: '/work/docs' },
+        id: web,
+        name: 'web',
+        path: '/work/web',
+        terminals: [{ title: 'CMD', shell_id: 'cmd', command: null }],
+        sets: [
+          {
+            id: set,
+            name: 'Agentes',
+            terminals: [
+              { title: 'Claude Code', shell_id: 'pwsh', command: 'claude' },
+              { title: 'BASH', shell_id: 'bash', command: null },
+            ],
+          },
         ],
       },
     ]);
+    expect(c).toBeDefined();
 
     useTabs.setState({ projects: [], sets: [], tabs: [], activeProjectId: null, activeId: null });
     store().restore(workspace);

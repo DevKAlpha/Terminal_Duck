@@ -4,6 +4,7 @@ import { HelpPanel } from './components/HelpPanel';
 import { ShortcutsPanel } from './components/ShortcutsPanel';
 import { SidePanel } from './components/SidePanel';
 import { Sidebar } from './components/Sidebar';
+import { PickedBar } from './components/PickedBar';
 import { TabBar } from './components/TabBar';
 import { TerminalPane } from './components/TerminalPane';
 import { Welcome } from './components/Welcome';
@@ -39,8 +40,8 @@ import { ShellPicker } from './components/ShellPicker';
 import {
   nextSetName,
   persistWorkspace,
+  setsOf,
   tabsOf,
-  toWorkspace,
   useTabs,
   type TabOptions,
 } from './stores/tabs';
@@ -66,22 +67,6 @@ function openTab(shell?: ShellProfile, options?: TabOptions) {
 function openTabIn(groupId: string | null, item: MenuItem) {
   useTabs.getState().selectProject(groupId);
   openTab(item.shell, item.options);
-}
-
-/** A new set of terminals, on screen, with the first name not taken. */
-const addSet = () => useTabs.getState().addSet(nextSetName(useTabs.getState().sets));
-
-/**
- * Asks the user for a folder for the terminals of a set. The backend starts
- * a terminal only in a folder that is one of a set's (see `pty_spawn`), so
- * it is saved before anything opens there. Resolves with whether one was chosen.
- */
-async function addSetFolder(setId: string): Promise<boolean> {
-  const path = await pickFolder();
-  if (!path) return false;
-  useTabs.getState().addSetFolder(setId, path);
-  await saveWorkspace(toWorkspace(useTabs.getState()));
-  return true;
 }
 
 /** Creates a project for a folder the user picks, with a first terminal. */
@@ -188,6 +173,23 @@ function focusTerminal() {
 }
 
 /**
+ * Gives the keyboard back to the terminal once the key that ended a name
+ * comes up. The Enter that keeps a name is still being typed: given the
+ * keyboard at once, the terminal would get it too, and an agent would take
+ * it as sending what is written in its box. A name kept by leaving the box
+ * has no key down, and the terminal gets the keyboard a moment later.
+ */
+function focusTerminalAfterKey() {
+  const done = () => {
+    window.removeEventListener('keyup', done, true);
+    clearTimeout(timer);
+    focusTerminal();
+  };
+  const timer = setTimeout(done, 400);
+  window.addEventListener('keyup', done, true);
+}
+
+/**
  * Takes the keyboard to one of the menus of the window and opens it, so
  * that every option can be reached without the mouse. Escape goes back to
  * the terminal.
@@ -211,14 +213,16 @@ function openMenu(name: 'new-tab' | 'templates' | 'folders' | 'remote') {
 
 /**
  * Shows the group after (`1`) or before (`-1`) the one on screen, in the
- * order of the sidebar: general group, sets, projects.
+ * order of the sidebar: general group, then each project followed by its sets.
  */
 function stepProject(step: 1 | -1) {
   const tabs = useTabs.getState();
   const order: (string | null)[] = [
     null,
-    ...tabs.sets.map((item) => item.id),
-    ...tabs.projects.map((project) => project.id),
+    ...tabs.projects.flatMap((project) => [
+      project.id,
+      ...setsOf(tabs.sets, project.id).map((item) => item.id),
+    ]),
   ];
   const index = order.indexOf(tabs.activeProjectId);
   tabs.selectProject(order[(index + step + order.length) % order.length] ?? null);
@@ -388,7 +392,7 @@ export function App() {
   const tabs = useTabs((state) => state.tabs);
   const projects = useTabs((state) => state.projects);
   const sets = useTabs((state) => state.sets);
-  const setPlaces = useTabs((state) => state.setPlaces);
+  const picked = useTabs((state) => state.picked);
   const activeProjectId = useTabs((state) => state.activeProjectId);
   const activeId = useTabs((state) => state.activeId);
   const store = useTabs.getState();
@@ -425,6 +429,9 @@ export function App() {
   const visibleTabs = useMemo(() => tabsOf(tabs, activeProjectId), [tabs, activeProjectId]);
   const activeProject = projects.find((project) => project.id === activeProjectId);
   const activeSet = sets.find((item) => item.id === activeProjectId);
+  // The project of the picked terminals, which a new set would belong to.
+  const pickedProjectId = tabs.find((tab) => tab.id === picked[0])?.projectId ?? null;
+  const pickedProject = projects.find((project) => project.id === pickedProjectId);
 
   useEffect(() => {
     void start();
@@ -480,20 +487,18 @@ export function App() {
           <Sidebar
             projects={projects}
             sets={sets}
-            setPlaces={setPlaces}
             tabs={tabs}
+            picked={picked}
+            onPick={store.pick}
             activeProjectId={activeProjectId}
             activeId={activeId}
             onSelectProject={store.selectProject}
             onAddProject={() => void addProject()}
             onRenameProject={store.renameProject}
             onRemoveProject={store.removeProject}
-            onAddSet={addSet}
             onRenameSet={store.renameSet}
             onRemoveSet={store.removeSet}
             onMoveToSet={store.moveToSet}
-            onSetPlace={store.setSetPlace}
-            onAddSetFolder={addSetFolder}
             menu={menu}
             onPickIn={openTabIn}
             onActivateTab={store.activate}
@@ -541,6 +546,8 @@ export function App() {
           sidebarOpen={sidebarOpen}
           onToggleSidebar={toggleSidebar}
           onSelect={store.activate}
+          picked={picked}
+          onPickTab={store.pick}
           onClose={store.close}
           onNew={openTab}
           onPick={pickFromMenu}
@@ -571,6 +578,24 @@ export function App() {
             )
           }
         />
+
+        {picked.length > 0 && (
+          <PickedBar
+            count={picked.length}
+            project={pickedProject?.name ?? null}
+            defaultName={pickedProject ? nextSetName(sets, pickedProject.id) : ''}
+            onCreate={(name) => {
+              store.addSet(name);
+              focusTerminalAfterKey();
+            }}
+            onCancel={() => {
+              store.clearPicked();
+              focusTerminal();
+            }}
+            fontFamily={config?.font.family}
+            fontSize={config?.font.size}
+          />
+        )}
 
         <ToolsBar
           tools={tools}
@@ -665,8 +690,10 @@ export function App() {
                   {activeProject && <p className="mb-3 select-text">{activeProject.path}</p>}
                   {activeSet && (
                     <p className="mb-3 max-w-[40ch]">
-                      «{activeSet.name}» junta terminales de varias carpetas. Con el + de su fila en
-                      la barra lateral eliges dónde empieza cada una.
+                      «{activeSet.name}» no tiene terminales. Abre una aquí, o trae otras de{' '}
+                      {projects.find((project) => project.id === activeSet.projectId)?.name ??
+                        'su proyecto'}{' '}
+                      con el botón de conjunto de su fila en la barra lateral.
                     </p>
                   )}
                   <button
