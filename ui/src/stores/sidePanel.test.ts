@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import type { BrowserTab } from '../ipc';
+import {
+  changedLines,
+  MAX_FILES,
+  PANEL_WIDTH,
+  panelWidthIn,
+  recordChange,
+  tabTitle,
+} from './sidePanel';
+
+describe('panelWidthIn', () => {
+  it('keeps the width chosen while the window has room', () => {
+    expect(panelWidthIn(520, 1600)).toBe(520);
+  });
+
+  it('takes at most half of a narrow window, never less than its least', () => {
+    expect(panelWidthIn(520, 900)).toBe(450);
+    expect(panelWidthIn(520, 500)).toBe(PANEL_WIDTH.min);
+  });
+});
+
+describe('recordChange', () => {
+  it('puts the newest change first and moves a file listed already', () => {
+    let files = recordChange([], { id: 1, path: 'a.rs', removed: false }, 10);
+    files = recordChange(files, { id: 2, path: 'b.rs', removed: false }, 20);
+    files = recordChange(files, { id: 1, path: 'a.rs', removed: false }, 30);
+    expect(files.map((file) => [file.id, file.at])).toEqual([
+      [1, 30],
+      [2, 20],
+    ]);
+  });
+
+  it('keeps a short list', () => {
+    let files = recordChange([], { id: 0, path: 'x', removed: false }, 0);
+    for (let id = 1; id < MAX_FILES + 10; id += 1) {
+      files = recordChange(files, { id, path: `f${id}`, removed: false }, id);
+    }
+    expect(files).toHaveLength(MAX_FILES);
+    expect(files[0]!.id).toBe(MAX_FILES + 9);
+  });
+});
+
+describe('changedLines', () => {
+  it('finds the lines between the first and the last that differ', () => {
+    expect(changedLines('a\nb\nc\nd', 'a\nB\nC\nd')).toEqual({ from: 2, to: 3 });
+    expect(changedLines('a\nb', 'a\nb\nc\nd')).toEqual({ from: 3, to: 4 });
+    expect(changedLines('b\nc', 'a\nb\nc')).toEqual({ from: 1, to: 1 });
+  });
+
+  it('marks where lines were taken out', () => {
+    expect(changedLines('a\nb\nc', 'a\nc')).toEqual({ from: 2, to: 2 });
+    expect(changedLines('a\nb\nc', 'a\nb')).toEqual({ from: 2, to: 2 });
+  });
+
+  it('says nothing when there is nothing to compare', () => {
+    expect(changedLines(null, 'a')).toBeNull();
+    expect(changedLines('a\nb', 'a\nb')).toBeNull();
+  });
+});
+
+describe('tabTitle', () => {
+  const tab = (url: string, title = ''): BrowserTab => ({
+    id: 1,
+    url,
+    title,
+    loading: false,
+    agent: null,
+    taken: false,
+  });
+
+  it('shows the title of the page, or where it is', () => {
+    expect(tabTitle(tab('https://example.com/a', ' Ejemplo '))).toBe('Ejemplo');
+    expect(tabTitle(tab('https://docs.example.com/a'))).toBe('docs.example.com');
+    expect(tabTitle(tab('about:blank'))).toBe('Pestaña nueva');
+  });
+});

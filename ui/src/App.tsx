@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { Divider } from './components/Divider';
 import { HelpPanel } from './components/HelpPanel';
 import { ShortcutsPanel } from './components/ShortcutsPanel';
+import { SidePanel } from './components/SidePanel';
 import { Sidebar } from './components/Sidebar';
 import { TabBar } from './components/TabBar';
 import { TerminalPane } from './components/TerminalPane';
@@ -49,6 +50,7 @@ import { needsOf, useTools } from './stores/tools';
 import { displayVersion, useUpdate } from './stores/update';
 import { useAttention } from './stores/attention';
 import { setAttention } from './ipc';
+import { PANEL_STEP, PANEL_WIDTH, useSidePanel } from './stores/sidePanel';
 
 /**
  * Opens a terminal in the project on screen, with `shell` or with the
@@ -272,6 +274,9 @@ function runShortcut({ id, index }: ShortcutHit): boolean {
     case 'toggle-split':
       toggleSplit();
       break;
+    case 'toggle-side-panel':
+      useSidePanel.getState().toggle();
+      break;
     case 'other-half': {
       if (!tabs.split) return false;
       tabs.activate(tabs.activeId === tabs.split.left ? tabs.split.right : tabs.split.left);
@@ -365,6 +370,10 @@ export function App() {
   const helpOpen = useSettings((state) => state.helpOpen);
   const toggleHelp = useSettings((state) => state.toggleHelp);
   const guideOpen = useSettings((state) => state.guideOpen);
+  const sidePanelOpen = useSidePanel((state) => state.open);
+  const sidePanelWidth = useSidePanel((state) => state.width);
+  const setSidePanelWidth = useSidePanel((state) => state.setWidth);
+  const toggleSidePanel = useSidePanel((state) => state.toggle);
   const toggleGuide = useSettings((state) => state.toggleGuide);
   // The work area, to turn a pointer position into a share of its width.
   const workRef = useRef<HTMLElement>(null);
@@ -539,6 +548,8 @@ export function App() {
           onToggleSplit={toggleSplit}
           guideOpen={guideOpen}
           onToggleGuide={toggleGuide}
+          sidePanelOpen={sidePanelOpen}
+          onToggleSidePanel={toggleSidePanel}
           onMenuDone={focusTerminal}
           waiting={waiting}
           badges={badges}
@@ -673,6 +684,25 @@ export function App() {
           )}
         </main>
       </div>
+
+      {sidePanelOpen && (
+        <Divider
+          label="Ancho del panel lateral"
+          now={sidePanelWidth}
+          min={PANEL_WIDTH.min}
+          max={PANEL_WIDTH.max}
+          // The panel ends at the right edge of the window, and the pointer
+          // holds the divider by its middle.
+          onDrag={(clientX) => setSidePanelWidth(window.innerWidth - clientX - 3)}
+          onStep={(direction) => setSidePanelWidth(sidePanelWidth - direction * PANEL_STEP)}
+        />
+      )}
+      <SidePanel
+        activeId={activeId}
+        covered={guideOpen || helpOpen}
+        fontFamily={config?.font.family}
+        fontSize={config?.font.size}
+      />
     </div>
   );
 }

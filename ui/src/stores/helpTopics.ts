@@ -180,6 +180,39 @@ export const HELP_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: 'panel',
+    title: 'Panel lateral y navegador',
+    summary:
+      'A la derecha de las terminales: el código que escribe el agente y un navegador que los agentes pueden usar mientras miras.',
+    items: [
+      {
+        text: 'Ábrelo con el botón de la derecha de la barra de pestañas. Su borde se arrastra para darle más o menos sitio.',
+        shortcuts: ['toggle-side-panel'],
+      },
+      {
+        text: '«Código» muestra los archivos que cambian en la carpeta de la terminal en uso, el último arriba, con las líneas que cambiaron resaltadas. Se salta node_modules, target, .git y las carpetas de compilación.',
+      },
+      {
+        text: 'El + abre una pestaña del navegador. Escribe una dirección o lo que quieras buscar.',
+      },
+      {
+        text: 'Con «Agentes» encendido, Claude Code, Gemini CLI, OpenCode y GitHub Copilot CLI reciben el navegador como herramienta (MCP) desde su próxima sesión. Cuando un agente abre una página, el panel la muestra y ves su puntero, con su color y su nombre.',
+      },
+      {
+        text: '«Detener» quita la pestaña al agente: lo que intente después en el navegador se le rechaza. «Dejar que siga» se la devuelve.',
+      },
+      {
+        text: 'El navegador usa un perfil aparte, sin tus cuentas, cookies ni contraseñas, y se vacía al cerrar la app. Solo abre páginas http y https y no descarga archivos.',
+      },
+      {
+        text: 'Los agentes llegan a él por una tubería de Windows que solo tu usuario puede abrir, y solo desde una terminal de esta app: no hay ningún puerto de red. Al apagar «Agentes», se quita de su configuración.',
+      },
+      {
+        text: 'El navegador funciona solo en Windows por ahora. En Linux el panel muestra el código.',
+      },
+    ],
+  },
+  {
     id: 'autopilot',
     title: 'Piloto automático',
     summary:
@@ -321,7 +354,9 @@ export const HELP_TOPICS: HelpTopic[] = [
       {
         text: 'La ayuda sale de una lista de comandos que lleva dentro: no usa internet ni IA, y lo que escribes no sale de tu equipo.',
       },
-      { text: 'Solo se conecta a internet para buscar actualizaciones, y eso se puede apagar.' },
+      {
+        text: 'Solo se conecta a internet para buscar actualizaciones, que se puede apagar, y para mostrar las páginas que se abren en el navegador del panel.',
+      },
       {
         text: 'No es un editor ni un entorno de desarrollo: trabaja con los shells y los programas que ya tienes.',
       },

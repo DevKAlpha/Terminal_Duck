@@ -25,6 +25,7 @@ export type ShortcutId =
   | 'new-project'
   | 'toggle-sidebar'
   | 'toggle-split'
+  | 'toggle-side-panel'
   | 'other-half'
   | 'grow-left'
   | 'grow-right'
@@ -179,6 +180,13 @@ export const ACTIONS: readonly ShortcutAction[] = [
     what: 'Vista dividida: dos terminales lado a lado, o volver a una',
     group: VIEW,
     defaults: ['Ctrl+Shift+D'],
+    scope: 'app',
+  },
+  {
+    id: 'toggle-side-panel',
+    what: 'Panel lateral: el código que escribe el agente y su navegador',
+    group: VIEW,
+    defaults: ['Ctrl+Shift+K'],
     scope: 'app',
   },
   {

@@ -35,6 +35,9 @@ interface TabBarProps {
   guideOpen: boolean;
   /** Shows the guide of the app, or hides it. */
   onToggleGuide: () => void;
+  /** Whether the side panel (code and browser) is open. */
+  sidePanelOpen: boolean;
+  onToggleSidePanel: () => void;
   /** A menu closed without a choice: the keyboard goes back to the terminal. */
   onMenuDone: () => void;
   /** Tabs whose AI agent waits for the user's permission (shown when `badges`). */
@@ -250,6 +253,29 @@ export function TabBar(props: TabBarProps) {
           >
             <rect x="1.5" y="2.5" width="13" height="11" rx="1" />
             <path d="M8 2.5v11" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          aria-label="Panel lateral"
+          aria-pressed={props.sidePanelOpen}
+          title={`Panel lateral: código y navegador (${keysOf('toggle-side-panel')})`}
+          onClick={props.onToggleSidePanel}
+          className={`grid w-9 place-items-center border-l border-fg/10 hover:bg-fg/10 hover:text-fg ${
+            props.sidePanelOpen ? 'text-accent' : 'text-fg/60'
+          } ${focusRing}`}
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            className="size-4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+          >
+            <rect x="1.5" y="2.5" width="13" height="11" rx="1" />
+            <path d="M9.5 2.5v11" />
+            <path d="M11 5.5h2M11 8h2" strokeWidth="1.2" />
           </svg>
         </button>
       </div>

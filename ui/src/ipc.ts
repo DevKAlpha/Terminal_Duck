@@ -453,3 +453,105 @@ export const revealPath = (id: number, shellId: string, text: string) =>
 
 /** Ends a session and frees it. Safe to call after the shell exited. */
 export const killPty = (id: number) => invoke<void>('pty_kill', { id });
+
+/** Whether the app runs on Windows: the browser of the side panel needs its web view. */
+export const onWindows = () => navigator.userAgent.includes('Windows');
+
+/** An agent at work in a tab of the browser. */
+export interface AgentMark {
+  name: string;
+  colour: string;
+  /** What it is doing, in a few words. */
+  doing: string;
+  /** The terminal it runs in. */
+  session: number | null;
+}
+
+/** A tab of the browser in the side panel. */
+export interface BrowserTab {
+  id: number;
+  url: string;
+  title: string;
+  loading: boolean;
+  agent: AgentMark | null;
+  /** The user stopped the agent that had it. */
+  taken: boolean;
+}
+
+export interface BrowserTabs {
+  tabs: BrowserTab[];
+  active: number | null;
+}
+
+/** Where the panel leaves room for the browser, in pixels of the window. */
+export interface BrowserArea {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Asks for the tabs: they come through `onBrowserTabs`. */
+export const browserTabs = () => invoke<void>('browser_tabs');
+
+/** A new tab, empty or at what the user typed (an address, or words to search). */
+export const browserNewTab = (text?: string) => invoke<number>('browser_new_tab', { text });
+
+/** What the user typed in the address bar of tab `id`. */
+export const browserGo = (id: number, text: string) => invoke<void>('browser_go', { id, text });
+
+/** Back (-1), forward (1) or the same page again (0). */
+export const browserStep = (id: number, step: -1 | 0 | 1) =>
+  invoke<void>('browser_step', { id, step });
+
+export const browserCloseTab = (id: number) => invoke<void>('browser_close_tab', { id });
+
+/** Whether the panel shows the browser, and which tab. */
+export const browserView = (shown: boolean, id: number | null) =>
+  invoke<void>('browser_view', { shown, id });
+
+export const browserPlace = (area: BrowserArea) => invoke<void>('browser_place', { area });
+
+/** Stops the agent driving tab `id`, or lets it go on. */
+export const browserStopAgent = (id: number, stop: boolean) =>
+  invoke<void>('browser_stop_agent', { id, stop });
+
+export const onBrowserTabs = (handler: (tabs: BrowserTabs) => void): Promise<UnlistenFn> =>
+  listen<BrowserTabs>('browser-tabs', (event) => handler(event.payload));
+
+/** An agent opened tab `id`: the panel shows it. */
+export const onBrowserReveal = (handler: (id: number) => void): Promise<UnlistenFn> =>
+  listen<number>('browser-reveal', (event) => handler(event.payload));
+
+/** What happened with one agent when the browser for agents was turned on or off. */
+export interface AgentReport {
+  agent: string;
+  done: boolean;
+  note: string;
+}
+
+/**
+ * Turns the browser for agents on or off. With `tellAgents`, the installed
+ * agents get it among their MCP servers, or lose it.
+ */
+export const agentBrowserSet = (on: boolean, tellAgents: boolean) =>
+  invoke<AgentReport[]>('agent_browser_set', { on, tellAgents });
+
+/** A file that changed in the folder of the terminal in front. */
+export interface CodeChange {
+  id: number;
+  /** Its path inside that folder, to show. */
+  path: string;
+  removed: boolean;
+}
+
+/** Watches the folder of terminal `id`; resolves with that folder, short, or `null`. */
+export const codeWatch = (id: number) => invoke<string | null>('code_watch', { id });
+
+export const codeUnwatch = () => invoke<void>('code_unwatch');
+
+/** The text of file `id`, one of those that changed. */
+export const codeRead = (id: number) => invoke<string>('code_read', { id });
+
+export const onCodeChanged = (handler: (change: CodeChange) => void): Promise<UnlistenFn> =>
+  listen<CodeChange>('code-changed', (event) => handler(event.payload));
