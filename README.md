@@ -141,6 +141,7 @@ La terminal se actualiza sola a partir de los releases de este repositorio: no h
 - **Varias líneas:** `Shift+Enter` escribe una línea nueva sin enviar el mensaje.
 - **Seleccionar en el mensaje:** en Claude Code, `Shift` y las flechas o el ratón seleccionan parte del mensaje; `Supr` o `Retroceso` la borran y escribir encima la reemplaza.
 - **Aviso de patito:** cuando un agente espera tu respuesta (un permiso, aprobar su plan o una pregunta con opciones), suena un patito de hule, un número amarillo aparece en su pestaña, en su proyecto y en la barra de tareas, y el sistema te avisa si la ventana no es la que usas.
+- **Panel lateral:** a la derecha de las terminales, el código que escribe el agente, con lo que cambió resaltado, y un navegador. Con «Agentes» encendido, Claude Code, Gemini CLI, OpenCode y GitHub Copilot CLI lo usan como herramienta y ves su puntero mientras trabajan (Windows).
 - **Piloto automático:** responde por ti a los agentes según tus reglas, escritas en un archivo `.md`, y te pregunta lo que no cubren. Si planeas con Claude Code, te ofrece preparar esas reglas a partir del plan.
 
 ### A tu gusto
@@ -195,6 +196,7 @@ La tabla muestra los de fábrica:
 | `Ctrl+Tab` / `Ctrl+Shift+Tab`   | Pestaña siguiente / anterior, dentro del proyecto                |
 | `Ctrl+Shift+B`                  | Mostrar u ocultar la barra de proyectos                          |
 | `Ctrl+Shift+D`                  | Vista dividida: dos terminales lado a lado, o volver a una       |
+| `Ctrl+Shift+K`                  | Panel lateral: el código que escribe el agente y su navegador    |
 | `Ctrl+Shift+E`                  | Pasar el teclado a la otra mitad                                 |
 | `Ctrl+Shift+←` / `Ctrl+Shift+→` | Dar más sitio a la mitad derecha / izquierda                     |
 | `F11`                           | Pantalla completa                                                |
@@ -563,6 +565,33 @@ La terminal reconoce la pregunta leyendo el final de la pantalla del agente, por
 - **Codex, Gemini CLI, OpenCode y GitHub Copilot CLI** se reconocen por las palabras de su petición de permiso.
 - El agente se reconoce también si lo abres con un comando pegado junto con su Enter.
 
+### Panel lateral: código y navegador
+
+El botón del extremo derecho de la barra de pestañas, o `Ctrl+Shift+K`, abre un panel a la derecha de las terminales. Su borde se arrastra, y nunca ocupa más de media ventana.
+
+**Código.** Muestra los archivos que cambian en la carpeta de la terminal en uso, el último arriba, y el elegido con sus líneas numeradas y las que cambiaron resaltadas. Sigue al último cambio hasta que eliges un archivo. Se salta `.git`, `node_modules`, `target`, `dist`, `build` y las demás carpetas de compilación, y no muestra archivos de más de 512 KB ni los que no son texto.
+
+**Navegador.** El `+` abre una pestaña: escribe una dirección, o lo que quieras buscar (DuckDuckGo). Usa el motor de Edge (WebView2) dentro de la ventana, con un perfil aparte: sin tus cuentas, cookies ni contraseñas, y se vacía al cerrar la app. Solo abre páginas `http` y `https`, no descarga archivos, y lo que una página abriría en una ventana nueva se abre como otra pestaña del panel.
+
+**Navegador para agentes.** Codex trae su propio navegador; los demás agentes de terminal no. Con el interruptor «Agentes» del panel encendido, la terminal añade el navegador como servidor MCP (`terminal-duck-browser`) a Claude Code (con `claude mcp add --scope user`), Gemini CLI (`~/.gemini/settings.json`), OpenCode (`~/.config/opencode/opencode.json`) y GitHub Copilot CLI (`~/.copilot/mcp-config.json`), solo a los instalados. Lo usan desde su siguiente sesión. Al apagarlo, se quita de cada uno; el resto de esos archivos no cambia, y uno con comentarios no se toca: el panel lo dice.
+
+Cuando un agente abre una página, el panel se abre en esa pestaña, marcada con el color del agente, y una línea dice qué hace («Claude Code usa el navegador · Hace clic en «Buscar»»). Su puntero, una flecha con su color y su nombre, se mueve hasta cada sitio donde hace clic o escribe. «Detener» le quita la pestaña: lo que intente después en el navegador se le rechaza, hasta que pulses «Dejar que siga».
+
+| Herramienta          | Qué hace                                                         |
+| -------------------- | ---------------------------------------------------------------- |
+| `browser_open`       | Abre una página en una pestaña nueva y la lee                    |
+| `browser_navigate`   | Lleva su pestaña a otra dirección                                |
+| `browser_snapshot`   | Lee la página: título, texto y lo que se puede pulsar o rellenar |
+| `browser_click`      | Hace clic en un elemento de la lectura (`e1`, `e2`…)             |
+| `browser_type`       | Escribe en un campo, y pulsa `Enter` si se le pide               |
+| `browser_press_key`  | Pulsa una tecla                                                  |
+| `browser_scroll`     | Baja o sube por la página                                        |
+| `browser_screenshot` | Una imagen de lo que se ve                                       |
+| `browser_back`       | La página anterior                                               |
+| `browser_wait`       | Espera a la página, hasta 10 segundos                            |
+
+El navegador funciona solo en Windows por ahora; en Linux el panel muestra el código.
+
 ### Piloto automático
 
 El piloto automático responde por ti a un agente que pide permiso, según tus reglas. Se enciende en cada terminal con su botón de la barra inferior o con `Ctrl+Shift+A`. La primera vez eliges tu archivo `.md` o creas uno de ejemplo, y cada proyecto recuerda el suyo.
@@ -707,7 +736,7 @@ Terminal_Duck es una aplicación [Tauri 2](https://tauri.app): un proceso nativo
 │ src-tauri: comandos IPC, estado compartido, vigilancia de la configuración   │
 ├───────────────────────────────────────────────────────────────────────────────┤
 │ crates/pty    crates/shell    crates/config    crates/history                │
-│ crates/tools  crates/context  crates/paste                                   │
+│ crates/tools  crates/context  crates/paste  crates/browser                   │
 └───────────────▲──────────────────────────────────────────────┬───────────────┘
                 │ bytes de salida                              │ bytes de entrada
         pseudo-terminal del sistema (ConPTY · forkpty)  →  shell  →  programas
@@ -727,6 +756,7 @@ Terminal_Duck es una aplicación [Tauri 2](https://tauri.app): un proceso nativo
 | `crates/history` | Comandos recordados en un archivo de texto, uno por línea. Decide qué no se guarda: credenciales, comandos que empiezan por espacio, entradas de varias líneas o de más de 2000 caracteres.                                                                                                                     |
 | `crates/tools`   | Informa de qué hay instalado (14 herramientas habituales, agentes de IA, `ssh`), del comando que instala lo que falta y de lo que pide el proyecto de una carpeta, por los nombres de sus archivos. Nunca ejecuta un instalador. Lee los nombres de equipo de `~/.ssh/config` (módulo `ssh`), nunca las claves. |
 | `crates/context` | La rama de Git de una carpeta, leída de los archivos de `.git` sin arrancar `git`: se consulta tras cada comando.                                                                                                                                                                                               |
+| `crates/browser` | El navegador del panel como lo ven los agentes: las herramientas MCP y sus mensajes JSON-RPC (`mcp`), las direcciones que abre (`address`), los guiones que corren en la página, el puntero incluido (`page`), y la entrada que se añade o quita de la configuración de cada agente (`agents`).                 |
 | `crates/paste`   | Lee el portapapeles: texto, archivos copiados o una imagen, que guarda como PNG (las capturas, como `Screen Shot N`). Borra las imágenes de más de 7 días.                                                                                                                                                      |
 
 #### Recorrido de una tecla y de la salida
@@ -795,9 +825,14 @@ La ventana solo puede llamar a estos comandos. La regla común: envía identific
 | `open_app_folder(which)`                                                                          | Abre la carpeta de programa, configuración o datos                             | Un nombre de tres posibles, nunca una ruta                                                             |
 | `set_default_shell(id)`                                                                           | Escribe `default_shell` en el archivo de configuración                         | Solo un shell detectado en el equipo                                                                   |
 | `set_shortcut(action, keys)`                                                                      | Cambia o restablece un atajo en `[shortcuts]`                                  | Solo un nombre de acción y una combinación corta, sin caracteres de control                            |
+| `code_watch(id)`, `code_unwatch`, `code_read(id)`                                                 | Vigila la carpeta de la sesión y lee un archivo que cambió                     | La ventana nombra una sesión o un archivo visto cambiar, nunca una ruta; hasta 512 KB, solo texto      |
+| `browser_new_tab`, `browser_go`, `browser_step`, `browser_close_tab`                              | Pestañas del navegador del panel                                               | Solo direcciones `http` y `https`; nunca las páginas de la propia app                                  |
+| `browser_view`, `browser_place`, `browser_tabs`                                                   | Dónde y cuándo se ve la pestaña                                                |                                                                                                        |
+| `browser_stop_agent(id, stop)`                                                                    | Quita la pestaña a su agente, o se la devuelve                                 |                                                                                                        |
+| `agent_browser_set(on, tell_agents)`                                                              | Abre o cierra la tubería de los agentes, y los avisa                           | Solo escribe la entrada `terminal-duck-browser`; un archivo con comentarios no se toca                 |
 | `set_plan_suggestion(on)`                                                                         | Escribe `suggest_on_plan` en `[autopilot]`                                     | Solo `true` o `false`                                                                                  |
 
-Eventos hacia la ventana: `config-changed`, con la configuración nueva tras guardar el archivo; `config-error`, con el motivo si el archivo tiene un error; y `update-ready`, cuando una versión nueva está descargada y comprobada.
+Eventos hacia la ventana: `config-changed`, con la configuración nueva tras guardar el archivo; `config-error`, con el motivo si el archivo tiene un error; `update-ready`, cuando una versión nueva está descargada y comprobada; `code-changed`, con cada archivo que cambia en la carpeta vigilada; y `browser-tabs` y `browser-reveal`, con las pestañas del navegador y la que un agente acaba de abrir.
 
 #### Configuración
 
@@ -848,7 +883,7 @@ Si tu archivo conserva, sin tocar, las líneas de tema o de fuente que escribió
 | `autopilot.json`         | JSON     | Qué archivo de reglas usa cada proyecto                                              |
 | `autopilot/*.md`         | Markdown | Los archivos de reglas de ejemplo que creas desde la terminal                        |
 
-Los datos están en la carpeta local del equipo, no en la que se sincroniza con la cuenta: el historial puede contener lo que el filtro no vio. El ancho de la barra lateral, el reparto de la vista dividida y si la barra está oculta se guardan en el almacenamiento de la ventana.
+Los datos están en la carpeta local del equipo, no en la que se sincroniza con la cuenta: el historial puede contener lo que el filtro no vio. El ancho de la barra lateral, el reparto de la vista dividida, si la barra está oculta, el ancho del panel lateral, si está abierto y si «Agentes» está encendido se guardan en el almacenamiento de la ventana. El navegador del panel no guarda nada: su perfil es privado. Fuera de estas carpetas, solo se escribe la entrada `terminal-duck-browser` en la configuración de cada agente, al encender o apagar «Agentes».
 
 #### La interfaz por dentro
 
@@ -901,19 +936,19 @@ Cada versión se publica con `SHA256SUMS`, la firma de cada paquete (`.sig`) y `
 
 Una terminal ejecuta lo que se le pide; lo que debe impedir es que algo se ejecute sin que tú lo pidas.
 
-- **La ventana no carga nada de fuera.** Solo archivos propios, con una política de contenido estricta: sin `object`, sin `base`, sin formularios y sin marcos. Las herramientas de desarrollo del navegador no existen en la versión instalada.
-- **Permisos mínimos.** La ventana puede usar el portapapeles, la pantalla completa y abrir direcciones `http` y `https`. Nada más.
+- **La ventana no carga nada de fuera.** Solo archivos propios, con una política de contenido estricta: sin `object`, sin `base`, sin formularios y sin marcos. Las herramientas de desarrollo del navegador no existen en la versión instalada. Las páginas del navegador del panel van en vistas aparte, con un perfil privado: solo `http` y `https`, nunca `file:` ni las páginas de la propia app, sin descargas ni ventanas nuevas.
+- **Permisos mínimos.** La ventana puede usar el portapapeles, la pantalla completa y abrir direcciones `http` y `https`. Nada más. Cada comando de la app necesita su permiso, y solo la vista principal los tiene: una página del navegador del panel no puede llamar a ninguno, venga de donde venga.
 - **No se puede depurar desde fuera.** La versión instalada borra de su entorno las variables de WebView2 que abrirían un puerto de depuración o cambiarían el navegador o su perfil.
 - **Pegado.** Lo pegado entra sin caracteres de control: un texto con la marca de fin de pegado (`ESC [ 201 ~`) ya no puede cerrar el pegado protegido y ejecutar lo que sigue. Si el shell no protege el pegado (PowerShell y cmd), un texto de varias líneas pide confirmación, con el foco en «Cancelar», y una sola línea nunca se ejecuta sola.
 - **Rutas pegadas.** Cada ruta se escribe con las comillas de su shell: el nombre de un archivo no puede colar un comando.
-- **Sin puertas de entrada.** La aplicación no escucha en ningún puerto. Cinema Duck es `ssh` saliendo de tu equipo, y el nombre del equipo solo admite letras, dígitos, puntos, guiones y guiones bajos, nunca un guion inicial.
+- **Sin puertas de entrada.** La aplicación no escucha en ningún puerto. Con «Agentes» encendido, y solo entonces, abre una tubería con nombre de Windows (`\\.\pipe\terminal-duck-browser-<pid>`) que solo tu usuario puede abrir y que rechaza a otros equipos. Quien se conecta debe ser un programa lanzado desde una de sus terminales; si no, se le rechaza. El agente la alcanza a través de la propia app (`terminal-duck --browser-mcp`), que comprueba que la tubería es de la app bajo la que corre. Cinema Duck es `ssh` saliendo de tu equipo, y el nombre del equipo solo admite letras, dígitos, puntos, guiones y guiones bajos, nunca un guion inicial.
 - **Historial.** No se recuerda un comando que contenga `password`, `token`, `secret`, `apikey`, `bearer` o similares, ni el que empieza por un espacio.
 - **Instalación.** En Windows el programa queda en una carpeta que solo un administrador puede cambiar.
 - **Piloto automático.** Las reglas se leen en el equipo, sin IA ni internet. Fuera del proyecto, credenciales y comandos destructivos siempre se preguntan. La terminal solo escribe en tu archivo de reglas cuando apruebas una regla o aceptas prepararlo desde un plan, y la ventana nunca nombra archivos: nombra proyectos. Para leer un plan, solo abre un `.md` reciente de la carpeta de planes de Claude Code cuyo nombre acaba como el que muestra el agente.
 - **Actualizaciones firmadas.** Solo se instala un archivo con la firma de Terminal_Duck (ed25519). La clave pública va dentro de la aplicación y la dirección que consulta es fija: la configuración no puede cambiarla. Consulta por `https`, solo hacia GitHub, y nunca instala una versión igual o más vieja.
 - **Dependencias.** `cargo audit` y `npm audit` no informan de vulnerabilidades en esta versión.
 
-Límites conocidos: el instalador de Windows no lleva firma de Authenticode, así que Windows avisa al descargarlo a mano. `SHA256SUMS` prueba que la descarga llegó entera, no quién la publicó; las actualizaciones, en cambio, sí comprueban quién las publicó.
+Límites conocidos: el navegador del panel y su uso por agentes funcionan solo en Windows. Lo que un agente hace en el navegador depende de él: el panel lo muestra y «Detener» lo para, pero una página puede contener instrucciones dirigidas al agente. El instalador de Windows no lleva firma de Authenticode, así que Windows avisa al descargarlo a mano. `SHA256SUMS` prueba que la descarga llegó entera, no quién la publicó; las actualizaciones, en cambio, sí comprueban quién las publicó.
 
 ## Contribuir
 
@@ -930,7 +965,7 @@ Cada parte de la terminal tiene su rama. Un cambio se hace en la rama de su áre
 | `area/terminal` | Sesiones, shells y comandos entre la ventana y el sistema     | `crates/pty`, `crates/shell`, `src-tauri/src`                                       |
 | `area/config`   | Configuración, temas, plantillas y carpetas de la app         | `crates/config`                                                                     |
 | `area/assist`   | Ayuda al escribir: historial, sugerencias y guía de comandos  | `crates/history`, `ui/src/stores` (`guide`, `inputLine`, `history`), `promptAssist` |
-| `area/tools`    | Herramientas y agentes, SSH, rama de Git, pegado              | `crates/tools`, `crates/context`, `crates/paste`                                    |
+| `area/tools`    | Herramientas y agentes, SSH, rama de Git, pegado, navegador   | `crates/tools`, `crates/context`, `crates/paste`, `crates/browser`                  |
 | `area/ui`       | Interfaz: pestañas, proyectos, barra lateral, rótulo, atajos  | `ui/src`                                                                            |
 | `area/install`  | Instaladores, guiones de instalación e iconos                 | `install`, `src-tauri/tauri.conf.json`, `src-tauri/windows`, `src-tauri/icons`      |
 | `area/docs`     | Documentación                                                 | `README.md`, `assets`                                                               |
@@ -971,7 +1006,7 @@ cargo test --workspace
 
 ### Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 382 de la interfaz (Vitest) y 196 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 390 de la interfaz (Vitest) y 224 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
 - **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas y los conjuntos, el rótulo, lo que pliegan los agentes y los fotogramas de los patitos.
@@ -1011,6 +1046,11 @@ crates/
     ssh.rs                 Equipos de ~/.ssh/config
     path.rs                El PATH al día y los programas que contiene
   context/src/lib.rs       Rama de Git de una carpeta
+  browser/src/
+    mcp.rs                 Las herramientas MCP del navegador y sus mensajes
+    address.rs             Las direcciones que abre: solo web
+    page.rs                Guiones de la página: lectura, objetivo y puntero
+    agents.rs              La entrada del navegador en la configuración de cada agente
 
 src-tauri/
   src/main.rs              Arranque, complementos y registro de comandos
@@ -1019,7 +1059,13 @@ src-tauri/
   src/updates.rs           Actualizaciones desde los releases de GitHub, con su firma
   src/attention.rs         Agentes que esperan: título, barra de tareas y aviso del sistema
   src/autopilot.rs         Comandos del archivo de reglas del piloto automático
-  capabilities/            Permisos de la ventana
+  src/browser.rs           Pestañas del navegador del panel y las manos del agente
+  src/cdp.rs               Órdenes del protocolo de DevTools a una pestaña (Windows)
+  src/bridge.rs            La tubería por la que llegan los agentes (Windows)
+  src/relay.rs             La app como servidor MCP de un agente (--browser-mcp)
+  src/agent_setup.rs       Encender o apagar el navegador para agentes
+  src/code.rs              Archivos que cambian en la carpeta de una terminal
+  capabilities/            Permisos de la vista principal (build.rs lista los comandos)
   tauri.conf.json          Ventana, política de contenido e instaladores
   windows/installer.nsi    Plantilla del instalador de Windows
   icons/                   Icono de la app (icon.svg es el original) y marca de la barra de tareas (badge.svg)
