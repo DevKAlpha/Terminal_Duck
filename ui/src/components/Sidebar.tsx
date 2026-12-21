@@ -44,6 +44,19 @@ interface SidebarProps {
   onRemoveSet: (id: string) => void;
   /** Puts a terminal in a set of its project, or back with the rest of its project with `null`. */
   onMoveToSet: (tabId: number, setId: string | null) => void;
+  /** Folder the terminals of General start in; `null` is the home folder. */
+  startFolder: string | null;
+  /** Asks the user for the start folder of General. */
+  onPickStartFolder: () => void;
+  /** Gives General the home folder back. */
+  onClearStartFolder: () => void;
+  /** Whether closing the app asks which folders to keep for next time. */
+  askOnClose: boolean;
+  onAskOnClose: (ask: boolean) => void;
+  /** Asks the user for the folder the new terminals of a project start in. */
+  onPickProjectStart: (projectId: string) => void;
+  /** The new terminals of a project start in its own folder again. */
+  onClearProjectStart: (projectId: string) => void;
   /** What a new terminal can be: shells, agents, installs. */
   menu: MenuGroup[];
   /** Opens a new terminal of the chosen kind in the given group. */
@@ -92,6 +105,9 @@ const row =
   'flex w-full items-center gap-[0.7em] rounded-xl px-[0.7em] py-[0.5em] text-left transition-colors';
 const quietRow = `${row} text-fg/60 hover:bg-fg/[0.07] hover:text-fg`;
 const note = 'px-[0.7em] text-[0.85em] text-fg/55';
+
+/** The last part of a path: `C:\web\docs` is `docs`. */
+const folderName = (path: string) => path.split(/[\\/]/).filter(Boolean).pop() ?? path;
 
 /** What is being renamed in place: `project:<id>`, `set:<id>` or `tab:<id>`. */
 type Editing = string | null;
@@ -345,6 +361,42 @@ export function Sidebar(props: SidebarProps) {
     );
   };
 
+  /**
+   * The menu of where the new terminals of a project start: its own
+   * folder, or another one the user chose (a subfolder, for example).
+   */
+  const startMenu = (project: Project) => (
+    <PopupMenu
+      groups={[
+        {
+          label: 'Las terminales nuevas arrancan en',
+          items: [
+            {
+              key: 'own',
+              label: `La carpeta del proyecto (${folderName(project.path)})`,
+              checked: !project.start,
+            },
+            ...(project.start
+              ? [{ key: 'start', label: folderName(project.start), checked: true }]
+              : []),
+            { key: 'pick', label: 'Otra carpeta…' },
+          ],
+        },
+      ]}
+      onPick={(key) => {
+        if (key === 'own') props.onClearProjectStart(project.id);
+        if (key === 'pick') props.onPickProjectStart(project.id);
+        props.onMenuDone();
+      }}
+      onDone={props.onMenuDone}
+      label={`Ruta de inicio de ${project.name}`}
+      title={`Ruta de inicio: ${project.start ?? project.path}`}
+      className={`${smallButton} ${onHover}`}
+    >
+      <SidebarIcon name="start" size={0.9} />
+    </PopupMenu>
+  );
+
   /** The heading row of a group: its icon, its name and its actions. */
   const heading = (group: Group) => {
     const id = groupId(group);
@@ -373,7 +425,9 @@ export function Sidebar(props: SidebarProps) {
     const startEditing = () => editKey && setEditing(editKey);
     const title =
       group.kind === 'project'
-        ? group.project.path
+        ? group.project.start
+          ? `${group.project.path}\nSus terminales nuevas arrancan en ${group.project.start}`
+          : group.project.path
         : group.kind === 'set'
           ? `Conjunto de terminales de ${projects.find((p) => p.id === group.set.projectId)?.name ?? 'un proyecto'}`
           : 'Terminales fuera de un proyecto';
@@ -417,6 +471,7 @@ export function Sidebar(props: SidebarProps) {
             {name}
           </button>
         )}
+        {group.kind === 'project' && startMenu(group.project)}
         <NewTabMenu
           menu={props.menu}
           onPick={(item) => props.onPickIn(id, item)}
@@ -570,6 +625,30 @@ export function Sidebar(props: SidebarProps) {
             onDone={props.onMenuDone}
           />
         )}
+        <Menu
+          icon="start"
+          label="Ruta por defecto"
+          menu="start-folder"
+          title={`Ruta por defecto: ${props.startFolder ?? 'tu carpeta de usuario'}. Es donde arrancan las terminales de General; las de un proyecto arrancan en su ruta.`}
+          items={[
+            { key: 'home', label: 'Carpeta de usuario', checked: !props.startFolder },
+            ...(props.startFolder
+              ? [{ key: 'current', label: folderName(props.startFolder), checked: true }]
+              : []),
+            { key: 'pick', label: 'Elegir carpeta…' },
+            {
+              key: 'ask',
+              label: 'Al cerrar, preguntar si guardar las rutas',
+              checked: props.askOnClose,
+            },
+          ]}
+          onPick={(key) => {
+            if (key === 'home') props.onClearStartFolder();
+            if (key === 'pick') props.onPickStartFolder();
+            if (key === 'ask') props.onAskOnClose(!props.askOnClose);
+          }}
+          onDone={props.onMenuDone}
+        />
         <button
           type="button"
           title={`Abre el archivo de configuración: colores, fuente, fondo, agentes (${keysOf('open-config')})`}

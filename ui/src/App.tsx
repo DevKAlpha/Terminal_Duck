@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { getCurrentWindow } from '@tauri-apps/api/window';
+import { CloseDialog } from './components/CloseDialog';
 import { Divider } from './components/Divider';
 import { HelpPanel } from './components/HelpPanel';
 import { ShortcutsPanel } from './components/ShortcutsPanel';
@@ -16,9 +18,12 @@ import {
   openConfigFile,
   pickFolder,
   saveWorkspace,
+  sessionPlace,
   setDefaultShell,
+  setStartFolder,
   toggleFullscreen,
   type Config,
+  type Place,
   type ShellProfile,
   type Template,
 } from './ipc';
@@ -42,6 +47,7 @@ import {
   persistWorkspace,
   setsOf,
   tabsOf,
+  toWorkspace,
   useTabs,
   type TabOptions,
 } from './stores/tabs';
@@ -52,6 +58,8 @@ import { displayVersion, useUpdate } from './stores/update';
 import { useAttention } from './stores/attention';
 import { setAttention } from './ipc';
 import { PANEL_STEP, PANEL_WIDTH, useSidePanel } from './stores/sidePanel';
+import { closingChoices, useClosing } from './stores/closing';
+import { useSessions } from './stores/sessions';
 
 /**
  * Opens a terminal in the project on screen, with `shell` or with the
@@ -67,6 +75,72 @@ function openTab(shell?: ShellProfile, options?: TabOptions) {
 function openTabIn(groupId: string | null, item: MenuItem) {
   useTabs.getState().selectProject(groupId);
   openTab(item.shell, item.options);
+}
+
+/**
+ * The app is about to close. When the user wants to be asked and some
+ * terminals are in another folder than the one they would start in next
+ * time, the dialog comes up and the window stays open: resolves `true`.
+ * A second request to close while it is up keeps it up.
+ */
+async function askOnClose(): Promise<boolean> {
+  const closing = useClosing.getState();
+  if (closing.choices) return true;
+  if (!closing.ask) return false;
+  const tabs = useTabs.getState();
+  const sessions = useSessions.getState().byTab;
+  const places: Record<number, Place | null> = {};
+  await Promise.all(
+    tabs.tabs.map(async (tab) => {
+      const session = sessions[tab.id];
+      if (session !== undefined) places[tab.id] = await sessionPlace(session).catch(() => null);
+    }),
+  );
+  const choices = closingChoices(tabs, places, useSettings.getState().config?.start_folder ?? null);
+  if (choices.terminals.length === 0 && !choices.general) return false;
+  closing.setChoices(choices);
+  return true;
+}
+
+/**
+ * Closes the app keeping the folders the user marked: those of the
+ * terminals `tabIds` for next time, and with `general` the folder of the
+ * General terminal as the start folder. The workspace is written before the
+ * window goes.
+ */
+async function keepAndClose(tabIds: number[], general: boolean, askAgain: boolean) {
+  const { choices, setAsk } = useClosing.getState();
+  setAsk(askAgain);
+  if (choices) {
+    const folders = Object.fromEntries(
+      choices.terminals
+        .filter((choice) => tabIds.includes(choice.tabId))
+        .map((choice) => [choice.tabId, choice.folder]),
+    );
+    await saveWorkspace(toWorkspace(useTabs.getState(), folders)).catch(() => {});
+    if (general && choices.general) {
+      await setStartFolder(choices.general.folder).catch(() => {});
+    }
+  }
+  await getCurrentWindow().destroy();
+}
+
+/** Closes the app keeping no folder. */
+async function closeWithoutKeeping(askAgain: boolean) {
+  useClosing.getState().setAsk(askAgain);
+  await getCurrentWindow().destroy();
+}
+
+/** Asks the user for the folder the terminals of General start in. */
+async function pickStartFolder() {
+  const path = await pickFolder();
+  if (path) await setStartFolder(path).catch(() => {});
+}
+
+/** Asks the user for the folder the new terminals of project `id` start in. */
+async function pickProjectStart(id: string) {
+  const path = await pickFolder();
+  if (path) useTabs.getState().setProjectStart(id, path);
 }
 
 /** Creates a project for a folder the user picks, with a first terminal. */
@@ -113,6 +187,11 @@ async function start() {
   }
   // From here on, every change of projects or their terminals is saved.
   persistWorkspace((workspace) => void saveWorkspace(workspace));
+  // Closing the app may first ask which folders to keep for next time.
+  void getCurrentWindow().onCloseRequested(async (event) => {
+    // Whatever goes wrong while asking, the window still closes.
+    if (await askOnClose().catch(() => false)) event.preventDefault();
+  });
   void useHistory.getState().load();
   void useUpdate.getState().load();
   // The first time, the user says which shell opens by default.
@@ -393,6 +472,8 @@ export function App() {
   const projects = useTabs((state) => state.projects);
   const sets = useTabs((state) => state.sets);
   const picked = useTabs((state) => state.picked);
+  const closing = useClosing((state) => state.choices);
+  const askOnCloseOn = useClosing((state) => state.ask);
   const activeProjectId = useTabs((state) => state.activeProjectId);
   const activeId = useTabs((state) => state.activeId);
   const store = useTabs.getState();
@@ -474,6 +555,19 @@ export function App() {
           }}
         />
       )}
+      {closing && (
+        <CloseDialog
+          choices={closing}
+          onKeep={(tabIds, general, askAgain) => void keepAndClose(tabIds, general, askAgain)}
+          onDiscard={(askAgain) => void closeWithoutKeeping(askAgain)}
+          onCancel={() => {
+            useClosing.getState().setChoices(null);
+            focusTerminal();
+          }}
+          fontFamily={config?.font.family}
+          fontSize={config?.font.size}
+        />
+      )}
       {helpOpen && (
         <ShortcutsPanel
           onClose={() => {
@@ -499,6 +593,13 @@ export function App() {
             onRenameSet={store.renameSet}
             onRemoveSet={store.removeSet}
             onMoveToSet={store.moveToSet}
+            startFolder={config.start_folder}
+            onPickStartFolder={() => void pickStartFolder()}
+            onClearStartFolder={() => void setStartFolder(null).catch(() => {})}
+            askOnClose={askOnCloseOn}
+            onAskOnClose={useClosing.getState().setAsk}
+            onPickProjectStart={(id) => void pickProjectStart(id)}
+            onClearProjectStart={(id) => store.setProjectStart(id, null)}
             menu={menu}
             onPickIn={openTabIn}
             onActivateTab={store.activate}
@@ -726,7 +827,7 @@ export function App() {
       )}
       <SidePanel
         activeId={activeId}
-        covered={guideOpen || helpOpen}
+        covered={guideOpen || helpOpen || closing !== null}
         fontFamily={config?.font.family}
         fontSize={config?.font.size}
       />

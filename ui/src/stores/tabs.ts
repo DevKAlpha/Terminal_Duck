@@ -5,8 +5,13 @@ import type { SavedTerminal, ShellProfile, Workspace } from '../ipc';
 export interface Project {
   id: string;
   name: string;
-  /** Folder the project's terminals start in. */
+  /** Folder of the project. */
   path: string;
+  /**
+   * Folder its new terminals start in, when the user chose one other than
+   * `path`: a subfolder, for example.
+   */
+  start?: string;
 }
 
 /**
@@ -39,9 +44,13 @@ export interface Tab {
    */
   setId?: string;
   /**
-   * Whether its shell has been started. Terminals restored from the last run
-   * wait until the user opens them: a saved agent must not start, and use the
-   * machine, just because the app opened.
+   * Folder it starts in, kept by the user when the app closed last time. It
+   * wins over the start folder of its project.
+   */
+  folder?: string;
+  /**
+   * Whether its shell has been started. The terminals restored from the last
+   * run start with the app, as the user left them, agents included.
    */
   started: boolean;
   /** One-off work (an install) that is not saved with the project. */
@@ -106,6 +115,11 @@ interface TabsState {
   addProject: (name: string, path: string) => void;
   renameProject: (id: string, name: string) => void;
   /**
+   * Where the new terminals of the project `id` start: `start`, or the
+   * project's own folder with `null`. Terminals already open stay where they are.
+   */
+  setProjectStart: (id: string, start: string | null) => void;
+  /**
    * Shows the active terminal next to the following one of its group, or
    * goes back to one terminal. Does nothing with a single terminal.
    */
@@ -135,7 +149,10 @@ interface TabsState {
    * terminals of its project with `null`. It keeps running.
    */
   moveToSet: (tabId: number, setId: string | null) => void;
-  /** Loads the projects and sets of the last run. Their terminals are not started. */
+  /**
+   * Loads the projects and sets of the last run, with as many terminals as
+   * each had, and starts them, each in the folder it starts in.
+   */
   restore: (workspace: Workspace) => void;
 }
 
@@ -247,7 +264,7 @@ function toGeneral(state: Pick<TabsState, 'lastActive'>, tabs: Tab[]) {
   };
 }
 
-/** A restored terminal, not started. */
+/** A restored terminal, started: it runs again what it ran, where it was kept. */
 function restored(terminal: SavedTerminal, projectId: string, setId?: string): Tab {
   return {
     id: nextId++,
@@ -256,7 +273,8 @@ function restored(terminal: SavedTerminal, projectId: string, setId?: string): T
     initialCommand: terminal.command ?? undefined,
     projectId,
     ...(setId ? { setId } : {}),
-    started: false,
+    ...(terminal.folder ? { folder: terminal.folder } : {}),
+    started: true,
   };
 }
 
@@ -423,6 +441,17 @@ export const useTabs = create<TabsState>((set) => ({
       ),
     })),
 
+  setProjectStart: (id, start) =>
+    set((state) => ({
+      projects: state.projects.map((project) => {
+        if (project.id !== id) return project;
+        const copy = { ...project };
+        if (start === null || start === project.path) delete copy.start;
+        else copy.start = start;
+        return copy;
+      }),
+    })),
+
   removeProject: (id) =>
     set((state) => {
       const projects = state.projects.filter((project) => project.id !== id);
@@ -524,7 +553,12 @@ export const useTabs = create<TabsState>((set) => ({
 
   restore: (workspace) =>
     set((state) => ({
-      projects: workspace.projects.map(({ id, name, path }) => ({ id, name, path })),
+      projects: workspace.projects.map(({ id, name, path, start }) => ({
+        id,
+        name,
+        path,
+        ...(start ? { start } : {}),
+      })),
       sets: workspace.projects.flatMap((project) =>
         (project.sets ?? []).map(({ id, name }) => ({ id, name, projectId: project.id })),
       ),
@@ -540,20 +574,30 @@ export const useTabs = create<TabsState>((set) => ({
     })),
 }));
 
-/** A terminal as it is saved: what it is. */
-function saved(tab: Tab): SavedTerminal {
-  return { title: tab.title, shell_id: tab.shellId, command: tab.initialCommand ?? null };
+/** A terminal as it is saved: what it is, and the folder kept for it, if any. */
+function saved(tab: Tab, folder: string | undefined): SavedTerminal {
+  return {
+    title: tab.title,
+    shell_id: tab.shellId,
+    command: tab.initialCommand ?? null,
+    ...(folder ? { folder } : {}),
+  };
 }
 
 /**
  * What is saved between runs: the projects, with the terminals kept in each
  * and its sets. The general group and one-off terminals are left out.
+ * `folders` are the folders the user chose to keep on closing, by tab id:
+ * they replace those the terminals started in.
  */
-export function toWorkspace(state: Pick<TabsState, 'projects' | 'sets' | 'tabs'>): Workspace {
+export function toWorkspace(
+  state: Pick<TabsState, 'projects' | 'sets' | 'tabs'>,
+  folders: Record<number, string> = {},
+): Workspace {
   const kept = (groupId: string) =>
     tabsOf(state.tabs, groupId)
       .filter((tab) => !tab.transient)
-      .map(saved);
+      .map((tab) => saved(tab, folders[tab.id] ?? tab.folder));
   return {
     projects: state.projects.map((project) => ({
       ...project,
