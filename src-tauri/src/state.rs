@@ -177,11 +177,6 @@ impl AppState {
         lock(&self.workspace).project_dir(project)
     }
 
-    /// `path`, when it is a folder the user chose for a set and still exists.
-    pub fn set_folder(&self, path: &str) -> Option<PathBuf> {
-        lock(&self.workspace).set_folder(path)
-    }
-
     /// The remembered commands, oldest first.
     pub fn history(&self) -> Vec<String> {
         lock(&self.history).entries().to_vec()
