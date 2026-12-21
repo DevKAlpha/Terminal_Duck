@@ -29,8 +29,12 @@ pub struct Project {
     /// Stable key chosen when the project is created.
     pub id: String,
     pub name: String,
-    /// Folder the project's terminals start in.
+    /// Folder of the project.
     pub path: String,
+    /// Folder its new terminals start in, when the user chose one other than
+    /// `path` (a subfolder, for example).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start: Option<String>,
     /// Terminals of the project outside its sets.
     #[serde(default)]
     pub terminals: Vec<SavedTerminal>,
@@ -58,6 +62,10 @@ pub struct SavedTerminal {
     /// Command run when the terminal starts, for example an AI agent.
     #[serde(default)]
     pub command: Option<String>,
+    /// Folder it starts in, when the user kept the one it was in on closing
+    /// the app. Without it, it starts where the new terminals of its project do.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub folder: Option<String>,
 }
 
 /// A set as versions up to 0.3A saved it: terminals of several projects,
@@ -120,12 +128,30 @@ impl Workspace {
         Ok(())
     }
 
-    /// Folder of the project `id`, if the project exists and the folder is
-    /// still there (it may be on a drive that is not connected).
+    /// Folder the new terminals of the project `id` start in: the one the
+    /// user chose for them if it is still there, else the project's own, if
+    /// it is still there (it may be on a drive that is not connected).
     pub fn project_dir(&self, id: &str) -> Option<PathBuf> {
         let project = self.projects.iter().find(|project| project.id == id)?;
-        let folder = PathBuf::from(&project.path);
-        folder.is_dir().then_some(folder)
+        [project.start.as_deref(), Some(project.path.as_str())]
+            .into_iter()
+            .flatten()
+            .map(PathBuf::from)
+            .find(|folder| folder.is_dir())
+    }
+
+    /// Whether `path` is the folder kept for one of the saved terminals.
+    /// A terminal starts in a folder the user chose to keep, and in no other.
+    pub fn is_terminal_folder(&self, path: &str) -> bool {
+        self.projects
+            .iter()
+            .flat_map(|project| {
+                project
+                    .terminals
+                    .iter()
+                    .chain(project.sets.iter().flat_map(|set| &set.terminals))
+            })
+            .any(|terminal| terminal.folder.as_deref() == Some(path))
     }
 
     /// Moves the sets of an older version into projects, now that a set
@@ -215,6 +241,7 @@ impl Workspace {
             id: id.clone(),
             name,
             path: folder.to_owned(),
+            start: None,
             terminals: Vec::new(),
             sets: Vec::new(),
         });
@@ -231,6 +258,7 @@ mod tests {
             title: title.into(),
             shell_id: "pwsh".into(),
             command: command.map(Into::into),
+            folder: None,
         }
     }
 
@@ -240,6 +268,7 @@ mod tests {
                 id: "p1".into(),
                 name: "Web".into(),
                 path: path.to_string_lossy().into_owned(),
+                start: None,
                 terminals: vec![terminal("Servidor", None)],
                 sets: vec![TerminalSet {
                     id: "s1".into(),
@@ -300,6 +329,42 @@ mod tests {
 
         workspace.projects[0].path = folder.path().join("gone").to_string_lossy().into_owned();
         assert_eq!(workspace.project_dir("p1"), None);
+    }
+
+    #[test]
+    fn a_project_starts_its_terminals_in_the_folder_chosen_for_them_while_it_exists() {
+        let folder = tempfile::tempdir().unwrap();
+        let inner = folder.path().join("app");
+        fs::create_dir(&inner).unwrap();
+        let mut workspace = sample(folder.path());
+        workspace.projects[0].start = Some(inner.to_string_lossy().into_owned());
+
+        assert_eq!(workspace.project_dir("p1").unwrap(), inner);
+        fs::remove_dir(&inner).unwrap();
+        assert_eq!(workspace.project_dir("p1").unwrap(), folder.path());
+    }
+
+    #[test]
+    fn a_terminal_folder_is_only_one_kept_for_a_saved_terminal() {
+        let mut workspace = sample(Path::new("/work"));
+        workspace.projects[0].sets[0].terminals[1].folder = Some("/work/docs".into());
+
+        assert!(workspace.is_terminal_folder("/work/docs"));
+        assert!(!workspace.is_terminal_folder("/work"));
+        assert!(!workspace.is_terminal_folder("/work/docs/.."));
+    }
+
+    #[test]
+    fn the_start_of_a_project_and_the_folder_of_a_terminal_come_back_after_saving() {
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("workspace.json");
+        let mut workspace = sample(folder.path());
+        workspace.projects[0].start = Some("/work/web/app".into());
+        workspace.projects[0].terminals[0].folder = Some("/work/web/api".into());
+
+        workspace.save(&file).unwrap();
+
+        assert_eq!(Workspace::load(&file).unwrap(), workspace);
     }
 
     #[test]
