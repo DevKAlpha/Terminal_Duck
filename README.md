@@ -206,7 +206,6 @@ La tabla muestra los de fábrica:
 | `Ctrl+Shift+M`                  | Menú de terminal nueva: elegir shell o agente de IA              |
 | `Ctrl+Shift+P`                  | Menú de plantillas de aspecto                                    |
 | `Ctrl+Shift+S`                  | Abrir el archivo de configuración                                |
-| `Ctrl+Shift+F`                  | Menú de carpetas de la terminal                                  |
 | `Ctrl+Shift+O`                  | Abrir la carpeta actual en el explorador de archivos             |
 | `Ctrl+Shift+R`                  | Menú de Cinema Duck (SSH)                                        |
 | `Ctrl+Shift+A`                  | Piloto automático de la terminal: encender o apagar              |
@@ -253,6 +252,7 @@ Un proyecto es una carpeta con sus terminales, como una carpeta de conversacione
 
 - Las terminales de un proyecto arrancan en su ruta de inicio: su carpeta, u otra que elijas (ver «Rutas de inicio»).
 - La barra de pestañas muestra el proyecto que tienes abierto. La barra lateral los muestra todos.
+- Con muchas terminales o proyectos, las dos se desplazan: con la rueda del ratón, también la barra de pestañas, o arrastrando una barra fina que aparece al pasar el ratón y no quita sitio. El borde por el que quedan más se desvanece, y la terminal abierta queda siempre a la vista. Una pestaña se estrecha hasta unas pocas letras antes de que la barra se desplace.
 - Cambiar de proyecto no detiene nada: lo que corre en los demás sigue corriendo.
 - Al volver a abrir la app, cada proyecto vuelve con las mismas terminales que tenía al cerrar, y todas arrancan solas, también las que abren un agente de IA: el agente se pone en marcha y empieza a usar tu cuenta.
 - «General» agrupa las terminales que no son de ningún proyecto. No se guarda.
@@ -722,7 +722,7 @@ El archivo se crea en el primer arranque, con comentarios que explican cada opci
 
 ### Dónde están los archivos
 
-La terminal usa tres carpetas, cada una con un trabajo. El menú «Carpetas» de la barra lateral (`Ctrl+Shift+F`) abre cualquiera de ellas en el explorador de archivos.
+La terminal usa tres carpetas, cada una con un trabajo. Para abrir una, pega su ruta en la barra del explorador de archivos.
 
 | Carpeta       | Qué hay                                       | Windows                                | Linux                                               |
 | ------------- | --------------------------------------------- | -------------------------------------- | --------------------------------------------------- |
@@ -842,7 +842,6 @@ La ventana solo puede llamar a estos comandos. La regla común: envía identific
 | `autopilot_rules`, `autopilot_choose`, `autopilot_create`, `autopilot_open`, `autopilot_add_rule` | El archivo de reglas del piloto automático de un proyecto                      | La ventana nombra un proyecto, nunca un archivo; una regla se escribe solo si el usuario la aprueba                                                          |
 | `autopilot_plan(tail)`                                                                            | El plan que Claude Code pide aprobar, para sacar sus reglas                    | Solo un `.md` reciente de la carpeta de planes de Claude Code cuyo nombre acaba así                                                                          |
 | `update_status`, `update_install_now`                                                             | La versión nueva lista para instalar, y su instalación inmediata               | Solo instala un archivo con la firma de Terminal_Duck, y solo si lo pides o al cerrar                                                                        |
-| `open_app_folder(which)`                                                                          | Abre la carpeta de programa, configuración o datos                             | Un nombre de tres posibles, nunca una ruta                                                                                                                   |
 | `set_start_folder(path)`                                                                          | Escribe `start_folder` en el archivo de configuración, o lo quita              | Solo una carpeta que existe                                                                                                                                  |
 | `set_default_shell(id)`                                                                           | Escribe `default_shell` en el archivo de configuración                         | Solo un shell detectado en el equipo                                                                                                                         |
 | `set_shortcut(action, keys)`                                                                      | Cambia o restablece un atajo en `[shortcuts]`                                  | Solo un nombre de acción y una combinación corta, sin caracteres de control                                                                                  |
@@ -1028,7 +1027,7 @@ cargo test --workspace
 
 ### Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 401 de la interfaz (Vitest) y 228 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 412 de la interfaz (Vitest) y 228 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
 - **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas y los conjuntos, el rótulo, lo que pliegan los agentes y los fotogramas de los patitos.
