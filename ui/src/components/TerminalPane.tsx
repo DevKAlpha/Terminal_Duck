@@ -381,6 +381,8 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     let asleep = false;
     let sleepTimer = 0;
     const showDuck = () => {
+      // An agent that finished, not seen yet: it celebrates, not sleeps.
+      const finished = useAttention.getState().done[tab.id];
       const next: Duck | null =
         commandSince !== null
           ? { kind: 'working', since: commandSince, by: commandInstalls ? 'install' : 'command' }
@@ -388,9 +390,11 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
             ? { kind: 'working', since: agent.since, by: 'agent' }
             : agent?.state === 'asking'
               ? { kind: 'asking', since: agent.since }
-              : asleep
-                ? { kind: 'asleep', since: stirredAt }
-                : null;
+              : finished !== undefined
+                ? { kind: 'done', since: finished }
+                : asleep
+                  ? { kind: 'asleep', since: stirredAt }
+                  : null;
       const attention = useAttention.getState();
       if (!sameDuck(attention.ducks[tab.id], next)) attention.setDuck(tab.id, next);
     };
@@ -565,6 +569,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
         void looking().then((seen) => {
           if (seen || disposed || agent?.state !== 'resting') return;
           useAttention.getState().setDone(tab.id, Date.now());
+          showDuck();
           tell(`${name} terminó`, 'Terminó su trabajo y espera tu siguiente mensaje.');
         });
       }, DONE_CONFIRM_MS);
@@ -836,6 +841,10 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       if (tab.id in waiting || tab.id in done) markSeen(tab.id);
     };
     host.addEventListener('pointerdown', seen);
+    // Its «:D» seen, wherever that happened: the duck stops celebrating.
+    const stopCheering = useAttention.subscribe((state, before) => {
+      if (tab.id in before.done && !(tab.id in state.done)) showDuck();
+    });
     assistRef.current = assist;
 
     // Files go into a terminal as their paths, written for its shell. That
@@ -1019,6 +1028,8 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
 
     return () => {
       disposed = true;
+      // Before forget: a closed terminal shows no duck again.
+      stopCheering();
       window.clearTimeout(tipTimer);
       window.clearTimeout(settleTimer);
       window.clearTimeout(doneTimer);

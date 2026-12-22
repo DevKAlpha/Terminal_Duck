@@ -142,6 +142,9 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'Cuando un agente te pregunta algo para seguir (un permiso, su plan o una pregunta con opciones), el patito pequeño mira un «?» amarillo hasta que respondes.',
       },
       {
+        text: 'Cuando un agente termina su trabajo, el patito pequeño salta y grazna entre destellos, junto a la «:D», hasta que lo ves.',
+      },
+      {
         text: 'Una terminal sin nada en marcha que pasa un minuto sin teclas ni salida se duerme: su patito cierra el ojo. Lo que escribes lo despierta.',
       },
       {

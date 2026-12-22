@@ -5,6 +5,8 @@ import {
   ASLEEP_MS,
   askingFrame,
   asleepFrame,
+  DONE_MS,
+  doneFrame,
   elapsedLabel,
   FRAME_MS,
   INSTALL_MS,
@@ -36,6 +38,7 @@ function paceOf(duck: Duck, slow: boolean): number {
   if (duck.kind === 'working' && duck.by === 'install') return slow ? INSTALL_MS * 3 : INSTALL_MS;
   if (duck.kind === 'working') return slow ? FRAME_MS * 3 : FRAME_MS;
   if (duck.kind === 'asking') return slow ? ASKING_MS * 2.5 : ASKING_MS;
+  if (duck.kind === 'done') return slow ? DONE_MS * 2.5 : DONE_MS;
   return slow ? ASLEEP_MS * 2 : ASLEEP_MS;
 }
 
@@ -43,7 +46,8 @@ function paceOf(duck: Duck, slow: boolean): number {
  * The duck of a terminal, small enough for a tab or a row of the sidebar:
  * it swims while the terminal works, hammers away in a hard hat while
  * something installs, looks up at a «?» while an agent waits for an answer,
- * and sleeps when nothing happened for a while. The working ducks show
+ * hops among bits of light when an agent finished and the user has not
+ * seen it yet, and sleeps when nothing happened for a while. The working ducks show
  * nothing during the first second, like the duck under the terminal.
  */
 export function DuckMark({ duck, look }: DuckMarkProps) {
@@ -60,7 +64,9 @@ export function DuckMark({ duck, look }: DuckMarkProps) {
       ? workingFrame(tick)
       : duck.kind === 'asking'
         ? askingFrame(tick)
-        : asleepFrame(tick);
+        : duck.kind === 'done'
+          ? doneFrame(tick)
+          : asleepFrame(tick);
   const colours = duckColours(look);
   const since = elapsedLabel(elapsed);
   const label = installing
@@ -69,7 +75,9 @@ export function DuckMark({ duck, look }: DuckMarkProps) {
       ? `Trabajando desde hace ${since}`
       : duck.kind === 'asking'
         ? `Espera tu respuesta desde hace ${since}`
-        : `Sin hacer nada desde hace ${since}`;
+        : duck.kind === 'done'
+          ? `Terminó hace ${since}: te toca escribir`
+          : `Sin hacer nada desde hace ${since}`;
   return (
     <svg
       role="img"

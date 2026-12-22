@@ -107,7 +107,9 @@ export interface DuckLook {
  * of the hat is the hat a little darker. `A` is the water the small duck
  * swims in (`stores/working`), `Z` the «z» of the sleeping duck, in the
  * colour of the text, and `Q` the «?» of the duck that waits for an
- * answer, in the yellow of the number that counts requests. The robot duck
+ * answer, in the yellow of the number that counts requests; the duck that
+ * celebrates an agent that finished opens its beak (`P`) and twinkles in
+ * that yellow, with a pale heart (`X`), cyan (`L`) and red (`R`). The robot duck
  * of the autopilot (`ROBOT_DUCK`) is steel (`M`, darker `N`), with a
  * light at the tip of its antenna (`R`, the red of the look) and a visor
  * that glows (`L`). The engineer duck that works while something installs

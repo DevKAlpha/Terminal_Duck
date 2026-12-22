@@ -125,6 +125,22 @@ describe('attention store', () => {
     expect(groupDuck(ducks, [6])).toBeNull();
   });
 
+  it('a folded group celebrates an agent that finished before it sleeps, but after work', () => {
+    const ducks: Record<number, Duck> = {
+      1: { kind: 'asleep', since: 50 },
+      2: { kind: 'done', since: 300 },
+      3: { kind: 'done', since: 200 },
+    };
+    expect(groupDuck(ducks, [1, 2, 3])).toEqual({ kind: 'done', since: 200 });
+    expect(
+      groupDuck({ ...ducks, 4: { kind: 'working', since: 900, by: 'agent' } }, [1, 2, 3, 4]),
+    ).toEqual({
+      kind: 'working',
+      since: 900,
+      by: 'agent',
+    });
+  });
+
   it('tells when a duck would be drawn the same', () => {
     expect(sameDuck(null, undefined)).toBe(true);
     expect(sameDuck({ kind: 'asleep', since: 1 }, { kind: 'asleep', since: 1 })).toBe(true);
