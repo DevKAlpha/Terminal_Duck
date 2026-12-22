@@ -140,7 +140,7 @@ La terminal se actualiza sola a partir de los releases de este repositorio: no h
 - **Enlaces:** las direcciones y rutas se abren con un clic, también las que Claude Code marca aunque ocupen varias filas.
 - **Varias líneas:** `Shift+Enter` escribe una línea nueva sin enviar el mensaje.
 - **Seleccionar en el mensaje:** en Claude Code, `Shift` y las flechas o el ratón seleccionan parte del mensaje; `Supr` o `Retroceso` la borran y escribir encima la reemplaza.
-- **Aviso de patito:** cuando un agente espera tu respuesta (un permiso, aprobar su plan o una pregunta con opciones), suena un patito de hule, un número amarillo aparece en su pestaña, en su proyecto y en la barra de tareas, y el sistema te avisa si la ventana no es la que usas.
+- **Aviso de patito:** cuando un agente espera tu respuesta (un permiso, aprobar su plan o una pregunta con opciones), suena un patito de hule, un número amarillo aparece en su pestaña, en su proyecto y en la barra de tareas, y el sistema te avisa si la ventana no es la que usas. Cuando termina su trabajo, avisa igual, con «:D» en lugar del número.
 - **Panel lateral:** a la derecha de las terminales, el código que escribe el agente, con lo que cambió resaltado, y un navegador. Con «Agentes» encendido, Claude Code, Gemini CLI, OpenCode y GitHub Copilot CLI lo usan como herramienta y ves su puntero mientras trabajan (Windows).
 - **Piloto automático:** responde por ti a los agentes según tus reglas, escritas en un archivo `.md`, y te pregunta lo que no cubren. Si planeas con Claude Code, te ofrece preparar esas reglas a partir del plan.
 
@@ -568,12 +568,21 @@ Un agente de IA se queda parado hasta que respondes en tres casos: cuando pide p
 - Cada graznido abre su propio audio y lo cierra al acabar. Un audio abierto toda la sesión puede quedarse mudo sin decirlo, por ejemplo si el sistema cambia de altavoz.
 - El número se va al responder, o en cuanto entras en la pestaña del agente aunque aún no hayas respondido. También se va con un clic o una tecla en ella: al volver de minimizar, Windows no siempre avisa de que la ventana tiene el foco. Una pregunta nueva lo vuelve a mostrar. Si llega mientras miras esa terminal, no se cuenta.
 
+**Cuando un agente termina.** Si un agente trabajó al menos 2 segundos y queda esperando tu siguiente mensaje, la terminal avisa igual que con una pregunta, con el mismo patito, pero muestra «:D» en lugar del número: así sabes que no pide nada, que ya acabó.
+
+- La «:D» sale en su pestaña, en su fila y su proyecto de la barra lateral, en el título de la ventana y, en Windows, sobre el icono de la barra de tareas. Con la ventana tapada, el sistema avisa: «Claude Code terminó».
+- Espera 1,5 s antes de avisar, por si el agente solo estaba entre dos pasos. No avisa si estás mirando esa terminal.
+- Una pregunta va primero: mientras un agente espera tu respuesta, se ve su número y no la «:D».
+- Se va igual que el número: al entrar en su pestaña, con un clic o una tecla en ella, o cuando el agente vuelve a trabajar.
+- `done = false` en `[notifications]` lo apaga; las preguntas siguen avisando.
+
 ```toml
 [notifications]
 sound = true      # el patito
 volume = 0.5      # de 0 a 1
-badge = true      # los números
+badge = true      # los números y la «:D»
 system = true     # el aviso del sistema
+done = true       # avisar también cuando un agente termina
 ```
 
 La terminal reconoce la pregunta leyendo el final de la pantalla del agente, porque ninguno avisa de otra forma: ni campana ni notificación. La lee cuando el agente deja de escribir, y como mucho a los 0,6 s aunque no pare (una animación mientras trabaja). Al volver a su pestaña o a la ventana, la lee otra vez.
@@ -858,32 +867,32 @@ Eventos hacia la ventana: `config-changed`, con la configuración nueva tras gua
 
 Un archivo TOML legible. Todas las claves son opcionales: la que falta toma su valor por defecto, y una clave desconocida se ignora. Se vigila la carpeta, no el archivo, porque muchos editores sustituyen el archivo al guardar. Un archivo con error no se aplica: se conserva la configuración anterior y la ventana muestra el motivo.
 
-| Clave                                                | Por defecto                   | Qué controla                                                                       |
-| ---------------------------------------------------- | ----------------------------- | ---------------------------------------------------------------------------------- |
-| `version`                                            | `1`                           | Formato del archivo. Un archivo de versión mayor se rechaza con un aviso           |
-| `default_shell`                                      | la terminal pregunta          | `pwsh`, `powershell`, `cmd`, `git-bash`, `wsl`, `bash`, `zsh` o `fish`             |
-| `start_folder`                                       | tu carpeta de usuario         | Carpeta donde arrancan las terminales de General                                   |
-| `scrollback`                                         | `5000`                        | Líneas de historial por pestaña                                                    |
-| `padding`                                            | `4`                           | Margen entre el texto y los lados de la ventana, en píxeles (arriba, la mitad)     |
-| `linux_commands`                                     | `true`                        | En Windows, añade las herramientas Unix de Git al final del `PATH`                 |
-| `[font] family`                                      | `Unifont, JetBrains Mono, …`  | Lista CSS: gana la primera fuente disponible                                       |
-| `[font] size`                                        | `16`                          | Tamaño base. El zoom se suma sin guardarse (de 6 a 48)                             |
-| `[font] line_height`                                 | `1.0`                         | Alto de línea, como múltiplo del tamaño                                            |
-| `[cursor] style`, `blink`                            | `block`, `true`               | `block`, `bar` o `underline`                                                       |
-| `[theme] preset`                                     | `console`                     | `console`, `dark`, `light` o `high-contrast`                                       |
-| `[theme]` colores                                    | los del tema                  | `background`, `foreground`, `cursor`, `selection`, `accent`                        |
-| `[theme]` patito                                     | los del tema                  | `hat` (sombrero), `hat_band` (su cinta) y `title` (letras de TERMINAL_DUCK)        |
-| `[theme.ansi]`                                       | los del tema                  | Los 16 colores numerados: `black`…`white` y `bright_black`…`bright_white`          |
-| `[background] image`, `dim`                          | `""`, `0.75`                  | Imagen de fondo y cuánto la tapa el color de fondo                                 |
-| `[input] suggestions`                                | `true`                        | Sugerencia en gris tras el cursor                                                  |
-| `[input] hints`                                      | `true`                        | Línea de ayuda bajo la terminal                                                    |
-| `[input] history_size`                               | `1000`                        | Comandos recordados. `0` no recuerda ninguno                                       |
-| `[input] select_with`                                | `ctrl`                        | Tecla que, con las flechas, selecciona texto del comando: `ctrl` o `shift`         |
-| `[updates] check`                                    | `true`                        | Busca versiones nuevas en GitHub al abrir y cada 6 horas                           |
-| `[notifications] sound`, `volume`, `badge`, `system` | `true`, `0.5`, `true`, `true` | El patito, los números y el aviso del sistema cuando un agente espera tu respuesta |
-| `[autopilot] suggest_on_plan`                        | `true`                        | Al planear con Claude Code, ofrecer las reglas del piloto sacadas del plan         |
-| `[shortcuts]` acción = combinación                   | los de fábrica                | Atajos cambiados: `new-tab`, `paste`, `go-to-tab`… (la lista de `F1` los edita)    |
-| `[[agents]] name`, `command`                         | ninguno                       | Entradas propias del menú de pestaña nueva                                         |
+| Clave                                                        | Por defecto                           | Qué controla                                                                                                                     |
+| ------------------------------------------------------------ | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `version`                                                    | `1`                                   | Formato del archivo. Un archivo de versión mayor se rechaza con un aviso                                                         |
+| `default_shell`                                              | la terminal pregunta                  | `pwsh`, `powershell`, `cmd`, `git-bash`, `wsl`, `bash`, `zsh` o `fish`                                                           |
+| `start_folder`                                               | tu carpeta de usuario                 | Carpeta donde arrancan las terminales de General                                                                                 |
+| `scrollback`                                                 | `5000`                                | Líneas de historial por pestaña                                                                                                  |
+| `padding`                                                    | `4`                                   | Margen entre el texto y los lados de la ventana, en píxeles (arriba, la mitad)                                                   |
+| `linux_commands`                                             | `true`                                | En Windows, añade las herramientas Unix de Git al final del `PATH`                                                               |
+| `[font] family`                                              | `Unifont, JetBrains Mono, …`          | Lista CSS: gana la primera fuente disponible                                                                                     |
+| `[font] size`                                                | `16`                                  | Tamaño base. El zoom se suma sin guardarse (de 6 a 48)                                                                           |
+| `[font] line_height`                                         | `1.0`                                 | Alto de línea, como múltiplo del tamaño                                                                                          |
+| `[cursor] style`, `blink`                                    | `block`, `true`                       | `block`, `bar` o `underline`                                                                                                     |
+| `[theme] preset`                                             | `console`                             | `console`, `dark`, `light` o `high-contrast`                                                                                     |
+| `[theme]` colores                                            | los del tema                          | `background`, `foreground`, `cursor`, `selection`, `accent`                                                                      |
+| `[theme]` patito                                             | los del tema                          | `hat` (sombrero), `hat_band` (su cinta) y `title` (letras de TERMINAL_DUCK)                                                      |
+| `[theme.ansi]`                                               | los del tema                          | Los 16 colores numerados: `black`…`white` y `bright_black`…`bright_white`                                                        |
+| `[background] image`, `dim`                                  | `""`, `0.75`                          | Imagen de fondo y cuánto la tapa el color de fondo                                                                               |
+| `[input] suggestions`                                        | `true`                                | Sugerencia en gris tras el cursor                                                                                                |
+| `[input] hints`                                              | `true`                                | Línea de ayuda bajo la terminal                                                                                                  |
+| `[input] history_size`                                       | `1000`                                | Comandos recordados. `0` no recuerda ninguno                                                                                     |
+| `[input] select_with`                                        | `ctrl`                                | Tecla que, con las flechas, selecciona texto del comando: `ctrl` o `shift`                                                       |
+| `[updates] check`                                            | `true`                                | Busca versiones nuevas en GitHub al abrir y cada 6 horas                                                                         |
+| `[notifications] sound`, `volume`, `badge`, `system`, `done` | `true`, `0.5`, `true`, `true`, `true` | El patito, los números y el aviso del sistema cuando un agente espera tu respuesta; con `done`, también cuando termina, con «:D» |
+| `[autopilot] suggest_on_plan`                                | `true`                                | Al planear con Claude Code, ofrecer las reglas del piloto sacadas del plan                                                       |
+| `[shortcuts]` acción = combinación                           | los de fábrica                        | Atajos cambiados: `new-tab`, `paste`, `go-to-tab`… (la lista de `F1` los edita)                                                  |
+| `[[agents]] name`, `command`                                 | ninguno                               | Entradas propias del menú de pestaña nueva                                                                                       |
 
 Un tema parte de un `preset` y cualquier color escrito lo sustituye. xterm.js sube el contraste del texto hasta 4,5:1 (WCAG AA) cuando un programa imprime gris sobre el fondo.
 
@@ -1027,7 +1036,7 @@ cargo test --workspace
 
 ### Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 413 de la interfaz (Vitest) y 228 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 417 de la interfaz (Vitest) y 229 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
 - **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas y los conjuntos, el rótulo, lo que pliegan los agentes y los fotogramas de los patitos.
