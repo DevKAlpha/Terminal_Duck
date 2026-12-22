@@ -117,6 +117,9 @@ badge = true
 # Un aviso del sistema con lo que pide el agente, cuando la ventana no es la
 # que estás usando (tapada, minimizada o en otra pantalla).
 system = true
+# También cuando un agente termina su trabajo y espera tu siguiente mensaje:
+# el mismo patito, y «:D» en lugar del número.
+done = true
 
 [autopilot]
 # Cuando planeas con Claude Code y el proyecto aún no tiene reglas, la
