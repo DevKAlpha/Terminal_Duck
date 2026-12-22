@@ -22,6 +22,9 @@ export interface AutopilotEntry {
  * - `asking`: an AI agent waits for the user's answer to go on (a
  *   permission, its plan, a question with answers to pick). It looks up at
  *   a «?».
+ * - `done`: an AI agent finished its work, and the user has not seen it
+ *   yet (its «:D», see `done`). It hops and quacks among bits of light,
+ *   instead of falling asleep; `since` is when the agent finished.
  * - `asleep`: nothing runs, and nothing was typed or shown for a while
  *   (see `SLEEP_AFTER_MS`). It sleeps; `since` is the last thing that
  *   happened.
@@ -29,6 +32,7 @@ export interface AutopilotEntry {
 export type Duck =
   | { kind: 'working'; since: number; by: 'command' | 'install' | 'agent' }
   | { kind: 'asking'; since: number }
+  | { kind: 'done'; since: number }
   | { kind: 'asleep'; since: number };
 
 /** How many decisions each terminal's log keeps. */
@@ -151,9 +155,9 @@ export const useAttention = create<AttentionState>((set) => ({
 
 /**
  * One duck for all of `tabIds`, for a folded group: an agent that asks
- * comes first, then the work, from when the first began. It sleeps only
- * when none of them asks or works, from the last thing that happened.
- * `null` when none has a duck.
+ * comes first, then the work, from when the first began, then an agent
+ * that finished. It sleeps only when none of them asks, works or finished,
+ * from the last thing that happened. `null` when none has a duck.
  */
 export function groupDuck(ducks: Record<number, Duck>, tabIds: number[]): Duck | null {
   const own = tabIds.flatMap((id) => (ducks[id] ? [ducks[id]] : []));
@@ -167,6 +171,7 @@ export function groupDuck(ducks: Record<number, Duck>, tabIds: number[]): Duck |
   return (
     pick('asking', (a, b) => a < b) ??
     pick('working', (a, b) => a < b) ??
+    pick('done', (a, b) => a < b) ??
     pick('asleep', (a, b) => a > b)
   );
 }

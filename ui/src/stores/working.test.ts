@@ -3,6 +3,7 @@ import {
   agentBusy,
   askingFrame,
   asleepFrame,
+  doneFrame,
   elapsedLabel,
   INSTALL_VERBS,
   installingFrame,
@@ -179,6 +180,52 @@ describe('asleepFrame and askingFrame', () => {
     expect(shown).toEqual([true, true, true, false]);
     expect(askingFrame(0)).not.toEqual(askingFrame(1));
     expect(askingFrame(0).join('')).toContain('K');
+  });
+});
+
+describe('doneFrame', () => {
+  const frames = [0, 1, 2, 3].map(doneFrame);
+  // The row of the top of the duck's head: it is up in the air or on the water.
+  const head = (frame: string[]) => frame.findIndex((row) => row.includes('Y'));
+
+  it('is the size of the swimming duck, on the same water', () => {
+    for (const frame of frames) {
+      expect(frame).toHaveLength(WORKING_HEIGHT);
+      expect(frame.every((row) => row.length === WORKING_WIDTH)).toBe(true);
+      expect(frame.at(-1)).toBe('A'.repeat(WORKING_WIDTH));
+    }
+  });
+
+  it('hops: up in the air, then down on the water with a splash, and again', () => {
+    expect(frames.map(head)).toEqual([4, 3, 4, 3]);
+    // In the air, nothing touches the water under it.
+    expect(frames[1]![WORKING_HEIGHT - 2]).toBe('.'.repeat(WORKING_WIDTH));
+    expect(frames[0]![WORKING_HEIGHT - 2]!.startsWith('.A')).toBe(true);
+    expect(doneFrame(4)).toEqual(frames[0]);
+  });
+
+  it('is awake and quacking, not the duck that sleeps or waits', () => {
+    for (const frame of frames) {
+      const dots = frame.join('');
+      expect(dots).toContain('K');
+      expect(dots).toContain('P');
+      expect(dots).not.toContain('Z');
+    }
+  });
+
+  it('twinkles in every frame, and the bits of light stay off the duck', () => {
+    for (const frame of frames) {
+      expect(/[QLR]/.test(frame.join(''))).toBe(true);
+      frame.forEach((row, y) => {
+        [...row].forEach((mark, x) => {
+          if (!'QXLR'.includes(mark)) return;
+          const near = [-1, 0, 1].flatMap((dy) =>
+            [-1, 0, 1].map((dx) => frame[y + dy]?.[x + dx] ?? '.'),
+          );
+          expect(near.some((other) => 'YKOPDWB'.includes(other))).toBe(false);
+        });
+      });
+    }
   });
 });
 

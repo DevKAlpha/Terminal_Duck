@@ -308,6 +308,8 @@ export const SLEEP_AFTER_MS = 60_000;
 export const ASLEEP_MS = 1000;
 /** Time between two frames of the duck that waits for an answer. */
 export const ASKING_MS = 400;
+/** Time between two frames of the duck that celebrates: a hop takes two. */
+export const DONE_MS = 320;
 
 /**
  * What the terminal sends on its own, not typed by the user: the window
@@ -353,16 +355,17 @@ const Z_STEPS: ([number, number] | null)[] = [[11, 1], [12, 0], null];
 
 /**
  * A still picture of the duck: sitting low on calm water, with nothing
- * moving around it. `wing` adds its wing (dots of the duck).
+ * moving around it. `wing` adds its wing (dots of the duck); `lift`
+ * raises the duck that many rows, in a hop.
  */
-function stillDuck(duck: string[], wing: [number, number][] = []): string[][] {
+function stillDuck(duck: string[], wing: [number, number][] = [], lift = 0): string[][] {
   const rows = Array.from({ length: WORKING_HEIGHT }, () => '.'.repeat(WORKING_WIDTH).split(''));
   duck.forEach((line, y) => {
     [...line].forEach((mark, x) => {
-      if (mark !== '.') rows[y + 1]![x + 2] = mark;
+      if (mark !== '.') rows[y + 1 - lift]![x + 2] = mark;
     });
   });
-  for (const [x, y] of wing) rows[y + 1]![x + 2] = 'D';
+  for (const [x, y] of wing) rows[y + 1 - lift]![x + 2] = 'D';
   rows[WORKING_HEIGHT - 1] = 'A'.repeat(WORKING_WIDTH).split('');
   return rows;
 }
@@ -397,6 +400,70 @@ export function askingFrame(tick: number): string[] {
   const step = tick % 4;
   const rows = stillDuck(LOOKER, step % 2 === 0 ? WING_DOWN : WING_UP);
   if (step !== 3) stamp(rows, QUESTION, 12, 0);
+  return rows.map((row) => row.join(''));
+}
+
+/** The duck that celebrates: its beak open in a quack. */
+const CHEERER = SWIMMER.map((line, y) => (y === 5 ? 'Y..YYYYYP..' : line));
+/**
+ * Bits of light around it, in the yellow of the «:D» (`Q`, a pale heart
+ * `X`), the cyan of the visor (`L`) and the red of the look (`R`).
+ */
+const TWINKLE = ['.Q.', 'QXQ', '.Q.'];
+const GLINT = ['L'];
+const SPECK = ['R'];
+/**
+ * One hop, four frames: on the water with its wing down and a splash at
+ * each side, then up in the air with its wing raised, twice. The bits of
+ * light come and go around its head, never on it. Each frame says whether
+ * the duck is up, and where each bit goes (top left corner).
+ */
+const CHEER: { up: boolean; bits: [string[], number, number][] }[] = [
+  {
+    up: false,
+    bits: [
+      [TWINKLE, 12, 1],
+      [GLINT, 1, 1],
+    ],
+  },
+  {
+    up: true,
+    bits: [
+      [GLINT, 13, 0],
+      [TWINKLE, 0, 0],
+      [SPECK, 13, 5],
+    ],
+  },
+  {
+    up: false,
+    bits: [
+      [SPECK, 13, 1],
+      [GLINT, 2, 0],
+      [GLINT, 14, 3],
+    ],
+  },
+  {
+    up: true,
+    bits: [
+      [TWINKLE, 12, 0],
+      [SPECK, 1, 2],
+    ],
+  },
+];
+
+/**
+ * Frame `tick` of the duck whose agent finished its work, the same size as
+ * the swimming one: it hops on the spot with its beak open and its wing
+ * flapping, and bits of light twinkle around it.
+ */
+export function doneFrame(tick: number): string[] {
+  const { up, bits } = CHEER[tick % CHEER.length]!;
+  const rows = stillDuck(CHEERER, up ? WING_UP : WING_DOWN, up ? 1 : 0);
+  if (!up) {
+    rows[WORKING_HEIGHT - 2]![1] = 'A';
+    rows[WORKING_HEIGHT - 2]![WORKING_WIDTH - 2] = 'A';
+  }
+  for (const [glyph, x, y] of bits) stamp(rows, glyph, x, y);
   return rows.map((row) => row.join(''));
 }
 
