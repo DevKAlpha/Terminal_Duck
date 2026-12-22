@@ -11,10 +11,10 @@ import {
   type Tab,
   type TerminalSet,
 } from '../stores/tabs';
-import { countWaiting, groupDuck, waitingLabel, type Duck } from '../stores/attention';
+import { countWaiting, doneLabel, groupDuck, waitingLabel, type Duck } from '../stores/attention';
 import { AGENT_NAMES } from '../stores/permissions';
 import type { DuckLook } from '../stores/banner';
-import { WaitingBadge } from './AttentionMarks';
+import { DoneBadge, WaitingBadge } from './AttentionMarks';
 import { DuckMark } from './DuckMark';
 import { NameInput } from './NameInput';
 import { TINT, tintStyle } from '../stores/agentTint';
@@ -85,6 +85,8 @@ interface SidebarProps {
   onSetDefaultShell: (id: string) => void;
   /** A menu of the sidebar closed: the keyboard goes back to the terminal. */
   onMenuDone: () => void;
+  /** Terminals whose AI agent finished and waits for the next message (shown when `badges`). */
+  done: Record<number, unknown>;
   /** Terminals whose AI agent waits for the user's permission (shown when `badges`). */
   waiting: Record<number, unknown>;
   badges: boolean;
@@ -320,9 +322,12 @@ export function Sidebar(props: SidebarProps) {
                 </button>
               )}
               {duck && <DuckMark duck={duck} look={props.look} />}
-              {props.badges && tab.id in props.waiting && (
-                <WaitingBadge count={1} label="Un agente espera tu respuesta" />
-              )}
+              {props.badges &&
+                (tab.id in props.waiting ? (
+                  <WaitingBadge count={1} label="Un agente espera tu respuesta" />
+                ) : (
+                  tab.id in props.done && <DoneBadge label={doneLabel(1)} />
+                ))}
               {current && (
                 <span className="text-fg/70 group-focus-within:hidden group-hover:hidden">
                   <SidebarIcon name="right" size={1} />
@@ -422,6 +427,13 @@ export function Sidebar(props: SidebarProps) {
           own.map((tab) => tab.id),
         )
       : 0;
+    // A request comes first: the «:D» only shows while none waits.
+    const finished = props.badges
+      ? countWaiting(
+          props.done,
+          own.map((tab) => tab.id),
+        )
+      : 0;
     // Folded away, its terminals still show what they are at: one duck for all.
     const duck = folded.has(key)
       ? groupDuck(
@@ -494,7 +506,11 @@ export function Sidebar(props: SidebarProps) {
         </NewTabMenu>
         {remove}
         {duck && <DuckMark duck={duck} look={props.look} />}
-        {waiting > 0 && <WaitingBadge count={waiting} label={waitingLabel(waiting)} />}
+        {waiting > 0 ? (
+          <WaitingBadge count={waiting} label={waitingLabel(waiting)} />
+        ) : (
+          finished > 0 && <DoneBadge label={doneLabel(finished)} />
+        )}
         {count > 0 && (
           <span
             title={count === 1 ? '1 terminal' : `${count} terminales`}

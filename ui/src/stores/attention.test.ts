@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  agentFinished,
   countWaiting,
+  DONE_AFTER_MS,
+  doneLabel,
   groupDuck,
   LOG_SIZE,
   sameDuck,
@@ -22,7 +25,7 @@ const request = (id: string): AgentAsk =>
   });
 
 beforeEach(() =>
-  useAttention.setState({ waiting: {}, ducks: {}, agents: {}, autopilot: {}, log: {} }),
+  useAttention.setState({ waiting: {}, done: {}, ducks: {}, agents: {}, autopilot: {}, log: {} }),
 );
 
 describe('attention store', () => {
@@ -139,5 +142,47 @@ describe('attention store', () => {
   it('says the number in words', () => {
     expect(waitingLabel(1)).toBe('1 agente espera tu respuesta');
     expect(waitingLabel(3)).toBe('3 agentes esperan tu respuesta');
+  });
+
+  it('keeps the agents that finished until the user sees them, a request or new work', () => {
+    const store = useAttention.getState();
+    store.setDone(1, 100);
+    store.setDone(2, 200);
+    store.setDone(3, 300);
+    expect(useAttention.getState().done).toEqual({ 1: 100, 2: 200, 3: 300 });
+
+    // The user looks at it.
+    store.markSeen(1);
+    // It asks: a number, not a «:D».
+    store.setWaiting(2, request('a'));
+    // It works again.
+    store.setDone(3, null);
+
+    expect(useAttention.getState().done).toEqual({});
+    expect(Object.keys(useAttention.getState().waiting)).toEqual(['2']);
+    store.setDone(4, 400);
+    store.forget(4);
+    expect(useAttention.getState().done).toEqual({});
+  });
+
+  it('says what the smile means', () => {
+    expect(doneLabel(1)).toBe('Un agente terminó: te toca escribir');
+    expect(doneLabel(2)).toBe('2 agentes terminaron');
+  });
+});
+
+describe('agentFinished', () => {
+  const working = { state: 'working' as const, since: 1_000 };
+
+  it('is an agent that worked for a while and now rests', () => {
+    expect(agentFinished(working, 'resting', 1_000 + DONE_AFTER_MS)).toBe(true);
+  });
+
+  it('is not a blink of work, an agent that asks, closes or rests already', () => {
+    expect(agentFinished(working, 'resting', 1_000 + DONE_AFTER_MS - 1)).toBe(false);
+    expect(agentFinished(working, 'asking', 60_000)).toBe(false);
+    expect(agentFinished(working, null, 60_000)).toBe(false);
+    expect(agentFinished({ state: 'asking', since: 0 }, 'resting', 60_000)).toBe(false);
+    expect(agentFinished(null, 'resting', 60_000)).toBe(false);
   });
 });

@@ -482,19 +482,23 @@ export function App() {
   const update = useUpdate((state) => state.ready);
   // AI agents that wait for the user, and terminals with the autopilot on.
   const waiting = useAttention((state) => state.waiting);
+  const done = useAttention((state) => state.done);
   const autopilot = useAttention((state) => state.autopilot);
   const ducks = useAttention((state) => state.ducks);
   const agentsOpen = useAttention((state) => state.agents);
   const renaming = useTabs((state) => state.renaming);
   const badges = config?.notifications.badge ?? true;
   const waitingCount = badges ? Object.keys(waiting).length : 0;
-  const shownCount = useRef(0);
+  const doneCount = badges ? Object.keys(done).length : 0;
+  const shownCount = useRef({ waiting: 0, done: 0 });
   useEffect(() => {
     // One more than before asks for attention: the taskbar button flashes
     // if the window is in the background.
-    void setAttention(waitingCount, waitingCount > shownCount.current).catch(() => {});
-    shownCount.current = waitingCount;
-  }, [waitingCount]);
+    const shown = shownCount.current;
+    const more = waitingCount > shown.waiting || doneCount > shown.done;
+    void setAttention(waitingCount, doneCount > 0, more).catch(() => {});
+    shownCount.current = { waiting: waitingCount, done: doneCount };
+  }, [waitingCount, doneCount]);
   const updateError = useUpdate((state) => state.error);
   const hideTools = useTools((state) => state.hide);
 
@@ -613,6 +617,7 @@ export function App() {
             onSetDefaultShell={(id) => void setDefaultShell(id).catch(() => {})}
             onMenuDone={focusTerminal}
             waiting={waiting}
+            done={done}
             badges={badges}
             ducks={ducks}
             look={config.theme}
@@ -655,6 +660,7 @@ export function App() {
           onToggleSidePanel={toggleSidePanel}
           onMenuDone={focusTerminal}
           waiting={waiting}
+          done={done}
           badges={badges}
           autopilot={autopilot}
           ducks={ducks}

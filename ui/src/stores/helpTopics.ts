@@ -184,6 +184,9 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'Con la ventana tapada o minimizada también avisa, siempre, y el sistema muestra lo que pide el agente. Se quita con «system = false» en [notifications].',
       },
       {
+        text: 'Cuando un agente termina su trabajo y espera tu siguiente mensaje, suena el mismo patito y aparece «:D» en lugar del número: no pide nada, ya acabó. Se quita con «done = false» en [notifications].',
+      },
+      {
         text: 'La terminal abre el agente y le pasa lo que pegas, pero no lo controla ni lee lo que hace: es un programa aparte, con sus propios permisos.',
       },
     ],
