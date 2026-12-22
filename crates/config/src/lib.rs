@@ -176,6 +176,9 @@ pub struct Notifications {
     /// A notification of the system with what the agent asks, while the
     /// window is not the one in use.
     pub system: bool,
+    /// The same squeak, notification and marks when an agent finishes its
+    /// work and waits for the next message, with a «:D» instead of a number.
+    pub done: bool,
 }
 
 impl Default for Notifications {
@@ -185,6 +188,7 @@ impl Default for Notifications {
             volume: 0.5,
             badge: true,
             system: true,
+            done: true,
         }
     }
 }
@@ -562,6 +566,10 @@ dim = 0.5
         assert!(!config.notifications.sound);
         assert_eq!(config.notifications.volume, 0.2);
         assert!(config.notifications.badge);
+        assert!(config.notifications.done);
+        let config = Config::parse("[notifications]\ndone = false\n").unwrap();
+        assert!(!config.notifications.done);
+        assert!(config.notifications.sound);
     }
 
     #[test]
