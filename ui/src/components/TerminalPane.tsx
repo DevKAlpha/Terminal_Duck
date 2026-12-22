@@ -52,7 +52,13 @@ import { usePrograms } from '../stores/programs';
 import { installTool } from '../stores/install';
 import { installableCommands, useTools } from '../stores/tools';
 import { useRemote } from '../stores/remote';
-import { effectiveFontSize, loadFonts, panelTextSize, useSettings } from '../stores/settings';
+import {
+  barTextSize,
+  effectiveFontSize,
+  loadFonts,
+  panelTextSize,
+  useSettings,
+} from '../stores/settings';
 import { useSessions } from '../stores/sessions';
 import { useTabs, type Tab } from '../stores/tabs';
 import {
@@ -1086,6 +1092,13 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
         fontSize: panelTextSize(effectiveFontSize(config.font.size, zoom)),
       }
     : undefined;
+  // The bar under it is slimmer: smaller letters, the same font.
+  const barFont = config
+    ? {
+        fontFamily: config.font.family,
+        fontSize: barTextSize(effectiveFontSize(config.font.size, zoom)),
+      }
+    : undefined;
   // With the autopilot off, only its log stays to be read, and the rules
   // prepared while planning can be offered.
   const shownPanel =
@@ -1255,7 +1268,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
         />
       )}
       <StatusBar
-        font={panelFont}
+        font={barFont}
         autopilot={{
           on: autopilotOn,
           rules: ruleCount,

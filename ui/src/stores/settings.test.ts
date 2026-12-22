@@ -6,6 +6,7 @@ vi.mock('../ipc', () => ({}));
 const {
   SIDEBAR_WIDTH,
   SPLIT_RATIO,
+  barTextSize,
   effectiveFontSize,
   pickDefaultShell,
   useSettings,
@@ -32,6 +33,15 @@ describe('sizes of the parts of the window', () => {
     useSettings.getState().setSidebarWidth(250.6);
 
     expect(useSettings.getState().sidebarWidth).toBe(251);
+  });
+});
+
+describe('text of the bars around the terminals', () => {
+  it('is smaller than the letter of the look, and still readable', () => {
+    expect(barTextSize(16)).toBe(13);
+    expect(barTextSize(14)).toBe(12);
+    expect(barTextSize(8)).toBe(12);
+    expect(barTextSize(32)).toBe(14);
   });
 });
 

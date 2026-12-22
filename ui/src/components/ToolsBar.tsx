@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Need, ToolStatus } from '../ipc';
-import { panelTextSize } from '../stores/settings';
+import { barTextSize } from '../stores/settings';
 import { missingByGroup, missingTools, recommendations } from '../stores/tools';
 
 interface ToolsBarProps {
@@ -24,9 +24,9 @@ interface ToolsBarProps {
 }
 
 const action =
-  'rounded border border-fg/25 px-2 py-0.5 outline-none hover:bg-fg/10 focus-visible:ring-2 focus-visible:ring-accent';
+  'shrink-0 rounded border border-fg/25 px-1.5 leading-snug outline-none hover:bg-fg/10 focus-visible:ring-2 focus-visible:ring-accent';
 const quiet =
-  'text-fg/60 underline outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-accent';
+  'shrink-0 text-fg/60 underline outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-accent';
 
 /** The install button of a tool, or where to download it when there is no command here. */
 function Install({ tool, onInstall }: { tool: ToolStatus; onInstall: (tool: ToolStatus) => void }) {
@@ -51,6 +51,10 @@ function Install({ tool, onInstall }: { tool: ToolStatus; onInstall: (tool: Tool
  * calls for (its `Cargo.toml`, its `package.json`) and those the AI agents
  * need. Then every other missing tool, by group, behind "Ver todas".
  *
+ * A slim bar, in smaller letters than the sidebar: in a narrow window its
+ * words get shorter and the reasons move to the titles, so that it keeps
+ * to one line as long as it can.
+ *
  * Nothing is installed without a click: the command is shown first and then
  * runs in a tab of its own. Presentational only.
  */
@@ -67,19 +71,23 @@ export function ToolsBar(props: ToolsBarProps) {
       aria-label="Herramientas que faltan"
       style={
         props.fontFamily && props.fontSize
-          ? { fontFamily: props.fontFamily, fontSize: panelTextSize(props.fontSize) }
+          ? { fontFamily: props.fontFamily, fontSize: barTextSize(props.fontSize) }
           : undefined
       }
-      className="border-b border-fg/10 bg-fg/5 px-3 py-1.5"
+      className="@container border-b border-fg/10 bg-fg/5 px-3 py-1 text-xs"
     >
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         {offered.length > 0 && (
           <>
-            <span className="text-fg/70">Te conviene instalar:</span>
+            <span className="text-fg/70">
+              <span className="@max-[40rem]:hidden">Te conviene instalar:</span>
+              <span className="@min-[40rem]:hidden">Instala:</span>
+            </span>
             {offered.map(({ tool, reasons }) => (
-              <span key={tool.id} className="flex items-center gap-2">
-                <span title={tool.about}>
-                  {tool.name} <span className="text-fg/60">({reasons.join('; ')})</span>
+              <span key={tool.id} className="flex min-w-0 items-center gap-1.5">
+                <span className="min-w-0 truncate" title={`${tool.about} (${reasons.join('; ')})`}>
+                  {tool.name}{' '}
+                  <span className="text-fg/60 @max-[48rem]:hidden">({reasons.join('; ')})</span>
                 </span>
                 <Install tool={tool} onInstall={onInstall} />
               </span>
@@ -96,11 +104,16 @@ export function ToolsBar(props: ToolsBarProps) {
         )}
 
         {showAll && (
-          <span className="ml-auto flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="text-fg/70">
-              {offered.length > 0
-                ? `Faltan ${others} más en este equipo`
-                : `Faltan ${others} herramientas en este equipo`}
+          <span className="ml-auto flex min-w-0 items-center gap-x-2">
+            <span className="min-w-0 truncate text-fg/70">
+              {offered.length > 0 ? (
+                `Faltan ${others} más`
+              ) : (
+                <>
+                  Faltan {others} <span className="@max-[24rem]:hidden">herramientas</span>
+                  <span className="@max-[40rem]:hidden"> en este equipo</span>
+                </>
+              )}
             </span>
             <button
               type="button"
@@ -109,10 +122,33 @@ export function ToolsBar(props: ToolsBarProps) {
               onClick={() => setOpen(!open)}
               className={action}
             >
-              {open ? 'Ocultar la lista' : 'Ver todas'}
+              {open ? (
+                <>
+                  Ocultar<span className="@max-[40rem]:hidden"> la lista</span>
+                </>
+              ) : (
+                <>
+                  Ver<span className="@max-[40rem]:hidden"> todas</span>
+                </>
+              )}
             </button>
-            <button type="button" onClick={onHide} className={quiet}>
-              No volver a mostrar
+            <button
+              type="button"
+              aria-label="No volver a mostrar"
+              title="No volver a mostrar la lista de herramientas que faltan"
+              onClick={onHide}
+              className={quiet}
+            >
+              <span aria-hidden className="@max-[40rem]:hidden">
+                No volver a mostrar
+              </span>
+              <span
+                aria-hidden
+                // Inline-block, so that the underline of the link stays off the ×.
+                className="inline-block px-1 text-sm leading-none no-underline @min-[40rem]:hidden"
+              >
+                ×
+              </span>
             </button>
           </span>
         )}
@@ -122,7 +158,7 @@ export function ToolsBar(props: ToolsBarProps) {
         // At most part of the window: the terminal below stays in sight.
         <div
           id="tools-all"
-          className="mt-2 grid max-h-[40vh] gap-x-6 gap-y-3 overflow-y-auto overscroll-contain pr-1 pb-1 sm:grid-cols-2 lg:grid-cols-3"
+          className="mt-2 grid max-h-[40vh] gap-x-6 gap-y-3 overflow-y-auto overscroll-contain pr-1 pb-1 @min-[36rem]:grid-cols-2 @min-[60rem]:grid-cols-3"
         >
           {missingByGroup(tools).map((group) => (
             <section key={group.id} aria-label={group.label}>

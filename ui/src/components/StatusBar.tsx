@@ -29,13 +29,27 @@ interface StatusBarProps {
 }
 
 const action =
-  'flex shrink-0 items-center gap-1.5 rounded px-1.5 py-0.5 outline-none hover:bg-fg/10 hover:text-fg focus-visible:ring-2 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-40';
+  'flex shrink-0 items-center gap-1 rounded px-1 py-px outline-none hover:bg-fg/10 hover:text-fg focus-visible:ring-2 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-40';
 
 /**
- * The words of a button. In a narrow bar (half of a split) they go away and
- * the icon stays; the name is still in the title and for screen readers.
+ * The words of a button, as many as the bar has room for: none in a narrow
+ * bar (half of a split), where the icon stays alone; a short name in a
+ * middle one; the whole name in a wide one. The whole name is always in
+ * the title and for screen readers.
  */
-const label = '@max-[34rem]:sr-only';
+function Label({ full, short = full }: { full: string; short?: string }) {
+  return (
+    <>
+      <span className="sr-only">{full}</span>
+      <span aria-hidden className="hidden @min-[40rem]:inline @min-[64rem]:hidden">
+        {short}
+      </span>
+      <span aria-hidden className="hidden @min-[64rem]:inline">
+        {full}
+      </span>
+    </>
+  );
+}
 
 /** Value of the menu entry that asks for a machine by hand. No host can be named like this. */
 const OTHER = ' other';
@@ -117,7 +131,7 @@ function RemoteControl({ available, hosts, onConnect, onCancel }: RemoteControlP
         className={action}
       >
         <CinemaIcon />
-        <span className={label}>Cinema Duck</span>
+        <Label full="Cinema Duck" short="Cinema" />
       </button>
     );
   }
@@ -191,7 +205,7 @@ function RemoteControl({ available, hosts, onConnect, onCancel }: RemoteControlP
       className={action}
     >
       <CinemaIcon />
-      <span className={label}>Cinema Duck</span>
+      <Label full="Cinema Duck" short="Cinema" />
     </PopupMenu>
   );
 }
@@ -205,16 +219,18 @@ export function StatusBar(props: StatusBarProps) {
   const keysOf = useShortcutKeys();
   const { help, place, notice, remoteAvailable, hosts, onOpenFolder, onConnect, onCancel } = props;
   const branch = place?.branch;
+  const rules =
+    props.autopilot.on && props.autopilot.rules !== null ? ` · ${props.autopilot.rules}` : '';
 
   return (
     <footer
       aria-label="Carpeta, rama y acciones de esta terminal"
       style={props.font}
-      className="@container flex h-7 shrink-0 items-center gap-3 border-t border-fg/10 text-xs text-fg/70"
+      className="@container flex h-6 shrink-0 items-center gap-2 border-t border-fg/10 text-xs text-fg/70"
     >
       {place && (
         <span
-          className="flex max-w-[40%] min-w-0 items-center gap-1.5"
+          className="flex max-w-[40%] min-w-0 items-center gap-1"
           title={`Carpeta: ${place.path}`}
         >
           <FolderIcon />
@@ -228,7 +244,7 @@ export function StatusBar(props: StatusBarProps) {
 
       {branch && (
         <span
-          className="flex max-w-[40%] min-w-0 shrink-0 items-center gap-1.5"
+          className="flex max-w-[30%] min-w-0 shrink-0 items-center gap-1"
           title={
             branch.detached
               ? `Sin rama: la carpeta está en el commit ${branch.name}`
@@ -248,7 +264,7 @@ export function StatusBar(props: StatusBarProps) {
 
       {help}
 
-      <div className="ml-auto flex shrink-0 items-center gap-1">
+      <div className="ml-auto flex shrink-0 items-center gap-0.5">
         <button
           type="button"
           aria-pressed={props.autopilot.on}
@@ -262,10 +278,7 @@ export function StatusBar(props: StatusBarProps) {
           className={`${action} ${props.autopilot.on ? 'text-accent' : ''}`}
         >
           <AutopilotMark on={props.autopilot.on} className="size-3.5" />
-          <span className={label}>
-            Piloto automático
-            {props.autopilot.on && props.autopilot.rules !== null && ` · ${props.autopilot.rules}`}
-          </span>
+          <Label full={`Piloto automático${rules}`} short={`Piloto${rules}`} />
         </button>
         {props.autopilot.on && (
           <button
@@ -275,8 +288,8 @@ export function StatusBar(props: StatusBarProps) {
             onClick={props.autopilot.onShowLog}
             className={action}
           >
-            <span className={label}>Registro</span>
-            <span aria-hidden className="@min-[34rem]:hidden">
+            <Label full="Registro" />
+            <span aria-hidden className="@min-[40rem]:hidden">
               ≡
             </span>
           </button>
@@ -302,7 +315,7 @@ export function StatusBar(props: StatusBarProps) {
           className={action}
         >
           <OpenIcon />
-          <span className={label}>Explorador de archivos</span>
+          <Label full="Explorador de archivos" short="Explorador" />
         </button>
       </div>
     </footer>

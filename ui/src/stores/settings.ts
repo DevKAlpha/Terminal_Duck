@@ -121,6 +121,15 @@ export function panelTextSize(fontSize: number): number {
   return Math.min(17, Math.max(13, fontSize));
 }
 
+/**
+ * Size, in pixels, of the text of the slim bars around the terminals (the
+ * one under each terminal, the one about missing tools): smaller than the
+ * sidebar, so that they take little room, and still readable.
+ */
+export function barTextSize(fontSize: number): number {
+  return Math.min(14, Math.max(12, Math.round(fontSize * 0.8)));
+}
+
 export function effectiveFontSize(configured: number, zoom: number): number {
   return Math.min(MAX_FONT_SIZE, Math.max(MIN_FONT_SIZE, configured + zoom));
 }
