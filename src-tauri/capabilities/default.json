@@ -28,7 +28,6 @@
     "allow-ssh-status",
     "allow-get-config",
     "allow-open-config-file",
-    "allow-open-app-folder",
     "allow-list-templates",
     "allow-apply-template",
     "allow-clipboard-paste",
