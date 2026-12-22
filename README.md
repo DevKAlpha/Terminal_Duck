@@ -119,7 +119,7 @@ La terminal se actualiza sola a partir de los releases de este repositorio: no h
 - **Comandos de Linux** (`grep`, `ls`, `cat`, `touch`…) también en PowerShell y cmd, con las herramientas de Git para Windows.
 - **Seleccionar como en un chat:** `Shift` y las flechas seleccionan (con `Ctrl`, por palabras); `Supr` o `Retroceso` borran lo seleccionado y escribir encima lo reemplaza. También lo seleccionado con el ratón.
 - **Herramientas que faltan:** recomienda las que pide tu proyecto y las que necesitan los agentes, entre 14 habituales (Git, Node.js, Python, Docker, Rust, Go…), y las instala con un clic, en una pestaña donde ves el comando.
-- **Un patito que nada** en la barra inferior mientras un comando largo trabaja, con el tiempo que lleva. Uno pequeño, en la pestaña y en la barra lateral de cada terminal, dice qué hace: nada mientras trabaja (también un agente de IA), trabaja de ingeniero, con casco y llave inglesa, mientras algo se instala, mira un «?» mientras un agente te pregunta algo para seguir y duerme tras un minuto sin nada en marcha.
+- **Un patito que nada** en la barra inferior mientras un comando largo trabaja, con el tiempo que lleva. Uno pequeño, en la pestaña y en la barra lateral de cada terminal, dice qué hace: nada mientras trabaja (también un agente de IA), trabaja de ingeniero, con casco y llave inglesa, mientras algo se instala, mira un «?» mientras un agente te pregunta algo para seguir, salta y grazna entre destellos cuando un agente termina y duerme tras un minuto sin nada en marcha.
 
 ### Para organizarte
 
@@ -399,12 +399,13 @@ Un programa que espera tu respuesta sin que hayas escrito nada todavía (una pre
   - Comandos: los mismos que el patito de la barra inferior, pasado un segundo.
   - Agentes de IA: mientras piensan o usan sus herramientas, que es cuando muestran abajo la tecla para detenerlos («esc to interrupt» en Claude Code y Codex, «esc to cancel» en Gemini CLI).
 - **Mira un «?» amarillo**, que parpadea, y aletea mientras un agente espera tu respuesta para seguir: un permiso, aprobar su plan o una pregunta con opciones («enter to select · esc to cancel» en Claude Code). Sale aunque estés mirando esa terminal. Si no la estás mirando, el número amarillo sale también, a su lado.
+- **Celebra** cuando un agente termina su trabajo y aún no lo has visto: salta sobre el agua con el pico abierto y las alas arriba, entre destellos amarillos, cian y rojos. Va con la «:D» (ver «Cuando un agente termina») y se va con ella; mientras tanto no se duerme.
 - **Duerme**, con el ojo cerrado y una «z» que sube, cuando no hay nada en marcha y en un minuto no ha pasado nada.
   - Nada en marcha: el shell espera un comando en su prompt (hacen falta las marcas de prompt) o el agente espera tu siguiente mensaje. Un editor o una consola abiertos sí son algo en marcha.
   - El minuto cuenta desde lo último que pasó: una tecla, una línea del shell o el agente que termina.
   - Lo que escribes o pegas lo despierta. Cambiar de pestaña o mover el ratón, no.
 
-Si el grupo está plegado, su cabecera muestra un solo patito: el que pregunta si alguna terminal pregunta; si no, el que nada; y duerme solo cuando ninguna trabaja ni pregunta. Los patitos que hacen lo mismo se mueven a la vez, y un reloj solo corre mientras alguno está a la vista. Si el sistema pide menos movimiento, van más despacio, pero se mueven.
+Si el grupo está plegado, su cabecera muestra un solo patito: el que pregunta si alguna terminal pregunta; si no, el que nada; si no, el que celebra; y duerme solo cuando ninguna trabaja, pregunta ni acaba de terminar. Los patitos que hacen lo mismo se mueven a la vez, y un reloj solo corre mientras alguno está a la vista. Si el sistema pide menos movimiento, van más despacio, pero se mueven.
 
 ### Dónde estás
 
@@ -930,7 +931,7 @@ Los datos están en la carpeta local del equipo, no en la que se sincroniza con 
 | `stores/pathLinks`, `components/pathLinks`                                           | Rutas impresas convertidas en enlaces                                                                                                                            |
 | `stores/remote`                                                                      | El único sitio que construye un comando `ssh`, con el nombre de equipo validado                                                                                  |
 | `stores/shortcuts`, `stores/keys`                                                    | Las acciones con sus combinaciones de fábrica y las tuyas: qué tecla es un atajo, qué combinación se puede usar y el editor de `F1`                              |
-| `stores/working`, `components/DuckWorking`, `DuckMark`                               | Los patitos: el que nada mientras un comando trabaja, cuándo sale y el tiempo; los fotogramas del que nada, del que pregunta y del que duerme                    |
+| `stores/working`, `components/DuckWorking`, `DuckMark`                               | Los patitos: el que nada mientras un comando trabaja, cuándo sale y el tiempo; los fotogramas del que nada, del que pregunta, del que celebra y del que duerme   |
 | `stores/banner`, `components/Welcome`                                                | El rótulo: rejillas de puntos convertidas en formas                                                                                                              |
 | `components/TerminalPane`                                                            | Una pestaña: una pantalla de xterm.js unida a una sesión                                                                                                         |
 | `components/Sidebar`, `SidebarIcon`                                                  | Barra lateral e iconos propios                                                                                                                                   |
@@ -1036,7 +1037,7 @@ cargo test --workspace
 
 ### Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 417 de la interfaz (Vitest) y 229 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 422 de la interfaz (Vitest) y 229 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
 - **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas y los conjuntos, el rótulo, lo que pliegan los agentes y los fotogramas de los patitos.
