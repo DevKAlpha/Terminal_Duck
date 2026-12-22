@@ -10,7 +10,6 @@ const COMMANDS: &[&str] = &[
     "ssh_status",
     "get_config",
     "open_config_file",
-    "open_app_folder",
     "list_templates",
     "apply_template",
     "clipboard_paste",
