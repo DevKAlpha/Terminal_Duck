@@ -223,16 +223,6 @@ export const onFilesDropped = (handler: (paths: string[]) => void): Promise<Unli
 /** Opens the configuration file in the user's editor. */
 export const openConfigFile = () => invoke<void>('open_config_file');
 
-/**
- * The folders of the app: `program` is what the installer put on the
- * machine, `config` holds the configuration file and the saved projects,
- * `data` what the app collects (history, pasted pictures).
- */
-export type AppFolder = 'program' | 'config' | 'data';
-
-/** Shows one of the folders of the app in the file manager of the system. */
-export const openAppFolder = (which: AppFolder) => invoke<void>('open_app_folder', { which });
-
 /** Makes the window fill the screen, or takes it back to its size. */
 export async function toggleFullscreen(): Promise<void> {
   const window = getCurrentWindow();

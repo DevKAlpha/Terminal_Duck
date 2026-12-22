@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { panelTextSize } from '../stores/settings';
 import type { MenuGroup, MenuItem } from '../stores/menu';
 import type { PickMode, Split, Tab } from '../stores/tabs';
@@ -8,6 +8,8 @@ import { DuckMark } from './DuckMark';
 import { AutopilotMark, WaitingBadge } from './AttentionMarks';
 import { NewTabMenu } from './NewTabMenu';
 import { NameInput } from './NameInput';
+import { ScrollArea } from './ScrollArea';
+import { reveal } from './scrollbar';
 import { TINT, tintStyle } from '../stores/agentTint';
 import { AGENT_NAMES } from '../stores/permissions';
 import { useShortcutKeys } from '../stores/keys';
@@ -73,6 +75,15 @@ export function TabBar(props: TabBarProps) {
     props;
   const { split, onToggleSplit } = props;
   const items = menu.flatMap((group) => group.items);
+  // With more tabs than fit, the row scrolls: the one on screen stays in sight.
+  const strip = useRef<HTMLDivElement | null>(null);
+  const setStrip = useCallback((element: HTMLDivElement | null) => {
+    strip.current = element;
+  }, []);
+  useEffect(() => {
+    if (activeId === null) return;
+    reveal(strip.current, document.getElementById(`tab-${activeId}`)?.parentElement, 'x');
+  }, [activeId, tabs.length]);
 
   return (
     <header
@@ -94,10 +105,13 @@ export function TabBar(props: TabBarProps) {
         ☰
       </button>
 
-      <div
+      <ScrollArea
+        axis="x"
         role="tablist"
         aria-label="Pestañas"
-        className="flex min-w-0 items-stretch gap-1 px-1 pt-1"
+        scrollerRef={setStrip}
+        frameClassName="min-w-0"
+        className="flex items-stretch gap-1 px-1 pt-1"
       >
         {tabs.map((tab) => {
           const selected = tab.id === activeId;
@@ -112,7 +126,7 @@ export function TabBar(props: TabBarProps) {
             <div
               key={tab.id}
               style={tint}
-              className={`flex min-w-0 items-center rounded-t-lg ${
+              className={`flex max-w-[16em] min-w-[7em] items-center rounded-t-lg ${
                 picked ? 'outline-2 -outline-offset-2 outline-accent' : ''
               } ${
                 tint
@@ -160,7 +174,7 @@ export function TabBar(props: TabBarProps) {
                   onKeyDown={(event) => {
                     if (event.key === 'F2') startRename();
                   }}
-                  className={`flex h-full min-w-0 items-center gap-1.5 pr-1 pl-3 hover:text-fg ${focusRing}`}
+                  className={`flex h-full min-w-0 flex-1 items-center gap-1.5 pr-1 pl-3 hover:text-fg ${focusRing}`}
                 >
                   <span className="truncate">{tab.title}</span>
                   {props.look && props.ducks[tab.id] && (
@@ -190,7 +204,7 @@ export function TabBar(props: TabBarProps) {
             </div>
           );
         })}
-      </div>
+      </ScrollArea>
 
       {items.length > 1 ? (
         <NewTabMenu

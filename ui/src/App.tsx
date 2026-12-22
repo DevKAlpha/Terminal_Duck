@@ -14,7 +14,6 @@ import { ToolsBar } from './components/ToolsBar';
 import { UpdateButton } from './components/UpdateButton';
 import {
   loadWorkspace,
-  openAppFolder,
   openConfigFile,
   pickFolder,
   saveWorkspace,
@@ -273,9 +272,9 @@ function focusTerminalAfterKey() {
  * that every option can be reached without the mouse. Escape goes back to
  * the terminal.
  */
-function openMenu(name: 'new-tab' | 'templates' | 'folders' | 'remote') {
+function openMenu(name: 'new-tab' | 'templates' | 'remote') {
   const settings = useSettings.getState();
-  const inSidebar = name === 'templates' || name === 'folders';
+  const inSidebar = name === 'templates';
   if (inSidebar && !settings.sidebarOpen) settings.toggleSidebar();
   // The sidebar may have to be drawn first.
   requestAnimationFrame(() => {
@@ -387,9 +386,6 @@ function runShortcut({ id, index }: ShortcutHit): boolean {
       break;
     case 'open-config':
       void openConfigFile();
-      break;
-    case 'folders-menu':
-      openMenu('folders');
       break;
     case 'open-folder':
       // The button of the terminal on screen knows whether it can open it.
@@ -606,7 +602,6 @@ export function App() {
             onRenameTab={store.rename}
             onCloseTab={store.close}
             onOpenConfig={() => void openConfigFile()}
-            onOpenAppFolder={(which) => void openAppFolder(which).catch(() => {})}
             onShowShortcuts={toggleHelp}
             width={sidebarWidth}
             fontFamily={config.font.family}

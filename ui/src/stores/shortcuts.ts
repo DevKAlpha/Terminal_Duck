@@ -35,7 +35,6 @@ export type ShortcutId =
   | 'zoom-reset'
   | 'templates-menu'
   | 'open-config'
-  | 'folders-menu'
   | 'open-folder'
   | 'remote-menu'
   | 'autopilot'
@@ -239,13 +238,6 @@ export const ACTIONS: readonly ShortcutAction[] = [
     what: 'Abrir el archivo de configuración',
     group: OTHERS,
     defaults: ['Ctrl+Shift+S'],
-    scope: 'app',
-  },
-  {
-    id: 'folders-menu',
-    what: 'Menú de carpetas de la terminal',
-    group: OTHERS,
-    defaults: ['Ctrl+Shift+F'],
     scope: 'app',
   },
   {
