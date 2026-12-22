@@ -7,9 +7,6 @@ números).
 Este archivo se instala junto al programa. Explica qué archivos pone la
 terminal en tu equipo, para qué sirve cada uno y cómo comprobarlos.
 
-Dentro de la aplicación, el menú «Carpetas» de la barra lateral abre cada
-una de estas carpetas en el explorador de archivos.
-
 
 1. TRES CARPETAS, CADA UNA CON UN TRABAJO
 -----------------------------------------
