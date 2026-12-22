@@ -4,7 +4,8 @@
 //! sends the number here. It goes into the title of the window, onto the
 //! taskbar (an overlay with the number on Windows, the badge elsewhere) and,
 //! when it grows while the window is in the background, a request for
-//! attention: the taskbar button flashes once.
+//! attention: the taskbar button flashes once. With none waiting, an agent
+//! that finished its work shows a «:D» in the same places instead.
 //!
 //! When the user has to answer, the window also asks for a notification of
 //! the system, with what the agent asks. It is shown from here, not from the
@@ -73,21 +74,38 @@ pub fn badge_pixels(count: u32) -> Vec<u8> {
     BADGES[index].to_vec()
 }
 
-/// Shows `count` waiting agents on the window and the taskbar. `ask` asks
-/// for attention, which the system shows only when the window is in the
+/// The overlay picture of an agent that finished: the same ball with a
+/// «:D», drawn from `icons/badge.svg` like the numbers.
+const DONE: &[u8; SIZE * SIZE * 4] = include_bytes!("../icons/badges/done.rgba");
+
+/// What the window and the taskbar show: `count` waiting agents, or a
+/// «:D» when none waits and an agent finished (`done`), or nothing.
+fn mark(count: u32, done: bool) -> Option<(String, Vec<u8>)> {
+    if count > 0 {
+        Some((count.to_string(), badge_pixels(count)))
+    } else if done {
+        Some((":D".to_string(), DONE.to_vec()))
+    } else {
+        None
+    }
+}
+
+/// Shows `count` waiting agents on the window and the taskbar, or, with
+/// none waiting, a «:D» when an agent finished (`done`). `ask` asks for
+/// attention, which the system shows only when the window is in the
 /// background. Every step is best effort: a desktop without badges still
 /// gets the title.
 #[tauri::command]
-pub fn set_attention(window: Window, count: u32, ask: bool) {
-    let title = if count > 0 {
-        format!("({count}) Terminal_Duck")
-    } else {
-        "Terminal_Duck".to_string()
+pub fn set_attention(window: Window, count: u32, done: bool, ask: bool) {
+    let mark = mark(count, done);
+    let title = match &mark {
+        Some((text, _)) => format!("({text}) Terminal_Duck"),
+        None => "Terminal_Duck".to_string(),
     };
     let _ = window.set_title(&title);
     #[cfg(windows)]
     {
-        let pixels = (count > 0).then(|| badge_pixels(count));
+        let pixels = mark.map(|(_, pixels)| pixels);
         let icon = pixels
             .as_deref()
             .map(|rgba| Image::new(rgba, SIZE as u32, SIZE as u32));
@@ -95,6 +113,7 @@ pub fn set_attention(window: Window, count: u32, ask: bool) {
     }
     #[cfg(not(windows))]
     {
+        // A badge of these systems holds a number only: the «:D» stays in the title.
         let _ = window.set_badge_count((count > 0).then_some(i64::from(count)));
     }
     if ask && !in_use(&window) {
@@ -177,6 +196,20 @@ mod tests {
         let cut = clean(&long, BODY_MAX);
         assert_eq!(cut.chars().count(), BODY_MAX);
         assert!(cut.ends_with('…'));
+    }
+
+    #[test]
+    fn a_finished_agent_shows_the_same_ball_with_a_smile_while_none_waits() {
+        let (text, rgba) = mark(0, true).unwrap();
+        assert_eq!(text, ":D");
+        assert_eq!(pixel(&rgba, 0, 0)[3], 0, "the corners are see-through");
+        let side = pixel(&rgba, 4, 16);
+        assert_eq!(side[3], 255);
+        assert!(side[0] > 200 && side[1] > 150 && side[2] < 120, "{side:?}");
+        assert!((0..10).all(|count| rgba != badge_pixels(count + 1)));
+        // A request comes first.
+        assert_eq!(mark(2, true).unwrap().0, "2");
+        assert!(mark(0, false).is_none());
     }
 
     #[test]
