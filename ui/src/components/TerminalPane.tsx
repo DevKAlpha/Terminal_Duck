@@ -32,7 +32,14 @@ import {
   type RulesFile,
 } from '../ipc';
 import { playDuckSqueak } from '../duckSound';
-import { sameDuck, useAttention, type AutopilotEntry, type Duck } from '../stores/attention';
+import {
+  agentFinished,
+  DONE_CONFIRM_MS,
+  sameDuck,
+  useAttention,
+  type AutopilotEntry,
+  type Duck,
+} from '../stores/attention';
 import { decide, parseRules, proposeRule, rejectionMessage } from '../stores/autopilot';
 import { askTitle, detectAsk, permissionAsk, type AgentAsk } from '../stores/asks';
 import { AGENT_NAMES, describeRequest, type PermissionRequest } from '../stores/permissions';
@@ -504,21 +511,63 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     // every question after it went unheard.
     const looking = (): Promise<boolean> =>
       activeRef.current ? windowInUse().catch(() => document.hasFocus()) : Promise.resolve(false);
+    // The duck squeaks and, with the window out of sight, the system shows
+    // `title` and `body`, as far as [notifications] lets them.
+    const tell = (title: string, body: string) => {
+      const notifications = useSettings.getState().config?.notifications;
+      if (!notifications) return;
+      if (notifications.system) void notifyUser(title, body).catch(() => {});
+      try {
+        if (notifications.sound) playDuckSqueak(notifications.volume);
+      } catch {
+        // No sound this time: the number and the system still tell.
+      }
+    };
     // The user has to answer: the duck squeaks and, with the window out of
     // sight, the system shows what the agent asks. Not while the user is
     // looking at this very terminal; nothing else holds it back.
     const squeak = (ask: AgentAsk) => {
-      const notifications = useSettings.getState().config?.notifications;
-      if (!notifications) return;
       void looking().then((seen) => {
         if (seen || disposed) return;
-        if (notifications.system) void notifyUser(askTitle(ask), ask.text).catch(() => {});
-        try {
-          if (notifications.sound) playDuckSqueak(notifications.volume);
-        } catch {
-          // No sound this time: the number and the system still tell.
-        }
+        tell(askTitle(ask), ask.text);
       });
+    };
+    // An agent that finished its work and waits for the next message: the
+    // same squeak as a request, and a «:D» instead of a number. Only once it
+    // still rests a moment later (it may only be between two steps), and
+    // not while the user is looking at this very terminal. An agent that
+    // works, asks or closes again takes its «:D» away.
+    let doneTimer = 0;
+    // When the work began: a pause between two steps does not start it again.
+    let workSince: number | null = null;
+    const noteAgent = (program: string | null) => {
+      window.clearTimeout(doneTimer);
+      doneTimer = 0;
+      const now = agent?.state ?? null;
+      if (now === 'working') workSince ??= agent?.since ?? Date.now();
+      if (now !== 'resting') {
+        // An agent that asks or closes leaves that work unfinished.
+        if (now !== 'working') workSince = null;
+        if (tab.id in useAttention.getState().done) useAttention.getState().setDone(tab.id, null);
+        return;
+      }
+      if (workSince === null) return;
+      const worked = { state: 'working' as const, since: workSince };
+      const restAt = Date.now();
+      const name = (program !== null && AGENT_NAMES[program]) || 'El agente';
+      doneTimer = window.setTimeout(() => {
+        doneTimer = 0;
+        if (disposed || agent?.state !== 'resting') return;
+        // It still rests: that work is over, finished or too short to tell.
+        workSince = null;
+        if (!agentFinished(worked, 'resting', restAt)) return;
+        if (!useSettings.getState().config?.notifications.done) return;
+        void looking().then((seen) => {
+          if (seen || disposed || agent?.state !== 'resting') return;
+          useAttention.getState().setDone(tab.id, Date.now());
+          tell(`${name} terminó`, 'Terminó su trabajo y espera tu siguiente mensaje.');
+        });
+      }, DONE_CONFIRM_MS);
     };
     // An agent that plans: preparing the autopilot's rules is offered, once
     // per run of the agent, to a project without rules and with the
@@ -616,7 +665,9 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       const request = ask?.request ?? null;
       // An agent that asks is waiting, not working: the duck looks up at a
       // «?», next to the number.
+      const before = agent?.state ?? null;
       readAgent(program, rows, ask !== null);
+      if ((agent?.state ?? null) !== before) noteAgent(program);
       // Scrolled up in its own view, to see what it folded: the question
       // is below, out of sight and still waiting. Nothing changed.
       if (ask === null && askRef.current && questionBelow(rows)) return;
@@ -781,7 +832,8 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     // Coming back from a minimized window may bring no focus event (see
     // `looking`): a click or a key in the terminal says it is seen.
     const seen = () => {
-      if (tab.id in useAttention.getState().waiting) useAttention.getState().markSeen(tab.id);
+      const { waiting, done, markSeen } = useAttention.getState();
+      if (tab.id in waiting || tab.id in done) markSeen(tab.id);
     };
     host.addEventListener('pointerdown', seen);
     assistRef.current = assist;
@@ -969,6 +1021,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       disposed = true;
       window.clearTimeout(tipTimer);
       window.clearTimeout(settleTimer);
+      window.clearTimeout(doneTimer);
       window.clearTimeout(sleepTimer);
       useAttention.getState().forget(tab.id);
       useTools.getState().forgetNeeds(tab.id);

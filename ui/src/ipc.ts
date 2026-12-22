@@ -63,7 +63,14 @@ export interface Config {
   /** Looks for new versions on GitHub (see `updates.rs`). */
   updates: { check: boolean };
   /** How the user is told that an AI agent waits for their permission. */
-  notifications: { sound: boolean; volume: number; badge: boolean; system: boolean };
+  notifications: {
+    sound: boolean;
+    volume: number;
+    badge: boolean;
+    system: boolean;
+    /** Also when an agent finishes its work, with a «:D» instead of a number. */
+    done: boolean;
+  };
   /** While the user plans with an agent, offer to prepare the autopilot's rules. */
   autopilot: { suggest_on_plan: boolean };
   /** Shortcuts the user changed: action (`new-tab`, `paste`…) to its keys (`Ctrl+Alt+T`). */
@@ -278,11 +285,12 @@ export const onUpdateReady = (handler: (update: UpdateInfo) => void): Promise<Un
 
 /**
  * Shows `count` AI agents waiting for the user outside the window: in its
- * title and on the taskbar. `ask` also asks for attention when the window
- * is in the background (the taskbar button flashes once).
+ * title and on the taskbar. With none waiting, `done` shows a «:D» there
+ * instead: an agent finished. `ask` also asks for attention when the
+ * window is in the background (the taskbar button flashes once).
  */
-export const setAttention = (count: number, ask: boolean) =>
-  invoke<void>('set_attention', { count, ask });
+export const setAttention = (count: number, done: boolean, ask: boolean) =>
+  invoke<void>('set_attention', { count, done, ask });
 
 /** A notification of the system, shown only while the window is not the one in use. */
 export const notifyUser = (title: string, body: string) =>

@@ -5,7 +5,7 @@ import type { PickMode, Split, Tab } from '../stores/tabs';
 import type { Duck } from '../stores/attention';
 import type { DuckLook } from '../stores/banner';
 import { DuckMark } from './DuckMark';
-import { AutopilotMark, WaitingBadge } from './AttentionMarks';
+import { AutopilotMark, DoneBadge, WaitingBadge } from './AttentionMarks';
 import { NewTabMenu } from './NewTabMenu';
 import { NameInput } from './NameInput';
 import { ScrollArea } from './ScrollArea';
@@ -13,6 +13,7 @@ import { reveal } from './scrollbar';
 import { TINT, tintStyle } from '../stores/agentTint';
 import { AGENT_NAMES } from '../stores/permissions';
 import { useShortcutKeys } from '../stores/keys';
+import { doneLabel } from '../stores/attention';
 
 interface TabBarProps {
   tabs: Tab[];
@@ -47,6 +48,8 @@ interface TabBarProps {
   onMenuDone: () => void;
   /** Tabs whose AI agent waits for the user's permission (shown when `badges`). */
   waiting: Record<number, unknown>;
+  /** Tabs whose AI agent finished and waits for the next message (shown when `badges`). */
+  done: Record<number, unknown>;
   badges: boolean;
   /** Tabs with the autopilot on. */
   autopilot: Record<number, boolean>;
@@ -187,9 +190,12 @@ export function TabBar(props: TabBarProps) {
                       title="Piloto automático encendido"
                     />
                   )}
-                  {props.badges && tab.id in props.waiting && (
-                    <WaitingBadge count={1} label="Un agente espera tu respuesta" />
-                  )}
+                  {props.badges &&
+                    (tab.id in props.waiting ? (
+                      <WaitingBadge count={1} label="Un agente espera tu respuesta" />
+                    ) : (
+                      tab.id in props.done && <DoneBadge label={doneLabel(1)} />
+                    ))}
                 </button>
               )}
               <button

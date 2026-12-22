@@ -41,6 +41,12 @@ interface AttentionState {
    * seen it yet: what the numbers count.
    */
   waiting: Record<number, AgentAsk>;
+  /**
+   * Terminals whose agent finished its work and waits for the user's next
+   * message, by tab id, with when it finished, and the user has not seen
+   * it yet: a «:D» instead of a number.
+   */
+  done: Record<number, number>;
   /** The duck of each terminal that has one, by tab id (see `Duck`). */
   ducks: Record<number, Duck>;
   /**
@@ -53,9 +59,12 @@ interface AttentionState {
   /** What the autopilot of each terminal decided, newest last. */
   log: Record<number, AutopilotEntry[]>;
   setWaiting: (tabId: number, ask: AgentAsk | null) => void;
+  /** The agent of the terminal finished at `at`, or `null`: it works or asks again. */
+  setDone: (tabId: number, at: number | null) => void;
   /**
-   * The user is looking at the terminal: its request stops counting. The
-   * agent may still wait; a new request counts again.
+   * The user is looking at the terminal: its request, or the news that its
+   * agent finished, stops counting. The agent may still wait; a new request
+   * counts again.
    */
   markSeen: (tabId: number) => void;
   /** What the duck of the terminal shows now, `null` for nothing. */
@@ -83,6 +92,7 @@ const without = <T>(map: Record<number, T>, key: number): Record<number, T> => {
  */
 export const useAttention = create<AttentionState>((set) => ({
   waiting: {},
+  done: {},
   ducks: {},
   agents: {},
   autopilot: {},
@@ -90,8 +100,18 @@ export const useAttention = create<AttentionState>((set) => ({
   setWaiting: (tabId, ask) =>
     set((state) => ({
       waiting: ask ? { ...state.waiting, [tabId]: ask } : without(state.waiting, tabId),
+      // An agent that asks has not finished.
+      done: ask ? without(state.done, tabId) : state.done,
     })),
-  markSeen: (tabId) => set((state) => ({ waiting: without(state.waiting, tabId) })),
+  setDone: (tabId, at) =>
+    set((state) => ({
+      done: at === null ? without(state.done, tabId) : { ...state.done, [tabId]: at },
+    })),
+  markSeen: (tabId) =>
+    set((state) => ({
+      waiting: without(state.waiting, tabId),
+      done: without(state.done, tabId),
+    })),
   setDuck: (tabId, duck) =>
     set((state) => ({
       ducks: duck ? { ...state.ducks, [tabId]: duck } : without(state.ducks, tabId),
@@ -121,6 +141,7 @@ export const useAttention = create<AttentionState>((set) => ({
   forget: (tabId) =>
     set((state) => ({
       waiting: without(state.waiting, tabId),
+      done: without(state.done, tabId),
       ducks: without(state.ducks, tabId),
       agents: without(state.agents, tabId),
       autopilot: without(state.autopilot, tabId),
@@ -165,4 +186,31 @@ export function countWaiting(waiting: Record<number, unknown>, tabIds: number[])
 /** The number to show to the user, in words: «2 agentes esperan tu respuesta». */
 export function waitingLabel(count: number): string {
   return count === 1 ? '1 agente espera tu respuesta' : `${count} agentes esperan tu respuesta`;
+}
+
+/** What the «:D» means, in words: «2 agentes terminaron». */
+export function doneLabel(count: number): string {
+  return count === 1 ? 'Un agente terminó: te toca escribir' : `${count} agentes terminaron`;
+}
+
+/**
+ * Shorter than this, the work of an agent is not news: the user who sent
+ * the message is still there, and a line that blinks is no work at all.
+ */
+export const DONE_AFTER_MS = 2_000;
+
+/** An agent that rests this long after its work finished it: it was not only between two steps. */
+export const DONE_CONFIRM_MS = 1_500;
+
+/**
+ * Whether an AI agent finished its work: it was working, for long enough,
+ * and now rests, waiting for the user's next message. An agent that asks,
+ * or that closed, has not finished.
+ */
+export function agentFinished(
+  before: { state: 'working' | 'asking' | 'resting'; since: number } | null,
+  now: 'working' | 'asking' | 'resting' | null,
+  at: number,
+): boolean {
+  return before?.state === 'working' && now === 'resting' && at - before.since >= DONE_AFTER_MS;
 }

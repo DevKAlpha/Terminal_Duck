@@ -1,6 +1,7 @@
 /**
- * The marks of an AI agent that waits for the user, and of the autopilot.
- * Yellow, like the duck: it is the duck that squeaks when an agent waits.
+ * The marks of an AI agent that waits for the user, of one that finished,
+ * and of the autopilot. Yellow, like the duck: it is the duck that squeaks
+ * when an agent waits or finishes.
  */
 import { dotsPath, duckColours, marksOf, ROBOT_DUCK } from '../stores/banner';
 import { useSettings } from '../stores/settings';
@@ -22,6 +23,23 @@ export function WaitingBadge({ count, label, className = '' }: WaitingBadgeProps
       className={`inline-grid min-w-[1.45em] place-items-center rounded-full bg-[#facc15] px-[0.4em] text-[0.8em] leading-[1.45em] font-bold text-[#1f1c1b] motion-safe:animate-pulse ${className}`}
     >
       {count}
+    </span>
+  );
+}
+
+/**
+ * The same yellow pill with a «:D»: the agent finished and waits for the
+ * next message. It does not throb like a request: nothing waits on it.
+ */
+export function DoneBadge({ label, className = '' }: { label: string; className?: string }) {
+  return (
+    <span
+      role="status"
+      aria-label={label}
+      title={label}
+      className={`inline-grid min-w-[1.45em] place-items-center rounded-full bg-[#facc15] px-[0.4em] text-[0.8em] leading-[1.45em] font-bold whitespace-nowrap text-[#1f1c1b] ${className}`}
+    >
+      :D
     </span>
   );
 }
