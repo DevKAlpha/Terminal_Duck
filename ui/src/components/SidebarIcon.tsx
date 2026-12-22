@@ -53,13 +53,6 @@ const ICONS = {
       <circle cx="16" cy="17" r="2" />
     </>
   ),
-  /** An open folder with an arrow out: show a folder of the app. */
-  folders: (
-    <>
-      <path d="M3 17.5V7.5A2.5 2.5 0 0 1 5.5 5h3.3l2 2.2H17a2.5 2.5 0 0 1 2.5 2.5" />
-      <path d="M3.2 18.2l2-6.4a2 2 0 0 1 1.9-1.4h12.4a1.5 1.5 0 0 1 1.4 2l-1.7 5.3a2 2 0 0 1-1.9 1.4H4.6a1.5 1.5 0 0 1-1.4-.9z" />
-    </>
-  ),
   /** A closed folder with a pin: where terminals start. */
   start: (
     <>

@@ -1,5 +1,5 @@
-import { useState, type KeyboardEvent } from 'react';
-import type { AppFolder, ShellProfile, Template } from '../ipc';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import type { ShellProfile, Template } from '../ipc';
 import type { MenuGroup, MenuItem } from '../stores/menu';
 import { panelTextSize } from '../stores/settings';
 import {
@@ -20,6 +20,8 @@ import { NameInput } from './NameInput';
 import { TINT, tintStyle } from '../stores/agentTint';
 import { NewTabMenu } from './NewTabMenu';
 import { PopupMenu, type PopupItem } from './PopupMenu';
+import { ScrollArea } from './ScrollArea';
+import { reveal } from './scrollbar';
 import { SidebarIcon, type SidebarIconName } from './SidebarIcon';
 import { TemplateMenu } from './TemplateMenu';
 import { useShortcutKeys } from '../stores/keys';
@@ -65,8 +67,6 @@ interface SidebarProps {
   onRenameTab: (id: number, title: string) => void;
   onCloseTab: (id: number) => void;
   onOpenConfig: () => void;
-  /** Shows one of the folders of the app in the file manager. */
-  onOpenAppFolder: (which: AppFolder) => void;
   /** Shows the list of keyboard shortcuts. */
   onShowShortcuts: () => void;
   /** Width in pixels, chosen by the user with the divider next to it. */
@@ -203,6 +203,15 @@ export function Sidebar(props: SidebarProps) {
   const [removing, setRemoving] = useState<string | null>(null);
   // Groups whose terminals are folded away. `general` is the group without project.
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
+  // With more terminals than fit, the list scrolls: the one on screen stays in sight.
+  const list = useRef<HTMLDivElement | null>(null);
+  const setList = useCallback((element: HTMLDivElement | null) => {
+    list.current = element;
+  }, []);
+  useEffect(() => {
+    if (activeId === null) return;
+    reveal(list.current, list.current?.querySelector(`[data-tab-row="${activeId}"]`), 'y');
+  }, [activeId]);
   const toggleFold = (key: string) =>
     setFolded((before) => {
       const next = new Set(before);
@@ -252,6 +261,7 @@ export function Sidebar(props: SidebarProps) {
           return (
             <li
               key={tab.id}
+              data-tab-row={tab.id}
               style={tint}
               className={`group relative flex items-center gap-1 pr-[0.3em] pl-[0.7em] transition-colors ${
                 picked ? 'outline-2 -outline-offset-2 outline-accent' : ''
@@ -555,7 +565,12 @@ export function Sidebar(props: SidebarProps) {
       }}
       className="flex shrink-0 flex-col bg-fg/[0.04]"
     >
-      <div className="min-h-0 flex-1 space-y-[0.3em] overflow-y-auto px-[0.6em] py-[0.3em]">
+      <ScrollArea
+        axis="y"
+        scrollerRef={setList}
+        frameClassName="min-h-0 flex-1"
+        className="space-y-[0.3em] px-[0.6em] py-[0.3em]"
+      >
         <section className="pt-[0.4em]">
           {heading({ kind: 'general' })}
           {terminals(null)}
@@ -598,7 +613,7 @@ export function Sidebar(props: SidebarProps) {
             Un proyecto es una carpeta con sus terminales. Créalo con el botón + de arriba.
           </p>
         )}
-      </div>
+      </ScrollArea>
 
       <div className="shrink-0 space-y-[0.15em] border-t border-fg/10 px-[0.6em] py-[0.6em]">
         {props.templates.length > 0 && (
@@ -658,20 +673,6 @@ export function Sidebar(props: SidebarProps) {
           <SidebarIcon name="customise" />
           <span className="min-w-0 flex-1 truncate">Personalizar</span>
         </button>
-        {/* Where the app keeps its files, one click away. */}
-        <Menu
-          icon="folders"
-          label="Carpetas"
-          menu="folders"
-          title={`Carpetas de la terminal. (${keysOf('folders-menu')}) Abre en el explorador de archivos una de las carpetas de la terminal. El archivo LEEME.txt de la carpeta del programa explica qué hay en cada una.`}
-          items={[
-            { key: 'program', label: 'Programa: la aplicación y LEEME.txt' },
-            { key: 'config', label: 'Configuración: config.toml y tus proyectos' },
-            { key: 'data', label: 'Datos: comandos recordados e imágenes pegadas' },
-          ]}
-          onPick={(which) => props.onOpenAppFolder(which as AppFolder)}
-          onDone={props.onMenuDone}
-        />
         <button
           type="button"
           title={`Muestra todos los atajos de teclado y los cambia (${keysOf('help')})`}

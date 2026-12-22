@@ -192,3 +192,65 @@ body {
 .xterm-decoration-overview-ruler {
   display: none;
 }
+
+/*
+ * Every box that scrolls (help, lists in dialogs, menus) gets a thin bar in
+ * the colours of the look, with no arrows. The terminal draws its own.
+ */
+:not(.xterm *)::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+:not(.xterm *)::-webkit-scrollbar-track,
+:not(.xterm *)::-webkit-scrollbar-corner {
+  background: transparent;
+}
+:not(.xterm *)::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--term-fg) 22%, transparent) padding-box;
+}
+:not(.xterm *)::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--term-fg) 40%, transparent);
+}
+:not(.xterm *)::-webkit-scrollbar-button {
+  display: none;
+}
+
+/*
+ * The lists of terminals and projects (ScrollArea) draw their bar over the
+ * list, so the system one is hidden. Where more of the list is out of
+ * sight, its end fades out.
+ */
+.term-scroll {
+  scrollbar-width: none;
+}
+.term-scroll::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.term-scroll[data-axis='y'] {
+  --fade-to: to bottom;
+}
+.term-scroll[data-axis='x'] {
+  --fade-to: to right;
+}
+.term-scroll[data-before],
+.term-scroll[data-after] {
+  --fade-before: 0px;
+  --fade-after: 0px;
+  mask-image: linear-gradient(
+    var(--fade-to),
+    transparent,
+    #000 var(--fade-before),
+    #000 calc(100% - var(--fade-after)),
+    transparent
+  );
+}
+.term-scroll[data-before] {
+  --fade-before: 1.25em;
+}
+.term-scroll[data-after] {
+  --fade-after: 1.25em;
+}

@@ -54,6 +54,9 @@ export const HELP_TOPICS: HelpTopic[] = [
       },
       { text: 'Abre una terminal nueva con el + de la barra de pestañas.', shortcuts: ['new-tab'] },
       {
+        text: 'Con muchas terminales o proyectos, la barra lateral y la de pestañas se desplazan con la rueda del ratón. El borde por el que quedan más se desvanece.',
+      },
+      {
         text: 'El menú de terminal nueva deja elegir el shell o el agente de IA.',
         shortcuts: ['new-tab-menu'],
       },
@@ -303,10 +306,6 @@ export const HELP_TOPICS: HelpTopic[] = [
       },
       {
         text: 'En Windows, con Git para Windows, comandos de Linux como grep, ls o cat funcionan también en PowerShell y cmd.',
-      },
-      {
-        text: '«Carpetas», en la barra lateral, abre las carpetas de la terminal: programa, configuración y datos.',
-        shortcuts: ['folders-menu'],
       },
     ],
   },
