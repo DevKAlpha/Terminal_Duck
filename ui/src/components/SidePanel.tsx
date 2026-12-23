@@ -21,6 +21,7 @@ import {
 } from '../ipc';
 import { panelTextSize } from '../stores/settings';
 import { useSessions } from '../stores/sessions';
+import { useTabs } from '../stores/tabs';
 import {
   changedLines,
   panelWidthIn,
@@ -28,6 +29,7 @@ import {
   useSidePanel,
   type CodeFile,
 } from '../stores/sidePanel';
+import { ExtensionsView } from './ExtensionsView';
 
 /** How often the folder of the terminal in front is asked for: the shell may have moved. */
 const WATCH_EVERY_MS = 3000;
@@ -56,6 +58,9 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize }: SidePanel
   // The app knows the terminal by its shell session.
   const session = useSessions((state) =>
     activeId === null ? null : (state.byTab[activeId] ?? null),
+  );
+  const projectId = useTabs((state) =>
+    activeId === null ? null : (state.tabs.find((tab) => tab.id === activeId)?.projectId ?? null),
   );
   const windows = onWindows();
   const [folder, setFolder] = useState<string | null>(null);
@@ -161,6 +166,11 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize }: SidePanel
             selected={panel.view === 'code'}
             onSelect={() => panel.setView('code')}
           />
+          <PanelTab
+            label="Extensiones"
+            selected={panel.view === 'extensions'}
+            onSelect={() => panel.setView('extensions')}
+          />
           {panel.tabs.map((each) => (
             <PanelTab
               key={each.id}
@@ -251,6 +261,8 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize }: SidePanel
 
       {tab ? (
         <BrowserView key={tab.id} tab={tab} covered={covered} />
+      ) : panel.view === 'extensions' ? (
+        <ExtensionsView projectId={projectId} session={session} />
       ) : (
         <CodeView
           folder={session === null ? null : folder}

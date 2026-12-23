@@ -240,6 +240,29 @@ export const HELP_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: 'extensions',
+    title: 'Extensiones de terceros',
+    summary:
+      'La pestaña «Extensiones» del panel lateral reúne lo que añadiste de terceros a tus agentes y a la app, y las bibliotecas del proyecto, con lo que merece una mirada.',
+    items: [
+      {
+        text: 'Lista los servidores MCP, plugins, skills, hooks y extensiones de Claude Code, Codex, Gemini CLI, OpenCode y GitHub Copilot CLI; los agentes que añadiste al menú y los programas que la app encontró; y las bibliotecas del proyecto de la terminal en uso.',
+      },
+      {
+        text: 'En rojo, los riesgos: una clave escrita en un archivo, un comando que descarga un script y lo ejecuta, una vulnerabilidad grave. En amarillo, lo que conviene revisar: paquetes sin versión fija, programas que faltan, comandos que se ejecutan solos.',
+      },
+      {
+        text: '«Probar» arranca un servidor MCP como lo haría su agente, o se conecta a su dirección, le pide sus herramientas y lo detiene. Antes te dice qué va a ejecutar.',
+      },
+      {
+        text: '«Buscar vulnerabilidades» envía a OSV.dev el nombre y la versión de cada paquete, nada más, y solo cuando lo pulsas.',
+      },
+      {
+        text: '«Mostrar archivo» abre la carpeta del archivo que lo declara. La pestaña solo lee y avisa: nunca cambia la configuración de un agente, y las claves no llegan a la ventana.',
+      },
+    ],
+  },
+  {
     id: 'autopilot',
     title: 'Piloto automático',
     summary:
@@ -381,7 +404,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'La ayuda sale de una lista de comandos que lleva dentro: no usa internet ni IA, y lo que escribes no sale de tu equipo.',
       },
       {
-        text: 'Solo se conecta a internet para buscar actualizaciones, que se puede apagar, y para mostrar las páginas que se abren en el navegador del panel.',
+        text: 'Solo se conecta a internet para buscar actualizaciones, que se puede apagar, para mostrar las páginas que se abren en el navegador del panel y, cuando lo pides en «Extensiones», para buscar vulnerabilidades o probar un servidor MCP que vive en una dirección.',
       },
       {
         text: 'No es un editor ni un entorno de desarrollo: trabaja con los shells y los programas que ya tienes.',
