@@ -143,6 +143,7 @@ La terminal se actualiza sola a partir de los releases de este repositorio: no h
 - **Seleccionar en el mensaje:** en Claude Code, `Shift` y las flechas o el ratón seleccionan parte del mensaje; `Supr` o `Retroceso` la borran y escribir encima la reemplaza.
 - **Aviso de patito:** cuando un agente espera tu respuesta (un permiso, aprobar su plan o una pregunta con opciones), suena un patito de hule, un número amarillo aparece en su pestaña, en su proyecto y en la barra de tareas, y el sistema te avisa si la ventana no es la que usas. Cuando termina su trabajo, avisa igual, con «:D» en lugar del número.
 - **Panel lateral:** a la derecha de las terminales, el código que escribe el agente, con lo que cambió resaltado, y un navegador. Con «Agentes» encendido, Claude Code, Gemini CLI, OpenCode y GitHub Copilot CLI lo usan como herramienta y ves su puntero mientras trabajan (Windows).
+- **Extensiones:** una pestaña del panel lateral reúne lo que añadiste de terceros a tus agentes y a la app (servidores MCP, plugins, skills, hooks, extensiones) y las bibliotecas del proyecto, con lo que merece una mirada: claves escritas en archivos, paquetes sin versión fija, comandos que se ejecutan solos. Prueba un servidor MCP y busca vulnerabilidades conocidas solo cuando lo pides.
 - **Piloto automático:** responde por ti a los agentes según tus reglas, escritas en un archivo `.md`, y te pregunta lo que no cubren. Si planeas con Claude Code, te ofrece preparar esas reglas a partir del plan.
 
 ### A tu gusto
@@ -683,6 +684,31 @@ Cuando un agente abre una página, el panel se abre en esa pestaña, marcada con
 
 El navegador funciona solo en Windows por ahora; en Linux el panel muestra el código.
 
+### Extensiones: lo que instalaste de terceros
+
+La pestaña «Extensiones» del panel lateral reúne lo que añadiste de terceros, leído de los archivos donde cada programa lo guarda:
+
+- **Servidores MCP** de Claude Code (`~/.claude.json` y `.mcp.json` del proyecto), Codex (`~/.codex/config.toml`), Gemini CLI (`~/.gemini/settings.json`), OpenCode (`~/.config/opencode/opencode.json`) y GitHub Copilot CLI (`~/.copilot/mcp-config.json`), también los que traen sus plugins y extensiones.
+- **Plugins, skills y hooks:** los plugins de Claude Code y sus catálogos, las skills (`SKILL.md`) de Claude Code, Codex y Gemini CLI, los hooks (comandos que el agente ejecuta solo), las extensiones de Gemini CLI y los plugins de OpenCode.
+- **En Terminal_Duck:** los agentes que añadiste al menú (`[[agents]]`), los programas que la app encontró y dónde están, la imagen de fondo y los archivos de reglas del piloto automático.
+- **Bibliotecas del proyecto** de la terminal en uso: `package.json` con `package-lock.json`, `Cargo.toml` con `Cargo.lock`, `composer.json` con `composer.lock`, `requirements.txt`, `pyproject.toml` con `uv.lock` o `poetry.lock`, y `go.mod`, en la carpeta del proyecto y en sus subcarpetas directas.
+
+Cada elemento dice de qué agente es, a quién se aplica (todos tus proyectos, el proyecto, o solo tú en ese proyecto) y qué merece una mirada:
+
+| Nivel   | Ejemplos                                                                                                                                                                                                                                                                                                                                                               |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Riesgo  | Una clave escrita en el archivo; un comando que descarga un script y lo ejecuta; un programa que se ejecuta desde una carpeta temporal o de descargas; una vulnerabilidad conocida alta o crítica                                                                                                                                                                      |
+| Revisar | Un paquete que se descarga sin versión fija (`npx -y paquete`); un programa que no está en el equipo; `http` sin cifrar con otro equipo; un servidor que declara el proyecto, y llega con el repositorio; un hook o una skill que ejecuta comandos sin preguntar; bibliotecas de Git, sin versión o sin archivo de bloqueo; paquetes que ejecutan código al instalarse |
+| Nota    | Desactivado; publicado por un tercero; de una carpeta de este equipo; scripts que trae una skill                                                                                                                                                                                                                                                                       |
+
+«Solo lo que pide atención» deja a la vista lo que tiene un riesgo o algo que revisar. «Mostrar archivo» abre la carpeta del archivo que lo declara, con él seleccionado; nunca lo ejecuta.
+
+**Probar un servidor MCP.** «Probar» pide confirmación y muestra el comando que se ejecutará o la dirección a la que se conectará. Luego arranca el servidor como lo haría su agente, lo saluda y le pide su lista de herramientas. Lo detiene, con todo lo que haya arrancado, en cuanto responde o a los 45 segundos. Dice si funciona y con qué herramientas, si pide iniciar sesión, o si se cerró, con lo último que escribió (las claves, ocultas). Las variables del archivo (`${GITHUB_TOKEN}`, `{env:TOKEN}`) se rellenan con las del entorno de la app.
+
+**Buscar vulnerabilidades.** Envía a [OSV.dev](https://osv.dev), la base de datos abierta de vulnerabilidades que reúne las de GitHub, RustSec, PyPI y otras, el nombre, el ecosistema y la versión de cada paquete con versión exacta. Son los de los archivos de bloqueo y los que un servidor MCP descarga con versión fija. Nada más. Cada vulnerabilidad muestra su gravedad, de qué trata y en qué versión se corrige, con un enlace a su página.
+
+La pestaña solo lee y avisa: nunca cambia la configuración de un agente ni desinstala nada. Las claves no llegan a la ventana. Se quedan en el proceso nativo, y lo que se muestra de un comando o una dirección lleva las claves ocultas (`•••`).
+
 ### Piloto automático
 
 El piloto automático responde por ti a un agente que pide permiso, según tus reglas. Se enciende en cada terminal con su botón de la barra inferior o con `Ctrl+Shift+A`. La primera vez eliges tu archivo `.md` o creas uno de ejemplo, y cada proyecto recuerda el suyo.
@@ -828,6 +854,7 @@ Terminal_Duck es una aplicación [Tauri 2](https://tauri.app): un proceso nativo
 ├───────────────────────────────────────────────────────────────────────────────┤
 │ crates/pty    crates/shell    crates/config    crates/history                │
 │ crates/tools  crates/context  crates/paste  crates/browser                   │
+│ crates/extensions                                                            │
 └───────────────▲──────────────────────────────────────────────┬───────────────┘
                 │ bytes de salida                              │ bytes de entrada
         pseudo-terminal del sistema (ConPTY · forkpty)  →  shell  →  programas
@@ -839,16 +866,17 @@ Terminal_Duck es una aplicación [Tauri 2](https://tauri.app): un proceso nativo
 
 #### Qué hace cada crate
 
-| Crate            | Responsabilidad                                                                                                                                                                                                                                                                                                 |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `crates/pty`     | Una sesión = un proceso unido a un pseudo-terminal (`portable-pty`: ConPTY en Windows, forkpty en Unix). Entrega la salida en bloques de hasta 8192 bytes por una función de retorno. Soltar la sesión mata el proceso.                                                                                         |
-| `crates/shell`   | Detecta los shells instalados, con su ruta absoluta. Genera las marcas de prompt de cada shell (módulo `integration`). Lee la carpeta que el shell anuncia y convierte texto impreso en rutas locales fiables (módulo `cwd`).                                                                                   |
-| `crates/config`  | `config.toml`: lectura, valores por defecto, vigilancia en caliente y versión de formato. Temas (`theme`), plantillas (`templates`), proyectos guardados (`workspace`), la última sesión (`session`) y carpetas de la app (`folders`).                                                                          |
-| `crates/history` | Comandos recordados en un archivo de texto, uno por línea. Decide qué no se guarda: credenciales, comandos que empiezan por espacio, entradas de varias líneas o de más de 2000 caracteres.                                                                                                                     |
-| `crates/tools`   | Informa de qué hay instalado (14 herramientas habituales, agentes de IA, `ssh`), del comando que instala lo que falta y de lo que pide el proyecto de una carpeta, por los nombres de sus archivos. Nunca ejecuta un instalador. Lee los nombres de equipo de `~/.ssh/config` (módulo `ssh`), nunca las claves. |
-| `crates/context` | La rama de Git de una carpeta, leída de los archivos de `.git` sin arrancar `git`: se consulta tras cada comando. Dónde trabaja Claude Code y cuál es su conversación, leídos de los archivos que guarda (`claude`).                                                                                            |
-| `crates/browser` | El navegador del panel como lo ven los agentes: las herramientas MCP y sus mensajes JSON-RPC (`mcp`), las direcciones que abre (`address`), los guiones que corren en la página, el puntero incluido (`page`), y la entrada que se añade o quita de la configuración de cada agente (`agents`).                 |
-| `crates/paste`   | Lee el portapapeles: texto, archivos copiados o una imagen, que guarda como PNG (las capturas, como `Screen Shot N`). Borra las imágenes de más de 7 días.                                                                                                                                                      |
+| Crate               | Responsabilidad                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `crates/pty`        | Una sesión = un proceso unido a un pseudo-terminal (`portable-pty`: ConPTY en Windows, forkpty en Unix). Entrega la salida en bloques de hasta 8192 bytes por una función de retorno. Soltar la sesión mata el proceso.                                                                                                                                                                                                                             |
+| `crates/shell`      | Detecta los shells instalados, con su ruta absoluta. Genera las marcas de prompt de cada shell (módulo `integration`). Lee la carpeta que el shell anuncia y convierte texto impreso en rutas locales fiables (módulo `cwd`).                                                                                                                                                                                                                       |
+| `crates/config`     | `config.toml`: lectura, valores por defecto, vigilancia en caliente y versión de formato. Temas (`theme`), plantillas (`templates`), proyectos guardados (`workspace`), la última sesión (`session`) y carpetas de la app (`folders`).                                                                                                                                                                                                              |
+| `crates/history`    | Comandos recordados en un archivo de texto, uno por línea. Decide qué no se guarda: credenciales, comandos que empiezan por espacio, entradas de varias líneas o de más de 2000 caracteres.                                                                                                                                                                                                                                                         |
+| `crates/tools`      | Informa de qué hay instalado (14 herramientas habituales, agentes de IA, `ssh`), del comando que instala lo que falta y de lo que pide el proyecto de una carpeta, por los nombres de sus archivos. Nunca ejecuta un instalador. Lee los nombres de equipo de `~/.ssh/config` (módulo `ssh`), nunca las claves.                                                                                                                                     |
+| `crates/context`    | La rama de Git de una carpeta, leída de los archivos de `.git` sin arrancar `git`: se consulta tras cada comando. Dónde trabaja Claude Code y cuál es su conversación, leídos de los archivos que guarda (`claude`).                                                                                                                                                                                                                                |
+| `crates/browser`    | El navegador del panel como lo ven los agentes: las herramientas MCP y sus mensajes JSON-RPC (`mcp`), las direcciones que abre (`address`), los guiones que corren en la página, el puntero incluido (`page`), y la entrada que se añade o quita de la configuración de cada agente (`agents`).                                                                                                                                                     |
+| `crates/extensions` | Lo que el usuario añadió de terceros, leído de los archivos de cada agente y de la app: servidores MCP (`mcp`), plugins y extensiones (`plugins`), skills y hooks (`skills`), bibliotecas de un proyecto (`deps`), qué merece una mirada y cómo se ocultan las claves (`risk`), y el recorrido que lo junta (`scan`). Prepara los mensajes para probar un servidor MCP (`probe`) y la consulta a OSV.dev (`osv`). No ejecuta nada ni sale a la red. |
+| `crates/paste`      | Lee el portapapeles: texto, archivos copiados o una imagen, que guarda como PNG (las capturas, como `Screen Shot N`). Borra las imágenes de más de 7 días.                                                                                                                                                                                                                                                                                          |
 
 #### Recorrido de una tecla y de la salida
 
@@ -923,6 +951,10 @@ La ventana solo puede llamar a estos comandos. La regla común: envía identific
 | `browser_view`, `browser_place`, `browser_tabs`                                                   | Dónde y cuándo se ve la pestaña                                                         |                                                                                                                                                              |
 | `browser_stop_agent(id, stop)`                                                                    | Quita la pestaña a su agente, o se la devuelve                                          |                                                                                                                                                              |
 | `agent_browser_set(on, tell_agents)`                                                              | Abre o cierra la tubería de los agentes, y los avisa                                    | Solo escribe la entrada `terminal-duck-browser`; un archivo con comentarios no se toca                                                                       |
+| `extensions_scan(project_id, id)`                                                                 | Lee lo instalado de terceros para un proyecto o para la carpeta de una sesión           | Solo lee archivos; la ventana recibe ids y textos con las claves ocultas                                                                                     |
+| `extensions_probe(item_id)`                                                                       | Prueba un servidor MCP: lo arranca o se conecta, pide sus herramientas y lo detiene     | La ventana nombra un elemento de la última revisión, nunca un comando ni una dirección; la ventana pide confirmación antes                                   |
+| `extensions_vulns`                                                                                | Pregunta a OSV.dev qué paquetes tienen vulnerabilidades conocidas                       | Solo el nombre, el ecosistema y la versión de cada paquete                                                                                                   |
+| `extensions_reveal(item_id)`                                                                      | Muestra en su carpeta el archivo que declara un elemento                                | Nunca lo abre con su programa                                                                                                                                |
 | `set_plan_suggestion(on)`                                                                         | Escribe `suggest_on_plan` en `[autopilot]`                                              | Solo `true` o `false`                                                                                                                                        |
 
 Eventos hacia la ventana: `config-changed`, con la configuración nueva tras guardar el archivo; `config-error`, con el motivo si el archivo tiene un error; `update-ready`, cuando una versión nueva está descargada y comprobada; `code-changed`, con cada archivo que cambia en la carpeta vigilada; y `browser-tabs` y `browser-reveal`, con las pestañas del navegador y la que un agente acaba de abrir.
@@ -1009,6 +1041,7 @@ Los datos están en la carpeta local del equipo, no en la que se sincroniza con 
 | `stores/planning`                                                                    | Del plan al piloto: el modo plan de Claude Code en pantalla y las reglas que sugiere un plan                                                                     |
 | `stores/attention`, `duckSound`, `components/AttentionMarks`                         | Qué terminales esperan, el sonido del patito (Web Audio) y los números amarillos                                                                                 |
 | `stores/update`, `components/UpdateButton`                                           | La versión nueva lista para instalar, su icono con punto azul y la versión dicha con letra (0.3.0 es 0.3A)                                                       |
+| `stores/extensions`, `components/ExtensionsView`                                     | La pestaña «Extensiones»: lo instalado de terceros, qué dice cada aviso y el resultado de probar un servidor o de buscar vulnerabilidades                        |
 | `stores/helpTopics`, `components/HelpPanel`                                          | La guía del botón `?`: temas, sus atajos y el alcance de la terminal                                                                                             |
 | `components/ShellPicker`                                                             | La pregunta del primer arranque: qué shell abrir por defecto                                                                                                     |
 | `components/TemplateMenu`, `DuckPicture`                                             | El menú de plantillas, cada una dibujada con su patito                                                                                                           |
@@ -1044,6 +1077,7 @@ Una terminal ejecuta lo que se le pide; lo que debe impedir es que algo se ejecu
 - **Historial.** No se recuerda un comando que contenga `password`, `token`, `secret`, `apikey`, `bearer` o similares, ni el que empieza por un espacio.
 - **Instalación.** En Windows el programa queda en una carpeta que solo un administrador puede cambiar.
 - **Piloto automático.** Las reglas se leen en el equipo, sin IA ni internet. Fuera del proyecto, credenciales y comandos destructivos siempre se preguntan. La terminal solo escribe en tu archivo de reglas cuando apruebas una regla o aceptas prepararlo desde un plan, y la ventana nunca nombra archivos: nombra proyectos. Para leer un plan, solo abre un `.md` reciente de la carpeta de planes de Claude Code cuyo nombre acaba como el que muestra el agente.
+- **Extensiones.** La revisión solo lee archivos y nunca cambia la configuración de un agente. Probar un servidor MCP ejecuta su programa, o se conecta a su dirección, solo cuando lo confirmas, y lo detiene al terminar. Buscar vulnerabilidades envía a `api.osv.dev` el nombre, el ecosistema y la versión de cada paquete, solo al pulsar. La ventana nombra cada elemento por un id: los comandos, las direcciones, las claves y las rutas se quedan en el proceso nativo.
 - **Actualizaciones firmadas.** Solo se instala un archivo con la firma de Terminal_Duck (ed25519). La clave pública va dentro de la aplicación y la dirección que consulta es fija: la configuración no puede cambiarla. Consulta por `https`, solo hacia GitHub, y nunca instala una versión igual o más vieja.
 - **Dependencias.** `cargo audit` y `npm audit` no informan de vulnerabilidades en esta versión.
 
@@ -1057,17 +1091,17 @@ Cómo se organiza el trabajo en este repositorio, cómo se compila y cómo se pr
 
 Cada parte de la terminal tiene su rama. Un cambio se hace en la rama de su área, se integra en `develop` y, cuando la versión está probada, pasa a `main`.
 
-| Rama            | Área                                                          | Carpetas                                                                            |
-| --------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `main`          | Versiones publicadas. Solo recibe lo ya probado en `develop`  |                                                                                     |
-| `develop`       | Integración: aquí se juntan las áreas y se prueba el conjunto |                                                                                     |
-| `area/terminal` | Sesiones, shells y comandos entre la ventana y el sistema     | `crates/pty`, `crates/shell`, `src-tauri/src`                                       |
-| `area/config`   | Configuración, temas, plantillas y carpetas de la app         | `crates/config`                                                                     |
-| `area/assist`   | Ayuda al escribir: historial, sugerencias y guía de comandos  | `crates/history`, `ui/src/stores` (`guide`, `inputLine`, `history`), `promptAssist` |
-| `area/tools`    | Herramientas y agentes, SSH, rama de Git, pegado, navegador   | `crates/tools`, `crates/context`, `crates/paste`, `crates/browser`                  |
-| `area/ui`       | Interfaz: pestañas, proyectos, barra lateral, rótulo, atajos  | `ui/src`                                                                            |
-| `area/install`  | Instaladores, guiones de instalación e iconos                 | `install`, `src-tauri/tauri.conf.json`, `src-tauri/windows`, `src-tauri/icons`      |
-| `area/docs`     | Documentación                                                 | `README.md`, `assets`                                                               |
+| Rama            | Área                                                          | Carpetas                                                                                |
+| --------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `main`          | Versiones publicadas. Solo recibe lo ya probado en `develop`  |                                                                                         |
+| `develop`       | Integración: aquí se juntan las áreas y se prueba el conjunto |                                                                                         |
+| `area/terminal` | Sesiones, shells y comandos entre la ventana y el sistema     | `crates/pty`, `crates/shell`, `src-tauri/src`                                           |
+| `area/config`   | Configuración, temas, plantillas y carpetas de la app         | `crates/config`                                                                         |
+| `area/assist`   | Ayuda al escribir: historial, sugerencias y guía de comandos  | `crates/history`, `ui/src/stores` (`guide`, `inputLine`, `history`), `promptAssist`     |
+| `area/tools`    | Herramientas y agentes, SSH, rama de Git, pegado, navegador   | `crates/tools`, `crates/context`, `crates/paste`, `crates/browser`, `crates/extensions` |
+| `area/ui`       | Interfaz: pestañas, proyectos, barra lateral, rótulo, atajos  | `ui/src`                                                                                |
+| `area/install`  | Instaladores, guiones de instalación e iconos                 | `install`, `src-tauri/tauri.conf.json`, `src-tauri/windows`, `src-tauri/icons`          |
+| `area/docs`     | Documentación                                                 | `README.md`, `assets`                                                                   |
 
 Cómo se trabaja:
 
@@ -1105,7 +1139,7 @@ cargo test --workspace
 
 ### Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 451 de la interfaz (Vitest) y 250 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 459 de la interfaz (Vitest) y 300 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
 - **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas y los conjuntos, el rótulo, lo que pliegan los agentes y los fotogramas de los patitos.
@@ -1150,6 +1184,15 @@ crates/
     address.rs             Las direcciones que abre: solo web
     page.rs                Guiones de la página: lectura, objetivo y puntero
     agents.rs              La entrada del navegador en la configuración de cada agente
+  extensions/src/
+    scan.rs                El recorrido por los archivos de cada agente, de la app y del proyecto
+    mcp.rs                 Servidores MCP, en el formato de cada agente
+    plugins.rs             Plugins, catálogos y extensiones
+    skills.rs              Skills y hooks
+    deps.rs                Bibliotecas de un proyecto y sus versiones exactas
+    risk.rs                Qué merece una mirada, y claves ocultas
+    probe.rs               Mensajes para probar un servidor MCP
+    osv.rs                 Consulta a OSV.dev
 
 src-tauri/
   src/main.rs              Arranque, complementos y registro de comandos
@@ -1164,6 +1207,7 @@ src-tauri/
   src/relay.rs             La app como servidor MCP de un agente (--browser-mcp)
   src/agent_setup.rs       Encender o apagar el navegador para agentes
   src/code.rs              Archivos que cambian en la carpeta de una terminal
+  src/extensions.rs        Extensiones: revisar, probar un servidor MCP, buscar vulnerabilidades
   capabilities/            Permisos de la vista principal (build.rs lista los comandos)
   tauri.conf.json          Ventana, política de contenido e instaladores
   windows/installer.nsi    Plantilla del instalador de Windows
