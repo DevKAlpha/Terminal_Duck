@@ -17,6 +17,11 @@ import { doneLabel } from '../stores/attention';
 
 interface TabBarProps {
   tabs: Tab[];
+  /**
+   * The folder each terminal works in, by tab id: `text` after its name,
+   * `path` in full for the tip.
+   */
+  folders: Record<number, { text: string; path: string }>;
   activeId: number | null;
   /** What a new tab can be: shells, agents, installs. */
   menu: MenuGroup[];
@@ -124,12 +129,13 @@ export function TabBar(props: TabBarProps) {
           const agent = props.agents[tab.id];
           const tint = tintStyle(agent);
           const startRename = () => props.onRenaming(tab.id);
+          const folder = props.folders[tab.id];
           const picked = props.picked.includes(tab.id);
           return (
             <div
               key={tab.id}
               style={tint}
-              className={`flex max-w-[16em] min-w-[7em] items-center rounded-t-lg ${
+              className={`flex ${folder ? 'max-w-[24em]' : 'max-w-[16em]'} min-w-[7em] items-center rounded-t-lg ${
                 picked ? 'outline-2 -outline-offset-2 outline-accent' : ''
               } ${
                 tint
@@ -163,7 +169,7 @@ export function TabBar(props: TabBarProps) {
                   aria-selected={selected}
                   aria-controls={`panel-${tab.id}`}
                   data-renames
-                  title={`${picked ? 'Elegida. ' : ''}${agent ? `${AGENT_NAMES[agent] ?? agent} abierto. ` : ''}Doble clic o ${keysOf('rename-tab')} para cambiar el nombre. Ctrl+clic o Mayús+clic para elegir varias.`}
+                  title={`${folder ? `Carpeta: ${folder.path}. ` : ''}${picked ? 'Elegida. ' : ''}${agent ? `${AGENT_NAMES[agent] ?? agent} abierto. ` : ''}Doble clic o ${keysOf('rename-tab')} para cambiar el nombre. Ctrl+clic o Mayús+clic para elegir varias.`}
                   // Ctrl or Shift pick terminals, as in a file manager, to group them.
                   onMouseDown={(event) => {
                     if (event.shiftKey) event.preventDefault();
@@ -179,7 +185,21 @@ export function TabBar(props: TabBarProps) {
                   }}
                   className={`flex h-full min-w-0 flex-1 items-center gap-1.5 pr-1 pl-3 hover:text-fg ${focusRing}`}
                 >
-                  <span className="truncate">{tab.title}</span>
+                  <span className={`truncate ${folder ? 'max-w-[70%] shrink-0' : ''}`}>
+                    {tab.title}
+                  </span>
+                  {folder && (
+                    <>
+                      <span aria-hidden className="shrink-0 opacity-50">
+                        ·
+                      </span>
+                      {/* Right to left only to cut a long path at its start:
+                          the end, the folder it works in, is worth keeping. */}
+                      <span dir="rtl" className="max-w-[12em] min-w-0 truncate opacity-70">
+                        <bdi>{folder.text}</bdi>
+                      </span>
+                    </>
+                  )}
                   {props.look && props.ducks[tab.id] && (
                     <DuckMark duck={props.ducks[tab.id]!} look={props.look} />
                   )}

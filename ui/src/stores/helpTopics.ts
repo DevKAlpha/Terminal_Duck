@@ -77,6 +77,9 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'Mientras un agente de IA está abierto en una terminal, su pestaña y su fila llevan el color del agente. Un shell o un comando del sistema no cambian de color.',
       },
       {
+        text: 'Cada pestaña dice en qué carpeta trabaja, tras su nombre: dentro de su proyecto, desde el proyecto («PowerShell · ui/src»). show_folder = false, en [tabs] del archivo de configuración, la quita.',
+      },
+      {
         text: 'Cambiar de proyecto o de conjunto no detiene nada: lo que corre en los demás sigue corriendo.',
         shortcuts: ['next-project', 'previous-project'],
       },
@@ -170,6 +173,9 @@ export const HELP_TOPICS: HelpTopic[] = [
     items: [
       {
         text: 'Los instalados salen en el menú de terminal nueva. Los que faltan se instalan desde ahí, en una pestaña donde ves el comando.',
+      },
+      {
+        text: 'Claude Code abre su vista clásica: la conversación queda en el historial de la terminal y la barra de desplazamiento la recorre. classic_view = false, en [claude_code] del archivo de configuración, deja elegir a Claude Code.',
       },
       {
         text: 'Puedes añadir cualquier otro agente o herramienta en la configuración, en [[agents]].',
