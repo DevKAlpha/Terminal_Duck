@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   MIN_THUMB,
   edgesOf,
+  linesExtent,
   offsetForDrag,
   offsetToReveal,
+  scrolledBack,
   sidewaysDelta,
   thumbOf,
+  wheelLines,
 } from './scrollbar';
 
 describe('thumbOf', () => {
@@ -94,5 +97,55 @@ describe('sidewaysDelta', () => {
   it('leaves a sideways swipe of a touchpad to the list', () => {
     expect(sidewaysDelta({ deltaX: 40, deltaY: 5, deltaMode: 0 }, 500)).toBe(0);
     expect(sidewaysDelta({ deltaX: 0, deltaY: 0, deltaMode: 0 }, 500)).toBe(0);
+  });
+});
+
+describe('the history of a terminal', () => {
+  it('has no thumb with no history: a fresh shell, or a program that takes the whole screen', () => {
+    const lines = { rows: 30, length: 30, top: 0 };
+    expect(thumbOf(linesExtent(lines, 20), 596)).toBeNull();
+    expect(scrolledBack(lines)).toBe(false);
+  });
+
+  it('puts the thumb at the bottom while the last lines are on screen', () => {
+    const lines = { rows: 30, length: 300, top: 270 };
+    const thumb = thumbOf(linesExtent(lines, 20), 596)!;
+    expect(thumb.size).toBeCloseTo(59.6);
+    expect(thumb.start + thumb.size).toBeCloseTo(596);
+    expect(scrolledBack(lines)).toBe(false);
+  });
+
+  it('knows when the screen is back in the history', () => {
+    expect(scrolledBack({ rows: 30, length: 300, top: 0 })).toBe(true);
+    expect(scrolledBack({ rows: 30, length: 300, top: 269 })).toBe(true);
+  });
+
+  it('drags through the history in lines', () => {
+    const lines = { rows: 30, length: 300, top: 270 };
+    const extent = linesExtent(lines, 20);
+    // From the bottom to the top of the track: the first line.
+    expect(offsetForDrag(270 * 20, -596, extent, 596) / 20).toBe(0);
+    // Half way up the room left by the thumb: half way through the history.
+    const half = offsetForDrag(270 * 20, -(596 - 59.6) / 2, extent, 596) / 20;
+    expect(Math.round(half)).toBe(135);
+  });
+
+  it('moves as much as the wheel over the text: 50 pixels a notch', () => {
+    // A notch down, as Chromium tells it: 120 of the old count, upwards.
+    expect(wheelLines({ deltaY: 100, deltaMode: 0, wheelDeltaY: -120 }, 20)).toBe(2.5);
+    expect(wheelLines({ deltaY: -100, deltaMode: 0, wheelDeltaY: 120 }, 20)).toBe(-2.5);
+    // A touchpad: a part of a line.
+    expect(wheelLines({ deltaY: 4, deltaMode: 0, wheelDeltaY: -4.8 }, 20)).toBeCloseTo(0.1);
+    // Faster with the sensitivity, and five times with Alt.
+    expect(wheelLines({ deltaY: 100, deltaMode: 0, wheelDeltaY: -120 }, 20, 2)).toBe(5);
+    expect(wheelLines({ deltaY: 100, deltaMode: 0, wheelDeltaY: -120, altKey: true }, 20)).toBe(
+      12.5,
+    );
+  });
+
+  it('falls back on the new count where the old one is missing', () => {
+    expect(wheelLines({ deltaY: 120, deltaMode: 0 }, 20)).toBe(7.5);
+    expect(wheelLines({ deltaY: -3, deltaMode: 1 }, 20)).toBe(-7.5);
+    expect(wheelLines({ deltaY: 100, deltaMode: 0, wheelDeltaY: -120 }, 0)).toBe(0);
   });
 });
