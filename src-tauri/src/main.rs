@@ -19,6 +19,7 @@ mod cdp;
 mod code;
 mod commands;
 mod relay;
+mod session;
 mod state;
 mod updates;
 
@@ -98,6 +99,10 @@ fn main() {
             commands::pty_kill,
             commands::session_place,
             commands::open_folder,
+            session::load_session,
+            session::save_session,
+            session::set_agent,
+            session::agent_conversation,
             commands::paths_exist,
             commands::reveal_path,
             commands::image_preview,

@@ -1,9 +1,12 @@
 //! What surrounds a terminal: where it is and what it is working on.
 //!
-//! Today that is the Git branch of a folder. It is read straight from the
-//! files Git keeps, without starting `git`: the answer is needed after every
-//! command, a process per prompt would be slow on Windows, and Git may not
-//! be installed at all.
+//! The Git branch of a folder is read straight from the files Git keeps,
+//! without starting `git`: the answer is needed after every command, a
+//! process per prompt would be slow on Windows, and Git may not be
+//! installed at all. Where Claude Code works is read from the transcripts
+//! it keeps ([`claude`]).
+
+pub mod claude;
 
 use std::fs;
 use std::io::Read;
