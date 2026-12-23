@@ -78,6 +78,13 @@ export interface Config {
     /** The text each shell had on screen, shown dimmed above the new one. */
     restore_screen: boolean;
   };
+  /** The folder each terminal works in, after the name of its tab. */
+  tabs: { show_folder: boolean };
+  /**
+   * Claude Code in its classic view, which leaves the conversation in the
+   * history of the terminal (read when a terminal starts, on the other side).
+   */
+  claude_code: { classic_view: boolean };
   /** Shortcuts the user changed: action (`new-tab`, `paste`…) to its keys (`Ctrl+Alt+T`). */
   shortcuts: Record<string, string>;
 }

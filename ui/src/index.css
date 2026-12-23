@@ -196,7 +196,9 @@ body {
 /*
  * The bar of xterm.js shows only while the pointer is on it, faint. The app
  * draws its own over the same strip (components/terminalScrollbar): the
- * thumb of the lists, which stays while the screen is back in the history.
+ * thumb of the lists, always there while the terminal has history, and
+ * stronger under the pointer, while it moves or while the screen is back
+ * in the history.
  */
 .xterm .xterm-scrollable-element > .scrollbar.vertical {
   display: none;
@@ -221,11 +223,8 @@ body {
   right: 2px;
   width: 5px;
   border-radius: 9999px;
-  background-color: color-mix(in oklab, var(--term-fg) 25%, transparent);
-  opacity: 0;
-  transition:
-    opacity 300ms,
-    background-color 300ms;
+  background-color: color-mix(in oklab, var(--term-fg) 18%, transparent);
+  transition: background-color 300ms;
 }
 
 .term-track:not([data-needed]) > .term-thumb {
@@ -234,12 +233,11 @@ body {
 
 .term-host:hover .term-thumb,
 .term-track[data-back] > .term-thumb,
-.term-track[data-moving] > .term-thumb,
-.term-track[data-dragging] > .term-thumb {
-  opacity: 1;
+.term-track[data-moving] > .term-thumb {
+  background-color: color-mix(in oklab, var(--term-fg) 30%, transparent);
 }
 
-.term-thumb:hover {
+.term-host .term-thumb:hover {
   background-color: color-mix(in oklab, var(--term-fg) 45%, transparent);
 }
 

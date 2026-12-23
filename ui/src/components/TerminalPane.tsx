@@ -102,6 +102,7 @@ import {
   type Snapshot,
 } from '../stores/session';
 import type { SessionAgent } from '../ipc';
+import { usePlaces } from '../stores/places';
 
 /**
  * The part of the user's configuration that xterm.js draws. `seeThrough`
@@ -542,6 +543,8 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
           if (disposed) return;
           placeRef.current = next;
           setPlace(next);
+          // Its tab shows the same folder.
+          usePlaces.getState().set(tab.id, next);
           setNotice(null);
           // What the project here calls for, for the bar of missing tools.
           useTools.getState().setNeeds(tab.id, next?.needs ?? []);
@@ -1104,6 +1107,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       disposed = true;
       // Its text goes with it: the next save leaves it out.
       snapshots.delete(tab.id);
+      usePlaces.getState().set(tab.id, null);
       // Before forget: a closed terminal shows no duck again.
       stopCheering();
       window.clearTimeout(tipTimer);

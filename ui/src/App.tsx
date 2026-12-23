@@ -44,6 +44,7 @@ import {
 } from './stores/settings';
 import { ShellPicker } from './components/ShellPicker';
 import { SAVE_EVERY_MS, fromSession, snapshots, toSessionIn } from './stores/session';
+import { tabFolder, usePlaces } from './stores/places';
 import {
   newTabId,
   nextSetName,
@@ -581,6 +582,22 @@ export function App() {
   );
   // The tab bar shows one project at a time; the sidebar shows all of them.
   const visibleTabs = useMemo(() => tabsOf(tabs, activeProjectId), [tabs, activeProjectId]);
+  // The folder each tab works in, after its name: where its shell or its
+  // agent is, or, until it starts, where the last run left it.
+  const places = usePlaces((state) => state.byTab);
+  const showFolder = config?.tabs?.show_folder ?? true;
+  const folders = useMemo(() => {
+    const byTab: Record<number, { text: string; path: string }> = {};
+    if (!showFolder) return byTab;
+    for (const tab of visibleTabs) {
+      const left = tab.restore?.folder;
+      const folder = places[tab.id] ?? (left ? { path: left, label: left } : null);
+      const project = projects.find((item) => item.id === tab.projectId)?.path ?? null;
+      const text = tabFolder(folder, project);
+      if (folder && text) byTab[tab.id] = { text, path: folder.path };
+    }
+    return byTab;
+  }, [showFolder, visibleTabs, places, projects]);
   const activeProject = projects.find((project) => project.id === activeProjectId);
   const activeSet = sets.find((item) => item.id === activeProjectId);
   // The project of the picked terminals, which a new set would belong to.
@@ -739,6 +756,7 @@ export function App() {
           ducks={ducks}
           look={config?.theme}
           agents={agentsOpen}
+          folders={folders}
           renaming={renaming}
           onRenaming={store.setRenaming}
           onRename={store.rename}
