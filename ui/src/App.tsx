@@ -628,6 +628,9 @@ export function App() {
     style.setProperty('--term-bg', config.theme.background);
     style.setProperty('--term-fg', config.theme.foreground);
     style.setProperty('--term-accent', config.theme.accent);
+    // Red and yellow of the theme, made for its background: what deserves a look.
+    style.setProperty('--term-red', config.theme.ansi[1] ?? '#ff5f56');
+    style.setProperty('--term-yellow', config.theme.ansi[3] ?? '#f2c744');
   }, [config]);
 
   return (

@@ -129,6 +129,8 @@
   --term-bg: #000000;
   --term-fg: #ffffff;
   --term-accent: #4d8dff;
+  --term-red: #ff5f56;
+  --term-yellow: #f2c744;
 }
 
 /* Expose them as Tailwind colours: bg-bg, text-fg, border-accent, bg-fg/10... */
@@ -136,6 +138,8 @@
   --color-bg: var(--term-bg);
   --color-fg: var(--term-fg);
   --color-accent: var(--term-accent);
+  --color-danger: var(--term-red);
+  --color-caution: var(--term-yellow);
 }
 
 html,

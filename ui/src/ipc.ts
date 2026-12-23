@@ -648,3 +648,126 @@ export const codeRead = (id: number) => invoke<string>('code_read', { id });
 
 export const onCodeChanged = (handler: (change: CodeChange) => void): Promise<UnlistenFn> =>
   listen<CodeChange>('code-changed', (event) => handler(event.payload));
+
+/** How much a finding about something installed matters. */
+export type Level = 'info' | 'warning' | 'danger';
+
+/** Something that deserves a look; `code` names it, `detail` what it is about (never a secret). */
+export interface Finding {
+  level: Level;
+  code: string;
+  detail?: string;
+}
+
+/** Something the user added from third parties: an MCP server, a plugin, a skill… */
+export interface Installed {
+  /** Names it in later requests; means nothing after the next scan. */
+  id: string;
+  kind:
+    | 'mcp'
+    | 'plugin'
+    | 'marketplace'
+    | 'skill'
+    | 'hook'
+    | 'extension'
+    | 'agent'
+    | 'program'
+    | 'background'
+    | 'rules';
+  name: string;
+  agent: 'claude' | 'codex' | 'gemini' | 'opencode' | 'copilot' | null;
+  scope: 'user' | 'project' | 'local' | 'managed' | 'plugin' | 'extension' | 'app';
+  /** The plugin or extension it comes with. */
+  via: string | null;
+  /** What it runs or reaches, keys masked; or what it is for. */
+  detail: string | null;
+  source: string | null;
+  version: string | null;
+  enabled: boolean | null;
+  /** The file that declares it, short. */
+  file: string | null;
+  warnings: Finding[];
+  can_probe: boolean;
+}
+
+/** A library a manifest of the project names. */
+export interface Dependency {
+  name: string;
+  declared: string | null;
+  version: string | null;
+  dev: boolean;
+  warnings: Finding[];
+}
+
+export type Ecosystem = 'npm' | 'crates.io' | 'PyPI' | 'Packagist' | 'Go';
+
+/** The libraries of one manifest of the project. */
+export interface Library {
+  id: string;
+  file: string;
+  ecosystem: Ecosystem;
+  direct: Dependency[];
+  /** Every package of its lock file, the ones the others bring included. */
+  total: number;
+  warnings: Finding[];
+}
+
+/** What a scan of the installed found. */
+export interface InstalledReport {
+  project: string | null;
+  mcp: Installed[];
+  plugins: Installed[];
+  app: Installed[];
+  libraries: Library[];
+  unreadable: { file: string; reason: string }[];
+}
+
+/** What trying an MCP server found. */
+export interface Probe {
+  ok: boolean;
+  code:
+    | 'answers'
+    | 'streams'
+    | 'needs_login'
+    | 'no_answer'
+    | 'exited'
+    | 'not_started'
+    | 'refused'
+    | 'http_error'
+    | 'unreachable';
+  server: string | null;
+  tools: string[];
+  detail: string | null;
+}
+
+/** A known vulnerability of a package. */
+export interface Vuln {
+  id: string;
+  summary: string | null;
+  severity: 'critical' | 'high' | 'moderate' | 'low' | null;
+  fixed: string[];
+  aliases: string[];
+}
+
+export interface VulnReport {
+  checked: number;
+  /** By the id of a library or an item: its packages with known vulnerabilities. */
+  found: Record<string, { name: string; version: string; vulns: Vuln[] }[]>;
+  without_details: number;
+}
+
+/**
+ * Reads what the user added from third parties, for project `projectId` or,
+ * without one, for the folder of terminal `id`. Only files are read.
+ */
+export const extensionsScan = (projectId: string | null, id: number | null) =>
+  invoke<InstalledReport>('extensions_scan', { projectId, id });
+
+/** Starts MCP server `itemId` as its agent would (or reaches it), asks for its tools, stops it. */
+export const extensionsProbe = (itemId: string) => invoke<Probe>('extensions_probe', { itemId });
+
+/** Asks OSV.dev which packages of the last scan have known vulnerabilities. */
+export const extensionsVulns = () => invoke<VulnReport>('extensions_vulns');
+
+/** Shows the file that declares `itemId` selected in its folder. */
+export const extensionsReveal = (itemId: string) => invoke<void>('extensions_reveal', { itemId });
