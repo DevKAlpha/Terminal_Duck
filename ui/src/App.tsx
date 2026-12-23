@@ -13,8 +13,10 @@ import { Welcome } from './components/Welcome';
 import { ToolsBar } from './components/ToolsBar';
 import { UpdateButton } from './components/UpdateButton';
 import {
+  duckbordCard,
   loadSession,
   loadWorkspace,
+  onDuckbordCard,
   openConfigFile,
   pickFolder,
   saveSession,
@@ -28,6 +30,7 @@ import {
   type ShellProfile,
   type Template,
 } from './ipc';
+import { agentOfProject, isCardLink, taskCommand, useDuckbord } from './stores/duckbord';
 import { useHistory } from './stores/history';
 import { sshCommand, useRemote } from './stores/remote';
 import { matchShortcut, type ShortcutHit } from './stores/shortcuts';
@@ -64,6 +67,7 @@ import { setAttention } from './ipc';
 import { PANEL_STEP, PANEL_WIDTH, useSidePanel } from './stores/sidePanel';
 import { closingChoices, useClosing } from './stores/closing';
 import { useSessions } from './stores/sessions';
+import { programOf } from './stores/working';
 
 /**
  * Opens a terminal in the project on screen, with `shell` or with the
@@ -232,6 +236,43 @@ function connectTo(target: string) {
   if (command) openTab(undefined, { title: target.trim(), initialCommand: command });
 }
 
+/**
+ * Opens a terminal in the project linked to `board` with its agent typed and
+ * the card as its task. It waits for the user's Enter: a card can be sent
+ * here by a link, and anyone can write a link.
+ */
+function workOnCard(board: string, card: string) {
+  const { projects, tabs, selectProject } = useTabs.getState();
+  const tell = useDuckbord.getState().setNotice;
+  const show = (notice: string) => {
+    tell(notice);
+    useSidePanel.getState().setView('duckbord');
+    useSidePanel.getState().setOpen(true);
+  };
+  const project = projects.find((item) => item.duckbord?.board === board);
+  if (!project)
+    return show(
+      'Ningún proyecto está enlazado al tablero de esa tarjeta. Abre el suyo y enlázalo aquí.',
+    );
+  const agent = agentOfProject(tabs, useTools.getState().agents, project.id);
+  const typed = agent && taskCommand(programOf(agent.command), card);
+  if (!agent || !typed) return show('No hay ningún agente de IA instalado para esa tarjeta.');
+  tell(null);
+  selectProject(project.id);
+  openTab(undefined, {
+    title: `${agent.name} · ${/^\d+$/.test(card) ? `#${card}` : 'tarjeta'}`,
+    typed,
+  });
+}
+
+/** Works on the card DuckBord asked for, if there is one. */
+async function takeCard() {
+  const link = await duckbordCard().catch(() => null);
+  if (!link || !isCardLink(link)) return;
+  if (useTools.getState().agents.length === 0) await useTools.getState().refresh();
+  workOnCard(link.board, link.card);
+}
+
 /** What this machine has can change while the window is in the background. */
 const refreshMachine = () => {
   refreshTools();
@@ -272,6 +313,8 @@ async function start() {
   if (needsShellChoice(config, shells)) useSettings.getState().setShellChoice(true);
   else if (!broughtBack) openTab();
   refreshMachine();
+  void onDuckbordCard(() => void takeCard());
+  void takeCard();
 }
 
 /** The shell chosen in the first start: it becomes the default and opens. */
@@ -918,6 +961,7 @@ export function App() {
         />
       )}
       <SidePanel
+        onWork={workOnCard}
         activeId={activeId}
         covered={guideOpen || helpOpen || closing !== null}
         fontFamily={config?.font.family}

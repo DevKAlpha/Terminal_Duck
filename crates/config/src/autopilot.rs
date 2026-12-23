@@ -30,7 +30,9 @@ pub const AUTOPILOT_PLAN_TEMPLATE: &str = include_str!("autopilot-plan.md");
 pub const AUTOPILOT_FILE_MAX: u64 = 256 * 1024;
 
 /// The actions a rule can name.
-const ACTIONS: [&str; 6] = ["editar", "crear", "borrar", "leer", "comando", "web"];
+const ACTIONS: [&str; 7] = [
+    "editar", "crear", "borrar", "leer", "comando", "web", "duckbord",
+];
 
 /// A section of the rules file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

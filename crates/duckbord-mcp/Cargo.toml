@@ -1,0 +1,38 @@
+# Copied from DuckBord_MCP by scripts/duckbord-mcp.mjs. Change it there.
+# Commit: 7fe8769c8808e1a2510d0cd6120512dfa475732fd55169a6a15e4b60e947c86a
+
+[package]
+name = "duckbord-mcp"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+description = "DuckBord for AI agents and terminals: an MCP server and a command."
+repository = "https://github.com/DevKAlpha/DuckBord_MCP"
+publish = false
+
+[lib]
+name = "duckbord_mcp"
+
+[dependencies]
+getrandom = "0.4"
+hmac = "0.13"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.11"
+tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-registry = "0.101"
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_System_Console",
+  "Win32_System_Threading",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+undocumented_unsafe_blocks = "deny"

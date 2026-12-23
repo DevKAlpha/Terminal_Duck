@@ -73,8 +73,11 @@ pub fn list_programs(state: State<'_, AppState>, shell_id: String) -> Option<Vec
 /// The PATH a tab of `shell` starts with, or `None` to inherit the one of
 /// this process.
 fn search_path(state: &AppState, shell: &ShellProfile) -> Option<OsString> {
-    // A tool installed after the app started must work in the next tab.
-    let fresh = term_tools::fresh_path();
+    // A tool installed after the app started must work in the next tab. The
+    // app's own folder goes last: `duckbord` is there.
+    let fresh = term_tools::fresh_path()
+        .or_else(|| std::env::var_os("PATH"))
+        .map(|path| with_folder(path, own_folder().as_deref()));
     // Linux commands in the shells of Windows: the Unix tools of Git go
     // last, so they never take the place of a Windows program.
     let tools = state
@@ -90,6 +93,11 @@ fn search_path(state: &AppState, shell: &ShellProfile) -> Option<OsString> {
         }
         None => fresh,
     }
+}
+
+/// The folder this program is in.
+fn own_folder() -> Option<PathBuf> {
+    Some(std::env::current_exe().ok()?.parent()?.to_path_buf())
 }
 
 /// `path` followed by `folder`, when there is one and it is not there yet.

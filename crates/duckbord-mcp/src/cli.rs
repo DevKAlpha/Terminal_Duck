@@ -1,0 +1,182 @@
+//! `duckbord` in a terminal, for people and for scripts. Everything goes
+//! through the same tools as the agents.
+
+use std::io::{self, IsTerminal, Write};
+use std::process::ExitCode;
+
+use serde_json::{json, Map, Value};
+
+use crate::config::Web as WebConfig;
+use crate::server::Server;
+use crate::{hub, project, protocol, web};
+
+/// How the terminal signs its changes.
+const NAME: &str = "Terminal";
+
+const HELP: &str = "\
+duckbord: tus tableros de DuckBord desde la terminal y para agentes de IA
+
+  duckbord boards                       Lista los tableros
+  duckbord board [tablero]              Muestra un tablero
+  duckbord card <tablero> <#n>          Muestra una tarjeta
+  duckbord find <texto>                 Busca tarjetas en todos los tableros
+  duckbord add <tablero> <columna> <título>
+                                        Crea una tarjeta
+  duckbord move <tablero> <#n> <columna>
+                                        Mueve una tarjeta
+  duckbord comment <tablero> <#n> <texto>
+                                        Comenta una tarjeta
+  duckbord undo <tablero>               Deshace el último cambio hecho desde aquí
+  duckbord backup <tablero>             Guarda una copia completa
+  duckbord call <herramienta> [json]    Usa cualquier herramienta de los agentes
+
+  duckbord mcp                          Servidor MCP (lo inicia el agente)
+  duckbord mcp config                   Cómo añadirlo a cada agente
+
+  duckbord web pair                     Permite usar los tableros del navegador
+  duckbord web status                   Dice si está permitido
+  duckbord web off                      Deja de permitirlo
+
+  --web                                 Usa el navegador en vez de la app
+
+  <tablero> es su nombre o su id. Un punto es el tablero enlazado al proyecto
+  de esta carpeta, el mismo que se usa si no escribes ninguno.
+";
+
+/// Runs the command in `args` (without the name of the program).
+pub fn run(args: Vec<String>) -> ExitCode {
+    let mut args = args;
+    let on_web = args
+        .iter()
+        .position(|arg| arg == "--web")
+        .map(|at| args.remove(at));
+    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+    let tool = |name: &str, args: Value| tool(name, args, on_web.is_some());
+    let change = |board: &str, change: Value| {
+        tool("cards_edit", json!({ "board": board, "changes": [change] }))
+    };
+    match words[..] {
+        ["mcp"] => {
+            protocol::serve(io::stdin().lock(), io::stdout(), Server::default());
+            ExitCode::SUCCESS
+        }
+        ["mcp", "config"] => say(&mcp_config()),
+        ["hub"] => match hub::run() {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => fail(&error.to_string()),
+        },
+        ["web", "pair"] => {
+            println!("Acepta en la página de DuckBord que se abre en tu navegador…");
+            match web::pair() {
+                Ok(()) => say("Listo: los agentes ya pueden usar los tableros de ese navegador."),
+                Err(error) => fail(&error),
+            }
+        }
+        ["web", "off"] => {
+            let mut config = WebConfig::load();
+            config.turn_off();
+            match config.save() {
+                Ok(()) => say("Los agentes ya no pueden usar los tableros del navegador."),
+                Err(error) => fail(&format!("No se pudo guardar: {error}")),
+            }
+        }
+        ["web", "status"] => say(if WebConfig::load().is_paired() {
+            "Permitido: los agentes pueden usar los tableros del navegador."
+        } else {
+            "No permitido. Actívalo con «duckbord web pair»."
+        }),
+        ["boards"] => tool("boards_list", json!({})),
+        ["board"] => tool("board_read", json!({})),
+        ["board", board] => tool("board_read", json!({ "board": board })),
+        ["card", board, card] => tool("card_read", json!({ "board": board, "card": card })),
+        ["find", ref text @ ..] if !text.is_empty() => {
+            tool("cards_find", json!({ "text": text.join(" ") }))
+        }
+        ["add", board, column, ref title @ ..] if !title.is_empty() => change(
+            board,
+            json!({ "do": "create", "to": column, "title": title.join(" ") }),
+        ),
+        ["move", board, card, column] => {
+            change(board, json!({ "do": "move", "card": card, "to": column }))
+        }
+        ["comment", board, card, ref text @ ..] if !text.is_empty() => change(
+            board,
+            json!({ "do": "comment", "card": card, "text": text.join(" ") }),
+        ),
+        ["undo", board] => tool("board_undo", json!({ "board": board })),
+        ["backup", board] => tool("board_backup", json!({ "board": board })),
+        ["call", name] => tool(name, json!({})),
+        ["call", name, args] => match serde_json::from_str::<Map<String, Value>>(args) {
+            Ok(args) => tool(name, Value::Object(args)),
+            Err(error) => fail(&format!("El JSON no es válido: {error}")),
+        },
+        ["--version" | "-V"] => say(&format!("duckbord {}", env!("CARGO_PKG_VERSION"))),
+        [] | ["help" | "--help" | "-h"] => say(HELP.trim_end()),
+        _ => fail(&format!("No conozco esa orden.\n\n{}", HELP.trim_end())),
+    }
+}
+
+fn say(text: &str) -> ExitCode {
+    // Whoever reads may stop halfway (`| head`): that is not an error.
+    let _ = writeln!(io::stdout(), "{text}");
+    ExitCode::SUCCESS
+}
+
+fn fail(text: &str) -> ExitCode {
+    let _ = writeln!(io::stderr(), "{text}");
+    ExitCode::FAILURE
+}
+
+fn tool(name: &str, args: Value, on_web: bool) -> ExitCode {
+    let Value::Object(mut args) = args else {
+        return fail("Los argumentos son un objeto JSON.");
+    };
+    if args.get("board") == Some(&json!(".")) {
+        if project::link().is_none() {
+            return fail("Esta carpeta no está en un proyecto enlazado a un tablero.");
+        }
+        args.remove("board");
+    }
+    let server = Server::default();
+    if on_web
+        && server
+            .catalog()
+            .tool(name)
+            .is_some_and(|tool| tool.takes("place"))
+    {
+        args.insert("place".into(), json!("web"));
+    }
+    match server.run(NAME, name, args) {
+        None => fail("No hay ninguna herramienta con ese nombre."),
+        Some((reply, _)) if reply.failed => fail(&reply.text),
+        Some((reply, _)) => {
+            // The marks are for agents; a person does not need them.
+            let people = io::stdout().is_terminal();
+            let text = reply.text;
+            say(&if people { without_marks(&text) } else { text })
+        }
+    }
+}
+
+fn without_marks(text: &str) -> String {
+    text.lines()
+        .filter(|line| !matches!(line.trim(), "<board-content>" | "</board-content>"))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// How to add this program to the agents that Terminal_Duck does not set up.
+fn mcp_config() -> String {
+    let path = std::env::current_exe()
+        .map(|path| path.display().to_string())
+        .unwrap_or_else(|_| "duckbord".into());
+    let quoted = json!(path);
+    format!(
+        "Claude Code:\n  claude mcp add --scope user duckbord -- \"{path}\" mcp\n\n\
+         Codex:\n  codex mcp add duckbord -- \"{path}\" mcp\n\n\
+         Gemini (~/.gemini/settings.json), Copilot (~/.copilot/mcp-config.json), Cursor (~/.cursor/mcp.json):\n  \
+         {{ \"mcpServers\": {{ \"duckbord\": {{ \"command\": {quoted}, \"args\": [\"mcp\"] }} }} }}\n\n\
+         OpenCode (~/.config/opencode/opencode.json):\n  \
+         {{ \"mcp\": {{ \"duckbord\": {{ \"type\": \"local\", \"command\": [{quoted}, \"mcp\"] }} }} }}"
+    )
+}

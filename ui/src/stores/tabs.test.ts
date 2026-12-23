@@ -273,6 +273,25 @@ describe('saved layout', () => {
     expect(store().projects[0]!.start).toBeUndefined();
   });
 
+  it('keeps the board of DuckBord linked to a project, until it is unlinked', () => {
+    const board = { board: 'b1', name: 'Web', web: true };
+    store().restore({ projects: [{ ...saved.projects[0]!, duckbord: board }] });
+    expect(toWorkspace(store()).projects[0]!.duckbord).toEqual(board);
+
+    store().setProjectBoard('p1', { board: 'b2', name: 'Red' });
+    expect(toWorkspace(store()).projects[0]!.duckbord).toEqual({ board: 'b2', name: 'Red' });
+    store().setProjectBoard('p1', null);
+    expect(toWorkspace(store())).toEqual(saved);
+  });
+
+  it('does not save a command that was only typed', () => {
+    addProject('web');
+    store().open(shell('pwsh'), { title: '#1', typed: 'claude "x"' });
+
+    expect(store().tabs[0]!.typed).toBe('claude "x"');
+    expect(JSON.stringify(toWorkspace(store()))).not.toContain('claude');
+  });
+
   it('saves projects with their terminals, and what it restored comes back equal', () => {
     store().restore(saved);
 

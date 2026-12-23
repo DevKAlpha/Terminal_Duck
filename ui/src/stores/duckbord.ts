@@ -1,0 +1,113 @@
+/**
+ * DuckBord, the user's Kanban boards, in the terminal: whether the agents
+ * have them, and how to start one on a card.
+ *
+ * The board of each project is kept with the project (see `tabs.ts`), where
+ * the `duckbord` program reads it too.
+ */
+import { create } from 'zustand';
+import type { AgentStatus, CardLink } from '../ipc';
+import { programOf } from './working';
+import type { Tab } from './tabs';
+
+const AGENTS_KEY = 'terminal:duckbord-agents';
+
+function readAgents(): boolean {
+  try {
+    return localStorage.getItem(AGENTS_KEY) === '1';
+  } catch {
+    // Storage can be blocked, or missing outside a browser.
+    return false;
+  }
+}
+
+interface DuckbordState {
+  /** The installed agents have the boards among their tools. */
+  agents: boolean;
+  /** What to tell the user about the last card DuckBord sent here. */
+  notice: string | null;
+  setAgents: (on: boolean) => void;
+  setNotice: (notice: string | null) => void;
+}
+
+export const useDuckbord = create<DuckbordState>()((set) => ({
+  agents: readAgents(),
+  notice: null,
+  setAgents: (agents) => {
+    try {
+      localStorage.setItem(AGENTS_KEY, agents ? '1' : '0');
+    } catch {
+      // Remembered for this run only.
+    }
+    set({ agents });
+  },
+  setNotice: (notice) => set({ notice }),
+}));
+
+/** How each agent takes the first message of a conversation that goes on. */
+const WITH_TASK: Record<string, (task: string) => string> = {
+  claude: (task) => `claude ${task}`,
+  codex: (task) => `codex ${task}`,
+  gemini: (task) => `gemini -i ${task}`,
+  opencode: (task) => `opencode --prompt ${task}`,
+  copilot: (task) => `copilot -i ${task}`,
+};
+
+/** What DuckBord calls a card or a board: nothing a shell could read as an order. */
+const ID = /^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$/;
+
+/**
+ * The command that starts `program` on a card. Only the card's number (or
+ * its id) goes in it, never its title: a title is written by anyone in the
+ * team, and this text goes to a shell. The agent reads the rest by itself.
+ */
+export function taskCommand(program: string, card: string): string | null {
+  const build = WITH_TASK[program];
+  if (!build || !ID.test(card)) return null;
+  const name = /^\d+$/.test(card) ? `#${card}` : card;
+  return build(`"Trabaja en la tarjeta ${name} del tablero de este proyecto en DuckBord"`);
+}
+
+/**
+ * The agent a project works with: the one its terminals run, the last one
+ * first; else the first one installed.
+ */
+export function agentOfProject(
+  tabs: Pick<Tab, 'projectId' | 'initialCommand'>[],
+  agents: AgentStatus[],
+  projectId: string,
+): AgentStatus | null {
+  const usable = agents.filter((agent) => agent.installed && programOf(agent.command) in WITH_TASK);
+  const own = tabs
+    .filter((tab) => tab.projectId === projectId && tab.initialCommand)
+    .map((tab) => programOf(tab.initialCommand!))
+    .reverse();
+  for (const program of own) {
+    const found = usable.find((agent) => programOf(agent.command) === program);
+    if (found) return found;
+  }
+  return usable[0] ?? null;
+}
+
+/** Whether a link names a board and a card, and nothing else. */
+export const isCardLink = (link: CardLink) => ID.test(link.board) && ID.test(link.card);
+
+/** Whether the answer is that there is no such board. */
+export const isGone = (error: string) => /^No board called/.test(error);
+
+/** Why DuckBord could not be used, for the user: the original is for agents. */
+export function duckbordProblem(error: string): string {
+  if (/does not know about AI agents/.test(error))
+    return 'Este DuckBord es anterior a los agentes. Actualízalo y vuelve a intentarlo.';
+  if (/is not installed/.test(error)) return 'DuckBord no está instalado en este equipo.';
+  if (/does not let AI agents use DuckBord/.test(error))
+    return 'En DuckBord dijiste que no. Se cambia en su menú Archivo (pulsa Alt para verlo).';
+  if (/is asking the person, in a dialog/.test(error))
+    return 'DuckBord te pregunta si lo permites, en una ventana suya.';
+  if (/cannot use DuckBord on the web yet/.test(error))
+    return 'Falta permitir los tableros de la web.';
+  if (/not open in the browser that was paired/.test(error))
+    return 'DuckBord no está abierto en el navegador que enlazaste.';
+  if (isGone(error)) return 'El tablero enlazado ya no está. Elige otro.';
+  return `DuckBord no respondió como se esperaba: ${error}`;
+}

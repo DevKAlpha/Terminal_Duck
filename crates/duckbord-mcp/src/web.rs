@@ -1,0 +1,150 @@
+//! DuckBord open in the browser, through the hub (hub.rs).
+
+use std::io::{self, Write};
+use std::net::{Ipv4Addr, SocketAddr, TcpStream};
+use std::sync::Mutex;
+use std::thread;
+use std::time::{Duration, Instant};
+
+use serde_json::{json, Value};
+
+use crate::config::Web as Config;
+use crate::desktop::{CALL, LATE, LOST};
+use crate::hub::{GREETING, PORT};
+use crate::link::{Answer, Conversation, Kind, Lost};
+use crate::system;
+
+const SITE: &str = "https://devkalpha.github.io/DuckBord/";
+const NOT_PAIRED: &str = "Agents cannot use DuckBord on the web yet. The person has to run `duckbord web pair` in a terminal once, or turn it on in Terminal_Duck.";
+const NO_PAGE: &str = "DuckBord is not open in the browser that was paired. It was opened: if the person sees another browser, they should open DuckBord in the paired one. Then try again.";
+
+/// Where DuckBord on the web is; the released program knows only one.
+fn site() -> String {
+    if cfg!(debug_assertions) {
+        if let Ok(site) = std::env::var("DUCKBORD_SITE") {
+            return format!("{site}/");
+        }
+    }
+    SITE.into()
+}
+
+fn connect(agent: &str, key: [u8; 32]) -> io::Result<Conversation> {
+    let hub = SocketAddr::from((Ipv4Addr::LOCALHOST, PORT));
+    let mut stream = TcpStream::connect_timeout(&hub, Duration::from_millis(500))?;
+    stream.set_nodelay(true)?;
+    stream.write_all(GREETING)?;
+    Conversation::start(stream, key, agent)
+}
+
+/// Talks to the hub, starting it if it is not there.
+fn conversation(agent: &str) -> Result<Conversation, String> {
+    let key = Config::load().hub_key().ok_or(NOT_PAIRED)?;
+    if let Ok(found) = connect(agent, key) {
+        return Ok(found);
+    }
+    start_hub().map_err(|error| format!("The link with the browser did not start: {error}"))?;
+    let until = Instant::now() + Duration::from_secs(3);
+    loop {
+        match connect(agent, key) {
+            Ok(found) => return Ok(found),
+            Err(error) if Instant::now() > until => {
+                return Err(format!(
+                    "The link with the browser is not there ({error}). Another program may be using port {PORT}."
+                ))
+            }
+            Err(_) => thread::sleep(Duration::from_millis(30)),
+        }
+    }
+}
+
+pub fn start_hub() -> io::Result<()> {
+    system::start(&system::own_program()?, &["hub"])
+}
+
+#[derive(Debug, Default)]
+pub struct Web {
+    kept: Mutex<Option<Conversation>>,
+    /// When DuckBord was last opened: not one more tab for every call.
+    opened: Mutex<Option<Instant>>,
+}
+
+impl Web {
+    pub fn call(&self, agent: &str, kind: Kind, name: &str, args: &Value) -> Answer {
+        let answer = self.ask(agent, kind, name, args);
+        if answer.data["noPage"] != json!(true) {
+            return answer;
+        }
+        {
+            let mut opened = self.opened.lock().unwrap_or_else(|e| e.into_inner());
+            if opened.is_none_or(|at| at.elapsed() > Duration::from_secs(120)) {
+                *opened = Some(Instant::now());
+                let _ = system::open_in_browser(&site());
+            }
+        }
+        // The hub waits a little for the page each time.
+        for _ in 0..3 {
+            let answer = self.ask(agent, kind, name, args);
+            if answer.data["noPage"] != json!(true) {
+                return answer;
+            }
+        }
+        Answer::failed(NO_PAGE)
+    }
+
+    fn ask(&self, agent: &str, kind: Kind, name: &str, args: &Value) -> Answer {
+        // The person may have turned it off since the last call.
+        if !Config::load().is_paired() {
+            return Answer::failed(NOT_PAIRED);
+        }
+        loop {
+            let kept = self.kept.lock().unwrap_or_else(|e| e.into_inner()).take();
+            let reused = kept.is_some();
+            let mut talk = match kept.map_or_else(|| conversation(agent), Ok) {
+                Ok(talk) => talk,
+                Err(text) => return Answer::failed(text),
+            };
+            match talk.call(kind, name, args, CALL) {
+                Ok(answer) => {
+                    *self.kept.lock().unwrap_or_else(|e| e.into_inner()) = Some(talk);
+                    return answer;
+                }
+                Err(Lost::NotSent) if reused => {}
+                Err(Lost::NotSent | Lost::Unknown) => return Answer::failed(LOST),
+                Err(Lost::Late) => return Answer::failed(LATE),
+            }
+        }
+    }
+
+    /// Whether the paired page is open right now. Starts nothing.
+    pub fn is_open(&self, agent: &str) -> bool {
+        let Some(key) = Config::load().hub_key() else {
+            return false;
+        };
+        connect(agent, key).is_ok_and(|mut talk| {
+            talk.call(Kind::Own, "status", &json!({}), Duration::from_secs(2))
+                .is_ok_and(|answer| answer.data["page"] == json!(true))
+        })
+    }
+}
+
+/// Opens DuckBord with a new pairing link and waits for the person's yes.
+pub fn pair() -> Result<(), String> {
+    let write = |error: io::Error| format!("No se pudo guardar el permiso: {error}");
+    let mut config = Config::load();
+    let before = config.page_key();
+    let key = config.start_pairing();
+    config.save().map_err(write)?;
+    start_hub().map_err(|error| format!("No se pudo iniciar el enlace: {error}"))?;
+    // After the #, so the key never leaves the browser.
+    system::open_in_browser(&format!("{}#/agents/{key}", site()))
+        .map_err(|error| format!("No se pudo abrir el navegador: {error}"))?;
+    let until = Instant::now() + Duration::from_secs(crate::config::PAIRING_SECONDS);
+    while Instant::now() < until {
+        thread::sleep(Duration::from_millis(500));
+        let now = Config::load().page_key();
+        if now.is_some() && now != before {
+            return Ok(());
+        }
+    }
+    Err("Nadie aceptó en el navegador. Vuelve a intentarlo con «duckbord web pair».".into())
+}

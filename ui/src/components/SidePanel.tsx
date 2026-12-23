@@ -21,6 +21,7 @@ import {
 } from '../ipc';
 import { panelTextSize } from '../stores/settings';
 import { useSessions } from '../stores/sessions';
+import { useTabs } from '../stores/tabs';
 import {
   changedLines,
   panelWidthIn,
@@ -28,6 +29,7 @@ import {
   useSidePanel,
   type CodeFile,
 } from '../stores/sidePanel';
+import { DuckbordView } from './DuckbordView';
 
 /** How often the folder of the terminal in front is asked for: the shell may have moved. */
 const WATCH_EVERY_MS = 3000;
@@ -44,6 +46,8 @@ interface SidePanelProps {
   covered: boolean;
   fontFamily?: string;
   fontSize?: number;
+  /** Opens a terminal with the project's agent ready to work on a card of DuckBord. */
+  onWork: (board: string, card: string) => void;
 }
 
 /**
@@ -51,12 +55,19 @@ interface SidePanelProps {
  * opens a tab of the browser opens the panel too; it draws nothing while
  * closed.
  */
-export function SidePanel({ activeId, covered, fontFamily, fontSize }: SidePanelProps) {
+export function SidePanel({ activeId, covered, fontFamily, fontSize, onWork }: SidePanelProps) {
   const panel = useSidePanel();
   // The app knows the terminal by its shell session.
   const session = useSessions((state) =>
     activeId === null ? null : (state.byTab[activeId] ?? null),
   );
+  // With no terminal open, the project on screen.
+  const projectId = useTabs((state) => {
+    const active = state.tabs.find((tab) => tab.id === activeId);
+    if (active) return active.projectId;
+    const group = state.sets.find((item) => item.id === state.activeProjectId);
+    return group ? group.projectId : state.activeProjectId;
+  });
   const windows = onWindows();
   const [folder, setFolder] = useState<string | null>(null);
   const [reports, setReports] = useState<AgentReport[] | null>(null);
@@ -161,6 +172,11 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize }: SidePanel
             selected={panel.view === 'code'}
             onSelect={() => panel.setView('code')}
           />
+          <PanelTab
+            label="DuckBord"
+            selected={panel.view === 'duckbord'}
+            onSelect={() => panel.setView('duckbord')}
+          />
           {panel.tabs.map((each) => (
             <PanelTab
               key={each.id}
@@ -251,6 +267,9 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize }: SidePanel
 
       {tab ? (
         <BrowserView key={tab.id} tab={tab} covered={covered} />
+      ) : panel.view === 'duckbord' ? (
+        // Another project, another board: it starts again.
+        <DuckbordView key={projectId ?? ''} projectId={projectId} onWork={onWork} />
       ) : (
         <CodeView
           folder={session === null ? null : folder}

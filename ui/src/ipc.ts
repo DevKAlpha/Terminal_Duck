@@ -137,6 +137,15 @@ export interface SavedTerminal {
   folder?: string | null;
 }
 
+/** A board of DuckBord linked to a project. */
+export interface BoardLink {
+  board: string;
+  /** Its name when it was linked. */
+  name: string;
+  /** It is in DuckBord on the web, in the user's browser. */
+  web?: boolean;
+}
+
 /** The saved projects, each with its sets, as the Rust side stores them. */
 export interface Workspace {
   projects: {
@@ -145,6 +154,8 @@ export interface Workspace {
     path: string;
     /** Folder its new terminals start in, when the user chose one other than `path`. */
     start?: string | null;
+    /** The board of DuckBord the user linked to it. */
+    duckbord?: BoardLink | null;
     /** Terminals of the project outside its sets. */
     terminals: SavedTerminal[];
     /** Terminals of the project the user grouped. */
@@ -648,3 +659,67 @@ export const codeRead = (id: number) => invoke<string>('code_read', { id });
 
 export const onCodeChanged = (handler: (change: CodeChange) => void): Promise<UnlistenFn> =>
   listen<CodeChange>('code-changed', (event) => handler(event.payload));
+
+/** A card of DuckBord, as the side panel shows it. */
+export interface BoardCard {
+  id: string;
+  number: number | null;
+  title: string;
+  /** The day it is due, `2026-05-01`. */
+  due: string | null;
+  late: boolean;
+  labels: { name: string; color: string }[];
+}
+
+export interface BoardColumn {
+  title: string;
+  /** The most cards it should have, or `null`. */
+  limit: number | null;
+  count: number;
+  /** The first ones: `count` says how many there are. */
+  cards: BoardCard[];
+}
+
+/** The boards of DuckBord, and one of them as it is now. */
+export interface DuckbordState {
+  boards: { id: string; name: string }[];
+  board: { id: string; name: string; columns: BoardColumn[] } | null;
+}
+
+/**
+ * The boards of DuckBord and, with `board`, its columns and cards. `web` asks
+ * the one in the user's browser. `null` when DuckBord is closed, unless
+ * `start` says to open it.
+ */
+export const duckbordView = (board: string | null, web: boolean, start: boolean) =>
+  invoke<DuckbordState | null>('duckbord_view', { board, web, start });
+
+/** Brings DuckBord to the front, at `board`. */
+export const duckbordShow = (board: string | null, web: boolean) =>
+  invoke<void>('duckbord_show', { board, web });
+
+/** Gives the boards to the installed agents and to every terminal, or takes them back. */
+export const duckbordAgentsSet = (on: boolean) =>
+  invoke<AgentReport[]>('duckbord_agents_set', { on });
+
+/** Whether the boards of the browser may be used. */
+export const duckbordWeb = () => invoke<boolean>('duckbord_web');
+
+/**
+ * Allows the boards of the browser, or stops allowing them. DuckBord opens
+ * there and asks: it resolves once the user accepts.
+ */
+export const duckbordWebSet = (on: boolean) => invoke<void>('duckbord_web_set', { on });
+
+/** A card DuckBord asked to work on here: its number or id, and its board's id. */
+export interface CardLink {
+  board: string;
+  card: string;
+}
+
+/** The card DuckBord asked for, once; `null` when there is none. */
+export const duckbordCard = () => invoke<CardLink | null>('duckbord_card');
+
+/** Runs `handler` when DuckBord asks to work on a card: `duckbordCard` says which. */
+export const onDuckbordCard = (handler: () => void): Promise<UnlistenFn> =>
+  listen('duckbord://card', () => handler());

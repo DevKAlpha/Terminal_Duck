@@ -1,9 +1,10 @@
-//! Telling each AI agent about the browser, and taking it back.
+//! Telling each AI agent about a server of this app (the browser, or the
+//! boards of DuckBord), and taking it back.
 //!
 //! An agent learns about an MCP server from its own configuration. Claude
 //! Code has a command for that (`claude mcp add`); Gemini CLI, OpenCode and
 //! GitHub Copilot CLI read a JSON file. Here is only text in and text out:
-//! the entry for the browser is added or removed and everything else in the
+//! the entry of the server is added or removed and everything else in the
 //! file stays as it was, in the same order. A file that is not plain JSON
 //! (with comments, say) is left alone: the user is told instead.
 
@@ -12,6 +13,26 @@ use std::path::{Path, PathBuf};
 use serde_json::{json, Map, Value};
 
 use crate::{RELAY_ARG, SERVER_NAME};
+
+/// An MCP server this app brings: `exe` started with `arg`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Server<'a> {
+    /// Its name among the agent's servers.
+    pub name: &'a str,
+    pub exe: &'a str,
+    pub arg: &'a str,
+}
+
+impl<'a> Server<'a> {
+    /// The browser of the side panel: the app itself, `exe`.
+    pub fn browser(exe: &'a str) -> Self {
+        Self {
+            name: SERVER_NAME,
+            exe,
+            arg: RELAY_ARG,
+        }
+    }
+}
 
 /// An agent whose configuration file lists its MCP servers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -75,17 +96,17 @@ impl FileAgent {
         }
     }
 
-    /// The entry that starts the link to the browser: the app itself, `exe`,
-    /// with `RELAY_ARG`.
-    fn entry(self, exe: &str, old_way: bool) -> Value {
+    /// The entry that starts `server`.
+    fn entry(self, server: Server, old_way: bool) -> Value {
+        let Server { exe, arg, .. } = server;
         match self {
-            FileAgent::Gemini => json!({ "command": exe, "args": [RELAY_ARG] }),
+            FileAgent::Gemini => json!({ "command": exe, "args": [arg] }),
             FileAgent::OpenCode if old_way => {
-                json!({ "type": "local", "command": [exe, RELAY_ARG], "enabled": true })
+                json!({ "type": "local", "command": [exe, arg], "enabled": true })
             }
-            FileAgent::OpenCode => json!({ "type": "local", "command": [exe, RELAY_ARG] }),
+            FileAgent::OpenCode => json!({ "type": "local", "command": [exe, arg] }),
             FileAgent::Copilot => {
-                json!({ "type": "local", "command": exe, "args": [RELAY_ARG], "tools": ["*"] })
+                json!({ "type": "local", "command": exe, "args": [arg], "tools": ["*"] })
             }
         }
     }
@@ -126,68 +147,83 @@ pub enum ConfigError {
 }
 
 /// `text`, the agent's configuration file (empty when there is none), with
-/// the browser among its MCP servers. `None` when it is there already, as is.
-pub fn with_browser(
+/// `server` among its MCP servers. `None` when it is there already, as is.
+pub fn with_server(
     agent: FileAgent,
     text: &str,
-    exe: &str,
+    server: Server,
 ) -> Result<Option<String>, ConfigError> {
     let mut root = parse(text)?;
     let path = agent.servers_path(&root);
-    let entry = agent.entry(exe, path.len() == 1 && agent == FileAgent::OpenCode);
+    let entry = agent.entry(server, path.len() == 1 && agent == FileAgent::OpenCode);
     let servers = servers_mut(&mut root, path)?;
-    if servers.get(SERVER_NAME) == Some(&entry) {
+    if servers.get(server.name) == Some(&entry) {
         return Ok(None);
     }
-    servers.insert(SERVER_NAME.to_owned(), entry);
+    servers.insert(server.name.to_owned(), entry);
     Ok(Some(write(&root)))
 }
 
-/// `text` without the browser among its MCP servers. `None` when it was not
+/// `text` without the server `name` among its MCP servers. `None` when it was not
 /// there. Nothing else is taken out, not even a list left empty.
-pub fn without_browser(agent: FileAgent, text: &str) -> Result<Option<String>, ConfigError> {
+pub fn without_server(
+    agent: FileAgent,
+    text: &str,
+    name: &str,
+) -> Result<Option<String>, ConfigError> {
     if text.trim().is_empty() {
         return Ok(None);
     }
     let mut root = parse(text)?;
     let path = agent.servers_path(&root);
-    if servers(&root, path).is_none_or(|servers| !servers.contains_key(SERVER_NAME)) {
+    if servers(&root, path).is_none_or(|servers| !servers.contains_key(name)) {
         return Ok(None);
     }
-    servers_mut(&mut root, path)?.shift_remove(SERVER_NAME);
+    servers_mut(&mut root, path)?.shift_remove(name);
     Ok(Some(write(&root)))
 }
 
-/// Whether the browser is among the agent's MCP servers in `text`.
-pub fn has_browser(agent: FileAgent, text: &str) -> bool {
+/// Whether the server `name` is among the agent's MCP servers in `text`.
+pub fn has_server(agent: FileAgent, text: &str, name: &str) -> bool {
     parse(text).is_ok_and(|root| {
-        servers(&root, agent.servers_path(&root))
-            .is_some_and(|servers| servers.contains_key(SERVER_NAME))
+        servers(&root, agent.servers_path(&root)).is_some_and(|servers| servers.contains_key(name))
     })
 }
 
-/// The arguments of `claude` that add the browser to Claude Code, for the
-/// user (every project).
-pub fn claude_add_args(exe: &str) -> Vec<String> {
+/// The arguments of `claude` that add `server` to Claude Code, for the user
+/// (every project).
+pub fn claude_add_args(server: Server) -> Vec<String> {
     [
         "mcp",
         "add",
         "--scope",
         "user",
-        SERVER_NAME,
+        server.name,
         "--",
-        exe,
-        RELAY_ARG,
+        server.exe,
+        server.arg,
     ]
     .map(str::to_owned)
     .to_vec()
 }
 
-/// The arguments of `claude` that take the browser out of Claude Code.
-pub fn claude_remove_args() -> Vec<String> {
-    ["mcp", "remove", "--scope", "user", SERVER_NAME]
+/// The arguments of `claude` that take the server `name` out of Claude Code.
+pub fn claude_remove_args(name: &str) -> Vec<String> {
+    ["mcp", "remove", "--scope", "user", name]
         .map(str::to_owned)
         .to_vec()
+}
+
+/// The arguments of `codex` that add `server` to Codex, for the user.
+pub fn codex_add_args(server: Server) -> Vec<String> {
+    ["mcp", "add", server.name, "--", server.exe, server.arg]
+        .map(str::to_owned)
+        .to_vec()
+}
+
+/// The arguments of `codex` that take the server `name` out of Codex.
+pub fn codex_remove_args(name: &str) -> Vec<String> {
+    ["mcp", "remove", name].map(str::to_owned).to_vec()
 }
 
 fn parse(text: &str) -> Result<Map<String, Value>, ConfigError> {
@@ -217,11 +253,13 @@ mod tests {
 
     #[test]
     fn adds_the_browser_to_an_agent_without_a_file() {
-        let text = with_browser(FileAgent::Gemini, "", EXE).unwrap().unwrap();
+        let text = with_server(FileAgent::Gemini, "", Server::browser(EXE))
+            .unwrap()
+            .unwrap();
         let root: Value = serde_json::from_str(&text).unwrap();
         assert_eq!(root["mcpServers"][SERVER_NAME]["command"], EXE);
         assert_eq!(root["mcpServers"][SERVER_NAME]["args"], json!([RELAY_ARG]));
-        assert!(has_browser(FileAgent::Gemini, &text));
+        assert!(has_server(FileAgent::Gemini, &text, SERVER_NAME));
     }
 
     #[test]
@@ -233,7 +271,7 @@ mod tests {
   },
   "zzz": 1
 }"#;
-        let after = with_browser(FileAgent::Gemini, before, EXE)
+        let after = with_server(FileAgent::Gemini, before, Server::browser(EXE))
             .unwrap()
             .unwrap();
         let keys: Vec<_> = serde_json::from_str::<Map<String, Value>>(&after)
@@ -249,7 +287,9 @@ mod tests {
         assert_eq!(servers.keys().collect::<Vec<_>>(), ["github", SERVER_NAME]);
 
         // Taken out, the file is as it was, but for the spacing.
-        let back = without_browser(FileAgent::Gemini, &after).unwrap().unwrap();
+        let back = without_server(FileAgent::Gemini, &after, SERVER_NAME)
+            .unwrap()
+            .unwrap();
         assert_eq!(
             serde_json::from_str::<Value>(&back).unwrap(),
             serde_json::from_str::<Value>(before).unwrap()
@@ -258,7 +298,7 @@ mod tests {
 
     #[test]
     fn each_agent_has_its_own_entry() {
-        let open = with_browser(FileAgent::OpenCode, "{}", EXE)
+        let open = with_server(FileAgent::OpenCode, "{}", Server::browser(EXE))
             .unwrap()
             .unwrap();
         let root: Value = serde_json::from_str(&open).unwrap();
@@ -267,21 +307,21 @@ mod tests {
             root["mcp"]["servers"][SERVER_NAME]["command"],
             json!([EXE, RELAY_ARG])
         );
-        assert!(has_browser(FileAgent::OpenCode, &open));
-        assert!(without_browser(FileAgent::OpenCode, &open)
+        assert!(has_server(FileAgent::OpenCode, &open, SERVER_NAME));
+        assert!(without_server(FileAgent::OpenCode, &open, SERVER_NAME)
             .unwrap()
             .is_some());
 
         // A file that lists its servers the old way keeps that way.
         let old = r#"{"mcp":{"github":{"type":"local","command":["gh-mcp"],"enabled":true}}}"#;
-        let open = with_browser(FileAgent::OpenCode, old, EXE)
+        let open = with_server(FileAgent::OpenCode, old, Server::browser(EXE))
             .unwrap()
             .unwrap();
         let root: Value = serde_json::from_str(&open).unwrap();
         assert_eq!(root["mcp"][SERVER_NAME]["enabled"], true);
         assert!(root["mcp"].get("servers").is_none());
-        assert!(has_browser(FileAgent::OpenCode, &open));
-        let back = without_browser(FileAgent::OpenCode, &open)
+        assert!(has_server(FileAgent::OpenCode, &open, SERVER_NAME));
+        let back = without_server(FileAgent::OpenCode, &open, SERVER_NAME)
             .unwrap()
             .unwrap();
         assert_eq!(
@@ -289,7 +329,9 @@ mod tests {
             serde_json::from_str::<Value>(old).unwrap()
         );
 
-        let copilot = with_browser(FileAgent::Copilot, "", EXE).unwrap().unwrap();
+        let copilot = with_server(FileAgent::Copilot, "", Server::browser(EXE))
+            .unwrap()
+            .unwrap();
         let root: Value = serde_json::from_str(&copilot).unwrap();
         assert_eq!(root["mcpServers"][SERVER_NAME]["command"], EXE);
         assert_eq!(root["mcpServers"][SERVER_NAME]["tools"], json!(["*"]));
@@ -297,23 +339,33 @@ mod tests {
 
     #[test]
     fn adding_twice_changes_nothing() {
-        let once = with_browser(FileAgent::Copilot, "", EXE).unwrap().unwrap();
-        assert_eq!(with_browser(FileAgent::Copilot, &once, EXE).unwrap(), None);
-        // Another place for the app: the entry is brought up to date.
-        assert!(with_browser(FileAgent::Copilot, &once, r"D:\td.exe")
+        let once = with_server(FileAgent::Copilot, "", Server::browser(EXE))
             .unwrap()
-            .is_some());
+            .unwrap();
+        assert_eq!(
+            with_server(FileAgent::Copilot, &once, Server::browser(EXE)).unwrap(),
+            None
+        );
+        // Another place for the app: the entry is brought up to date.
+        assert!(
+            with_server(FileAgent::Copilot, &once, Server::browser(r"D:\td.exe"))
+                .unwrap()
+                .is_some()
+        );
     }
 
     #[test]
     fn removing_what_is_not_there_changes_nothing() {
-        assert_eq!(without_browser(FileAgent::Gemini, "").unwrap(), None);
         assert_eq!(
-            without_browser(FileAgent::Gemini, r#"{"a":1}"#).unwrap(),
+            without_server(FileAgent::Gemini, "", SERVER_NAME).unwrap(),
             None
         );
         assert_eq!(
-            without_browser(FileAgent::Gemini, r#"{"mcpServers":{"x":{}}}"#).unwrap(),
+            without_server(FileAgent::Gemini, r#"{"a":1}"#, SERVER_NAME).unwrap(),
+            None
+        );
+        assert_eq!(
+            without_server(FileAgent::Gemini, r#"{"mcpServers":{"x":{}}}"#, SERVER_NAME).unwrap(),
             None
         );
     }
@@ -322,28 +374,32 @@ mod tests {
     fn a_file_it_cannot_read_is_left_alone() {
         let commented = "{\n  // my settings\n  \"theme\": \"x\"\n}";
         assert_eq!(
-            with_browser(FileAgent::Gemini, commented, EXE),
+            with_server(FileAgent::Gemini, commented, Server::browser(EXE)),
             Err(ConfigError::NotJson)
         );
         assert_eq!(
-            without_browser(FileAgent::Gemini, commented),
+            without_server(FileAgent::Gemini, commented, SERVER_NAME),
             Err(ConfigError::NotJson)
         );
         assert_eq!(
-            with_browser(FileAgent::Gemini, "[1,2]", EXE),
+            with_server(FileAgent::Gemini, "[1,2]", Server::browser(EXE)),
             Err(ConfigError::Unexpected)
         );
         assert_eq!(
-            with_browser(FileAgent::Gemini, r#"{"mcpServers":[]}"#, EXE),
+            with_server(
+                FileAgent::Gemini,
+                r#"{"mcpServers":[]}"#,
+                Server::browser(EXE)
+            ),
             Err(ConfigError::Unexpected)
         );
-        assert!(!has_browser(FileAgent::Gemini, commented));
+        assert!(!has_server(FileAgent::Gemini, commented, SERVER_NAME));
     }
 
     #[test]
     fn a_byte_order_mark_is_not_a_mistake() {
         let text = "\u{feff}{\"theme\":\"x\"}";
-        assert!(with_browser(FileAgent::Gemini, text, EXE)
+        assert!(with_server(FileAgent::Gemini, text, Server::browser(EXE))
             .unwrap()
             .is_some());
     }
@@ -351,7 +407,7 @@ mod tests {
     #[test]
     fn claude_code_is_told_with_its_own_command() {
         assert_eq!(
-            claude_add_args(EXE),
+            claude_add_args(Server::browser(EXE)),
             [
                 "mcp",
                 "add",
@@ -364,9 +420,34 @@ mod tests {
             ]
         );
         assert_eq!(
-            claude_remove_args(),
+            claude_remove_args(SERVER_NAME),
             ["mcp", "remove", "--scope", "user", SERVER_NAME]
         );
+    }
+
+    #[test]
+    fn two_servers_of_this_app_live_side_by_side() {
+        let boards = Server {
+            name: "duckbord",
+            exe: r"C:\app\duckbord.exe",
+            arg: "mcp",
+        };
+        for agent in FileAgent::ALL {
+            let one = with_server(agent, "", Server::browser(EXE))
+                .unwrap()
+                .unwrap();
+            let both = with_server(agent, &one, boards).unwrap().unwrap();
+            assert!(has_server(agent, &both, SERVER_NAME) && has_server(agent, &both, "duckbord"));
+            assert_eq!(
+                without_server(agent, &both, "duckbord").unwrap().unwrap(),
+                one
+            );
+        }
+        assert_eq!(
+            codex_add_args(boards),
+            ["mcp", "add", "duckbord", "--", boards.exe, "mcp"]
+        );
+        assert_eq!(codex_remove_args("duckbord"), ["mcp", "remove", "duckbord"]);
     }
 
     #[test]

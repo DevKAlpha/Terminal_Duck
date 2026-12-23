@@ -240,6 +240,31 @@ export const HELP_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: 'duckbord',
+    title: 'Tableros de DuckBord',
+    summary: 'Tus tableros en el panel lateral, para ti y para los agentes, sin abrir DuckBord.',
+    items: [
+      {
+        text: 'En la pestaña «DuckBord» del panel lateral, elige el tablero del proyecto. Sus columnas y tarjetas se ven ahí, con lo que cambian los agentes al momento. Si DuckBord está cerrado, «Conectar» lo inicia sin ventana.',
+      },
+      {
+        text: 'Con «Agentes y otras terminales» encendido, Claude Code, Codex, Gemini CLI, OpenCode y GitHub Copilot CLI usan tus tableros desde su próxima sesión, también fuera de Terminal_Duck. El tablero enlazado al proyecto es el que usan si no nombras otro.',
+      },
+      {
+        text: '«Trabajar», en una tarjeta, abre una terminal del proyecto con tu agente y esa tarjeta escritos. Se ejecuta cuando pulsas Enter. DuckBord tiene el mismo botón en cada tarjeta.',
+      },
+      {
+        text: 'El comando «duckbord» funciona en cualquier terminal, sin IA: «duckbord board» muestra el tablero del proyecto y «duckbord add . Pendiente Revisar el login» crea una tarjeta. «duckbord help» los lista todos.',
+      },
+      {
+        text: 'Un agente no puede eliminar ni archivar un tablero: solo pedirlo. Antes se guarda una copia completa en la carpeta .duckbord del proyecto y otra en los datos de DuckBord, y DuckBord te pregunta. Lo que verán otras personas (GitHub, Slack, calendarios) también te lo pregunta.',
+      },
+      {
+        text: 'Los cambios de un agente se deshacen con «duckbord undo» y el nombre del tablero, o pidiéndoselo.',
+      },
+    ],
+  },
+  {
     id: 'autopilot',
     title: 'Piloto automático',
     summary:

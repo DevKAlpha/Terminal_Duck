@@ -14,7 +14,16 @@
  */
 
 /** What an agent wants to do, in the words of the autopilot's rules. */
-export type PermissionAction = 'editar' | 'crear' | 'borrar' | 'leer' | 'comando' | 'web' | 'otro';
+export type PermissionAction =
+  | 'editar'
+  | 'crear'
+  | 'borrar'
+  | 'leer'
+  | 'comando'
+  | 'web'
+  /** A tool of DuckBord: `target` is its name, `cards_edit`. */
+  | 'duckbord'
+  | 'otro';
 
 export interface PermissionRequest {
   /** The program, as `programOf` names it (`claude`, `codex`...). */
@@ -81,6 +90,20 @@ function firstText(rows: string[]): string {
   return rows.find((row) => row.trim() && !DASHED.test(row))?.trim() ?? '';
 }
 
+/**
+ * The tool of DuckBord Claude Code asks to use (seen live, version 2.1.357),
+ * or `null`. The box says it twice: over what the agent wrote, and in its
+ * last line, under it. The last line counts, because nothing an agent or a
+ * board says is drawn after it; and both must say the same.
+ */
+function duckbordTool(title: string, body: string[]): string | null {
+  if (title !== 'Tool use') return null;
+  const lines = body.map((row) => row.trim()).filter(Boolean);
+  const last = /^│ This tool: duckbord — ([A-Z][A-Za-z ]{2,40})$/.exec(lines.at(-1) ?? '')?.[1];
+  if (!last || lines[0] !== `duckbord — ${last} Tool: (MCP)`) return null;
+  return last.toLowerCase().replaceAll(' ', '_');
+}
+
 function claudeCode(rows: string[]): PermissionRequest | null {
   let at = -1;
   for (let i = rows.length - 1; i >= 0; i--) {
@@ -127,6 +150,12 @@ function claudeCode(rows: string[]): PermissionRequest | null {
   } else if (/^Fetch$/i.test(title) || /fetch/i.test(question)) {
     action = 'web';
     target = /https?:\/\/\S+/.exec(body.join(' '))?.[0] ?? title;
+  } else {
+    const tool = duckbordTool(title, body);
+    if (tool) {
+      action = 'duckbord';
+      target = tool;
+    }
   }
   return {
     program: 'claude',

@@ -35,12 +35,29 @@ pub struct Project {
     /// `path` (a subfolder, for example).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub start: Option<String>,
+    /// The board of DuckBord the user linked to the project. The `duckbord`
+    /// program reads it here too, so its agents know their board.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub duckbord: Option<BoardLink>,
     /// Terminals of the project outside its sets.
     #[serde(default)]
     pub terminals: Vec<SavedTerminal>,
     /// Terminals of the project the user chose to group.
     #[serde(default)]
     pub sets: Vec<TerminalSet>,
+}
+
+/// A board of DuckBord.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BoardLink {
+    /// Its id: the name can change.
+    pub board: String,
+    /// Its name when it was linked, to show it while DuckBord is closed.
+    #[serde(default)]
+    pub name: String,
+    /// It is in DuckBord on the web, in the user's browser.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub web: bool,
 }
 
 /// Terminals of one project that the user grouped, to work with them together.
@@ -242,6 +259,7 @@ impl Workspace {
             name,
             path: folder.to_owned(),
             start: None,
+            duckbord: None,
             terminals: Vec::new(),
             sets: Vec::new(),
         });
@@ -269,6 +287,7 @@ mod tests {
                 name: "Web".into(),
                 path: path.to_string_lossy().into_owned(),
                 start: None,
+                duckbord: None,
                 terminals: vec![terminal("Servidor", None)],
                 sets: vec![TerminalSet {
                     id: "s1".into(),
@@ -281,6 +300,18 @@ mod tests {
             }],
             old_sets: Vec::new(),
         }
+    }
+
+    #[test]
+    fn the_board_of_a_project_is_written_as_the_duckbord_program_reads_it() {
+        let text = r#"{"projects":[{"id":"p","name":"web","path":"/w","duckbord":{"board":"b1","name":"Web","web":true}},{"id":"q","name":"x","path":"/x"}]}"#;
+        let workspace: Workspace = serde_json::from_str(text).unwrap();
+        let link = workspace.projects[0].duckbord.clone().unwrap();
+        assert_eq!((link.board.as_str(), link.web), ("b1", true));
+        assert!(workspace.projects[1].duckbord.is_none());
+        let saved = serde_json::to_value(&workspace).unwrap();
+        assert_eq!(saved["projects"][0]["duckbord"]["board"], "b1");
+        assert!(saved["projects"][1].get("duckbord").is_none());
     }
 
     #[test]

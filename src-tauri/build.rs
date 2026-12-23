@@ -59,6 +59,12 @@ const COMMANDS: &[&str] = &[
     "code_watch",
     "code_unwatch",
     "code_read",
+    "duckbord_view",
+    "duckbord_show",
+    "duckbord_agents_set",
+    "duckbord_web",
+    "duckbord_web_set",
+    "duckbord_card",
 ];
 
 fn main() {

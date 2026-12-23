@@ -1059,7 +1059,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
         // command. The shell reads the command when it is ready for input.
         // A command the last run was running is typed again, not run: the
         // user says when, with Enter.
-        const command = (opening ? `${opening}\r` : '') + (restore?.running ?? '');
+        const command = (opening ? `${opening}\r` : '') + (restore?.running ?? tab.typed ?? '');
         if (earlyInput || command) void writePty(id, earlyInput + command);
         earlyInput = '';
         // Shown: what the last run left is now this terminal's own.
@@ -1138,7 +1138,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       termRef.current = null;
       fitRef.current = null;
     };
-  }, [tab.id, tab.shellId, tab.projectId, tab.folder, tab.initialCommand]);
+  }, [tab.id, tab.shellId, tab.projectId, tab.folder, tab.initialCommand, tab.typed]);
 
   // Apply configuration edits and zoom to the open screen.
   useEffect(() => {

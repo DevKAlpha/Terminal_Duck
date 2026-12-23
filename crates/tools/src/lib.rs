@@ -21,6 +21,8 @@ mod ssh;
 
 pub use agents::{detect_agents, detect_agents_with, AgentStatus};
 pub use catalogue::Group;
+#[cfg(windows)]
+pub use path::set_on_user_path;
 pub use path::{fresh_path, programs_on};
 pub use project::{project_needs, Need};
 pub use ssh::{parse_hosts, ssh_status, SshHost, SshStatus};

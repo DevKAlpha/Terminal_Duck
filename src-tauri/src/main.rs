@@ -18,6 +18,7 @@ mod browser;
 mod cdp;
 mod code;
 mod commands;
+mod duckbord;
 mod relay;
 mod session;
 mod state;
@@ -47,6 +48,14 @@ fn main() {
         std::process::exit(relay::run());
     }
 
+    // Started by a link of DuckBord: the window that is open takes it, if
+    // there is one. A link that is not right opens the app as always.
+    if let Some(link) = std::env::args().nth(1).filter(|arg| duckbord::is_link(arg)) {
+        if duckbord::delivered(&link) {
+            return;
+        }
+    }
+
     // An installed build never takes them from its environment. This runs
     // before any other thread exists and before the web view is created.
     #[cfg(all(windows, not(debug_assertions)))]
@@ -64,6 +73,7 @@ fn main() {
         .manage(updates::Updates::default())
         .manage(browser::Browser::default())
         .manage(code::CodeWatch::default())
+        .manage(duckbord::DuckBord::default())
         .setup(|app| {
             #[cfg(windows)]
             {
@@ -74,6 +84,7 @@ fn main() {
             // Pictures pasted days ago are private data nobody needs any more.
             commands::sweep_pasted_pictures();
             updates::start(app.handle());
+            duckbord::start(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -133,6 +144,12 @@ fn main() {
             code::code_watch,
             code::code_unwatch,
             code::code_read,
+            duckbord::duckbord_view,
+            duckbord::duckbord_show,
+            duckbord::duckbord_agents_set,
+            duckbord::duckbord_web,
+            duckbord::duckbord_web_set,
+            duckbord::duckbord_card,
         ])
         .build(tauri::generate_context!())
         .expect("the application failed to start");

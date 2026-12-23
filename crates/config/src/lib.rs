@@ -29,7 +29,7 @@ pub use templates::{
     apply_template, offered_templates, templates, OfferedTemplate, Template, TemplateLook,
 };
 pub use theme::{Theme, ANSI_NAMES};
-pub use workspace::{workspace_path, Project, SavedTerminal, TerminalSet, Workspace};
+pub use workspace::{workspace_path, BoardLink, Project, SavedTerminal, TerminalSet, Workspace};
 
 /// Format version this build writes and understands.
 pub const CURRENT_VERSION: u32 = 1;

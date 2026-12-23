@@ -167,3 +167,30 @@ describe('the helpers', () => {
     expect(rejectionMessage(decision)).toContain('«comando: git push*»');
   });
 });
+
+describe('tools of DuckBord', () => {
+  const ask = (target: string): PermissionRequest => ({
+    program: 'claude',
+    agent: 'Claude Code',
+    action: 'duckbord',
+    target,
+    question: 'Do you want to proceed?',
+    keys: { accept: '1', reject: '3' },
+    id: target,
+  });
+  const { rules, errors } = parseRules(
+    '## Permitir\n- duckbord: *\n- leer: **\n## Preguntar\n- duckbord: cards_edit\n',
+  );
+
+  it('are answered by their own rules', () => {
+    expect(errors).toEqual([]);
+    expect(decide(ask('board_read'), rules, 'C:/lab').verdict).toBe('allow');
+    expect(decide(ask('cards_edit'), rules, 'C:/lab').verdict).toBe('ask');
+    expect(proposeRule(ask('board_read'), 'C:/lab')).toBe('duckbord: board_read');
+  });
+
+  it('always ask what others will see, or what takes a board away', () => {
+    for (const tool of ['services_use', 'board_delete_request', 'board_archive_request'])
+      expect(decide(ask(tool), rules, 'C:/lab').verdict).toBe('ask');
+  });
+});

@@ -1,0 +1,214 @@
+//! IPC commands of the «DuckBord» tab of the side panel, the switch that
+//! gives the boards to the agents, and the links that open a card here.
+
+use std::sync::{Arc, Mutex, OnceLock};
+
+use notify::{RecommendedWatcher, RecursiveMode, Watcher};
+use serde_json::Value;
+use tauri::{AppHandle, Emitter, Manager, State};
+use term_duckbord::card_link::{CardLink, Mailbox, SCHEME};
+use term_duckbord::Boards;
+
+use crate::agent_setup::{self, AgentReport};
+
+/// Tells the window that DuckBord asked to work on a card (`duckbord_card`).
+const CARD_EVENT: &str = "duckbord://card";
+
+/// The conversations with DuckBord, kept open between calls.
+#[derive(Default)]
+pub struct DuckBord {
+    boards: Arc<Boards>,
+    /// The card DuckBord asked for, until the window takes it.
+    waiting: Mutex<Option<CardLink>>,
+}
+
+/// Runs `work` where it may wait: for DuckBord to open, or for the user.
+async fn apart<T: Send + 'static>(
+    work: impl FnOnce() -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
+    tauri::async_runtime::spawn_blocking(work)
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+/// The boards, and the columns and cards of `board`. `null` when DuckBord is
+/// closed and `start` does not say to open it (with no window).
+#[tauri::command]
+pub async fn duckbord_view(
+    duckbord: State<'_, DuckBord>,
+    board: Option<String>,
+    web: bool,
+    start: bool,
+) -> Result<Option<Value>, String> {
+    let boards = duckbord.boards.clone();
+    apart(move || boards.view(board.as_deref(), web, start)).await
+}
+
+/// Brings DuckBord to the front, at `board`.
+#[tauri::command]
+pub async fn duckbord_show(
+    duckbord: State<'_, DuckBord>,
+    board: Option<String>,
+    web: bool,
+) -> Result<(), String> {
+    let boards = duckbord.boards.clone();
+    apart(move || boards.show(board.as_deref(), web)).await
+}
+
+/// Gives the boards to the installed agents, in this terminal and in any
+/// other, and the command `duckbord` to every terminal of the user; or takes
+/// them back.
+#[tauri::command]
+pub async fn duckbord_agents_set(on: bool) -> Result<Vec<AgentReport>, String> {
+    apart(move || {
+        let program = duckbord_mcp::system::own_program().map_err(|error| error.to_string())?;
+        if on && !program.is_file() {
+            return Err(format!("falta {}", program.display()));
+        }
+        let mut reports = agent_setup::duckbord(on, &program.to_string_lossy())?;
+        reports.extend(command_everywhere(on, &program));
+        Ok(reports)
+    })
+    .await
+}
+
+/// `duckbord` in the terminals of other programs. A build that is not
+/// installed leaves the user's PATH alone.
+#[cfg(all(windows, not(debug_assertions)))]
+fn command_everywhere(on: bool, program: &std::path::Path) -> Option<AgentReport> {
+    let folder = program.parent()?;
+    let note = match term_tools::set_on_user_path(folder, on) {
+        Ok(false) => return None,
+        Ok(true) => {
+            tell_new_path();
+            Ok(if on {
+                "Funciona en cualquier terminal que abras desde ahora."
+            } else {
+                "Ya no está en las demás terminales."
+            })
+        }
+        Err(error) => Err(format!("No se pudo cambiar el PATH: {error}")),
+    };
+    Some(AgentReport {
+        agent: "Comando duckbord".to_owned(),
+        done: note.is_ok(),
+        note: note.map_or_else(|error| error, str::to_owned),
+    })
+}
+
+#[cfg(not(all(windows, not(debug_assertions))))]
+fn command_everywhere(_on: bool, _program: &std::path::Path) -> Option<AgentReport> {
+    None
+}
+
+/// Tells the programs that are open that PATH changed, so a terminal opened
+/// from the desktop already has it.
+#[cfg(all(windows, not(debug_assertions)))]
+fn tell_new_path() {
+    use windows::core::w;
+    use windows::Win32::Foundation::{LPARAM, WPARAM};
+    use windows::Win32::UI::WindowsAndMessaging::{
+        SendMessageTimeoutW, HWND_BROADCAST, SMTO_ABORTIFHUNG, WM_SETTINGCHANGE,
+    };
+    // SAFETY: the text is static and ends in zero; no answer is asked for.
+    unsafe {
+        SendMessageTimeoutW(
+            HWND_BROADCAST,
+            WM_SETTINGCHANGE,
+            WPARAM(0),
+            LPARAM(w!("Environment").as_ptr() as isize),
+            SMTO_ABORTIFHUNG,
+            500,
+            None,
+        );
+    }
+}
+
+/// Whether the boards of the browser may be used.
+#[tauri::command]
+pub async fn duckbord_web() -> bool {
+    apart(|| Ok(term_duckbord::web_allowed()))
+        .await
+        .unwrap_or(false)
+}
+
+/// Lets the terminal and the agents use the boards of the browser, once the
+/// user says yes there; or stops it.
+#[tauri::command]
+pub async fn duckbord_web_set(on: bool) -> Result<(), String> {
+    apart(move || term_duckbord::allow_web(on)).await
+}
+
+/// The card DuckBord asked to work on, once.
+#[tauri::command]
+pub fn duckbord_card(duckbord: State<'_, DuckBord>) -> Option<CardLink> {
+    duckbord
+        .waiting
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+        .take()
+}
+
+fn mailbox() -> Option<Mailbox> {
+    Mailbox::open(&term_config::data_dir()?).ok()
+}
+
+/// The program was started to open `link`. Whether a window that was open
+/// already took it, and this one is not needed.
+pub fn delivered(link: &str) -> bool {
+    let (Some(link), Some(mailbox)) = (CardLink::parse(link), mailbox()) else {
+        return false;
+    };
+    let_come_to_front();
+    // Not taken: it stays there, and the window about to open takes it.
+    mailbox.hand_over(&link).unwrap_or(false)
+}
+
+/// The argument is one of these links, right or wrong.
+pub fn is_link(argument: &str) -> bool {
+    argument.starts_with(SCHEME)
+}
+
+/// Windows lets only the program the user just used put a window in front,
+/// and that is this one, about to end: it passes the right on.
+#[cfg(windows)]
+fn let_come_to_front() {
+    use windows::Win32::UI::WindowsAndMessaging::{AllowSetForegroundWindow, ASFW_ANY};
+    // SAFETY: a plain call; without the right, it only fails.
+    let _ = unsafe { AllowSetForegroundWindow(ASFW_ANY) };
+}
+
+#[cfg(not(windows))]
+fn let_come_to_front() {}
+
+/// Looks for cards DuckBord asks for, now and while the app is open.
+pub fn start(app: &AppHandle) {
+    static WATCH: OnceLock<RecommendedWatcher> = OnceLock::new();
+    let Some(mailbox) = mailbox() else { return };
+    let keep = |app: &AppHandle, link| {
+        *app.state::<DuckBord>()
+            .waiting
+            .lock()
+            .unwrap_or_else(|error| error.into_inner()) = Some(link);
+    };
+    if let Some(link) = mailbox.take() {
+        keep(app, link);
+    }
+    let folder = mailbox.folder().to_path_buf();
+    let handle = app.clone();
+    let watcher = notify::recommended_watcher(move |_| {
+        if let Some(link) = mailbox.take() {
+            keep(&handle, link);
+            if let Some(window) = handle.get_window("main") {
+                let _ = window.unminimize();
+                let _ = window.set_focus();
+            }
+            let _ = handle.emit_to("main", CARD_EVENT, ());
+        }
+    });
+    if let Ok(mut watcher) = watcher {
+        if watcher.watch(&folder, RecursiveMode::NonRecursive).is_ok() {
+            let _ = WATCH.set(watcher);
+        }
+    }
+}

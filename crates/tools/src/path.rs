@@ -8,6 +8,10 @@
 use std::collections::BTreeSet;
 use std::ffi::{OsStr, OsString};
 use std::fs;
+#[cfg(windows)]
+use std::io;
+#[cfg(windows)]
+use std::path::Path;
 
 /// The names of the programs in the folders of `path`, as the user types
 /// them, sorted and without repeats. This is how the terminal knows whether
@@ -127,16 +131,78 @@ fn expand(text: &str, lookup: &dyn Fn(&str) -> Option<String>) -> String {
     out
 }
 
+/// `path` with `folder` at the end (`on`), or without it. `None` when it is
+/// that way already. The rest stays as it was written, variables included.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn with_entry(path: &str, folder: &str, on: bool) -> Option<String> {
+    let same = |entry: &str| {
+        entry
+            .trim_end_matches('\\')
+            .eq_ignore_ascii_case(folder.trim_end_matches('\\'))
+    };
+    let there = path.split(';').any(same);
+    if there == on {
+        return None;
+    }
+    Some(if !on {
+        path.split(';')
+            .filter(|entry| !same(entry))
+            .collect::<Vec<_>>()
+            .join(";")
+    } else if path.is_empty() || path.ends_with(';') {
+        format!("{path}{folder}")
+    } else {
+        format!("{path};{folder}")
+    })
+}
+
+/// Puts `folder` at the end of the PATH Windows keeps for this user, or takes
+/// it out. Says whether it changed.
+#[cfg(windows)]
+pub fn set_on_user_path(folder: &Path, on: bool) -> io::Result<bool> {
+    windows::set_on_path(windows::USER_ENVIRONMENT, folder, on)
+}
+
 #[cfg(windows)]
 mod windows {
     use std::ffi::OsString;
+    use std::io;
+    use std::path::Path;
 
-    use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
+    use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WRITE};
+    use winreg::types::{FromRegValue, ToRegValue};
     use winreg::RegKey;
 
     const MACHINE_ENVIRONMENT: &str =
         "SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment";
-    const USER_ENVIRONMENT: &str = "Environment";
+    pub const USER_ENVIRONMENT: &str = "Environment";
+
+    pub fn set_on_path(key: &str, folder: &Path, on: bool) -> io::Result<bool> {
+        let key =
+            RegKey::predef(HKEY_CURRENT_USER).open_subkey_with_flags(key, KEY_READ | KEY_WRITE)?;
+        // Read and written as it is stored: `%USERPROFILE%\bin` must not
+        // become a fixed folder, nor its kind of value change.
+        let stored = match key.get_raw_value("Path") {
+            Ok(value) => Some(value),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => None,
+            // Without knowing what is there, writing could lose it.
+            Err(error) => return Err(error),
+        };
+        let text = match &stored {
+            Some(value) => String::from_reg_value(value)?,
+            None => String::new(),
+        };
+        let folder = folder.to_str().ok_or(io::ErrorKind::InvalidInput)?;
+        let Some(new) = super::with_entry(&text, folder, on) else {
+            return Ok(false);
+        };
+        let mut value = new.to_reg_value();
+        if let Some(stored) = stored {
+            value.vtype = stored.vtype;
+        }
+        key.set_raw_value("Path", &value)?;
+        Ok(true)
+    }
 
     /// Machine PATH followed by user PATH, the order Windows itself uses.
     pub fn stored_path() -> Option<OsString> {
@@ -193,6 +259,49 @@ mod tests {
     #[test]
     fn finds_a_variable_after_a_stray_percent_sign() {
         assert_eq!(expand("50%;%SystemRoot%", &lookup), "50%;C:\\Windows");
+    }
+
+    #[test]
+    fn a_folder_goes_in_and_out_of_a_path_that_stays_as_it_was() {
+        let path = r"%USERPROFILE%\bin;C:\Tools\;";
+        let with = with_entry(path, r"C:\App", true).unwrap();
+        assert_eq!(with, r"%USERPROFILE%\bin;C:\Tools\;C:\App");
+        assert_eq!(with_entry(&with, r"c:\app\", true), None);
+        assert_eq!(
+            with_entry(&with, r"C:\App", false).unwrap(),
+            r"%USERPROFILE%\bin;C:\Tools\"
+        );
+        assert_eq!(with_entry(path, r"C:\App", false), None);
+        assert_eq!(with_entry("", r"C:\App", true).unwrap(), r"C:\App");
+        assert_eq!(
+            with_entry("C:\\a", r"C:\App", true).unwrap(),
+            r"C:\a;C:\App"
+        );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn the_stored_path_keeps_its_kind_and_its_variables() {
+        use winreg::enums::{RegType, HKEY_CURRENT_USER};
+        use winreg::types::ToRegValue;
+        use winreg::RegKey;
+
+        // A key of its own, never the PATH of whoever runs the tests.
+        let name = format!("Software\\terminal-duck-test-{}", std::process::id());
+        let user = RegKey::predef(HKEY_CURRENT_USER);
+        let (key, _) = user.create_subkey(&name).unwrap();
+        let mut value = "%USERPROFILE%\\bin".to_reg_value();
+        value.vtype = RegType::REG_EXPAND_SZ;
+        key.set_raw_value("Path", &value).unwrap();
+        let folder = Path::new("C:\\App");
+        let added = windows::set_on_path(&name, folder, true).unwrap();
+        let after = key.get_raw_value("Path").unwrap();
+        let text: String = key.get_value("Path").unwrap();
+        let again = windows::set_on_path(&name, folder, true).unwrap();
+        user.delete_subkey_all(&name).unwrap();
+        assert!(added && !again);
+        assert_eq!(after.vtype, RegType::REG_EXPAND_SZ);
+        assert_eq!(text, "%USERPROFILE%\\bin;C:\\App");
     }
 
     #[test]

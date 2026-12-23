@@ -28,8 +28,8 @@ export function panelWidthIn(chosen: number, room: number): number {
   return Math.round(Math.min(chosen, Math.max(PANEL_WIDTH.min, room * PANEL_SHARE)));
 }
 
-/** What the panel shows: the code, or a tab of the browser by its id. */
-export type PanelView = 'code' | number;
+/** What the panel shows: the code, the boards of DuckBord, or a tab of the browser by its id. */
+export type PanelView = 'code' | 'duckbord' | number;
 
 /** A file that changed, as the code tab lists it. */
 export interface CodeFile extends CodeChange {

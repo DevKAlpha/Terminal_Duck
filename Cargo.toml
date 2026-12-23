@@ -11,6 +11,9 @@ publish = false
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }
 thiserror = "2"
+# DuckBord for agents and terminals: the MCP server and the `duckbord`
+# command. A copy of its own repository (see scripts/duckbord-mcp.mjs).
+duckbord-mcp = { path = "crates/duckbord-mcp" }
 
 # Small installer and fast start matter more than build time.
 [profile.release]

@@ -76,6 +76,12 @@
     "allow-agent-browser-set",
     "allow-code-watch",
     "allow-code-unwatch",
-    "allow-code-read"
+    "allow-code-read",
+    "allow-duckbord-view",
+    "allow-duckbord-show",
+    "allow-duckbord-agents-set",
+    "allow-duckbord-web",
+    "allow-duckbord-web-set",
+    "allow-duckbord-card"
   ]
 }
