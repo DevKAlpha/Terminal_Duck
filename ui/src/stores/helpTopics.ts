@@ -81,13 +81,19 @@ export const HELP_TOPICS: HelpTopic[] = [
         shortcuts: ['next-project', 'previous-project'],
       },
       {
-        text: 'Al volver a abrir la app, cada proyecto vuelve con las terminales que tenía, y todas arrancan solas, también las que abren un agente. «General» agrupa las terminales sueltas y no se guarda.',
+        text: 'Al volver a abrir la app, todo vuelve como estaba: las pestañas, en su orden y sus grupos, la que estaba a la vista y la vista dividida. Cada terminal arranca al entrar en su pestaña, en la carpeta en la que estaba, con su texto anterior atenuado encima.',
+      },
+      {
+        text: 'Lo que se ejecutaba no se ejecuta solo: queda escrito en el prompt, y Enter lo ejecuta otra vez. Una conexión SSH queda escrita: Enter reconecta. Cada agente de IA vuelve a su conversación; una tarea a medias sigue si le escribes «continúa».',
+      },
+      {
+        text: 'El texto guardado puede contener secretos: queda solo en este equipo y se borra al cerrar la terminal con su ×. restore_screen = false, en [session] del archivo de configuración, lo apaga.',
       },
       {
         text: '«Ruta por defecto», en la barra lateral, elige la carpeta donde arrancan las terminales de General. El botón de carpeta de la fila de un proyecto elige dónde arrancan las suyas.',
       },
       {
-        text: 'Al cerrar la app, si alguna terminal está en otra carpeta, la app pregunta si guardar esa ruta para la próxima vez. «No volver a preguntar» lo apaga; «Ruta por defecto» lo vuelve a encender.',
+        text: 'Al cerrar la app, la sesión guarda la carpeta de cada terminal. Solo si no se puede guardar, y alguna terminal está en otra carpeta, la app pregunta si guardar esa ruta para la próxima vez. «No volver a preguntar» lo apaga; «Ruta por defecto» lo vuelve a encender.',
       },
       {
         text: 'Oculta la barra lateral para dar todo el ancho a la terminal.',
@@ -289,6 +295,9 @@ export const HELP_TOPICS: HelpTopic[] = [
     items: [
       { text: 'Muestra la carpeta en la que está el shell y su rama de Git.' },
       { text: '«Explorador de archivos» abre esa carpeta.', shortcuts: ['open-folder'] },
+      {
+        text: 'Con Claude Code, las dos siguen la carpeta en la que trabaja ahora, también una subcarpeta. Con otros agentes, la carpeta donde arrancaron. En un proyecto, nunca tu carpeta de usuario.',
+      },
       {
         text: '«Cinema Duck» abre una terminal en otro equipo por SSH, con tus equipos de ~/.ssh/config en un menú. Su icono es la pantalla de un cine.',
         shortcuts: ['remote-menu'],

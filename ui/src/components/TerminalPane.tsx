@@ -6,6 +6,7 @@ import { WebLinksAddon } from '@xterm/addon-web-links';
 import { WebglAddon } from '@xterm/addon-webgl';
 import { Terminal, type ITerminalOptions } from '@xterm/xterm';
 import {
+  agentConversation,
   autopilotAddRule,
   autopilotChoose,
   autopilotCreate,
@@ -24,6 +25,7 @@ import {
   resizePty,
   revealPath,
   sessionPlace,
+  setAgent as tellAgent,
   spawnPty,
   windowInUse,
   writePty,
@@ -91,6 +93,15 @@ import { attachScrollbar } from './terminalScrollbar';
 import { attachPromptAssist, type PromptAssist } from './promptAssist';
 import { attachAgentEdit, type AgentEdit } from './agentEdit';
 import { StatusBar } from './StatusBar';
+import {
+  conversationOf,
+  restoredText,
+  screenLines,
+  snapshots,
+  withConversation,
+  type Snapshot,
+} from '../stores/session';
+import type { SessionAgent } from '../ipc';
 
 /**
  * The part of the user's configuration that xterm.js draws. `seeThrough`
@@ -365,8 +376,20 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     // The command running in the shell now, `null` at a prompt. Known only
     // through the prompt marks: without them it stays `null`.
     let running: string | null = null;
+    // What the last run left here (see stores/session): its old screen
+    // goes up first, dimmed, with what comes next.
+    const restore = useTabs.getState().tabs.find((other) => other.id === tab.id)?.restore ?? null;
+    if (restore) term.write(restoredText(restore));
+    // The command the shell runs first: the agent of the last run back to
+    // its conversation, or the one the tab was opened with. A new
+    // conversation of Claude Code gets its id here, so it can be found again.
+    const opening = restore
+      ? (restore.resume?.command ?? null)
+      : tab.initialCommand
+        ? withConversation(tab.initialCommand, crypto.randomUUID())
+        : null;
     // The command the tab was opened with, until the shell starts it.
-    let startCommand = tab.initialCommand ?? null;
+    let startCommand = opening;
     // What the duck in the tab shows (see stores/attention) comes from what
     // this terminal is at. A shell prompt has been seen (with the prompt
     // marks): `running` at `null` means a prompt, not a shell starting.
@@ -438,14 +461,34 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       stir();
       showDuck();
     };
+    // The AI agent running here and its conversation, for the file manager,
+    // the bar under the terminal and the next run.
+    let agentRun: SessionAgent | null = null;
     // The AI agent open in this terminal, from the command that runs: its
     // tab and its row take its colour until the prompt comes back. A shell,
     // a script or a command of the system is not an agent.
     const markAgent = () => {
       const program = running === null ? null : programOf(running);
-      useAttention
-        .getState()
-        .setAgent(tab.id, program !== null && program in AGENT_NAMES ? program : null);
+      const isAgent = program !== null && program in AGENT_NAMES;
+      useAttention.getState().setAgent(tab.id, isAgent ? program : null);
+      const next =
+        isAgent && running !== null ? { program, conversation: conversationOf(running) } : null;
+      if (next?.program === agentRun?.program && next?.conversation === agentRun?.conversation) {
+        return;
+      }
+      agentRun = next;
+      if (sessionId !== null) void tellAgent(sessionId, next).catch(() => {});
+    };
+    // Claude Code started without naming its conversation: it is looked for
+    // in its files, once it has written them.
+    const learnConversation = () => {
+      const run = agentRun;
+      if (sessionId === null || run?.program !== 'claude' || run.conversation) return;
+      void agentConversation(sessionId)
+        .then((conversation) => {
+          if (conversation && agentRun === run) agentRun = { ...run, conversation };
+        })
+        .catch(() => {});
     };
     // What the AI agent `program` is at, by the bottom of its screen: an
     // agent that asks (`asks`: see stores/asks) waits for the user, also
@@ -462,6 +505,11 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
               : 'resting';
       if (state === (agent?.state ?? null)) return;
       agent = state === null ? null : { state, since: Date.now() };
+      // The agent may have moved to another folder, and has written more.
+      if (agentRun) {
+        learnConversation();
+        refreshPlace();
+      }
       stir();
       showDuck();
     };
@@ -959,10 +1007,28 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     // so this is when the list of programs is read again.
     void usePrograms.getState().refresh(tab.shellId);
 
+    // What the next run brings back of this terminal (see stores/session).
+    // The screen is left out while an agent runs: it shows its conversation.
+    snapshots.set(tab.id, (): Snapshot => ({
+      pty: sessionId,
+      running: agentRun ? null : running,
+      agent: agentRun,
+      screen:
+        agentRun || !useSettings.getState().config?.session?.restore_screen
+          ? null
+          : screenLines(
+              Array.from({ length: term.buffer.normal.length }, (_, y) => {
+                const line = term.buffer.normal.getLine(y);
+                return { text: line?.translateToString(true) ?? '', wrapped: !!line?.isWrapped };
+              }),
+            ),
+    }));
+
     spawnPty({
       shellId: tab.shellId,
       projectId: tab.projectId,
-      folder: tab.folder ?? null,
+      // A terminal of the last run starts in the folder it was in.
+      folder: restore?.folder ?? tab.folder ?? null,
       cols: term.cols,
       rows: term.rows,
       onData: (bytes) => {
@@ -988,9 +1054,14 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
         refreshPlace();
         // The answer to the shell's start-up question goes first, then the
         // command. The shell reads the command when it is ready for input.
-        const command = tab.initialCommand ? `${tab.initialCommand}\r` : '';
+        // A command the last run was running is typed again, not run: the
+        // user says when, with Enter.
+        const command = (opening ? `${opening}\r` : '') + (restore?.running ?? '');
         if (earlyInput || command) void writePty(id, earlyInput + command);
         earlyInput = '';
+        // Shown: what the last run left is now this terminal's own.
+        if (restore) useTabs.getState().clearRestore(tab.id);
+        if (agentRun) void tellAgent(id, agentRun).catch(() => {});
         // The window may have been resized in the meantime.
         void resizePty(id, term.cols, term.rows);
       })
@@ -1031,6 +1102,8 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
 
     return () => {
       disposed = true;
+      // Its text goes with it: the next save leaves it out.
+      snapshots.delete(tab.id);
       // Before forget: a closed terminal shows no duck again.
       stopCheering();
       window.clearTimeout(tipTimer);
