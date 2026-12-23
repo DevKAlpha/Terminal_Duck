@@ -4,9 +4,10 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::SystemTime;
 
 use tauri::{AppHandle, Emitter, Manager};
-use term_config::{Config, ConfigWatcher, Workspace};
+use term_config::{Config, ConfigWatcher, Session, Workspace};
 use term_history::History;
 use term_pty::PtySession;
 use term_shell::ShellProfile;
@@ -45,9 +46,28 @@ impl Places {
     }
 }
 
+/// An AI agent running in a terminal, as the window saw it start.
+#[derive(Debug, Clone)]
+pub struct AgentRun {
+    /// Its program: `claude`, `codex`…
+    pub program: String,
+    /// Its conversation, once known (Claude Code).
+    pub conversation: Option<String>,
+    /// The folder its shell was in when it started: where the agent began.
+    pub folder: Option<PathBuf>,
+    /// When it started, a little early: its first file comes after.
+    pub since: SystemTime,
+}
+
 pub struct AppState {
     sessions: Mutex<HashMap<u32, PtySession>>,
     pub places: Places,
+    /// The AI agents running, by session id.
+    agents: Mutex<HashMap<u32, AgentRun>>,
+    session_path: Option<PathBuf>,
+    /// The folders the terminals of the last run were in. A terminal of
+    /// that run starts again in its own, as in a folder the user kept.
+    last_folders: Mutex<Vec<String>>,
     next_session_id: AtomicU32,
     config: Mutex<Config>,
     config_path: Option<PathBuf>,
@@ -129,6 +149,9 @@ impl AppState {
         Self {
             sessions: Mutex::default(),
             places: Places::default(),
+            agents: Mutex::default(),
+            session_path: term_config::session_path(),
+            last_folders: Mutex::default(),
             next_session_id: AtomicU32::new(1),
             config: Mutex::new(config),
             config_path,
@@ -177,9 +200,38 @@ impl AppState {
         lock(&self.workspace).project_dir(project)
     }
 
-    /// Whether `path` is the folder the user kept for a saved terminal.
+    /// Whether `path` is the folder the user kept for a saved terminal,
+    /// or the one a terminal of the last run was in.
     pub fn is_terminal_folder(&self, path: &str) -> bool {
         lock(&self.workspace).is_terminal_folder(path)
+            || lock(&self.last_folders).iter().any(|folder| folder == path)
+    }
+
+    /// The AI agents running, by session id.
+    pub fn agents(&self) -> MutexGuard<'_, HashMap<u32, AgentRun>> {
+        lock(&self.agents)
+    }
+
+    /// The session of the last run, if one was saved and can be read. Its
+    /// folders become places a terminal may start in.
+    pub fn last_session(&self) -> Option<Session> {
+        let session = match Session::load(self.session_path.as_deref()?) {
+            Ok(session) => session?,
+            Err(error) => {
+                eprintln!("starting without the last session: {error}");
+                return None;
+            }
+        };
+        lock(&self.last_folders).extend(session.folders().map(str::to_owned));
+        Some(session)
+    }
+
+    /// Writes what is open now, for the next run.
+    pub fn save_session(&self, session: &Session) -> Result<(), String> {
+        match &self.session_path {
+            Some(path) => session.save(path).map_err(|error| error.to_string()),
+            None => Ok(()),
+        }
     }
 
     /// The remembered commands, oldest first.

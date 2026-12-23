@@ -1,12 +1,13 @@
 [package]
 name = "term-context"
-description = "What surrounds a terminal: the folder it is in and the Git branch of that folder."
+description = "What surrounds a terminal: the folder it is in, the Git branch of that folder and where Claude Code works."
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
 
 [dependencies]
 serde.workspace = true
+serde_json = "1"
 
 [dev-dependencies]
 tempfile = "3"

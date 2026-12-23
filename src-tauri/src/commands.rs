@@ -386,12 +386,37 @@ pub fn update_install_now(app: AppHandle) -> Result<(), String> {
 /// Where a new terminal starts: a `folder` the user kept for it on closing
 /// the app, else the start folder of `project_id`, else (outside projects)
 /// the `start_folder` of the configuration, else the home folder. A
-/// terminal of a set starts where those of the set's project do.
+/// terminal of a set starts where those of the set's project do. A
+/// terminal of a project never starts in the home folder (see `start_folder`).
 #[derive(Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StartIn {
     project_id: Option<String>,
     folder: Option<String>,
+}
+
+/// The folder a new terminal starts in: `kept` when there is one; for a
+/// terminal of a project (`project` is `Some`), the folder of the project,
+/// which `None` inside says is gone; outside projects, the start folder the
+/// user chose, else `home`.
+///
+/// A terminal of a project whose folder is gone does not start: in the home
+/// folder it would look like the project, and the file manager would open
+/// the home folder as the folder of the project.
+fn start_folder(
+    kept: Option<PathBuf>,
+    project: Option<Option<PathBuf>>,
+    chosen: impl FnOnce() -> Option<PathBuf>,
+    home: impl FnOnce() -> Option<PathBuf>,
+) -> Result<Option<PathBuf>, String> {
+    if kept.is_some() {
+        return Ok(kept);
+    }
+    match project {
+        Some(Some(folder)) => Ok(Some(folder)),
+        Some(None) => Err("the folder of the project no longer exists".to_owned()),
+        None => Ok(chosen().or_else(home)),
+    }
 }
 
 /// Starts a shell and returns the id of its session.
@@ -426,16 +451,18 @@ pub fn pty_spawn(
         Some(folder) => Some(PathBuf::from(folder)).filter(|folder| folder.is_dir()),
         None => None,
     };
-    let cwd = kept
-        .or_else(|| match project_id {
-            Some(project) => state.project_dir(&project),
-            None => state
+    let cwd = start_folder(
+        kept,
+        project_id.map(|project| state.project_dir(&project)),
+        || {
+            state
                 .config()
                 .start_folder
                 .map(PathBuf::from)
-                .filter(|folder| folder.is_dir()),
-        })
-        .or_else(dirs::home_dir);
+                .filter(|folder| folder.is_dir())
+        },
+        dirs::home_dir,
+    )?;
 
     // The shell marks its prompt, so the terminal knows which text is the
     // command being typed. Suggestions and editing by selection rest on it.
@@ -547,7 +574,7 @@ pub struct Place {
 /// slow disk.
 #[tauri::command(async)]
 pub fn session_place(state: State<'_, AppState>, id: u32) -> Option<Place> {
-    Some(match state.places.get(id)? {
+    Some(match crate::session::working_place(&state, id)? {
         Whereabouts::Local(folder) => Place {
             path: folder.to_string_lossy().into_owned(),
             label: term_context::short_label(&folder, dirs::home_dir().as_deref()),
@@ -567,13 +594,14 @@ pub fn session_place(state: State<'_, AppState>, id: u32) -> Option<Place> {
     })
 }
 
-/// Shows the folder of session `id` in the file manager of the system.
+/// Shows the folder of session `id` in the file manager of the system:
+/// where its AI agent works when one says so, else where its shell is.
 ///
 /// The UI sends the id of a session, never a path: it can only open the
 /// folder a terminal is in.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn open_folder(app: AppHandle, state: State<'_, AppState>, id: u32) -> Result<(), String> {
-    let Some(Whereabouts::Local(folder)) = state.places.get(id) else {
+    let Some(Whereabouts::Local(folder)) = crate::session::working_place(&state, id) else {
         return Err("this terminal is not in a folder of this machine".to_owned());
     };
     // Opening a path that is a program would run it. Only folders are opened.
@@ -729,4 +757,41 @@ pub fn pty_kill(state: State<'_, AppState>, id: u32) {
     // Dropping the session kills the process and closes the pseudo-terminal.
     state.sessions().remove(&id);
     state.places.forget(id);
+    state.agents().remove(&id);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn home() -> Option<PathBuf> {
+        Some(PathBuf::from(r"C:\Users\ana"))
+    }
+
+    #[test]
+    fn a_terminal_of_a_project_starts_in_the_project_never_in_the_home_folder() {
+        let project = PathBuf::from(r"C:\work\app");
+        assert_eq!(
+            start_folder(None, Some(Some(project.clone())), || None, home),
+            Ok(Some(project))
+        );
+        // The folder of the project is gone: before, the shell started in
+        // the home folder, and the file manager opened it.
+        assert!(start_folder(None, Some(None), || None, home).is_err());
+    }
+
+    #[test]
+    fn a_kept_folder_goes_first_and_outside_projects_the_chosen_one() {
+        let kept = PathBuf::from(r"C:\work\app\src");
+        assert_eq!(
+            start_folder(Some(kept.clone()), Some(None), || None, home),
+            Ok(Some(kept))
+        );
+        let chosen = PathBuf::from(r"D:\code");
+        assert_eq!(
+            start_folder(None, None, || Some(chosen.clone()), home),
+            Ok(Some(chosen))
+        );
+        assert_eq!(start_folder(None, None, || None, home), Ok(home()));
+    }
 }
