@@ -73,6 +73,11 @@ export interface Config {
   };
   /** While the user plans with an agent, offer to prepare the autopilot's rules. */
   autopilot: { suggest_on_plan: boolean };
+  /** What comes back of the last run (see stores/session). */
+  session: {
+    /** The text each shell had on screen, shown dimmed above the new one. */
+    restore_screen: boolean;
+  };
   /** Shortcuts the user changed: action (`new-tab`, `paste`…) to its keys (`Ctrl+Alt+T`). */
   shortcuts: Record<string, string>;
 }
@@ -243,6 +248,83 @@ export const loadWorkspace = () => invoke<Workspace>('load_workspace');
 
 export const saveWorkspace = (workspace: Workspace) =>
   invoke<void>('save_workspace', { workspace });
+
+/** An AI agent that was running in a tab. */
+export interface SessionAgent {
+  /** Its program: `claude`, `codex`… */
+  program: string;
+  /** Its conversation, when the agent names it (Claude Code). */
+  conversation: string | null;
+}
+
+/** One tab as the last run left it (see Rust `term_config::SessionTab`). */
+export interface SessionTab {
+  title: string;
+  shell_id: string;
+  project_id: string | null;
+  set_id: string | null;
+  /** The command it was opened with (an agent, a connection). */
+  command: string | null;
+  transient: boolean;
+  /** The folder the user kept for it in its project. */
+  kept: string | null;
+  /** The folder its shell was last in, as the shell reported it. */
+  folder: string | null;
+  /** The command that was running. Offered again, never run by itself. */
+  running: string | null;
+  agent: SessionAgent | null;
+  /** The text of its screen, oldest line first. */
+  screen: string | null;
+}
+
+/** What was open when the app last closed. */
+export interface Session {
+  /** When it was written, as `Date.now()`. */
+  saved_at: number;
+  tabs: SessionTab[];
+  /** The group on screen: a project or set id, `null` outside projects. */
+  group: string | null;
+  /** The tab on screen, by its place in `tabs`. */
+  active: number | null;
+  split: [number, number] | null;
+  /** The tab each group showed last, by group id (`""` outside projects). */
+  last_active: Record<string, number>;
+}
+
+/**
+ * A tab to save, with the session of its shell when it runs: the folder is
+ * read on the other side from what the shell reported.
+ */
+export type SessionTabIn = SessionTab & { pty: number | null };
+
+/** What is open, to be saved. */
+export interface SessionIn {
+  tabs: SessionTabIn[];
+  group: string | null;
+  active: number | null;
+  split: [number, number] | null;
+  last_active: Record<string, number>;
+}
+
+/** The session of the last run, or `null` when there is none to bring back. */
+export const loadSession = () => invoke<Session | null>('load_session');
+
+/** Saves what is open, for the next run. */
+export const saveSession = (session: SessionIn) => invoke<void>('save_session', { session });
+
+/**
+ * Says which AI agent runs in a session now (`null`: none). The file
+ * manager and the bar under the terminal then follow where it works.
+ */
+export const setAgent = (id: number, agent: SessionAgent | null) =>
+  invoke<void>('set_agent', { id, agent });
+
+/**
+ * The conversation of the Claude Code running in a session, found from its
+ * files when its command did not name one. `null` while it cannot be told.
+ */
+export const agentConversation = (id: number) =>
+  invoke<string | null>('agent_conversation', { id });
 
 /** Asks the user for a folder. Resolves with `null` when they cancel. */
 export const pickFolder = () => invoke<string | null>('pick_folder');

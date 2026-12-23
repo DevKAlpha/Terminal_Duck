@@ -13,9 +13,11 @@ import { Welcome } from './components/Welcome';
 import { ToolsBar } from './components/ToolsBar';
 import { UpdateButton } from './components/UpdateButton';
 import {
+  loadSession,
   loadWorkspace,
   openConfigFile,
   pickFolder,
+  saveSession,
   saveWorkspace,
   sessionPlace,
   setDefaultShell,
@@ -41,7 +43,9 @@ import {
   useSettings,
 } from './stores/settings';
 import { ShellPicker } from './components/ShellPicker';
+import { SAVE_EVERY_MS, fromSession, snapshots, toSessionIn } from './stores/session';
 import {
+  newTabId,
   nextSetName,
   persistWorkspace,
   setsOf,
@@ -124,6 +128,69 @@ async function keepAndClose(tabIds: number[], general: boolean, askAgain: boolea
   await getCurrentWindow().destroy();
 }
 
+/**
+ * Saves what is open, for the next run (see stores/session). Resolves
+ * `true` once it is written.
+ */
+async function saveRun(): Promise<boolean> {
+  const state = useTabs.getState();
+  try {
+    await saveSession(toSessionIn(state, (id) => snapshots.get(id)?.() ?? null));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Keeps the next run up to date: every `SAVE_EVERY_MS`, so a sudden power
+ * cut loses little, and soon after a tab opens, closes or moves. A closed
+ * terminal takes its text with it.
+ */
+function keepSavingRun() {
+  window.setInterval(() => void saveRun(), SAVE_EVERY_MS);
+  let timer = 0;
+  useTabs.subscribe((state, before) => {
+    const same =
+      state.tabs === before.tabs &&
+      state.activeId === before.activeId &&
+      state.activeProjectId === before.activeProjectId &&
+      state.split === before.split;
+    if (same) return;
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => void saveRun(), 2000);
+  });
+}
+
+/**
+ * Brings back the last run: the projects of `workspace` with the tabs of
+ * the session, as they were. Without a session, the projects with the
+ * terminals kept in them. Resolves `true` when some tab came back.
+ */
+async function bringBack(): Promise<boolean> {
+  const [workspace, session] = await Promise.all([
+    loadWorkspace(),
+    loadSession().catch(() => null),
+  ]);
+  if (!session || session.tabs.length === 0) {
+    useTabs.getState().restore(workspace);
+    return false;
+  }
+  const { config, shells } = useSettings.getState();
+  const fallback = (config && pickDefaultShell(config, shells)?.id) ?? null;
+  useTabs.getState().restoreRun(workspace, ({ projects, sets }) =>
+    fromSession(
+      session,
+      projects,
+      sets,
+      shells.map((shell) => shell.id),
+      fallback,
+      newTabId,
+    ),
+  );
+  return useTabs.getState().activeId !== null;
+}
+
 /** Closes the app keeping no folder. */
 async function closeWithoutKeeping(askAgain: boolean) {
   useClosing.getState().setAsk(askAgain);
@@ -179,15 +246,21 @@ async function start() {
   if (started) return;
   started = true;
   await useSettings.getState().load();
+  let broughtBack = false;
   try {
-    useTabs.getState().restore(await loadWorkspace());
+    broughtBack = await bringBack();
   } catch {
     // Without saved projects the terminal still opens.
   }
-  // From here on, every change of projects or their terminals is saved.
+  // From here on, every change of projects or their terminals is saved,
+  // and what is open is kept for the next run.
   persistWorkspace((workspace) => void saveWorkspace(workspace));
-  // Closing the app may first ask which folders to keep for next time.
+  keepSavingRun();
+  // Closing the app keeps what is open: next time everything is back where
+  // it was. Only when that cannot be written does it ask which folders to
+  // keep.
   void getCurrentWindow().onCloseRequested(async (event) => {
+    if (await saveRun()) return;
     // Whatever goes wrong while asking, the window still closes.
     if (await askOnClose().catch(() => false)) event.preventDefault();
   });
@@ -196,7 +269,7 @@ async function start() {
   // The first time, the user says which shell opens by default.
   const { config, shells } = useSettings.getState();
   if (needsShellChoice(config, shells)) useSettings.getState().setShellChoice(true);
-  else openTab();
+  else if (!broughtBack) openTab();
   refreshMachine();
 }
 

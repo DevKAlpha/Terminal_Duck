@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import type { SavedTerminal, ShellProfile, Workspace } from '../ipc';
+import type { SavedTerminal, SessionAgent, ShellProfile, Workspace } from '../ipc';
+import type { Resumption } from './session';
 
 /** A named folder that groups terminals, like a folder of chats. */
 export interface Project {
@@ -24,6 +25,25 @@ export interface TerminalSet {
   name: string;
   /** The project it belongs to. */
   projectId: string;
+}
+
+/**
+ * What the last run left in a terminal, brought back when it starts (see
+ * stores/session).
+ */
+export interface Restore {
+  /** The folder its shell was last in. */
+  folder: string | null;
+  /** A command that was running: typed again at the prompt, not run. */
+  running: string | null;
+  /** The AI agent that was running. */
+  agent: SessionAgent | null;
+  /** The text of its screen, shown dimmed above the new shell. */
+  screen: string | null;
+  /** How its agent goes back to its conversation, run at once. */
+  resume: Resumption | null;
+  /** When the last run saved it, as `Date.now()`. */
+  savedAt: number;
 }
 
 /** One terminal. Its shell process belongs to the `TerminalPane` that shows it. */
@@ -55,6 +75,11 @@ export interface Tab {
   started: boolean;
   /** One-off work (an install) that is not saved with the project. */
   transient?: boolean;
+  /**
+   * What the last run left in it, until it starts. Then it is shown, and
+   * forgotten.
+   */
+  restore?: Restore;
 }
 
 /** Two terminals side by side, by tab id. */
@@ -154,10 +179,32 @@ interface TabsState {
    * each had, and starts them, each in the folder it starts in.
    */
   restore: (workspace: Workspace) => void;
+  /**
+   * Loads the projects and sets of `workspace` and the tabs of the last run
+   * (`brought`, see `fromSession`), as they were. Only the tabs on screen start.
+   */
+  restoreRun: (
+    workspace: Workspace,
+    brought: (state: Pick<TabsState, 'projects' | 'sets'>) => Brought,
+  ) => void;
+  /** Forgets what the last run left in a terminal, once it is shown. */
+  clearRestore: (id: number) => void;
+}
+
+/** The tabs of the last run, as `fromSession` makes them again. */
+export interface Brought {
+  tabs: Tab[];
+  activeProjectId: string | null;
+  activeId: number | null;
+  split: Split | null;
+  lastActive: Record<string, number>;
 }
 
 // Ids are never reused, so a closing tab cannot be confused with a new one.
 let nextId = 1;
+
+/** A new id for a tab. */
+export const newTabId = () => nextId++;
 
 const keyOf = (groupId: string | null) => groupId ?? '';
 
@@ -550,6 +597,30 @@ export const useTabs = create<TabsState>((set) => ({
       const leaves = state.split?.left === tabId || state.split?.right === tabId;
       return { tabs, sets, split: leaves ? null : state.split };
     }),
+
+  restoreRun: (workspace, brought) =>
+    set(() => {
+      const projects = workspace.projects.map(({ id, name, path, start }) => ({
+        id,
+        name,
+        path,
+        ...(start ? { start } : {}),
+      }));
+      const sets = workspace.projects.flatMap((project) =>
+        (project.sets ?? []).map(({ id, name }) => ({ id, name, projectId: project.id })),
+      );
+      return { projects, sets, ...brought({ projects, sets }) };
+    }),
+
+  clearRestore: (id) =>
+    set((state) => ({
+      tabs: state.tabs.map((tab) => {
+        if (tab.id !== id || !tab.restore) return tab;
+        const copy = { ...tab };
+        delete copy.restore;
+        return copy;
+      }),
+    })),
 
   restore: (workspace) =>
     set((state) => ({
