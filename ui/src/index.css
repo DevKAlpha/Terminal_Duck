@@ -194,8 +194,62 @@ body {
 }
 
 /*
+ * The bar of xterm.js shows only while the pointer is on it, faint. The app
+ * draws its own over the same strip (components/terminalScrollbar): the
+ * thumb of the lists, which stays while the screen is back in the history.
+ */
+.xterm .xterm-scrollable-element > .scrollbar.vertical {
+  display: none;
+}
+
+.term-track {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 12;
+  /* With no history, the pointer goes through to the program. */
+  pointer-events: none;
+}
+
+.term-track[data-needed] {
+  pointer-events: auto;
+}
+
+.term-thumb {
+  position: absolute;
+  right: 2px;
+  width: 5px;
+  border-radius: 9999px;
+  background-color: color-mix(in oklab, var(--term-fg) 25%, transparent);
+  opacity: 0;
+  transition:
+    opacity 300ms,
+    background-color 300ms;
+}
+
+.term-track:not([data-needed]) > .term-thumb {
+  display: none;
+}
+
+.term-host:hover .term-thumb,
+.term-track[data-back] > .term-thumb,
+.term-track[data-moving] > .term-thumb,
+.term-track[data-dragging] > .term-thumb {
+  opacity: 1;
+}
+
+.term-thumb:hover {
+  background-color: color-mix(in oklab, var(--term-fg) 45%, transparent);
+}
+
+.term-track[data-dragging] > .term-thumb {
+  background-color: color-mix(in oklab, var(--term-fg) 55%, transparent);
+}
+
+/*
  * Every box that scrolls (help, lists in dialogs, menus) gets a thin bar in
- * the colours of the look, with no arrows. The terminal draws its own.
+ * the colours of the look, with no arrows. The terminal has its own, above.
  */
 :not(.xterm *)::-webkit-scrollbar {
   width: 10px;

@@ -87,6 +87,7 @@ import { HoveredPicture, PastedPictures } from './PicturePreview';
 import { AutopilotPanel, type PanelState } from './AutopilotPanel';
 import { attachFoldedLinks } from './foldedLinks';
 import { attachPathLinks } from './pathLinks';
+import { attachScrollbar } from './terminalScrollbar';
 import { attachPromptAssist, type PromptAssist } from './promptAssist';
 import { attachAgentEdit, type AgentEdit } from './agentEdit';
 import { StatusBar } from './StatusBar';
@@ -109,7 +110,8 @@ function terminalOptions(config: Config, zoom: number, seeThrough: boolean): ITe
     // one (the symbols AI agents draw). Squeezed into its cell, it cannot
     // spill over the next one.
     rescaleOverlappingGlyphs: true,
-    // A thin scroll bar: the columns it does not take go to the text.
+    // A thin scroll bar: the columns it does not take go to the text. The
+    // app draws its own in that strip (components/terminalScrollbar).
     overviewRuler: { width: 8 },
     scrollback: config.scrollback,
     cursorStyle: config.cursor.style,
@@ -344,6 +346,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     const fit = new FitAddon();
     term.loadAddon(fit);
     term.open(host);
+    const scrollbar = attachScrollbar(term, host);
     // The GPU renderer is loaded while the pane is on screen (see below).
     fit.fit();
     termRef.current = term;
@@ -1043,6 +1046,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       void dropped.then((stop) => stop()).catch(() => {});
       pathLinks.dispose();
       foldedLinks.dispose();
+      scrollbar.dispose();
       actions();
       assist.dispose();
       assistRef.current = null;
@@ -1258,7 +1262,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
         if (!active) useTabs.getState().activate(tab.id);
       }}
     >
-      <div ref={hostRef} className="min-h-0 w-full flex-1" />
+      <div ref={hostRef} className="term-host relative min-h-0 w-full flex-1" />
       {pasted && (
         <PastedPictures
           paths={pasted.paths}

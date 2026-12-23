@@ -101,6 +101,56 @@ export function sidewaysDelta(
   return wheel.deltaY * unit;
 }
 
+/** The screen of a terminal and the history above it, in lines. */
+export interface Lines {
+  /** Lines on screen. */
+  rows: number;
+  /** Lines in all: the history and the screen. */
+  length: number;
+  /** The first line on screen, counted from the oldest of the history. */
+  top: number;
+}
+
+/** A terminal as a list (`Extent`), each line `line` pixels high. */
+export function linesExtent(lines: Lines, line: number): Extent {
+  return { client: lines.rows * line, content: lines.length * line, offset: lines.top * line };
+}
+
+/** Whether the screen is back in the history, above its last lines. */
+export function scrolledBack(lines: Lines): boolean {
+  return lines.top < lines.length - lines.rows;
+}
+
+/** A turn of the wheel, as the browser tells it. */
+export interface Wheel {
+  deltaY: number;
+  deltaMode: number;
+  /** The old way, in notches of 120: what Chromium and WebKit also tell. */
+  wheelDeltaY?: number;
+  altKey?: boolean;
+}
+
+/** Pixels the text of xterm.js moves for a notch of the wheel. */
+const NOTCH = 50;
+
+/**
+ * How many lines a turn of the wheel moves a terminal whose lines are
+ * `cell` pixels high, down being more: the same as over its text, where
+ * xterm.js counts the notches, `sensitivity` times faster (its
+ * `scrollSensitivity`), and `fast` times more with Alt held. A touchpad
+ * moves a part of a line.
+ */
+export function wheelLines(wheel: Wheel, cell: number, sensitivity = 1, fast = 5): number {
+  if (cell <= 0) return 0;
+  const notches =
+    wheel.wheelDeltaY !== undefined
+      ? -wheel.wheelDeltaY / 120
+      : wheel.deltaMode === 1
+        ? wheel.deltaY
+        : wheel.deltaY / 40;
+  return (notches * NOTCH * sensitivity * (wheel.altKey ? fast : 1)) / cell;
+}
+
 /** As wide as the faded ends of the list (1.25em, in index.css). */
 const marginOf = (element: HTMLElement) =>
   1.25 * (parseFloat(getComputedStyle(element).fontSize) || 16);
