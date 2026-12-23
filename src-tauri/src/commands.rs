@@ -419,6 +419,26 @@ fn start_folder(
     }
 }
 
+/// The variable that keeps Claude Code in its classic view, when the user
+/// wants it (`classic`) and has not chosen a view with a variable of their
+/// own (`is_set`). The classic view leaves the conversation in the history
+/// of the terminal; the full-screen one draws on a screen of its own, which
+/// the bar of the terminal cannot scroll.
+fn claude_view(classic: bool, is_set: &dyn Fn(&str) -> bool) -> Option<(String, String)> {
+    let chosen = [
+        "CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN",
+        "CLAUDE_CODE_NO_FLICKER",
+    ]
+    .into_iter()
+    .any(is_set);
+    (classic && !chosen).then(|| {
+        (
+            "CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN".to_owned(),
+            "1".to_owned(),
+        )
+    })
+}
+
 /// Starts a shell and returns the id of its session.
 ///
 /// Output goes through `on_data` as raw bytes: JSON would cost a copy and an
@@ -481,6 +501,10 @@ pub fn pty_spawn(
     if std::env::var_os("FORCE_HYPERLINK").is_none() {
         env.push(("FORCE_HYPERLINK".to_owned(), "1".to_owned()));
     }
+    env.extend(claude_view(
+        state.config().claude_code.classic_view,
+        &|key| std::env::var_os(key).is_some(),
+    ));
     if let Some(path) = search_path(&state, shell) {
         env.push(("PATH".to_owned(), path.to_string_lossy().into_owned()));
     }
@@ -778,6 +802,28 @@ mod tests {
         // The folder of the project is gone: before, the shell started in
         // the home folder, and the file manager opened it.
         assert!(start_folder(None, Some(None), || None, home).is_err());
+    }
+
+    #[test]
+    fn claude_code_keeps_its_classic_view_unless_the_user_chose_one() {
+        let none = |_: &str| false;
+        assert_eq!(
+            claude_view(true, &none),
+            Some((
+                "CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN".to_owned(),
+                "1".to_owned()
+            ))
+        );
+        assert_eq!(claude_view(false, &none), None);
+        // A variable of the user's own decides.
+        assert_eq!(
+            claude_view(true, &|key| key == "CLAUDE_CODE_NO_FLICKER"),
+            None
+        );
+        assert_eq!(
+            claude_view(true, &|key| key == "CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN"),
+            None
+        );
     }
 
     #[test]
