@@ -85,6 +85,8 @@ pub struct Config {
     pub notifications: Notifications,
     pub autopilot: Autopilot,
     pub session: SessionOptions,
+    pub tabs: TabOptions,
+    pub claude_code: ClaudeCode,
     /// Shortcuts the user changed: action (`new-tab`, `paste`…) to its keys
     /// (`Ctrl+Alt+T`). The window knows the actions and checks the keys.
     pub shortcuts: std::collections::BTreeMap<String, String>,
@@ -233,6 +235,37 @@ impl Default for SessionOptions {
     }
 }
 
+/// What the tabs show besides their name.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct TabOptions {
+    /// The folder each terminal works in, after its name: inside its
+    /// project, written from the project (`ui/src`).
+    pub show_folder: bool,
+}
+
+impl Default for TabOptions {
+    fn default() -> Self {
+        Self { show_folder: true }
+    }
+}
+
+/// How Claude Code runs in the terminals of the app.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ClaudeCode {
+    /// Claude Code draws its classic view, which leaves the conversation in
+    /// the history of the terminal, where the bar scrolls through it. Its
+    /// full-screen view draws on a screen of its own, with no history.
+    pub classic_view: bool,
+}
+
+impl Default for ClaudeCode {
+    fn default() -> Self {
+        Self { classic_view: true }
+    }
+}
+
 /// A picture behind the text.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -262,6 +295,8 @@ impl Default for Config {
             notifications: Notifications::default(),
             autopilot: Autopilot::default(),
             session: SessionOptions::default(),
+            tabs: TabOptions::default(),
+            claude_code: ClaudeCode::default(),
             shortcuts: std::collections::BTreeMap::new(),
             agents: Vec::new(),
         }
@@ -592,6 +627,24 @@ restore_screen = false
         )
         .unwrap();
         assert!(!config.session.restore_screen);
+    }
+
+    #[test]
+    fn tabs_show_their_folder_and_claude_code_its_classic_view_unless_the_user_says_no() {
+        let config = Config::default();
+        assert!(config.tabs.show_folder);
+        assert!(config.claude_code.classic_view);
+        let config = Config::parse(
+            "[tabs]
+show_folder = false
+
+[claude_code]
+classic_view = false
+",
+        )
+        .unwrap();
+        assert!(!config.tabs.show_folder);
+        assert!(!config.claude_code.classic_view);
     }
 
     #[test]
