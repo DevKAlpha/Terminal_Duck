@@ -4672,6 +4672,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "term-extensions"
+version = "0.3.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tempfile",
+ "toml 0.9.12+spec-1.1.0",
+ "which",
+]
+
+[[package]]
 name = "term-history"
 version = "0.3.0"
 dependencies = [
@@ -4723,6 +4734,8 @@ version = "0.3.0"
 dependencies = [
  "dirs 6.0.0",
  "notify",
+ "reqwest",
+ "rustls",
  "serde",
  "serde_json",
  "tauri",
@@ -4735,6 +4748,7 @@ dependencies = [
  "term-browser",
  "term-config",
  "term-context",
+ "term-extensions",
  "term-history",
  "term-paste",
  "term-pty",

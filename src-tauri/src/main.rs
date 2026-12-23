@@ -18,6 +18,7 @@ mod browser;
 mod cdp;
 mod code;
 mod commands;
+mod extensions;
 mod relay;
 mod session;
 mod state;
@@ -64,6 +65,7 @@ fn main() {
         .manage(updates::Updates::default())
         .manage(browser::Browser::default())
         .manage(code::CodeWatch::default())
+        .manage(extensions::Extensions::default())
         .setup(|app| {
             #[cfg(windows)]
             {
@@ -133,6 +135,10 @@ fn main() {
             code::code_watch,
             code::code_unwatch,
             code::code_read,
+            extensions::extensions_scan,
+            extensions::extensions_probe,
+            extensions::extensions_vulns,
+            extensions::extensions_reveal,
         ])
         .build(tauri::generate_context!())
         .expect("the application failed to start");

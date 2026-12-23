@@ -76,6 +76,10 @@
     "allow-agent-browser-set",
     "allow-code-watch",
     "allow-code-unwatch",
-    "allow-code-read"
+    "allow-code-read",
+    "allow-extensions-scan",
+    "allow-extensions-probe",
+    "allow-extensions-vulns",
+    "allow-extensions-reveal"
   ]
 }

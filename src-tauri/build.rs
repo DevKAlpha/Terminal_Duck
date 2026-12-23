@@ -59,6 +59,10 @@ const COMMANDS: &[&str] = &[
     "code_watch",
     "code_unwatch",
     "code_read",
+    "extensions_scan",
+    "extensions_probe",
+    "extensions_vulns",
+    "extensions_reveal",
 ];
 
 fn main() {
