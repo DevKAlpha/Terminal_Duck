@@ -238,6 +238,19 @@ La tabla muestra los de fábrica:
 - El nombre se guarda con su proyecto o su conjunto.
 - `F2` ya no llega al shell. PowerShell 7 lo usa para cambiar la vista de sus predicciones: si lo usas, elige otra tecla en la lista de atajos (`F1`).
 
+**La carpeta en la pestaña.** Tras el nombre, cada pestaña dice en qué carpeta trabaja su terminal: «PowerShell · ui/src».
+
+- Dentro de su proyecto, la ruta se escribe desde el proyecto, y la carpeta del proyecto, por su nombre: «PowerShell · Terminal_Duck». Fuera, como en la barra de abajo: «~/Descargas».
+- Con un agente de IA, la carpeta del agente, la misma que abre «Explorador de archivos».
+- Cambia con cada `cd`, y una pestaña que aún no arrancó muestra dónde la dejó la sesión anterior.
+- Si no cabe, se corta por el principio, y el nombre se ve antes que la carpeta. Al pasar el ratón se ve entera.
+- Un nombre que elijas también la lleva. Esto la quita:
+
+```toml
+[tabs]
+show_folder = false
+```
+
 **El color del agente.** Mientras un agente de IA está abierto en una terminal, su pestaña y su fila de la barra lateral llevan su color, en un tono suave con un borde fino.
 
 - Claude Code terracota, Codex verde, Gemini CLI azul, OpenCode cian y GitHub Copilot CLI morado.
@@ -303,7 +316,7 @@ La ventana tiene tres partes, y tú decides cuánto ocupa cada una:
 - **La terminal.**
 - **Una segunda terminal**, a su lado, con la vista dividida.
 
-**Espacio para el texto.** La terminal ocupa todo lo que queda bajo el rótulo: margen de 4 px a los lados (2 px arriba), una barra de desplazamiento fina de 8 px y la línea de ayuda dentro de la barra inferior en lugar de en una fila propia. La barra de desplazamiento es la misma de las listas: sale al pasar el ratón por la terminal y se queda mientras lees el historial, por encima de las últimas líneas. Arrastrarla recorre el historial, y un clic encima o debajo de ella pasa una pantalla. Un programa a pantalla completa (un editor, un paginador) no tiene historial en la terminal: ahí no sale. La barra inferior y la de herramientas que faltan escriben con la letra del aspecto, más pequeña (13 px con la letra por defecto), y dicen menos cuanto más estrecha es la ventana: «Piloto automático» pasa a «Piloto» y luego a su icono, y «Faltan 8 herramientas en este equipo» pasa a «Faltan 8». Con la letra por defecto, una ventana de 960 × 600 con la barra lateral abierta tiene 84 columnas y 28 filas.
+**Espacio para el texto.** La terminal ocupa todo lo que queda bajo el rótulo: margen de 4 px a los lados (2 px arriba), una barra de desplazamiento fina de 8 px y la línea de ayuda dentro de la barra inferior en lugar de en una fila propia. La barra de desplazamiento es la misma de las listas: está siempre que la terminal tiene historial, tenue, y se marca más al pasar el ratón por la terminal y mientras lees el historial. Arrastrarla recorre el historial, y un clic encima o debajo de ella pasa una pantalla. Un programa a pantalla completa (un editor, un paginador) no tiene historial en la terminal: ahí no sale. La barra inferior y la de herramientas que faltan escriben con la letra del aspecto, más pequeña (13 px con la letra por defecto), y dicen menos cuanto más estrecha es la ventana: «Piloto automático» pasa a «Piloto» y luego a su icono, y «Faltan 8 herramientas en este equipo» pasa a «Faltan 8». Con la letra por defecto, una ventana de 960 × 600 con la barra lateral abierta tiene 84 columnas y 28 filas.
 
 **Vista dividida.** El botón del extremo derecho de la barra de pestañas, o `Ctrl+Shift+D`, pone dos terminales del proyecto lado a lado. Si solo hay una, abre otra.
 
@@ -574,6 +587,17 @@ Sirve cualquier tipo de archivo (imágenes, PDF, documentos, hojas de cálculo, 
 ### Agentes de IA
 
 El `+` de la barra de pestañas, y el `+` de cada proyecto en la barra lateral, abren el menú de pestaña nueva para elegir qué será, con tres grupos: shells, agentes instalados y agentes que se pueden instalar. Un agente se abre en una pestaña normal del shell por defecto: al salir del agente, el shell sigue ahí.
+
+**Claude Code, en su vista clásica.** Claude Code tiene dos vistas. La de pantalla completa, la que elige por defecto desde mayo de 2026, dibuja la conversación en una pantalla aparte: la terminal no guarda historial y su barra no puede recorrerla. En Terminal_Duck, Claude Code abre su vista clásica, y la conversación queda en el historial de la terminal: la barra la recorre, y la selección, los enlaces y los avisos funcionan sobre ella.
+
+- Pierde lo que da la otra vista: pintar sin parpadeo y el ratón dentro de Claude Code.
+- Si eliges la vista con `CLAUDE_CODE_NO_FLICKER` o `CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN` en tu entorno, manda la tuya.
+- Vale para las terminales que se abren después del cambio. Esto deja elegir a Claude Code:
+
+```toml
+[claude_code]
+classic_view = false
+```
 
 Para añadir un agente o herramienta que la terminal no conoce, edita el archivo de configuración:
 
@@ -932,6 +956,8 @@ Un archivo TOML legible. Todas las claves son opcionales: la que falta toma su v
 | `[notifications] sound`, `volume`, `badge`, `system`, `done` | `true`, `0.5`, `true`, `true`, `true` | El patito, los números y el aviso del sistema cuando un agente espera tu respuesta; con `done`, también cuando termina, con «:D» |
 | `[autopilot] suggest_on_plan`                                | `true`                                | Al planear con Claude Code, ofrecer las reglas del piloto sacadas del plan                                                       |
 | `[session] restore_screen`                                   | `true`                                | Guardar el texto de cada shell para mostrarlo al volver a abrir la app                                                           |
+| `[tabs] show_folder`                                         | `true`                                | Tras el nombre de cada pestaña, la carpeta en la que trabaja                                                                     |
+| `[claude_code] classic_view`                                 | `true`                                | Claude Code abre su vista clásica, que deja la conversación en el historial de la terminal                                       |
 | `[shortcuts]` acción = combinación                           | los de fábrica                        | Atajos cambiados: `new-tab`, `paste`, `go-to-tab`… (la lista de `F1` los edita)                                                  |
 | `[[agents]] name`, `command`                                 | ninguno                               | Entradas propias del menú de pestaña nueva                                                                                       |
 
@@ -1079,7 +1105,7 @@ cargo test --workspace
 
 ### Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 446 de la interfaz (Vitest) y 248 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 451 de la interfaz (Vitest) y 250 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
 - **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas y los conjuntos, el rótulo, lo que pliegan los agentes y los fotogramas de los patitos.
