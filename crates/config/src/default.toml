@@ -134,6 +134,18 @@ suggest_on_plan = true
 # cerrar esa terminal con su ×. false = no se guarda el texto.
 restore_screen = true
 
+[tabs]
+# Cada pestaña muestra, tras su nombre, la carpeta en la que trabaja: dentro
+# de su proyecto, desde el proyecto («PowerShell · ui/src»); con un agente,
+# la carpeta del agente. false = solo el nombre.
+show_folder = true
+
+[claude_code]
+# Claude Code abre su vista clásica: la conversación queda en el historial de
+# la terminal y la barra de desplazamiento la recorre. false = Claude Code
+# elige su vista; la de pantalla completa no deja historial en la terminal.
+classic_view = true
+
 [shortcuts]
 # Cualquier atajo se puede cambiar: aquí, o en la lista de atajos (F1) con
 # «Cambiar». Escribe la acción y su combinación nueva; las que no escribas
