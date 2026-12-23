@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 mod autopilot;
 mod edit;
 mod folders;
+mod session;
 mod templates;
 mod theme;
 mod workspace;
@@ -23,6 +24,7 @@ pub use autopilot::{
 };
 pub use edit::{set_table_value, set_top_value, toml_string};
 pub use folders::{config_dir, data_dir, local_dir, tidy_data};
+pub use session::{session_path, Session, SessionAgent, SessionTab, MAX_SCREEN_LINES};
 pub use templates::{
     apply_template, offered_templates, templates, OfferedTemplate, Template, TemplateLook,
 };
@@ -53,6 +55,8 @@ pub enum ConfigError {
     UnknownTemplate(String),
     #[error("the saved projects could not be read or written: {0}")]
     Workspace(serde_json::Error),
+    #[error("the last session could not be read or written: {0}")]
+    Session(serde_json::Error),
 }
 
 /// Everything the user can configure.
@@ -80,6 +84,7 @@ pub struct Config {
     pub updates: Updates,
     pub notifications: Notifications,
     pub autopilot: Autopilot,
+    pub session: SessionOptions,
     /// Shortcuts the user changed: action (`new-tab`, `paste`…) to its keys
     /// (`Ctrl+Alt+T`). The window knows the actions and checks the keys.
     pub shortcuts: std::collections::BTreeMap<String, String>,
@@ -210,6 +215,24 @@ impl Default for Autopilot {
     }
 }
 
+/// What comes back of the last run when the app opens again (see `Session`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SessionOptions {
+    /// The text each shell had on screen, shown dimmed above the new one.
+    /// It can hold secrets: it stays on this machine, and goes with the
+    /// terminal when the user closes it.
+    pub restore_screen: bool,
+}
+
+impl Default for SessionOptions {
+    fn default() -> Self {
+        Self {
+            restore_screen: true,
+        }
+    }
+}
+
 /// A picture behind the text.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -238,6 +261,7 @@ impl Default for Config {
             updates: Updates::default(),
             notifications: Notifications::default(),
             autopilot: Autopilot::default(),
+            session: SessionOptions::default(),
             shortcuts: std::collections::BTreeMap::new(),
             agents: Vec::new(),
         }
@@ -556,6 +580,18 @@ dim = 0.5
         assert!(!config.cursor.blink);
         assert_eq!(config.background.image, "C:/fondos/noche.png");
         assert_eq!(config.background.dim, 0.5);
+    }
+
+    #[test]
+    fn the_screen_comes_back_unless_the_user_says_no() {
+        assert!(Config::default().session.restore_screen);
+        let config = Config::parse(
+            "[session]
+restore_screen = false
+",
+        )
+        .unwrap();
+        assert!(!config.session.restore_screen);
     }
 
     #[test]

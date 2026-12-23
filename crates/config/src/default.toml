@@ -127,6 +127,13 @@ done = true
 # con lo que nombre el plan. Al aprobar el plan eliges si usarlas.
 suggest_on_plan = true
 
+[session]
+# Al cerrar con la X y volver a abrir, cada pestaña vuelve donde estaba. El
+# texto que tenía cada shell en pantalla se muestra atenuado encima del shell
+# nuevo. Puede llevar secretos: se guarda solo en este equipo y se borra al
+# cerrar esa terminal con su ×. false = no se guarda el texto.
+restore_screen = true
+
 [shortcuts]
 # Cualquier atajo se puede cambiar: aquí, o en la lista de atajos (F1) con
 # «Cambiar». Escribe la acción y su combinación nueva; las que no escribas
