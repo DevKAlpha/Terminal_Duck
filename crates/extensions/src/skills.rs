@@ -1,15 +1,20 @@
-//! Skills (a folder with a `SKILL.md`) and hooks (commands an agent runs by
-//! itself when something happens), as Claude Code and Codex keep them.
+//! Skills (a folder with a `SKILL.md`), commands (a file the user calls
+//! with a `/`) and hooks (commands an agent runs by itself when something
+//! happens), as the agents keep them.
 
 use serde_json::Value;
 
-/// What the head of a `SKILL.md` says: its name, what it is for and the
-/// tools it lets the agent use without asking.
+/// What the head of a `SKILL.md` (or of a command file) says: its name,
+/// what it is for, the tools it lets the agent use without asking and
+/// whether the user can call it.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SkillHead {
     pub name: Option<String>,
     pub description: Option<String>,
     pub allowed_tools: Vec<String>,
+    /// `user-invocable: false`: only the agent uses it, the user cannot
+    /// call it.
+    pub user_invocable: Option<bool>,
 }
 
 /// The head of a `SKILL.md`, between its two `---` lines. `None` when it
@@ -43,6 +48,13 @@ pub fn skill_head(text: &str) -> Option<SkillHead> {
         match key {
             "name" if !value.is_empty() => head.name = Some(unquote(value)),
             "description" if !value.is_empty() => head.description = Some(unquote(value)),
+            "user-invocable" | "user_invocable" => {
+                head.user_invocable = match unquote(value).to_ascii_lowercase().as_str() {
+                    "true" => Some(true),
+                    "false" => Some(false),
+                    _ => None,
+                }
+            }
             "allowed-tools" | "allowed_tools" => {
                 if value.is_empty() {
                     list_of = Some("allowed-tools");
@@ -133,10 +145,175 @@ pub fn hooks(root: &Value) -> Vec<Hook> {
     found
 }
 
+/// Whether `name` can be typed after a `/` or a `$` as it is: letters,
+/// digits, `-`, `_`, `.` and `:`. Other names are shown, but not offered
+/// as something to type.
+fn typeable(name: &str) -> bool {
+    !name.is_empty()
+        && name.chars().count() <= 80
+        && name
+            .chars()
+            .all(|c| c.is_alphanumeric() || matches!(c, '-' | '_' | '.' | ':'))
+}
+
+/// What the user types in `agent` to call the skill named `name` (the
+/// `name` of its head, else its folder), brought by the plugin `via` when
+/// there is one. `None` when only the agent uses it: its head says
+/// `user-invocable: false`, or its agent picks its skills by itself.
+///
+/// Claude Code calls a skill with a `/`, and the skills of a plugin with
+/// the plugin first (`/plugin:skill`). Codex calls a skill with a `$`.
+pub fn skill_invocation(
+    agent: &str,
+    name: &str,
+    via: Option<&str>,
+    user_invocable: Option<bool>,
+) -> Option<String> {
+    if user_invocable == Some(false) {
+        return None;
+    }
+    let (mark, name) = match (agent, via) {
+        ("claude", Some(plugin)) => ('/', format!("{plugin}:{name}")),
+        ("claude", None) => ('/', name.to_owned()),
+        ("codex", _) => ('$', name.to_owned()),
+        _ => return None,
+    };
+    typeable(&name).then(|| format!("{mark}{name}"))
+}
+
+/// What the user types in `agent` to run the command kept in the file at
+/// `relative` inside its `commands` folder (`/` between folders), brought
+/// by the plugin `via` when there is one.
+///
+/// Claude Code and Gemini CLI join the folders and the file name with `:`
+/// (`git/commit.md` is `/git:commit`), and Claude Code puts the plugin
+/// first. OpenCode names a command by its file, at the top of the folder.
+pub fn command_invocation(agent: &str, relative: &str, via: Option<&str>) -> Option<String> {
+    let relative = relative.replace('\\', "/");
+    let stem = relative
+        .rsplit_once('.')
+        .map_or(relative.as_str(), |(stem, _)| stem);
+    let path = stem.replace('/', ":");
+    let name = match (agent, via) {
+        ("claude", Some(plugin)) => format!("{plugin}:{path}"),
+        ("claude" | "gemini", _) => path,
+        ("opencode", None) if !stem.contains('/') => path,
+        _ => return None,
+    };
+    typeable(&name).then(|| format!("/{name}"))
+}
+
+/// What a command file in Markdown says it does: the `description` of its
+/// head, else its first line of text.
+pub fn markdown_description(text: &str) -> Option<String> {
+    if let Some(description) = skill_head(text).and_then(|head| head.description) {
+        return Some(description.chars().take(240).collect());
+    }
+    let mut lines = text.trim_start_matches('\u{feff}').lines().peekable();
+    if lines.peek().map(|line| line.trim()) == Some("---") {
+        lines.next();
+        for line in lines.by_ref() {
+            if line.trim() == "---" {
+                break;
+            }
+        }
+    }
+    lines
+        .map(|line| line.trim().trim_start_matches('#').trim())
+        .find(|line| !line.is_empty())
+        .map(|line| line.chars().take(240).collect())
+}
+
+/// What a command file of Gemini CLI (TOML) says it does.
+pub fn toml_description(text: &str) -> Option<String> {
+    let table: toml::Table = toml::from_str(text).ok()?;
+    let text = table.get("description")?.as_str()?.trim();
+    (!text.is_empty()).then(|| text.chars().take(240).collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn a_skill_is_called_as_its_agent_calls_it() {
+        assert_eq!(
+            skill_invocation("claude", "caveman", None, None).as_deref(),
+            Some("/caveman")
+        );
+        assert_eq!(
+            skill_invocation("claude", "review", Some("my-plugin"), Some(true)).as_deref(),
+            Some("/my-plugin:review")
+        );
+        assert_eq!(
+            skill_invocation("codex", "pdf", None, None).as_deref(),
+            Some("$pdf")
+        );
+        // Only the agent uses it, or its agent picks its skills by itself.
+        assert_eq!(skill_invocation("claude", "x", None, Some(false)), None);
+        assert_eq!(skill_invocation("gemini", "x", None, None), None);
+        // A name that cannot be typed as it is.
+        assert_eq!(skill_invocation("claude", "mi skill", None, None), None);
+        assert_eq!(skill_invocation("codex", "a;b", None, None), None);
+    }
+
+    #[test]
+    fn a_command_is_called_by_its_file() {
+        assert_eq!(
+            command_invocation("claude", "deploy.md", None).as_deref(),
+            Some("/deploy")
+        );
+        assert_eq!(
+            command_invocation("claude", "frontend/component.md", None).as_deref(),
+            Some("/frontend:component")
+        );
+        assert_eq!(
+            command_invocation("claude", "review.md", Some("tools")).as_deref(),
+            Some("/tools:review")
+        );
+        assert_eq!(
+            command_invocation("gemini", "git\\commit.toml", None).as_deref(),
+            Some("/git:commit")
+        );
+        assert_eq!(
+            command_invocation("opencode", "review.md", None).as_deref(),
+            Some("/review")
+        );
+        assert_eq!(command_invocation("opencode", "a/review.md", None), None);
+        assert_eq!(command_invocation("codex", "x.md", None), None);
+        assert_eq!(command_invocation("claude", "a b.md", None), None);
+    }
+
+    #[test]
+    fn a_command_file_says_what_it_does() {
+        assert_eq!(
+            markdown_description("---\ndescription: Revisa el código\n---\nHaz esto").as_deref(),
+            Some("Revisa el código")
+        );
+        assert_eq!(
+            markdown_description("---\nallowed-tools: Read\n---\n\n# Revisa el PR\n").as_deref(),
+            Some("Revisa el PR")
+        );
+        assert_eq!(
+            markdown_description("Crea un commit con $ARGUMENTS").as_deref(),
+            Some("Crea un commit con $ARGUMENTS")
+        );
+        assert_eq!(markdown_description("\n  \n"), None);
+        assert_eq!(
+            toml_description("description = \"Hace un commit\"\nprompt = \"...\"\n").as_deref(),
+            Some("Hace un commit")
+        );
+        assert_eq!(toml_description("prompt = \"...\""), None);
+        assert_eq!(toml_description("no es = = toml"), None);
+
+        let head = skill_head("---\nname: x\nuser-invocable: false\n---\n").unwrap();
+        assert_eq!(head.user_invocable, Some(false));
+        assert_eq!(
+            skill_head("---\nname: x\n---\n").unwrap().user_invocable,
+            None
+        );
+    }
 
     #[test]
     fn the_head_of_a_skill_says_its_name_and_tools() {
