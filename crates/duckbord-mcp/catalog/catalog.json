@@ -730,7 +730,7 @@
                     "mirror_to",
                     "press_button"
                   ],
-                  "description": "create: title, to (column), plus any field. update: card, plus the fields to change. move: card or cards, to, position. trash / restore: card. comment: card, text. delete_comment: card, comment. check: card, item (its text), done. copy_from: from_board, cards, to, move. mirror_to: card, to_board, to. press_button: card, button (an automation of the board)."
+                  "description": "create: title, to (column; the first one without it), plus any field. update: card, plus the fields to change. move: card or cards, to, position. trash / restore: card. comment: card, text. delete_comment: card, comment. check: card, item (its text), done. copy_from: from_board, cards, to, move. mirror_to: card, to_board, to. press_button: card, button (an automation of the board)."
                 },
                 "card": {
                   "description": "\"#12\" or the id.",

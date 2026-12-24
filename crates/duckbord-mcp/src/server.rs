@@ -43,14 +43,15 @@ fn failed(text: impl Into<String>) -> Reply {
 }
 
 /// Text that came from boards, without the characters that give orders to a
-/// terminal (Escape and its kind) or hide what is written.
+/// terminal (Escape and its kind), hide what is written or write what nobody
+/// sees but an agent reads (the "tags" of Unicode).
 pub fn clean(text: &str) -> String {
     text.chars()
         .filter(|&c| {
             c == '\n'
                 || c == '\t'
                 || !(c.is_control()
-                    || matches!(c, '\u{200b}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{feff}'))
+                    || matches!(c, '\u{61c}' | '\u{180e}' | '\u{200b}' | '\u{200e}' | '\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{feff}' | '\u{e0000}'..='\u{e0fff}'))
         })
         .collect()
 }
@@ -266,9 +267,10 @@ fn restore(folders: &Folders, place: &dyn Place, agent: &str, name: Option<&str>
         return failed("\"backup\" is the name of a file shown by backups_list.");
     };
     match folders.read(name) {
-        Ok(text) => place
-            .call(agent, Kind::Step, "restore", &json!({ "text": text }))
-            .into(),
+        Ok((text, own)) => {
+            let args = json!({ "text": text, "own": own });
+            place.call(agent, Kind::Step, "restore", &args).into()
+        }
         Err(_) => failed("There is no backup with that name. backups_list shows them."),
     }
 }
@@ -427,5 +429,7 @@ mod tests {
     fn a_board_cannot_give_orders_to_the_terminal() {
         let text = "a\u{1b}]52;c;eA==\u{7}b\u{9b}31m\r\n\tc\u{202e}d";
         assert_eq!(clean(text), "a]52;c;eA==b31m\n\tcd");
+        // Orders that a person does not see on the card.
+        assert_eq!(clean("ok\u{e0064}\u{e0065}\u{e006c}\u{2028}"), "ok");
     }
 }

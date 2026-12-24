@@ -169,18 +169,20 @@ impl Folders {
         found
     }
 
-    /// The text of the backup called `name`.
-    pub fn read(&self, name: &str) -> io::Result<String> {
+    /// The text of the backup called `name`, and whether it is one of the
+    /// person's own. Anyone can leave a file in the folder of a project: it
+    /// may come with a repository, or an agent may have written it.
+    pub fn read(&self, name: &str) -> io::Result<(String, bool)> {
         let missing = || io::Error::from(io::ErrorKind::NotFound);
         if !is_name(name) {
             return Err(missing());
         }
-        let path = self
+        let (path, in_project) = self
             .existing()
-            .map(|(dir, _)| dir.join(name))
-            .find(|path| fs::symlink_metadata(path).is_ok_and(|data| data.is_file()))
+            .map(|(dir, in_project)| (dir.join(name), in_project))
+            .find(|(path, _)| fs::symlink_metadata(path).is_ok_and(|data| data.is_file()))
             .ok_or_else(missing)?;
-        read(&path)
+        Ok((read(&path)?, !in_project))
     }
 }
 
@@ -339,7 +341,12 @@ mod tests {
         let list = folders.list();
         assert_eq!(list.len(), 1);
         assert!(list[0].in_project && list[0].name.starts_with("mi-tablero-"));
-        assert_eq!(folders.read(&list[0].name).unwrap(), "{\"keys\":1}");
+        let own = ("{\"keys\":1}".to_owned(), true);
+        assert_eq!(folders.read(&list[0].name).unwrap(), own);
+        // Only in the project: anyone could have left it there.
+        fs::remove_file(&saved[1].path).unwrap();
+        let other = ("{\"shared\":1}".to_owned(), false);
+        assert_eq!(folders.read(&list[0].name).unwrap(), other);
     }
 
     #[test]
