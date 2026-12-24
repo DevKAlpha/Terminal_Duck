@@ -77,7 +77,7 @@ export function HelpPanel({
         role="dialog"
         aria-modal="true"
         aria-labelledby="help-title"
-        className="flex h-[min(36rem,100%)] w-full max-w-4xl flex-col rounded border border-fg/20 bg-bg text-sm shadow-lg"
+        className="flex h-[min(36rem,calc(100dvh_-_2rem))] w-full max-w-4xl flex-col rounded border border-fg/20 bg-bg text-sm shadow-lg"
       >
         <header className="flex shrink-0 items-center justify-between gap-2 border-b border-fg/10 py-2 pr-2 pl-4">
           <h2 id="help-title" className="font-semibold">
