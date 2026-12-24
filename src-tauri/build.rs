@@ -65,6 +65,10 @@ const COMMANDS: &[&str] = &[
     "duckbord_web",
     "duckbord_web_set",
     "duckbord_card",
+    "extensions_scan",
+    "extensions_probe",
+    "extensions_vulns",
+    "extensions_reveal",
 ];
 
 fn main() {

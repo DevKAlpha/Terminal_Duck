@@ -82,6 +82,10 @@
     "allow-duckbord-agents-set",
     "allow-duckbord-web",
     "allow-duckbord-web-set",
-    "allow-duckbord-card"
+    "allow-duckbord-card",
+    "allow-extensions-scan",
+    "allow-extensions-probe",
+    "allow-extensions-vulns",
+    "allow-extensions-reveal"
   ]
 }

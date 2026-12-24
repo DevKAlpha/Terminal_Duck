@@ -19,6 +19,7 @@ mod cdp;
 mod code;
 mod commands;
 mod duckbord;
+mod extensions;
 mod relay;
 mod session;
 mod state;
@@ -74,6 +75,7 @@ fn main() {
         .manage(browser::Browser::default())
         .manage(code::CodeWatch::default())
         .manage(duckbord::DuckBord::default())
+        .manage(extensions::Extensions::default())
         .setup(|app| {
             #[cfg(windows)]
             {
@@ -150,6 +152,10 @@ fn main() {
             duckbord::duckbord_web,
             duckbord::duckbord_web_set,
             duckbord::duckbord_card,
+            extensions::extensions_scan,
+            extensions::extensions_probe,
+            extensions::extensions_vulns,
+            extensions::extensions_reveal,
         ])
         .build(tauri::generate_context!())
         .expect("the application failed to start");

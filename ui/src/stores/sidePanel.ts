@@ -1,7 +1,8 @@
 /**
  * The side panel, at the right of the terminals: a tab with the code the
- * agent of the terminal in front writes, and the tabs of a browser agents
- * can drive while the user watches.
+ * agent of the terminal in front writes, a tab with what the user installed
+ * from third parties, and the tabs of a browser agents can drive while the
+ * user watches.
  *
  * Whether it is open, its width and whether agents may use the browser are
  * view preferences, kept in the web view's storage like the sidebar's.
@@ -28,8 +29,11 @@ export function panelWidthIn(chosen: number, room: number): number {
   return Math.round(Math.min(chosen, Math.max(PANEL_WIDTH.min, room * PANEL_SHARE)));
 }
 
-/** What the panel shows: the code, the boards of DuckBord, or a tab of the browser by its id. */
-export type PanelView = 'code' | 'duckbord' | number;
+/**
+ * What the panel shows: the code, the boards of DuckBord, what the user
+ * installed from third parties, or a tab of the browser by its id.
+ */
+export type PanelView = 'code' | 'duckbord' | 'extensions' | number;
 
 /** A file that changed, as the code tab lists it. */
 export interface CodeFile extends CodeChange {

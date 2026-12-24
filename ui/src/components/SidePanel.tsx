@@ -30,6 +30,7 @@ import {
   type CodeFile,
 } from '../stores/sidePanel';
 import { DuckbordView } from './DuckbordView';
+import { ExtensionsView } from './ExtensionsView';
 
 /** How often the folder of the terminal in front is asked for: the shell may have moved. */
 const WATCH_EVERY_MS = 3000;
@@ -177,6 +178,11 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize, onWork }: S
             selected={panel.view === 'duckbord'}
             onSelect={() => panel.setView('duckbord')}
           />
+          <PanelTab
+            label="Extensiones"
+            selected={panel.view === 'extensions'}
+            onSelect={() => panel.setView('extensions')}
+          />
           {panel.tabs.map((each) => (
             <PanelTab
               key={each.id}
@@ -270,6 +276,8 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize, onWork }: S
       ) : panel.view === 'duckbord' ? (
         // Another project, another board: it starts again.
         <DuckbordView key={projectId ?? ''} projectId={projectId} onWork={onWork} />
+      ) : panel.view === 'extensions' ? (
+        <ExtensionsView projectId={projectId} session={session} />
       ) : (
         <CodeView
           folder={session === null ? null : folder}

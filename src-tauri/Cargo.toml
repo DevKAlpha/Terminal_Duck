@@ -18,6 +18,11 @@ notify = "8"
 serde.workspace = true
 # The configuration of the updater plugin is generated as JSON values.
 serde_json = "1"
+# Trying MCP servers that live at an address, and asking OSV (osv.dev) about
+# vulnerabilities, only when the user asks. The same reqwest and rustls the
+# updater already brings, with the same TLS provider.
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
 # `unstable` adds web views inside the window: the browser of the side panel.
 tauri = { version = "2", features = ["unstable"] }
 tauri-plugin-clipboard-manager = "2"
@@ -29,6 +34,7 @@ term-browser = { path = "../crates/browser" }
 term-config = { path = "../crates/config" }
 term-context = { path = "../crates/context" }
 term-duckbord = { path = "../crates/duckbord" }
+term-extensions = { path = "../crates/extensions" }
 term-history = { path = "../crates/history" }
 term-paste = { path = "../crates/paste" }
 term-pty = { path = "../crates/pty" }
