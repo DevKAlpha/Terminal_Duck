@@ -130,7 +130,8 @@ impl Web {
             .map_err(|error| format!("The browser did not open: {error}"))
     }
 
-    fn ask(&self, agent: &str, kind: Kind, name: &str, args: &Value) -> Answer {
+    /// One try, for a page that was just opened: waits a little for it.
+    pub fn ask(&self, agent: &str, kind: Kind, name: &str, args: &Value) -> Answer {
         // The person may have turned it off since the last call.
         if !Config::load().is_paired() {
             return Answer::failed(NOT_PAIRED);

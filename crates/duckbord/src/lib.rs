@@ -89,10 +89,10 @@ impl Boards {
         self.web.show(board)?;
         // What the page does not have, it says once it is open.
         if web_allowed() && !repos.is_empty() {
-            if let Ok(Some(found)) = find() {
-                if Some(found.as_str()) != board {
-                    return open(Some(&found));
-                }
+            let answer = self.web.ask(NAME, Kind::Step, "view", &at(None));
+            let linked = board.is_some_and(|id| pick::has(&answer.data, id));
+            if let (false, Some(found)) = (linked, pick::board_for(&answer.data, repos)) {
+                return open(Some(found));
             }
         }
         Ok(())
