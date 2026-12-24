@@ -618,6 +618,7 @@ El `+` de la barra de pestañas, y el `+` de cada proyecto en la barra lateral, 
 **Claude Code, en su vista clásica.** Claude Code tiene dos vistas. La de pantalla completa, la que elige por defecto desde mayo de 2026, dibuja la conversación en una pantalla aparte: la terminal no guarda historial y su barra no puede recorrerla. En Terminal_Duck, Claude Code abre su vista clásica, y la conversación queda en el historial de la terminal: la barra la recorre, y la selección, los enlaces y los avisos funcionan sobre ella.
 
 - Pierde lo que da la otra vista: pintar sin parpadeo y el ratón dentro de Claude Code.
+- Sin hueco bajo su caja. En esta vista, cuando lo de debajo de la caja se acorta (se cierra el menú de `/`, respondes una pregunta, se va la lista de tareas), Claude Code borra esas filas y nada baja a ocuparlas. Mientras corre un agente, Terminal_Duck deja esas filas vacías bajo la pantalla y muestra encima lo anterior del historial: la caja sigue abajo. La salida nueva lleva la vista al final, y si subes con la rueda, la vista no se mueve hasta que vuelves abajo. Lo mismo vale para Gemini CLI, Codex y los demás agentes.
 - Si eliges la vista con `CLAUDE_CODE_NO_FLICKER` o `CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN` en tu entorno, manda la tuya.
 - Vale para las terminales que se abren después del cambio. Esto deja elegir a Claude Code:
 
@@ -1061,6 +1062,7 @@ Los datos están en la carpeta local del equipo, no en la que se sincroniza con 
 | `stores/working`, `components/DuckWorking`, `DuckMark`                               | Los patitos: el que nada mientras un comando trabaja, cuándo sale y el tiempo; los fotogramas del que nada, del que pregunta, del que celebra y del que duerme   |
 | `stores/banner`, `components/Welcome`                                                | El rótulo: rejillas de puntos convertidas en formas                                                                                                              |
 | `components/TerminalPane`                                                            | Una pestaña: una pantalla de xterm.js unida a una sesión                                                                                                         |
+| `components/agentHole`                                                               | El hueco que deja un agente bajo su caja cuando se acorta: la vista lo deja bajo la pantalla                                                                     |
 | `components/Sidebar`, `SidebarIcon`                                                  | Barra lateral e iconos propios                                                                                                                                   |
 | `components/NameInput`, `stores/agentTint`                                           | Cambiar un nombre en su sitio, y el color de cada agente en su pestaña y su fila                                                                                 |
 | `stores/permissions`                                                                 | Lee del final de la pantalla la petición de permiso de un agente: qué pide y con qué teclas se responde                                                          |
@@ -1167,7 +1169,7 @@ cargo test --workspace
 
 ### Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 482 de la interfaz (Vitest) y 300 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 491 de la interfaz (Vitest) y 300 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
 - **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas y los conjuntos, el rótulo, lo que pliegan los agentes y los fotogramas de los patitos.
