@@ -175,7 +175,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'Los instalados salen en el menú de terminal nueva. Los que faltan se instalan desde ahí, en una pestaña donde ves el comando.',
       },
       {
-        text: 'Claude Code abre su vista clásica: la conversación queda en el historial de la terminal y la barra de desplazamiento la recorre. classic_view = false, en [claude_code] del archivo de configuración, deja elegir a Claude Code.',
+        text: 'Claude Code abre su vista clásica: la conversación queda en el historial de la terminal y la barra de desplazamiento la recorre. Cuando su caja se acorta (se cierra el menú de /), la terminal no deja un hueco negro debajo: muestra encima lo anterior. classic_view = false, en [claude_code] del archivo de configuración, deja elegir a Claude Code.',
       },
       {
         text: 'Puedes añadir cualquier otro agente o herramienta en la configuración, en [[agents]].',
