@@ -33,11 +33,29 @@ struct Project {
 
 /// The board of the project this program was started in.
 pub fn link() -> Option<Link> {
-    let file = paths::terminal_duck()?.join("workspace.json");
-    link_in(
-        &std::fs::read_to_string(file).ok()?,
-        &std::env::current_dir().ok()?,
-    )
+    link_in(&workspace()?, &std::env::current_dir().ok()?)
+}
+
+/// What Terminal_Duck keeps about the projects of the person.
+fn workspace() -> Option<String> {
+    std::fs::read_to_string(paths::terminal_duck()?.join("workspace.json")).ok()
+}
+
+/// Tells the folders that are projects in Terminal_Duck. They may have no
+/// repository, and no other sign that they are one.
+pub fn known() -> impl Fn(&Path) -> bool {
+    known_in(&workspace().unwrap_or_default())
+}
+
+fn known_in(workspace: &str) -> impl Fn(&Path) -> bool {
+    let folders: Vec<_> = serde_json::from_str::<Workspace>(workspace)
+        .map(|workspace| workspace.projects)
+        .unwrap_or_default()
+        .iter()
+        .map(|project| parts(Path::new(&project.path)))
+        .filter(|folder| !folder.is_empty())
+        .collect();
+    move |path| folders.contains(&parts(path))
 }
 
 /// The link of the closest project around `current`. A project without one
@@ -95,6 +113,10 @@ mod tests {
         if cfg!(windows) {
             assert_eq!(board(Path::new(r"c:\WORK\Web")), Some(("b".into(), true)));
         }
+        let known = known_in(&text);
+        assert!(known(&at("web")) && known(&at("plain")));
+        assert!(!known(&at("web").join("src")) && !known(&at("website")));
+        assert!(!known_in("not json")(root.as_ref()));
         assert_eq!(link_in("not json", root.as_ref()), None);
         assert_eq!(link_in("{}", root.as_ref()), None);
     }
