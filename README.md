@@ -230,12 +230,37 @@ La tabla muestra los de fábrica:
 
 ### Nombre y color de cada terminal
 
-**Cambiar el nombre.** Cada terminal se llama como quieras.
+**El nombre según lo que hace.** Una terminal que no has nombrado tú se llama por lo que hace, y cambia sola:
+
+- Con un agente de IA, la tarea que el propio agente da a la terminal. Claude Code la resume en pocas palabras («Arreglar el login»). Hasta que la da, el nombre del agente.
+- Con un comando en marcha, el comando: «npm run dev». Si es muy largo, se corta.
+- En el prompt, el nombre del shell, como siempre.
+- Solo cuentan los títulos que pone un agente: los que ponen los shells (Git Bash pone su carpeta) u otros programas no cambian el nombre.
+
+La plantilla `title` de `[tabs]` elige cómo se escribe, con huecos que la app rellena:
+
+```toml
+[tabs]
+title = "{agente}: {tarea}"
+```
+
+| Hueco       | Qué pone                                                                                |
+| ----------- | --------------------------------------------------------------------------------------- |
+| `{tarea}`   | Lo que hace: la tarea del agente, si no, el comando en marcha, y en el prompt, el shell |
+| `{agente}`  | El agente abierto, por ejemplo «Claude Code»                                            |
+| `{comando}` | El comando en marcha                                                                    |
+| `{shell}`   | El nombre del shell, o el que le da su plantilla                                        |
+
+- Un hueco vacío se lleva el separador que tenga al lado: con esa plantilla y sin agente, la pestaña dice «npm run dev», no «: npm run dev».
+- Por defecto es `"{tarea}"`. Con `"{shell}"`, las pestañas se llaman como antes.
+
+**Cambiar el nombre.** Cada terminal se llama como quieras, y el nombre que eliges manda: ya no cambia con lo que hace.
 
 - `F2` cambia el de la terminal en uso, en su pestaña.
 - También un doble clic en su pestaña o en su fila de la barra lateral, o el lápiz que sale al pasar el ratón por su fila.
 - En la barra lateral, `F2` sobre un nombre que tiene el teclado cambia ese, también el de un proyecto o un conjunto.
-- `Enter` o salir de la casilla guarda el nombre. `Esc` lo deja como estaba, y un nombre vacío también.
+- `Enter` o salir de la casilla guarda el nombre. `Esc` lo deja como estaba. Un nombre vacío le quita el tuyo: vuelve a llamarse por lo que hace.
+- Las terminales de una plantilla, de «Instalar», de una conexión remota y de un agente propio de tu configuración (`[[agents]]`) ya traen su nombre, y lo conservan.
 - El nombre se guarda con su proyecto o su conjunto.
 - `F2` ya no llega al shell. PowerShell 7 lo usa para cambiar la vista de sus predicciones: si lo usas, elige otra tecla en la lista de atajos (`F1`).
 
@@ -451,7 +476,8 @@ Un programa que espera tu respuesta sin que hayas escrito nada todavía (una pre
 - **Celebra** cuando un agente termina su trabajo y aún no lo has visto: salta sobre el agua con el pico abierto y las alas arriba, entre destellos amarillos, cian y rojos. Va con la «:D» (ver «Cuando un agente termina») y se va con ella; mientras tanto no se duerme.
 - **Duerme**, con el ojo cerrado y una «z» que sube, cuando no hay nada en marcha y en un minuto no ha pasado nada.
   - Nada en marcha: el shell espera un comando en su prompt (hacen falta las marcas de prompt) o el agente espera tu siguiente mensaje. Un editor o una consola abiertos sí son algo en marcha.
-  - El minuto cuenta desde lo último que pasó: una tecla, una línea del shell o el agente que termina.
+  - El minuto cuenta desde lo último que pasó: una tecla, una línea del shell, un cambio en la pantalla del agente o el agente que termina.
+  - Un agente cuya pantalla sigue cambiando no se duerme, aunque abajo no diga «esc to interrupt»: por ejemplo, con la transcripción detallada de Claude Code abierta (`ctrl+o`) o con otro aviso en esa línea. Su contador y su animación cambian, y en reposo su pantalla se queda quieta.
   - Lo que escribes o pegas lo despierta. Cambiar de pestaña o mover el ratón, no.
 
 Si el grupo está plegado, su cabecera muestra un solo patito: el que pregunta si alguna terminal pregunta; si no, el que nada; si no, el que celebra; y duerme solo cuando ninguna trabaja, pregunta ni acaba de terminar. Los patitos que hacen lo mismo se mueven a la vez, y un reloj solo corre mientras alguno está a la vista. Si el sistema pide menos movimiento, van más despacio, pero se mueven.
@@ -989,6 +1015,7 @@ Un archivo TOML legible. Todas las claves son opcionales: la que falta toma su v
 | `[autopilot] suggest_on_plan`                                | `true`                                | Al planear con Claude Code, ofrecer las reglas del piloto sacadas del plan                                                       |
 | `[session] restore_screen`                                   | `true`                                | Guardar el texto de cada shell para mostrarlo al volver a abrir la app                                                           |
 | `[tabs] show_folder`                                         | `true`                                | Tras el nombre de cada pestaña, la carpeta en la que trabaja                                                                     |
+| `[tabs] title`                                               | `"{tarea}"`                           | El nombre de las pestañas que no has nombrado: `{tarea}`, `{agente}`, `{comando}` y `{shell}`                                    |
 | `[claude_code] classic_view`                                 | `true`                                | Claude Code abre su vista clásica, que deja la conversación en el historial de la terminal                                       |
 | `[shortcuts]` acción = combinación                           | los de fábrica                        | Atajos cambiados: `new-tab`, `paste`, `go-to-tab`… (la lista de `F1` los edita)                                                  |
 | `[[agents]] name`, `command`                                 | ninguno                               | Entradas propias del menú de pestaña nueva                                                                                       |
@@ -1021,6 +1048,7 @@ Los datos están en la carpeta local del equipo, no en la que se sincroniza con 
 | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ipc.ts`                                                                             | Las únicas llamadas al proceso nativo, con sus tipos                                                                                                             |
 | `stores/tabs`                                                                        | Pestañas, proyectos y vista dividida; qué se guarda y qué no                                                                                                     |
+| `stores/tabNames`                                                                    | El nombre de cada pestaña: el tuyo, o la plantilla de `[tabs] title` con lo que hace (la tarea de su agente, el comando en marcha o su shell)                    |
 | `stores/settings`                                                                    | Configuración cargada, zoom, tamaños de la ventana, plantillas                                                                                                   |
 | `stores/inputLine`, `promptAssist`                                                   | Leen de la pantalla la línea que se escribe, a partir de la marca del prompt                                                                                     |
 | `stores/guide`, `guideData`                                                          | Línea de ayuda: qué hace un comando, si es de otro sistema, erratas (dos letras cambiadas de sitio, o una letra de diferencia en nombres largos) y su corrección |
@@ -1139,7 +1167,7 @@ cargo test --workspace
 
 ### Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 461 de la interfaz (Vitest) y 300 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 481 de la interfaz (Vitest) y 300 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
 - **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas y los conjuntos, el rótulo, lo que pliegan los agentes y los fotogramas de los patitos.
