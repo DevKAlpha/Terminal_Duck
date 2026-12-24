@@ -27,6 +27,9 @@ pub fn skill_head(text: &str) -> Option<SkillHead> {
     }
     let mut head = SkillHead::default();
     let mut list_of: Option<&str> = None;
+    // The text that goes on in the lines below its key: `description: >`,
+    // or a long description broken over indented lines.
+    let mut goes_on: Option<&str> = None;
     for line in lines {
         if line.trim() == "---" {
             return Some(head);
@@ -36,18 +39,45 @@ pub fn skill_head(text: &str) -> Option<SkillHead> {
             head.allowed_tools.push(unquote(item));
             continue;
         }
+        if line.trim().is_empty() || line.starts_with(char::is_whitespace) {
+            let field = match goes_on {
+                Some("name") => &mut head.name,
+                Some("description") => &mut head.description,
+                _ => continue,
+            };
+            let more = unquote(line);
+            if !more.is_empty() {
+                *field = Some(match field.take() {
+                    Some(text) => format!("{text} {more}"),
+                    None => more,
+                });
+            }
+            continue;
+        }
         let Some((key, value)) = line.split_once(':') else {
             continue;
         };
-        if line.starts_with(char::is_whitespace) {
-            continue;
-        }
         let key = key.trim();
         let value = value.trim();
         list_of = None;
+        goes_on = None;
         match key {
-            "name" if !value.is_empty() => head.name = Some(unquote(value)),
-            "description" if !value.is_empty() => head.description = Some(unquote(value)),
+            "name" | "description" => {
+                goes_on = Some(if key == "name" { "name" } else { "description" });
+                // `>`, `|`, `>-`, `|+`…: the text starts on the next line.
+                let block = value.starts_with(['>', '|'])
+                    && value[1..]
+                        .chars()
+                        .all(|c| matches!(c, '+' | '-' | '0'..='9'));
+                if !value.is_empty() && !block {
+                    let text = Some(unquote(value));
+                    if key == "name" {
+                        head.name = text;
+                    } else {
+                        head.description = text;
+                    }
+                }
+            }
             "user-invocable" | "user_invocable" => {
                 head.user_invocable = match unquote(value).to_ascii_lowercase().as_str() {
                     "true" => Some(true),
@@ -72,6 +102,17 @@ pub fn skill_head(text: &str) -> Option<SkillHead> {
         }
     }
     None
+}
+
+/// `text` cut to `max` characters, with `…` when something was left out.
+pub fn clip(text: &str, max: usize) -> String {
+    if text.chars().count() <= max {
+        return text.to_owned();
+    }
+    let mut cut: String = text.chars().take(max.saturating_sub(1)).collect();
+    cut.truncate(cut.trim_end().len());
+    cut.push('…');
+    cut
 }
 
 fn unquote(text: &str) -> String {
@@ -207,7 +248,7 @@ pub fn command_invocation(agent: &str, relative: &str, via: Option<&str>) -> Opt
 /// head, else its first line of text.
 pub fn markdown_description(text: &str) -> Option<String> {
     if let Some(description) = skill_head(text).and_then(|head| head.description) {
-        return Some(description.chars().take(240).collect());
+        return Some(clip(&description, 240));
     }
     let mut lines = text.trim_start_matches('\u{feff}').lines().peekable();
     if lines.peek().map(|line| line.trim()) == Some("---") {
@@ -221,14 +262,14 @@ pub fn markdown_description(text: &str) -> Option<String> {
     lines
         .map(|line| line.trim().trim_start_matches('#').trim())
         .find(|line| !line.is_empty())
-        .map(|line| line.chars().take(240).collect())
+        .map(|line| clip(line, 240))
 }
 
 /// What a command file of Gemini CLI (TOML) says it does.
 pub fn toml_description(text: &str) -> Option<String> {
     let table: toml::Table = toml::from_str(text).ok()?;
     let text = table.get("description")?.as_str()?.trim();
-    (!text.is_empty()).then(|| text.chars().take(240).collect())
+    (!text.is_empty()).then(|| clip(text, 240))
 }
 
 #[cfg(test)]
@@ -286,6 +327,16 @@ mod tests {
     }
 
     #[test]
+    fn long_text_is_cut_with_an_ellipsis() {
+        assert_eq!(clip("corto", 240), "corto");
+        assert_eq!(clip("una frase larga", 9), "una fras…");
+        assert_eq!(clip("una frase", 5), "una…");
+        assert_eq!(clip("ñandú ñandú", 6), "ñandú…");
+        assert_eq!(clip(&"a".repeat(240), 240).chars().count(), 240);
+        assert_eq!(clip(&"a".repeat(241), 240).chars().count(), 240);
+    }
+
+    #[test]
     fn a_command_file_says_what_it_does() {
         assert_eq!(
             markdown_description("---\ndescription: Revisa el código\n---\nHaz esto").as_deref(),
@@ -306,6 +357,37 @@ mod tests {
         );
         assert_eq!(toml_description("prompt = \"...\""), None);
         assert_eq!(toml_description("no es = = toml"), None);
+
+        // A description over several lines, as YAML writes it.
+        let folded = skill_head(
+            "---\nname: caveman\ndescription: >\n  Terse voice:\n  answer first.\n\n  Keep facts.\nallowed-tools: Read\n---\n",
+        )
+        .unwrap();
+        assert_eq!(
+            folded.description.as_deref(),
+            Some("Terse voice: answer first. Keep facts.")
+        );
+        assert_eq!(folded.allowed_tools, vec!["Read"]);
+        for mark in [">-", "|", "|+", ">2"] {
+            let text = format!("---\ndescription: {mark}\n  Uno\n  dos\n---\n");
+            assert_eq!(
+                skill_head(&text).unwrap().description.as_deref(),
+                Some("Uno dos"),
+                "{mark}"
+            );
+        }
+        let broken = skill_head("---\ndescription: \"Lee PDF\n  y los crea\"\nname: pdf\n---\n");
+        assert_eq!(
+            broken.as_ref().unwrap().description.as_deref(),
+            Some("Lee PDF y los crea")
+        );
+        assert_eq!(broken.unwrap().name.as_deref(), Some("pdf"));
+        assert_eq!(
+            skill_head("---\ndescription: >\nname: x\n---\n")
+                .unwrap()
+                .description,
+            None
+        );
 
         let head = skill_head("---\nname: x\nuser-invocable: false\n---\n").unwrap();
         assert_eq!(head.user_invocable, Some(false));

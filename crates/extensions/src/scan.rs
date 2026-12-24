@@ -497,7 +497,7 @@ impl Walk<'_> {
                     item.detail = head
                         .description
                         .as_ref()
-                        .map(|text| text.chars().take(240).collect());
+                        .map(|text| skills::clip(text, 240));
                     if skills::allows_commands(&head.allowed_tools) {
                         item.warnings
                             .push(Warning::new(Level::Warning, "skill_allows_commands"));
@@ -733,9 +733,7 @@ impl Walk<'_> {
             item.agent = Some("claude");
             item.via = install.marketplace().map(str::to_owned);
             item.version = install.version.clone().or(about.version.clone());
-            item.detail = about
-                .description
-                .map(|text| text.chars().take(240).collect());
+            item.detail = about.description.map(|text| skills::clip(&text, 240));
             item.source = install
                 .marketplace()
                 .and_then(|market| markets.get(market))
@@ -949,9 +947,7 @@ impl Walk<'_> {
             let mut item = Item::new("extension", &name, "user");
             item.agent = Some("gemini");
             item.version = about.version;
-            item.detail = about
-                .description
-                .map(|text| text.chars().take(240).collect());
+            item.detail = about.description.map(|text| skills::clip(&text, 240));
             item.source = source.describe();
             item.file = Some(self.label(&file));
             item.warnings = source.warnings();
