@@ -147,6 +147,30 @@ describe('the helpers', () => {
     expect(insideProject('~/a.css', CWD)).toBeNull();
   });
 
+  it('reads relative paths from the folder the agent works in', () => {
+    const src = `${CWD}\\src`;
+
+    expect(insideProject('app.css', CWD, src)).toBe('src/app.css');
+    expect(insideProject('..\\ui\\src\\vacio.txt', CWD, src)).toBe('ui/src/vacio.txt');
+    expect(insideProject('./a/../b.css', CWD, src)).toBe('src/b.css');
+    expect(insideProject('..\\..\\otra\\a.css', CWD, src)).toBeNull();
+    expect(insideProject('a.css', CWD, 'C:\\proyectos')).toBeNull();
+    expect(insideProject('C:\\proyectos\\web\\b.css', CWD, src)).toBe('b.css');
+  });
+
+  it('decides from the project folder when the agent went into a subfolder', () => {
+    const rules = parseRules(RULES).rules;
+    const src = `${CWD}\\src`;
+
+    expect(decide(ask('editar', 'app.css'), rules, CWD, src).verdict).toBe('allow');
+    expect(guardOf(ask('crear', '..\\ui\\nuevo.txt'), CWD, src)).toBeNull();
+    expect(proposeRule(ask('editar', 'app.ts'), CWD, src)).toBe('editar: src/app.ts');
+    // From a folder outside the project, its relative paths are outside too.
+    expect(decide(ask('editar', 'src/a.css'), rules, CWD, 'C:\\otra').reason).toBe(
+      'límite de seguridad: está fuera de la carpeta del proyecto',
+    );
+  });
+
   it('proposes the most concrete rule: the file or the command itself', () => {
     expect(proposeRule(ask('crear', 'C:/proyectos/web/src/nuevo.css'), CWD)).toBe(
       'crear: src/nuevo.css',

@@ -137,7 +137,11 @@ export interface PlanRules {
  * command it names may run. Files outside the project, secrets, and
  * commands that do more are left to the user.
  */
-export function rulesFromPlan(text: string, cwd: string | null): PlanRules {
+export function rulesFromPlan(
+  text: string,
+  cwd: string | null,
+  from: string | null = cwd,
+): PlanRules {
   const allow: string[] = [];
   const add = (rule: string) => {
     if (!allow.includes(rule)) allow.push(rule);
@@ -147,7 +151,7 @@ export function rulesFromPlan(text: string, cwd: string | null): PlanRules {
     /\s/.test(inside.trim()) ? ' ' : span,
   );
   for (const match of prose.matchAll(FILE)) {
-    const path = insideProject(match[1]!.replace(/\\/g, '/'), cwd);
+    const path = insideProject(match[1]!.replace(/\\/g, '/'), cwd, from);
     if (!path || path.split('/').some((part) => part.startsWith('.env'))) continue;
     const file = path.replace(/^\.\//, '');
     add(`editar: ${file}`);
