@@ -68,7 +68,10 @@ interface TabBarProps {
   renaming: number | null;
   /** Starts editing the name of a tab, or stops with `null`. */
   onRenaming: (id: number | null) => void;
+  /** A new name for a tab; empty gives it back the one it takes by itself. */
   onRename: (id: number, title: string) => void;
+  /** The name each tab shows, by tab id (see stores/tabNames). */
+  names: Record<number, string>;
   /** Font of the look in use, as in the sidebar; `undefined` before the configuration is read. */
   fontFamily?: string;
   fontSize?: number;
@@ -130,6 +133,7 @@ export function TabBar(props: TabBarProps) {
           const tint = tintStyle(agent);
           const startRename = () => props.onRenaming(tab.id);
           const folder = props.folders[tab.id];
+          const name = props.names[tab.id] ?? tab.title;
           const picked = props.picked.includes(tab.id);
           return (
             <div
@@ -152,10 +156,11 @@ export function TabBar(props: TabBarProps) {
               {props.renaming === tab.id ? (
                 <span className="flex h-full min-w-[8em] items-center pr-1 pl-2">
                   <NameInput
-                    initial={tab.title}
-                    label={`Nombre de la terminal ${tab.title}`}
+                    initial={name}
+                    label={`Nombre de la terminal ${name}`}
+                    allowEmpty
                     onDone={(title) => {
-                      if (title) props.onRename(tab.id, title);
+                      if (title !== null) props.onRename(tab.id, title);
                       props.onRenaming(null);
                       props.onMenuDone();
                     }}
@@ -185,9 +190,7 @@ export function TabBar(props: TabBarProps) {
                   }}
                   className={`flex h-full min-w-0 flex-1 items-center gap-1.5 pr-1 pl-3 hover:text-fg ${focusRing}`}
                 >
-                  <span className={`truncate ${folder ? 'max-w-[70%] shrink-0' : ''}`}>
-                    {tab.title}
-                  </span>
+                  <span className={`truncate ${folder ? 'max-w-[70%] shrink-0' : ''}`}>{name}</span>
                   {folder && (
                     <>
                       <span aria-hidden className="shrink-0 opacity-50">
@@ -220,7 +223,7 @@ export function TabBar(props: TabBarProps) {
               )}
               <button
                 type="button"
-                aria-label={`Cerrar ${tab.title}`}
+                aria-label={`Cerrar ${name}`}
                 title={`Cerrar pestaña (${keysOf('close-tab')})`}
                 onClick={() => onClose(tab.id)}
                 className={`mr-1 grid size-5 place-items-center rounded text-fg/50 hover:bg-fg/15 hover:text-fg ${focusRing}`}

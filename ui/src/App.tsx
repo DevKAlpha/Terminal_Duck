@@ -45,6 +45,7 @@ import {
 import { ShellPicker } from './components/ShellPicker';
 import { SAVE_EVERY_MS, fromSession, snapshots, toSessionIn } from './stores/session';
 import { tabFolder, usePlaces } from './stores/places';
+import { chosenName, DEFAULT_TITLE, tabName, useActivity } from './stores/tabNames';
 import {
   newTabId,
   nextSetName,
@@ -229,7 +230,7 @@ const pickFromMenu = (item: MenuItem) => openTab(item.shell, item.options);
  */
 function connectTo(target: string) {
   const command = sshCommand(target);
-  if (command) openTab(undefined, { title: target.trim(), initialCommand: command });
+  if (command) openTab(undefined, { title: target.trim(), named: true, initialCommand: command });
 }
 
 /** What this machine has can change while the window is in the background. */
@@ -598,6 +599,34 @@ export function App() {
     }
     return byTab;
   }, [showFolder, visibleTabs, places, projects]);
+  // The name each tab shows: the user's, or what it does (see stores/tabNames).
+  const activity = useActivity((state) => state.byTab);
+  const titleTemplate = config?.tabs?.title ?? DEFAULT_TITLE;
+  const shellNames = useMemo(
+    () => Object.fromEntries(shells.map((shell) => [shell.id, shell.name])),
+    [shells],
+  );
+  const names = useMemo(() => {
+    const byTab: Record<number, string> = {};
+    for (const tab of tabs) {
+      byTab[tab.id] = tabName(tab, {
+        template: titleTemplate,
+        shellName: shellNames[tab.shellId] ?? null,
+        agent: agentsOpen[tab.id] ?? null,
+        activity: activity[tab.id],
+      });
+    }
+    return byTab;
+  }, [tabs, titleTemplate, shellNames, agentsOpen, activity]);
+  // A name typed by the user wins. The same name the tab already showed by
+  // itself changes nothing, and an empty one gives it back what it does.
+  const renameTab = (id: number, name: string) => {
+    const tab = tabs.find((item) => item.id === id);
+    if (!tab) return;
+    const base = shellNames[tab.shellId];
+    if (name.trim() === names[id] && !chosenName(tab, base ?? null)) return;
+    store.rename(id, name, base);
+  };
   const activeProject = projects.find((project) => project.id === activeProjectId);
   const activeSet = sets.find((item) => item.id === activeProjectId);
   // The project of the picked terminals, which a new set would belong to.
@@ -696,7 +725,8 @@ export function App() {
             menu={menu}
             onPickIn={openTabIn}
             onActivateTab={store.activate}
-            onRenameTab={store.rename}
+            onRenameTab={renameTab}
+            names={names}
             onCloseTab={store.close}
             onOpenConfig={() => void openConfigFile()}
             onShowShortcuts={toggleHelp}
@@ -760,9 +790,10 @@ export function App() {
           look={config?.theme}
           agents={agentsOpen}
           folders={folders}
+          names={names}
           renaming={renaming}
           onRenaming={store.setRenaming}
-          onRename={store.rename}
+          onRename={renameTab}
           notice={
             update && (
               <UpdateButton

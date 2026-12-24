@@ -70,7 +70,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'El botón de cada terminal en la barra lateral la lleva a otro conjunto de su proyecto, o la saca del suyo, sin reiniciarla.',
       },
       {
-        text: 'Cambia el nombre de una terminal como quieras: doble clic en su pestaña o en su fila, el lápiz de su fila, o la tecla para la terminal en uso.',
+        text: 'Una terminal sin nombre tuyo se llama por lo que hace: la tarea de su agente (Claude Code la resume), el comando en marcha o su shell. title, en [tabs] del archivo de configuración, cambia cómo, con {tarea}, {agente}, {comando} y {shell}. Cambia el nombre como quieras: doble clic en su pestaña o en su fila, el lápiz de su fila, o la tecla para la terminal en uso. Tu nombre manda; vacío, vuelve el de lo que hace.',
         shortcuts: ['rename-tab'],
       },
       {

@@ -70,11 +70,12 @@ import {
 } from '../stores/settings';
 import { useSessions } from '../stores/sessions';
 import { useTabs, type Tab } from '../stores/tabs';
+import { cleanTask, useActivity } from '../stores/tabNames';
 import {
   agentBusy,
-  installsSomething,
   agentScreen,
   agentStirred,
+  installsSomething,
   programOf,
   showsWorking,
   SLEEP_AFTER_MS,
@@ -565,9 +566,9 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     let unreadSince = 0;
     // The request that counts, and a change seen once.
     let sighting: Sighting = { shown: null };
-    // Whether the user is looking at this very terminal: it is the one on
     // What the agent showed at the last reading (see `agentScreen`).
     let lastShown: string | null = null;
+    // Whether the user is looking at this very terminal: it is the one on
     // screen, and the window is the one in use. The system says that: the
     // web view's own focus stays on after the window is minimized, and
     // every question after it went unheard.
@@ -740,12 +741,12 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       const before = agent?.state ?? null;
       readAgent(program, rows, ask !== null);
       if ((agent?.state ?? null) !== before) noteAgent(program);
-      // Scrolled up in its own view, to see what it folded: the question
       // An agent whose screen keeps changing is doing something, whatever
       // its bottom line says: its duck stays awake.
       const shown = agent === null ? null : agentScreen(rows);
       if (shown !== null && agentStirred(lastShown, shown)) stir();
       lastShown = shown;
+      // Scrolled up in its own view, to see what it folded: the question
       // is below, out of sight and still waiting. Nothing changed.
       if (ask === null && askRef.current && questionBelow(rows)) return;
       // An agent can draw its question in two goes, and a reading in the
@@ -863,6 +864,8 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
         running = command;
         agent = null;
         markAgent();
+        // What the tab is called while nobody named it.
+        useActivity.getState().setCommand(tab.id, command);
         commandWork(showsWorking(command) ? Date.now() : null, installsSomething(command));
       },
       // The prompt is back: the command finished. The first prompt is also
@@ -872,6 +875,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
         running = startCommand;
         startCommand = null;
         markAgent();
+        useActivity.getState().setCommand(tab.id, started);
         promptSeen = true;
         // Back at the prompt: nothing works any more, command or agent. On
         // the first one, the command the tab was opened with goes to work,
@@ -1109,6 +1113,15 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     const typed = term.onKey(({ domEvent }) => {
       if (domEvent.key !== 'Enter') commandWork(null);
     });
+    // The title an AI agent gives the terminal says what it works on
+    // (Claude Code sums its task up in a few words): the tab takes it while
+    // nobody named it. Shells and other programs set titles too (Git Bash,
+    // its folder): only an agent's count.
+    const titled = term.onTitleChange((title) => {
+      const program = running === null ? null : programOf(running);
+      if (program === null || !(program in AGENT_NAMES)) return;
+      useActivity.getState().setTask(tab.id, cleanTask(title, program));
+    });
     const screens = term.buffer.onBufferChange((buffer) => {
       if (buffer.type === 'alternate') commandWork(null);
     });
@@ -1133,6 +1146,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       window.clearTimeout(doneTimer);
       window.clearTimeout(sleepTimer);
       useAttention.getState().forget(tab.id);
+      useActivity.getState().forget(tab.id);
       useTools.getState().forgetNeeds(tab.id);
       observer.disconnect();
       window.removeEventListener('focus', refreshPlace);
@@ -1148,6 +1162,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       sessionRef.current = null;
       input.dispose();
       typed.dispose();
+      titled.dispose();
       screens.dispose();
       resize.dispose();
       useSessions.getState().unlink(tab.id);

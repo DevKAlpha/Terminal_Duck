@@ -49,7 +49,14 @@ export interface Restore {
 /** One terminal. Its shell process belongs to the `TerminalPane` that shows it. */
 export interface Tab {
   id: number;
+  /**
+   * Its name: the one the user chose (`named`), or the name of its shell,
+   * agent or template, which the tab replaces with what it does (see
+   * stores/tabNames).
+   */
   title: string;
+  /** Whether `title` is a name the user chose. Unknown for tabs of earlier versions. */
+  named?: boolean;
   shellId: string;
   /** Typed and run in the shell as soon as it starts. */
   initialCommand?: string;
@@ -89,7 +96,7 @@ export interface Split {
 }
 
 /** What a new tab can override. */
-export type TabOptions = Partial<Pick<Tab, 'title' | 'initialCommand' | 'transient'>>;
+export type TabOptions = Partial<Pick<Tab, 'title' | 'named' | 'initialCommand' | 'transient'>>;
 
 /** How a click with a key held picks terminals: one more (Ctrl), or a run of them (Shift). */
 export type PickMode = 'toggle' | 'range';
@@ -131,7 +138,12 @@ interface TabsState {
   activate: (id: number) => void;
   /** Moves `step` terminals within the active group, wrapping around. */
   cycle: (step: 1 | -1) => void;
-  rename: (id: number, title: string) => void;
+  /**
+   * Names a terminal as the user chose. An empty name takes the user's name
+   * away: the terminal is called `base` (its shell) and names itself after
+   * what it does again.
+   */
+  rename: (id: number, title: string, base?: string) => void;
   /** Starts editing the name of a tab in the tab bar, or stops with `null`. */
   setRenaming: (id: number | null) => void;
   /** Shows a group (a project, a set, or `null`) with the terminal it showed last. */
@@ -316,6 +328,7 @@ function restored(terminal: SavedTerminal, projectId: string, setId?: string): T
   return {
     id: nextId++,
     title: terminal.title,
+    ...(typeof terminal.named === 'boolean' ? { named: terminal.named } : {}),
     shellId: terminal.shell_id,
     initialCommand: terminal.command ?? undefined,
     projectId,
@@ -344,6 +357,7 @@ export const useTabs = create<TabsState>((set) => ({
       const tab: Tab = {
         id: nextId++,
         title: shell.name,
+        named: false,
         shellId: shell.id,
         projectId: inSet ? inSet.projectId : group,
         ...(inSet ? { setId: inSet.id } : {}),
@@ -426,9 +440,16 @@ export const useTabs = create<TabsState>((set) => ({
       };
     }),
 
-  rename: (id, title) =>
+  rename: (id, title, base) =>
     set((state) => ({
-      tabs: state.tabs.map((tab) => (tab.id === id ? { ...tab, title } : tab)),
+      tabs: state.tabs.map((tab) => {
+        if (tab.id !== id) return tab;
+        const name = title.trim();
+        // An empty name gives the tab back its own, and what it does.
+        return name
+          ? { ...tab, title: name, named: true }
+          : { ...tab, title: base ?? tab.title, named: false };
+      }),
     })),
 
   setRenaming: (id) => set({ renaming: id }),
@@ -649,6 +670,7 @@ export const useTabs = create<TabsState>((set) => ({
 function saved(tab: Tab, folder: string | undefined): SavedTerminal {
   return {
     title: tab.title,
+    ...(tab.named !== undefined ? { named: tab.named } : {}),
     shell_id: tab.shellId,
     command: tab.initialCommand ?? null,
     ...(folder ? { folder } : {}),
