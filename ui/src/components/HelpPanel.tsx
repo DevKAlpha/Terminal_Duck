@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { openExternal } from '../ipc';
 import { HELP_TOPICS } from '../stores/helpTopics';
 import { useShortcutKeys } from '../stores/keys';
+import { HelpCommands } from './HelpCommands';
 
 /** The full guide, for what does not fit here. */
 const README = 'https://github.com/DevKAlpha/Terminal_Duck#readme';
@@ -12,15 +13,26 @@ interface HelpPanelProps {
   onClose: () => void;
   /** Opens the list of keyboard shortcuts (F1) in place of this panel. */
   onShowShortcuts: () => void;
+  /** The terminal in use: whose project's skills and commands the guide lists. */
+  activeId: number | null;
+  /** Closes the guide and shows the «Extensiones» tab of the side panel. */
+  onOpenExtensions: () => void;
 }
 
 /**
  * The guide of the app, over the window: what it is, what each tool does
  * and how far it goes. Topics on the left, the chosen one on the right.
  * Escape or a click outside closes it; the arrows move between topics.
- * Presentational only: the text comes from `stores/helpTopics`.
+ * The text comes from `stores/helpTopics`; the topic of commands adds what
+ * was found on this machine (`HelpCommands`).
  */
-export function HelpPanel({ version, onClose, onShowShortcuts }: HelpPanelProps) {
+export function HelpPanel({
+  version,
+  onClose,
+  onShowShortcuts,
+  activeId,
+  onOpenExtensions,
+}: HelpPanelProps) {
   const [current, setCurrent] = useState(0);
   const keysOf = useShortcutKeys();
   const listRef = useRef<HTMLDivElement>(null);
@@ -129,9 +141,17 @@ export function HelpPanel({ version, onClose, onShowShortcuts }: HelpPanelProps)
                       {item.shortcuts?.map((id) => keysOf(id, true)).join(' / ') ?? item.keys}
                     </kbd>
                   )}
+                  {item.command && (
+                    <code className="shrink-0 rounded border border-fg/20 bg-fg/5 px-1.5 py-0.5 font-mono text-xs whitespace-nowrap">
+                      {item.command}
+                    </code>
+                  )}
                 </li>
               ))}
             </ul>
+            {topic.id === 'commands' && (
+              <HelpCommands activeId={activeId} onOpenExtensions={onOpenExtensions} />
+            )}
           </article>
         </div>
 

@@ -13,6 +13,8 @@ export interface HelpItem {
   shortcuts?: ShortcutId[];
   /** Keys of the terminal's own, exactly as `FIXED_KEYS` writes them. */
   keys?: string;
+  /** What to type for it, in a shell or in an agent, shown as code. */
+  command?: string;
 }
 
 export interface HelpTopic {
@@ -52,7 +54,15 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'Crea un proyecto con el + de la barra lateral: te pide la carpeta.',
         shortcuts: ['new-project'],
       },
-      { text: 'Abre una terminal nueva con el + de la barra de pestañas.', shortcuts: ['new-tab'] },
+      {
+        text: 'Abre una terminal nueva con el + de la barra de pestañas. La tecla la abre con el shell por defecto, sin preguntar.',
+        shortcuts: ['new-tab'],
+      },
+      {
+        text: 'Pasa a la terminal siguiente o anterior del proyecto, o ve a la 1 a 9.',
+        shortcuts: ['next-tab', 'previous-tab', 'go-to-tab'],
+      },
+      { text: 'Cierra la terminal en uso.', shortcuts: ['close-tab'] },
       {
         text: 'Con muchas terminales o proyectos, la barra lateral y la de pestañas se desplazan con la rueda del ratón. El borde por el que quedan más se desvanece.',
       },
@@ -74,7 +84,10 @@ export const HELP_TOPICS: HelpTopic[] = [
         shortcuts: ['rename-tab'],
       },
       {
-        text: 'Mientras un agente de IA está abierto en una terminal, su pestaña y su fila llevan el color del agente. Un shell o un comando del sistema no cambian de color.',
+        text: 'Mientras un agente de IA está abierto en una terminal, su pestaña y su fila llevan el color del agente: Claude Code terracota, Codex verde, Gemini CLI azul, OpenCode cian y GitHub Copilot CLI morado. Un shell o un comando del sistema no cambian de color.',
+      },
+      {
+        text: 'En la barra lateral, cada terminal es una tarjeta. Las de un conjunto forman una sola tarjeta, dividida en partes, cada una con el color de su agente.',
       },
       {
         text: 'Cada pestaña dice en qué carpeta trabaja, tras su nombre: dentro de su proyecto, desde el proyecto («PowerShell · ui/src»). show_folder = false, en [tabs] del archivo de configuración, la quita.',
@@ -90,6 +103,12 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'Lo que se ejecutaba no se ejecuta solo: queda escrito en el prompt, y Enter lo ejecuta otra vez. Una conexión SSH queda escrita: Enter reconecta. Cada agente de IA vuelve a su conversación; una tarea a medias sigue si le escribes «continúa».',
       },
       {
+        text: 'Cómo vuelve cada agente: claude --resume con su conversación, codex resume --last, gemini --resume latest, opencode --continue y copilot --resume. Si hay varios del mismo agente en la carpeta y no se sabe cuál es cuál, abre la lista del agente en lugar de adivinar.',
+      },
+      {
+        text: 'La sesión se guarda cada 30 segundos y al cerrar la ventana. Vuelven hasta 5000 líneas del texto de cada shell; los procesos no vuelven.',
+      },
+      {
         text: 'El texto guardado puede contener secretos: queda solo en este equipo y se borra al cerrar la terminal con su ×. restore_screen = false, en [session] del archivo de configuración, lo apaga.',
       },
       {
@@ -98,13 +117,41 @@ export const HELP_TOPICS: HelpTopic[] = [
       {
         text: 'Al cerrar la app, la sesión guarda la carpeta de cada terminal. Solo si no se puede guardar, y alguna terminal está en otra carpeta, la app pregunta si guardar esa ruta para la próxima vez. «No volver a preguntar» lo apaga; «Ruta por defecto» lo vuelve a encender.',
       },
+    ],
+  },
+  {
+    id: 'window',
+    title: 'Ventana y vista dividida',
+    summary:
+      'La barra de proyectos, la terminal y una segunda terminal a su lado: tú decides cuánto ocupa cada una.',
+    items: [
       {
-        text: 'Oculta la barra lateral para dar todo el ancho a la terminal.',
+        text: 'Oculta la barra lateral para dar todo el ancho a la terminal. Arrastra su borde derecho para ensancharla o estrecharla.',
         shortcuts: ['toggle-sidebar'],
       },
       {
-        text: 'La vista dividida pone dos terminales lado a lado. Arrastra la línea del medio para repartir el espacio.',
+        text: 'La vista dividida pone dos terminales del proyecto lado a lado; si solo hay una, abre otra. Arrastra la línea del medio para repartir el espacio: ninguna mitad baja del 20 %.',
         shortcuts: ['toggle-split'],
+      },
+      {
+        text: 'Un clic en una mitad le da el teclado, y una línea de color arriba marca cuál lo tiene. Elegir otra pestaña la pone en esa mitad.',
+        shortcuts: ['other-half'],
+      },
+      {
+        text: 'Da más sitio a la mitad derecha o a la izquierda.',
+        shortcuts: ['grow-left', 'grow-right'],
+      },
+      {
+        text: 'Los divisores también se mueven con el teclado: Tab lleva el foco a uno y las flechas lo mueven.',
+      },
+      {
+        text: 'Cada mitad tiene su barra de carpeta y rama. Cuanto más estrecha es, menos dicen sus botones: «Piloto automático» pasa a «Piloto» y luego a su icono.',
+      },
+      {
+        text: 'La barra de desplazamiento sale siempre que la terminal tiene historial, y se marca más al pasar el ratón. Arrástrala para recorrerlo; un clic encima o debajo pasa una pantalla. Un programa a pantalla completa (un editor) no tiene historial: ahí no sale.',
+      },
+      {
+        text: 'La vista dividida es de cada proyecto. La que estaba a la vista vuelve al abrir la app, y los tamaños que elijas se recuerdan.',
       },
     ],
   },
@@ -115,11 +162,14 @@ export const HELP_TOPICS: HelpTopic[] = [
       'La terminal lee el comando que escribes, sin enviarlo a ningún sitio, y te ayuda con él.',
     items: [
       {
-        text: 'Sugiere en gris un comando anterior que empieza igual; la flecha → también lo acepta.',
+        text: 'Sugiere en gris un comando anterior que empieza igual; la flecha → también lo acepta. Donde PowerShell o fish dibujan su propia sugerencia, Tab también la acepta. Sin nada en gris, Tab sigue siendo el autocompletado del shell.',
         shortcuts: ['accept-suggestion'],
       },
       {
-        text: 'La línea de ayuda, en la barra inferior, dice qué hace el comando, si es de otro sistema, si parece una errata o si es fácil de lamentar (rm -rf, git push --force).',
+        text: 'La línea de ayuda, en la barra inferior, dice qué hace el comando, si es de otro sistema (cls en Linux propone clear), si funciona distinto aquí (ls -la en PowerShell propone ls -Force), si parece una errata (gti propone git), si es fácil de lamentar (rm -rf, git push --force) o si el programa no está instalado.',
+      },
+      {
+        text: 'El aviso no impide ejecutar el comando. En el primer prompt de cada terminal, la línea muestra un consejo de uso.',
       },
       {
         text: 'Cuando la línea propone un cambio, lo aplica sin borrar lo que escribiste.',
@@ -129,7 +179,17 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'Como en un chat: Shift y las flechas seleccionan parte del comando (Ctrl+Shift, por palabras), Supr o Retroceso la borran y escribir encima la reemplaza. Lo seleccionado con el ratón, también.',
       },
       {
-        text: 'Recuerda tus comandos en un archivo de texto. No guarda los que parecen llevar una contraseña o un token, ni los que empiezan por un espacio.',
+        text: 'select_with = "ctrl", en [input] del archivo de configuración, vuelve a seleccionar con Ctrl y las flechas. En Claude Code se selecciona siempre con Shift.',
+      },
+      { text: 'Copia lo seleccionado.', shortcuts: ['copy'] },
+      {
+        text: 'Recuerda tus comandos en un archivo de texto. No guarda los que parecen llevar una contraseña o un token, ni los que empiezan por un espacio, ni lo que escribes dentro de un programa. Para olvidarlos todos, borra ese archivo.',
+      },
+      {
+        text: 'En [input] del archivo de configuración: history_size = 0 apaga el recuerdo, suggestions = false oculta las sugerencias y hints = false quita la línea de ayuda.',
+      },
+      {
+        text: 'Funciona en PowerShell, cmd, Git Bash, bash, zsh, fish y WSL. Dentro de otro programa (un editor, un agente de IA) todas las teclas van al programa sin cambios.',
       },
     ],
   },
@@ -139,7 +199,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     summary: 'Un comando que tarda deja la pantalla quieta, y una pantalla quieta parece colgada.',
     items: [
       {
-        text: 'Si un comando sigue en marcha pasado un segundo, un patito nada en la barra inferior con el tiempo que lleva.',
+        text: 'Si un comando sigue en marcha pasado un segundo, un patito nada en la barra inferior con una palabra de lo que hace (Remando, Chapoteando, Buceando…) y el tiempo que lleva.',
       },
       {
         text: 'Un patito pequeño nada también en la pestaña y en la fila de la barra lateral de cada terminal que trabaja, aunque no la mires. Con el grupo plegado, sale en su cabecera.',
@@ -163,6 +223,12 @@ export const HELP_TOPICS: HelpTopic[] = [
       {
         text: 'Con programas que hablan contigo (editores, ssh) el patito no sale. Con un agente de IA, el patito pequeño nada mientras piensa o usa sus herramientas.',
       },
+      {
+        text: 'Si escribes en el programa (una respuesta, una contraseña), el patito se va hasta el próximo comando: el programa está hablando contigo.',
+      },
+      {
+        text: 'Con el grupo plegado, su cabecera muestra un solo patito: el que pregunta; si no, el que nada; si no, el que celebra. Duerme solo cuando ninguna terminal trabaja, pregunta ni acaba de terminar.',
+      },
     ],
   },
   {
@@ -178,7 +244,10 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'Claude Code abre su vista clásica: la conversación queda en el historial de la terminal y la barra de desplazamiento la recorre. Cuando su caja se acorta (se cierra el menú de /), la terminal no deja un hueco negro debajo: muestra encima lo anterior. classic_view = false, en [claude_code] del archivo de configuración, deja elegir a Claude Code.',
       },
       {
-        text: 'Puedes añadir cualquier otro agente o herramienta en la configuración, en [[agents]].',
+        text: 'Puedes añadir cualquier otro agente o herramienta en la configuración, en [[agents]], con su name y su command.',
+      },
+      {
+        text: 'Si eliges la vista de Claude Code con CLAUDE_CODE_NO_FLICKER o CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN en tu entorno, manda la tuya.',
       },
       {
         text: 'Pega una imagen o una captura y el agente la recibe como imagen ([Image #1] en Claude Code).',
@@ -202,6 +271,12 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'Cuando un agente termina su trabajo y espera tu siguiente mensaje, suena el mismo patito y aparece «:D» en lugar del número: no pide nada, ya acabó. Se quita con «done = false» en [notifications].',
       },
       {
+        text: 'En [notifications]: sound = false calla el patito, volume (de 0 a 1) cambia su volumen y badge = false quita los números y la «:D».',
+      },
+      {
+        text: 'Claude Code se reconoce entero: sus permisos, su plan y sus preguntas con opciones. Codex, Gemini CLI, OpenCode y GitHub Copilot CLI, por las palabras de su petición de permiso.',
+      },
+      {
         text: 'La terminal abre el agente y le pasa lo que pegas, pero no lo controla ni lee lo que hace: es un programa aparte, con sus propios permisos.',
       },
     ],
@@ -217,10 +292,10 @@ export const HELP_TOPICS: HelpTopic[] = [
         shortcuts: ['toggle-side-panel'],
       },
       {
-        text: '«Código» muestra los archivos que cambian en la carpeta de la terminal en uso, el último arriba, con las líneas que cambiaron resaltadas. Se salta node_modules, target, .git y las carpetas de compilación.',
+        text: '«Código» muestra los archivos que cambian en la carpeta de la terminal en uso, el último arriba, con las líneas que cambiaron resaltadas. Sigue al último cambio hasta que eliges un archivo. Se salta node_modules, target, .git y las carpetas de compilación.',
       },
       {
-        text: 'El + abre una pestaña del navegador. Escribe una dirección o lo que quieras buscar.',
+        text: 'El + abre una pestaña del navegador. Escribe una dirección o lo que quieras buscar (DuckDuckGo).',
       },
       {
         text: 'Con «Agentes» encendido, Claude Code, Gemini CLI, OpenCode y GitHub Copilot CLI reciben el navegador como herramienta (MCP) desde su próxima sesión. Cuando un agente abre una página, el panel la muestra y ves su puntero, con su color y su nombre.',
@@ -246,7 +321,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       'La pestaña «Extensiones» del panel lateral reúne lo que añadiste de terceros a tus agentes y a la app, y las bibliotecas del proyecto, con lo que merece una mirada.',
     items: [
       {
-        text: 'Lista los servidores MCP, plugins, skills, hooks y extensiones de Claude Code, Codex, Gemini CLI, OpenCode y GitHub Copilot CLI; los agentes que añadiste al menú y los programas que la app encontró; y las bibliotecas del proyecto de la terminal en uso.',
+        text: 'Lista los servidores MCP, plugins, skills, comandos, hooks y extensiones de Claude Code, Codex, Gemini CLI, OpenCode y GitHub Copilot CLI; los agentes que añadiste al menú y los programas que la app encontró; y las bibliotecas del proyecto de la terminal en uso.',
       },
       {
         text: 'En rojo, los riesgos: una clave escrita en un archivo, un comando que descarga un script y lo ejecuta, una vulnerabilidad grave. En amarillo, lo que conviene revisar: paquetes sin versión fija, programas que faltan, comandos que se ejecutan solos.',
@@ -258,7 +333,41 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: '«Buscar vulnerabilidades» envía a OSV.dev el nombre y la versión de cada paquete, nada más, y solo cuando lo pulsas.',
       },
       {
+        text: 'Cada skill y cada comando que puedes llamar dice cómo: «Se usa con /deploy». El tema «Comandos de skills y MCP» los junta por agente.',
+      },
+      {
+        text: '«Solo lo que pide atención» deja a la vista lo que tiene un riesgo o algo que revisar.',
+      },
+      {
         text: '«Mostrar archivo» abre la carpeta del archivo que lo declara. La pestaña solo lee y avisa: nunca cambia la configuración de un agente, y las claves no llegan a la ventana.',
+      },
+    ],
+  },
+  {
+    id: 'commands',
+    title: 'Comandos de skills y MCP',
+    summary:
+      'Lo que escribes en cada agente para usar tus skills, tus comandos y tus servidores MCP. Debajo, los comandos de cada agente y lo que hay en este equipo, leído de sus archivos.',
+    items: [
+      {
+        text: 'En Claude Code, una skill o un comando se llama con / y su nombre. Los de un plugin llevan el plugin delante, y los de una subcarpeta, la carpeta.',
+        command: '/plugin:skill',
+      },
+      {
+        text: 'En Codex, una skill se llama con $ y su nombre, dentro de tu mensaje.',
+        command: '$skill',
+      },
+      {
+        text: 'Gemini CLI y OpenCode usan sus skills solos, cuando la tarea encaja. Sus comandos se escriben con / y su nombre.',
+      },
+      {
+        text: 'Las herramientas de un servidor MCP las usa el agente solo, cuando las necesita. Salen aquí después de probar el servidor en «Extensiones».',
+      },
+      {
+        text: '«Copiar» deja el comando en el portapapeles, listo para pegarlo en el agente. El buscador filtra por comando, nombre, descripción o plugin.',
+      },
+      {
+        text: 'Se leen los de todos tus proyectos y los del proyecto de la terminal en uso. Solo se leen archivos: nada se ejecuta ni se conecta.',
       },
     ],
   },
@@ -313,6 +422,18 @@ export const HELP_TOPICS: HelpTopic[] = [
         keys: 'Clic',
       },
       {
+        text: 'Se reconocen rutas completas, desde ~, relativas a tu carpeta (src/app.ts) y file://. Solo se subraya lo que existe en tu equipo. Los enlaces que marca Claude Code se abren aunque ocupen varias filas.',
+      },
+      {
+        text: 'Al pasar el ratón sobre la ruta de una imagen (PNG, JPG, WebP o GIF), la imagen aparece junto al puntero.',
+      },
+      {
+        text: 'Sirve cualquier archivo menos los vídeos. Cada ruta va con las comillas de tu shell; en WSL, C:\\carpeta se escribe /mnt/c/carpeta.',
+      },
+      {
+        text: 'Las imágenes pegadas se guardan en tu equipo y se borran solas a los 7 días.',
+      },
+      {
         text: 'Lo pegado entra sin caracteres de control: un texto copiado de una web no puede ejecutar nada por su cuenta.',
       },
     ],
@@ -322,7 +443,9 @@ export const HELP_TOPICS: HelpTopic[] = [
     title: 'Dónde estás y Cinema Duck',
     summary: 'La barra bajo cada terminal dice dónde estás y qué puedes hacer desde ahí.',
     items: [
-      { text: 'Muestra la carpeta en la que está el shell y su rama de Git.' },
+      {
+        text: 'Muestra la carpeta en la que está el shell (tu carpeta personal es ~) y su rama de Git. La rama se lee de los archivos del repositorio: no hace falta Git y no se ejecuta nada.',
+      },
       { text: '«Explorador de archivos» abre esa carpeta.', shortcuts: ['open-folder'] },
       {
         text: 'Con Claude Code, las dos siguen la carpeta en la que trabaja ahora, también una subcarpeta. Con otros agentes, la carpeta donde arrancaron. En un proyecto, nunca tu carpeta de usuario.',
@@ -332,6 +455,12 @@ export const HELP_TOPICS: HelpTopic[] = [
         shortcuts: ['remote-menu'],
       },
       {
+        text: '«Otro equipo…» pide el equipo a mano, como usuario@equipo. Para otro puerto u otras opciones, guárdalo en ~/.ssh/config o escribe el ssh tú.',
+      },
+      {
+        text: 'En WSL, la barra muestra la carpeta de Linux, sin rama, y el explorador queda desactivado. Las carpetas de otro equipo (\\\\servidor\\carpeta) no se muestran.',
+      },
+      {
         text: 'La conexión siempre sale de tu equipo: la terminal no abre ningún puerto y nadie puede entrar a través de ella.',
       },
     ],
@@ -339,7 +468,7 @@ export const HELP_TOPICS: HelpTopic[] = [
   {
     id: 'tools',
     title: 'Herramientas del equipo',
-    summary: 'Lo que la terminal comprueba en tu equipo, y dónde guarda sus archivos.',
+    summary: 'Lo que la terminal comprueba en tu equipo, y cómo usar comandos de Linux.',
     items: [
       {
         text: 'Una barra recomienda las herramientas que faltan: las que pide el proyecto de la terminal en uso (package.json pide Node.js, Cargo.toml pide Rust) y las que necesitan los agentes. «Ver todas» muestra las 14 que conoce, por grupos. Las instala con un clic, en una pestaña donde ves el comando.',
@@ -349,7 +478,16 @@ export const HELP_TOPICS: HelpTopic[] = [
         shortcuts: ['apply-fix'],
       },
       {
-        text: 'En Windows, con Git para Windows, comandos de Linux como grep, ls o cat funcionan también en PowerShell y cmd.',
+        text: '«Ahora no» deja de proponer las recomendadas hasta que cierres la terminal; «No volver a mostrar» oculta la lista completa. Nada se instala sin un clic.',
+      },
+      {
+        text: 'En Windows, con Git para Windows, comandos de Linux como grep, ls o cat funcionan también en PowerShell y cmd. Git Bash y WSL son las otras dos formas.',
+      },
+      {
+        text: 'En PowerShell, ls, cat, rm, cp y mv son comandos propios y no aceptan las opciones de Linux: la línea de ayuda propone la forma de PowerShell.',
+      },
+      {
+        text: 'En Linux, la terminal abre tu shell de inicio de sesión, y la ayuda al escribir funciona en bash, zsh y fish.',
       },
     ],
   },
@@ -359,12 +497,15 @@ export const HELP_TOPICS: HelpTopic[] = [
     summary: 'Colores, letra, cursor y fondo, a tu gusto.',
     items: [
       {
-        text: '«Plantillas» cambia colores, letra y patito con un clic, y guarda una copia de tu configuración anterior.',
+        text: '«Plantillas» cambia colores, letra y patito con un clic, entre nueve. Solo sustituye [font], [cursor] y [theme], y antes copia tu archivo como config.backup.toml.',
         shortcuts: ['templates-menu'],
       },
       {
-        text: '«Personalizar» abre el archivo de configuración. Los cambios se aplican al guardar.',
+        text: '«Personalizar» abre el archivo de configuración. Los cambios se aplican al guardar. Si tiene un error, la terminal lo muestra y mantiene la configuración anterior.',
         shortcuts: ['open-config'],
+      },
+      {
+        text: 'En el archivo: [theme] con preset, background y accent; [theme.ansi] con los 16 colores; [cursor] con style y blink; [font] con family y size; [background] con image y dim.',
       },
       {
         text: 'Texto más grande, más pequeño o normal.',
@@ -378,6 +519,27 @@ export const HELP_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: 'storage',
+    title: 'Dónde guarda sus archivos',
+    summary:
+      'Tres carpetas, cada una con su trabajo. Para abrir una, pega su ruta en la barra del explorador de archivos.',
+    items: [
+      {
+        text: 'Configuración: config.toml, su copia y tus proyectos. En Windows, %APPDATA%\\terminal; en Linux, ~/.config/terminal.',
+      },
+      {
+        text: 'Datos: los comandos recordados, las imágenes pegadas y la última sesión. En Windows, %LOCALAPPDATA%\\terminal\\data; en Linux, ~/.local/share/terminal/data.',
+      },
+      {
+        text: 'Programa: la aplicación, el desinstalador y LEEME.txt, que explica archivo por archivo qué es cada cosa, cómo comprobar un instalador y cómo desinstalar.',
+      },
+      {
+        text: 'Borrar la carpeta de datos no rompe nada: solo se pierden los comandos recordados, las imágenes pegadas y la última sesión. Borrar la de configuración devuelve el aspecto de fábrica.',
+      },
+      { text: 'Desinstalar no toca ni la configuración ni los datos.' },
+    ],
+  },
+  {
     id: 'updates',
     title: 'Actualizaciones',
     summary: 'La terminal se actualiza sola desde los releases de GitHub.',
@@ -386,7 +548,13 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'Busca versiones nuevas al abrirse y cada 6 horas, y solo acepta las que llevan la firma de Terminal_Duck.',
       },
       { text: 'Cuando una está lista, aparece arriba a la derecha un icono con un punto azul.' },
-      { text: 'Desde ahí puedes instalarla ya. Si no, se instala sola al cerrar la terminal.' },
+      {
+        text: 'Desde ahí puedes instalarla ya: «Instalar ahora» cierra las terminales y vuelve a abrir la app con tus proyectos. Si no, se instala sola al cerrar la terminal.',
+      },
+      { text: 'Tu configuración, tus proyectos y tu historial no se tocan.' },
+      {
+        text: 'Solo cuenta el release marcado como «Latest»: un borrador o un pre-release no le llega a nadie.',
+      },
       {
         text: 'Con check = false en [updates], la terminal nunca se conecta a GitHub por su cuenta.',
       },

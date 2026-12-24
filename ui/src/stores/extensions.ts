@@ -56,6 +56,7 @@ const KINDS: Record<Installed['kind'], string> = {
   plugin: 'Plugin',
   marketplace: 'Catálogo de plugins',
   skill: 'Skill',
+  command: 'Comando',
   hook: 'Hook',
   extension: 'Extensión',
   agent: 'Agente del menú',

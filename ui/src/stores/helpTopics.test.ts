@@ -25,6 +25,16 @@ describe('help topics', () => {
     expect(items.flatMap((item) => item.keys ?? []).filter((keys) => !fixed.has(keys))).toEqual([]);
   });
 
+  it('has a topic of commands, with something to type in each of its own', () => {
+    const topic = HELP_TOPICS.find((one) => one.id === 'commands');
+
+    expect(topic).toBeDefined();
+    for (const item of HELP_TOPICS.flatMap((one) => one.items)) {
+      if (item.command !== undefined) expect(item.command.trim()).not.toBe('');
+    }
+    expect(topic!.items.some((item) => item.command)).toBe(true);
+  });
+
   it('ends with what the terminal does not do', () => {
     expect(HELP_TOPICS.at(-1)?.id).toBe('scope');
   });
