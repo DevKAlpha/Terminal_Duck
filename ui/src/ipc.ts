@@ -79,7 +79,8 @@ export interface Config {
     restore_screen: boolean;
   };
   /** The folder each terminal works in, after the name of its tab. */
-  tabs: { show_folder: boolean };
+  /** `title`: the name of the tabs not named by the user, with gaps (see stores/tabNames). */
+  tabs: { show_folder: boolean; title: string };
   /**
    * Claude Code in its classic view, which leaves the conversation in the
    * history of the terminal (read when a terminal starts, on the other side).
@@ -135,6 +136,8 @@ export interface SavedTerminal {
   command: string | null;
   /** Folder it starts in, kept by the user on closing the app. */
   folder?: string | null;
+  /** Whether `title` is a name the user chose; missing in files of earlier versions. */
+  named?: boolean | null;
 }
 
 /** The saved projects, each with its sets, as the Rust side stores them. */
@@ -267,6 +270,8 @@ export interface SessionAgent {
 /** One tab as the last run left it (see Rust `term_config::SessionTab`). */
 export interface SessionTab {
   title: string;
+  /** Whether `title` is a name the user chose. */
+  named?: boolean | null;
   shell_id: string;
   project_id: string | null;
   set_id: string | null;

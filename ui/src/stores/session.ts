@@ -170,6 +170,7 @@ export function toSessionIn(
   const tabs = state.tabs.map((tab) => {
     const base = {
       title: tab.title,
+      named: tab.named ?? null,
       shell_id: tab.shellId,
       project_id: tab.projectId,
       set_id: tab.setId ?? null,
@@ -246,6 +247,7 @@ export function fromSession(
     tabs.push({
       id,
       title: saved.title || shellId,
+      ...(typeof saved.named === 'boolean' ? { named: saved.named } : {}),
       shellId,
       ...(saved.command ? { initialCommand: saved.command } : {}),
       projectId,
