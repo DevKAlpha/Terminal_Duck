@@ -105,6 +105,25 @@ describe('agentBusy', () => {
     expect(agentBusy('claude', asking)).toBe(false);
   });
 
+  it('sees Claude Code at work in its detailed transcript, and at rest there', () => {
+    // Claude Code 2.1.346 with ctrl+o: «esc to interrupt» is not shown.
+    const detailed = (bottom: string) => ['  ⎿  Running… (12s)', '', box, bottom];
+    expect(
+      agentBusy(
+        'claude',
+        detailed('  working · Showing detailed transcript · ctrl+o to toggle · ctrl+e to show all'),
+      ),
+    ).toBe(true);
+    expect(
+      agentBusy(
+        'claude',
+        detailed(
+          '  Showing detailed transcript · ctrl+o to toggle · ctrl+e to show all    verbose',
+        ),
+      ),
+    ).toBe(false);
+  });
+
   it('the same words higher up are part of the conversation', () => {
     expect(agentBusy('claude', ['Pulsa esc to interrupt para pararlo', ...resting])).toBe(false);
   });

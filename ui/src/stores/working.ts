@@ -192,10 +192,12 @@ export function installsSomething(command: string): boolean {
  * What an AI agent shows at the bottom while it works: the key that stops
  * it. Claude Code and Codex say «esc to interrupt», Gemini CLI «esc to
  * cancel». At rest, or asking for permission, they say something else
- * (Claude Code then says «esc to cancel»: only its own words count).
+ * (Claude Code then says «esc to cancel»: only its own words count). With
+ * its detailed transcript open (ctrl+o), Claude Code hides that line and
+ * says «working ·» before «Showing detailed transcript» instead.
  */
 const BUSY: Record<string, RegExp> = {
-  claude: /\besc to interrupt\b/i,
+  claude: /\besc to interrupt\b|\bworking · showing detailed transcript\b/i,
   codex: /\besc to interrupt\b/i,
   gemini: /\besc to cancel\b/i,
   opencode: /\besc (to )?interrupt\b/i,
