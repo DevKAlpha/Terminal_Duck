@@ -675,6 +675,13 @@ export function App() {
             toggleGuide();
             if (!helpOpen) toggleHelp();
           }}
+          activeId={activeId}
+          onOpenExtensions={() => {
+            toggleGuide();
+            const panel = useSidePanel.getState();
+            panel.setView('extensions');
+            panel.setOpen(true);
+          }}
         />
       )}
       {closing && (

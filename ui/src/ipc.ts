@@ -673,6 +673,7 @@ export interface Installed {
     | 'plugin'
     | 'marketplace'
     | 'skill'
+    | 'command'
     | 'hook'
     | 'extension'
     | 'agent'
@@ -693,6 +694,8 @@ export interface Installed {
   file: string | null;
   warnings: Finding[];
   can_probe: boolean;
+  /** What the user types in its agent to call it (`/review`, `$pdf`). */
+  invoke: string | null;
 }
 
 /** A library a manifest of the project names. */
