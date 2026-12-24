@@ -35,7 +35,11 @@ pub const PORT: u16 = 47824;
 /// What an agent's program says first.
 pub const GREETING: &[u8] = b"DUCKBORD";
 /// The only addresses whose pages may come in.
-const SITE: &str = "https://devkalpha.github.io";
+pub const SITE: &str = if crate::paths::QA {
+    "http://localhost:5173"
+} else {
+    "https://devkalpha.github.io"
+};
 
 const CONNECTIONS: usize = 64;
 const HANDSHAKE: Duration = Duration::from_secs(5);

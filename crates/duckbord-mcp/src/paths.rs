@@ -13,6 +13,9 @@ pub fn for_tests(name: &str) -> Option<PathBuf> {
     }
 }
 
+/// Whether this is a trial build (see the feature `qa` in Cargo.toml).
+pub const QA: bool = cfg!(feature = "qa");
+
 /// The person's own folder.
 pub fn home() -> Option<PathBuf> {
     env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
@@ -22,7 +25,8 @@ pub fn home() -> Option<PathBuf> {
 
 /// The data folder of the DuckBord app, which only the person can open.
 pub fn duckbord() -> Option<PathBuf> {
-    for_tests("DUCKBORD_DATA").or_else(|| Some(config()?.join("DuckBord")))
+    let name = if QA { "DuckBord QA" } else { "DuckBord" };
+    for_tests("DUCKBORD_DATA").or_else(|| Some(config()?.join(name)))
 }
 
 /// Where Terminal_Duck keeps the projects of the person.

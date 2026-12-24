@@ -1,5 +1,5 @@
 # Copied from DuckBord_MCP by scripts/duckbord-mcp.mjs. Change it there.
-# Commit: e8655bc347c297ea7557e62253767eaad47589759eb14be89a057679bf2338cc
+# Commit: e6fbfaf9c87c9da2f19d5ae0de3d16cfac1f81289a7a18341b311b6273f3bf3a
 
 [package]
 name = "duckbord-mcp"
@@ -12,6 +12,11 @@ publish = false
 
 [lib]
 name = "duckbord_mcp"
+
+[features]
+# A trial build next to the installed programs: it uses "DuckBord QA", with
+# boards of its own, and the page of a local server. Never in a release.
+qa = []
 
 [dependencies]
 getrandom = "0.4"

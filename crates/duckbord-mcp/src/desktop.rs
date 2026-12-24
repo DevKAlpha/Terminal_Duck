@@ -108,6 +108,10 @@ fn connect(address: &Path) -> io::Result<std::os::unix::net::UnixStream> {
 fn program() -> Option<PathBuf> {
     /// Made by electron-builder from the id of the app, always the same.
     const KEY: &str = r"SOFTWARE\bf3d6084-c061-598f-b517-daa56668dbac";
+    if paths::QA {
+        let local = PathBuf::from(std::env::var_os("LOCALAPPDATA")?);
+        return Some(local.join(r"DuckBord_QA\DuckBord QA.exe"));
+    }
     let folder = windows_registry::LOCAL_MACHINE
         .open(KEY)
         .and_then(|key| key.get_string("InstallLocation"))

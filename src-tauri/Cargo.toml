@@ -7,6 +7,11 @@ publish.workspace = true
 # There is a second program, `duckbord` (src/bin); this one is the app.
 default-run = "terminal-app"
 
+[features]
+# A trial build, with "DuckBord QA" instead of the installed DuckBord:
+#   npx tauri build --no-bundle --features qa
+qa = ["duckbord-mcp/qa"]
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 

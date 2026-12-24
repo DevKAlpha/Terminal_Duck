@@ -10,11 +10,10 @@ use serde_json::{json, Value};
 
 use crate::config::Web as Config;
 use crate::desktop::{CALL, LATE, LOST};
-use crate::hub::{GREETING, PORT};
+use crate::hub::{GREETING, PORT, SITE};
 use crate::link::{Answer, Conversation, Kind, Lost};
 use crate::system;
 
-const SITE: &str = "https://devkalpha.github.io/DuckBord/";
 const NOT_PAIRED: &str = "Agents cannot use DuckBord on the web yet. The person has to run `duckbord web pair` in a terminal once, or turn it on in Terminal_Duck.";
 const NO_PAGE: &str = "DuckBord is not open in the browser that was paired. It was opened: if the person sees another browser, they should open DuckBord in the paired one. Then try again.";
 
@@ -25,7 +24,8 @@ fn site() -> String {
             return format!("{site}/");
         }
     }
-    SITE.into()
+    let folder = if crate::paths::QA { "" } else { "DuckBord/" };
+    format!("{SITE}/{folder}")
 }
 
 fn connect(agent: &str, key: [u8; 32]) -> io::Result<Conversation> {
