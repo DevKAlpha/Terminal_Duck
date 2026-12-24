@@ -28,6 +28,9 @@ duckbord: tus tableros de DuckBord desde la terminal y para agentes de IA
                                         Comenta una tarjeta
   duckbord undo <tablero>               Deshace el último cambio hecho desde aquí
   duckbord backup <tablero>             Guarda una copia completa
+  duckbord backups                      Lista las copias
+  duckbord restore <copia>              Recupera una; nunca reemplaza un tablero
+  duckbord open [tablero]               Trae DuckBord al frente
   duckbord call <herramienta> [json]    Usa cualquier herramienta de los agentes
 
   duckbord mcp                          Servidor MCP (lo inicia el agente)
@@ -38,6 +41,9 @@ duckbord: tus tableros de DuckBord desde la terminal y para agentes de IA
   duckbord web off                      Deja de permitirlo
 
   --web                                 Usa el navegador en vez de la app
+
+  Para llevar un tablero de la app al navegador: «duckbord backup Red» y
+  «duckbord restore <copia> --web». Al revés, igual.
 
   <tablero> es su nombre o su id. Un punto es el tablero enlazado al proyecto
   de esta carpeta, el mismo que se usa si no escribes ninguno.
@@ -87,6 +93,10 @@ pub fn run(args: Vec<String>) -> ExitCode {
         }),
         ["boards"] => tool("boards_list", json!({})),
         ["board"] => tool("board_read", json!({})),
+        ["backups"] => tool("backups_list", json!({})),
+        ["restore", backup] => tool("board_restore", json!({ "backup": backup })),
+        ["open"] => tool("app_open", json!({})),
+        ["open", board] => tool("app_open", json!({ "board": board })),
         ["board", board] => tool("board_read", json!({ "board": board })),
         ["card", board, card] => tool("card_read", json!({ "board": board, "card": card })),
         ["find", ref text @ ..] if !text.is_empty() => {

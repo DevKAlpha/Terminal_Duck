@@ -15,16 +15,12 @@ use serde::Serialize;
 
 mod agents;
 mod catalogue;
-#[cfg(windows)]
-mod links;
 mod path;
 mod project;
 mod ssh;
 
 pub use agents::{detect_agents, detect_agents_with, AgentStatus};
 pub use catalogue::Group;
-#[cfg(windows)]
-pub use links::set_link_program;
 #[cfg(windows)]
 pub use path::set_on_user_path;
 pub use path::{fresh_path, programs_on};

@@ -1,5 +1,5 @@
 # Copied from DuckBord_MCP by scripts/duckbord-mcp.mjs. Change it there.
-# Commit: e6fbfaf9c87c9da2f19d5ae0de3d16cfac1f81289a7a18341b311b6273f3bf3a
+# Commit: fef9327f0698178a123e236dcc297ad02fbe93da6d5437385644b36034334d75
 
 [package]
 name = "duckbord-mcp"
