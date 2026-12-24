@@ -139,6 +139,18 @@ restore_screen = true
 # de su proyecto, desde el proyecto («PowerShell · ui/src»); con un agente,
 # la carpeta del agente. false = solo el nombre.
 show_folder = true
+# El nombre de cada pestaña que no hayas nombrado tú, con huecos que la app
+# rellena mientras trabaja:
+#   {tarea}    lo que hace: la tarea del agente (Claude Code la resume en
+#              pocas palabras), si no, el comando en marcha, y en el prompt,
+#              el nombre del shell
+#   {agente}   el agente abierto, por ejemplo «Claude Code»
+#   {comando}  el comando en marcha
+#   {shell}    el nombre del shell, o el que le da su plantilla
+# Un hueco vacío se lleva el separador que tenga al lado: «{agente}: {tarea}»
+# queda en «npm run dev» sin agente. El nombre que le pongas con F2 o con
+# doble clic manda; si lo dejas vacío, vuelve este. "{shell}" = como antes.
+title = "{tarea}"
 
 [claude_code]
 # Claude Code abre su vista clásica: la conversación queda en el historial de

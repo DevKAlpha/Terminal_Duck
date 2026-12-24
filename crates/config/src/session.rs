@@ -51,6 +51,8 @@ pub struct Session {
 #[serde(default)]
 pub struct SessionTab {
     pub title: String,
+    /// Whether `title` is a name the user chose (see `SavedTerminal::named`).
+    pub named: Option<bool>,
     pub shell_id: String,
     pub project_id: Option<String>,
     pub set_id: Option<String>,
