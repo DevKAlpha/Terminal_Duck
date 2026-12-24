@@ -242,11 +242,18 @@ pub struct TabOptions {
     /// The folder each terminal works in, after its name: inside its
     /// project, written from the project (`ui/src`).
     pub show_folder: bool,
+    /// The name of a terminal the user has not named, with gaps the app
+    /// fills: `{tarea}` (what it does), `{agente}`, `{comando}` and
+    /// `{shell}`. A name the user chose always wins.
+    pub title: String,
 }
 
 impl Default for TabOptions {
     fn default() -> Self {
-        Self { show_folder: true }
+        Self {
+            show_folder: true,
+            title: "{tarea}".to_owned(),
+        }
     }
 }
 
@@ -633,10 +640,12 @@ restore_screen = false
     fn tabs_show_their_folder_and_claude_code_its_classic_view_unless_the_user_says_no() {
         let config = Config::default();
         assert!(config.tabs.show_folder);
+        assert_eq!(config.tabs.title, "{tarea}");
         assert!(config.claude_code.classic_view);
         let config = Config::parse(
             "[tabs]
 show_folder = false
+title = \"{agente}: {tarea}\"
 
 [claude_code]
 classic_view = false
@@ -644,6 +653,7 @@ classic_view = false
         )
         .unwrap();
         assert!(!config.tabs.show_folder);
+        assert_eq!(config.tabs.title, "{agente}: {tarea}");
         assert!(!config.claude_code.classic_view);
     }
 
