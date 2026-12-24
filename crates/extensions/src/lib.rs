@@ -66,15 +66,16 @@ impl Warning {
     }
 }
 
-/// One thing the user added: an MCP server, a plugin, a skill, a hook, an
-/// extension, an entry of the app's menu.
+/// One thing the user added: an MCP server, a plugin, a skill, a command, a
+/// hook, an extension, an entry of the app's menu.
 #[derive(Debug, Clone, Serialize)]
 pub struct Item {
     /// Names it in later requests of the window (to try it, to show its
     /// file). Means nothing outside the scan that made it.
     pub id: String,
-    /// `mcp`, `plugin`, `marketplace`, `skill`, `hook`, `extension`,
-    /// `agent` (an entry of the menu), `program`, `background` or `rules`.
+    /// `mcp`, `plugin`, `marketplace`, `skill`, `command`, `hook`,
+    /// `extension`, `agent` (an entry of the menu), `program`, `background`
+    /// or `rules`.
     pub kind: &'static str,
     pub name: String,
     /// The AI agent it belongs to: `claude`, `codex`, `gemini`,
@@ -99,6 +100,9 @@ pub struct Item {
     pub warnings: Vec<Warning>,
     /// Whether it can be tried: an MCP server.
     pub can_probe: bool,
+    /// What the user types in its agent to call it (`/review`, `$pdf`),
+    /// for a skill or a command the user can call.
+    pub invoke: Option<String>,
 }
 
 impl Item {
@@ -117,6 +121,7 @@ impl Item {
             file: None,
             warnings: Vec::new(),
             can_probe: false,
+            invoke: None,
         }
     }
 }
