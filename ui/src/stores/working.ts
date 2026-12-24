@@ -192,10 +192,12 @@ export function installsSomething(command: string): boolean {
  * What an AI agent shows at the bottom while it works: the key that stops
  * it. Claude Code and Codex say «esc to interrupt», Gemini CLI «esc to
  * cancel». At rest, or asking for permission, they say something else
- * (Claude Code then says «esc to cancel»: only its own words count).
+ * (Claude Code then says «esc to cancel»: only its own words count). With
+ * its detailed transcript open (ctrl+o), Claude Code hides that line and
+ * says «working ·» before «Showing detailed transcript» instead.
  */
 const BUSY: Record<string, RegExp> = {
-  claude: /\besc to interrupt\b/i,
+  claude: /\besc to interrupt\b|\bworking · showing detailed transcript\b/i,
   codex: /\besc to interrupt\b/i,
   gemini: /\besc to cancel\b/i,
   opencode: /\besc (to )?interrupt\b/i,
@@ -215,6 +217,30 @@ export function agentBusy(program: string, rows: string[]): boolean {
   if (!busy) return false;
   const written = rows.filter((row) => row.trim() !== '');
   return written.slice(-BUSY_ROWS).some((row) => busy.test(row));
+}
+
+/**
+ * What an AI agent shows, as one text to compare between two readings of
+ * its screen (`rows`, top to bottom). Lines that are only blank at the end
+ * do not count: the same screen with its cursor a line lower is the same.
+ */
+export function agentScreen(rows: string[]): string {
+  return rows
+    .map((row) => row.trimEnd())
+    .join('\n')
+    .trimEnd();
+}
+
+/**
+ * Whether an AI agent's screen changed since the last reading (`before`,
+ * from `agentScreen`; `null` on the first one). An agent whose screen keeps
+ * changing is doing something, its spinner and its clock at least, even
+ * when the bottom line does not say so: Claude Code's detailed view, or a
+ * notice where «esc to interrupt» was. Its duck must not fall asleep then.
+ * At rest, it may redraw its screen on its own, but the text stays the same.
+ */
+export function agentStirred(before: string | null, now: string): boolean {
+  return before !== null && before !== now;
 }
 
 /** What the duck is doing: one word per command, picked by when it started. */

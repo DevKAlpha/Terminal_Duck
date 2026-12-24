@@ -103,6 +103,17 @@ describe('terminals', () => {
     store().rename(id!, 'Servidor');
 
     expect(store().tabs[0]!.title).toBe('Servidor');
+    expect(store().tabs[0]!.named).toBe(true);
+  });
+
+  it('a new terminal is not named, and an empty name gives it back its own', () => {
+    const [id] = openTabs('a');
+    expect(store().tabs[0]!.named).toBe(false);
+
+    store().rename(id!, 'Servidor');
+    store().rename(id!, '  ', 'Windows PowerShell');
+
+    expect(store().tabs[0]).toMatchObject({ title: 'Windows PowerShell', named: false });
   });
 });
 
@@ -682,14 +693,14 @@ describe('sets', () => {
         id: web,
         name: 'web',
         path: '/work/web',
-        terminals: [{ title: 'CMD', shell_id: 'cmd', command: null }],
+        terminals: [{ title: 'CMD', named: false, shell_id: 'cmd', command: null }],
         sets: [
           {
             id: set,
             name: 'Agentes',
             terminals: [
-              { title: 'Claude Code', shell_id: 'pwsh', command: 'claude' },
-              { title: 'BASH', shell_id: 'bash', command: null },
+              { title: 'Claude Code', named: false, shell_id: 'pwsh', command: 'claude' },
+              { title: 'BASH', named: false, shell_id: 'bash', command: null },
             ],
           },
         ],

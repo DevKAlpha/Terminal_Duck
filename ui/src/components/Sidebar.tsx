@@ -64,7 +64,10 @@ interface SidebarProps {
   /** Opens a new terminal of the chosen kind in the given group. */
   onPickIn: (projectId: string | null, item: MenuItem) => void;
   onActivateTab: (id: number) => void;
+  /** A new name for a terminal; empty gives it back the one it takes by itself. */
   onRenameTab: (id: number, title: string) => void;
+  /** The name each terminal shows, by tab id (see stores/tabNames). */
+  names: Record<number, string>;
   onCloseTab: (id: number) => void;
   onOpenConfig: () => void;
   /** Shows the list of keyboard shortcuts. */
@@ -259,6 +262,7 @@ export function Sidebar(props: SidebarProps) {
           const duck = props.ducks[tab.id];
           // An AI agent open in it: the row takes the agent's colour.
           const agent = props.agents[tab.id];
+          const name = props.names[tab.id] ?? tab.title;
           const tint = tintStyle(agent);
           return (
             <li
@@ -289,10 +293,11 @@ export function Sidebar(props: SidebarProps) {
             >
               {editing === `tab:${tab.id}` ? (
                 <NameInput
-                  initial={tab.title}
-                  label={`Nombre de la terminal ${tab.title}`}
+                  initial={name}
+                  label={`Nombre de la terminal ${name}`}
+                  allowEmpty
                   onDone={(title) => {
-                    if (title) props.onRenameTab(tab.id, title);
+                    if (title !== null) props.onRenameTab(tab.id, title);
                     setEditing(null);
                   }}
                 />
@@ -318,7 +323,7 @@ export function Sidebar(props: SidebarProps) {
                     current ? 'text-fg' : tab.started ? 'text-fg/65' : 'text-fg/40'
                   } ${focusRing}`}
                 >
-                  {tab.title}
+                  {name}
                 </button>
               )}
               {duck && <DuckMark duck={duck} look={props.look} />}
@@ -335,7 +340,7 @@ export function Sidebar(props: SidebarProps) {
               )}
               <button
                 type="button"
-                aria-label={`Cambiar el nombre de ${tab.title}`}
+                aria-label={`Cambiar el nombre de ${name}`}
                 title={`Cambiar el nombre (${keysOf('rename-tab')} en la terminal en uso)`}
                 onClick={() => setEditing(`tab:${tab.id}`)}
                 className={`${smallButton} ${onHover}`}
@@ -350,7 +355,7 @@ export function Sidebar(props: SidebarProps) {
                     props.onMenuDone();
                   }}
                   onDone={props.onMenuDone}
-                  label={`Conjunto de ${tab.title}`}
+                  label={`Conjunto de ${name}`}
                   title={
                     tab.setId
                       ? 'Llevar a otro conjunto o sacar del conjunto'
@@ -363,7 +368,7 @@ export function Sidebar(props: SidebarProps) {
               )}
               <button
                 type="button"
-                aria-label={`Cerrar ${tab.title}`}
+                aria-label={`Cerrar ${name}`}
                 onClick={() => props.onCloseTab(tab.id)}
                 className={`${smallButton} ${onHover}`}
               >

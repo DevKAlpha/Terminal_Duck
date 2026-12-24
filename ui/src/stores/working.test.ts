@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   agentBusy,
+  agentScreen,
+  agentStirred,
   askingFrame,
   asleepFrame,
   doneFrame,
@@ -103,6 +105,25 @@ describe('agentBusy', () => {
     expect(agentBusy('claude', asking)).toBe(false);
   });
 
+  it('sees Claude Code at work in its detailed transcript, and at rest there', () => {
+    // Claude Code 2.1.346 with ctrl+o: «esc to interrupt» is not shown.
+    const detailed = (bottom: string) => ['  ⎿  Running… (12s)', '', box, bottom];
+    expect(
+      agentBusy(
+        'claude',
+        detailed('  working · Showing detailed transcript · ctrl+o to toggle · ctrl+e to show all'),
+      ),
+    ).toBe(true);
+    expect(
+      agentBusy(
+        'claude',
+        detailed(
+          '  Showing detailed transcript · ctrl+o to toggle · ctrl+e to show all    verbose',
+        ),
+      ),
+    ).toBe(false);
+  });
+
   it('the same words higher up are part of the conversation', () => {
     expect(agentBusy('claude', ['Pulsa esc to interrupt para pararlo', ...resting])).toBe(false);
   });
@@ -111,6 +132,35 @@ describe('agentBusy', () => {
     expect(agentBusy('codex', ['• Working (12s • esc to interrupt)'])).toBe(true);
     expect(agentBusy('gemini', ['⠏ Thinking (esc to cancel, 3s)'])).toBe(true);
     expect(agentBusy('vim', working)).toBe(false);
+  });
+});
+
+describe('agentScreen and agentStirred', () => {
+  const box = '─'.repeat(40);
+  // Claude Code at work in its detailed view: no «esc to interrupt» at the bottom.
+  const detailed = (seconds: number) => [
+    `✻ Noodling… (${seconds}s)`,
+    '',
+    '  Showing detailed transcript · ctrl+o to toggle',
+  ];
+
+  it('a screen that keeps changing stirs the duck, though nothing says it works', () => {
+    const first = agentScreen(detailed(3));
+    expect(agentBusy('claude', detailed(3))).toBe(false);
+    expect(agentStirred(first, agentScreen(detailed(4)))).toBe(true);
+  });
+
+  it('the same screen drawn again, or with blank lines and spaces at the end, does not', () => {
+    const rest = ['', box, '❯ ', box, '  ⏸ manual mode on · ? for shortcuts'];
+    const first = agentScreen(rest);
+    expect(agentStirred(first, agentScreen(rest))).toBe(false);
+    expect(agentStirred(first, agentScreen([...rest.map((row) => row + '   '), '', '']))).toBe(
+      false,
+    );
+  });
+
+  it('the first reading has nothing to compare with', () => {
+    expect(agentStirred(null, agentScreen(detailed(1)))).toBe(false);
   });
 });
 

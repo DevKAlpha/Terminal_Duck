@@ -17,6 +17,7 @@ export function installTool(tool: ToolStatus | string): void {
   if (!shell) return;
   useTabs.getState().open(shell, {
     title: `Instalar ${found.name}`,
+    named: true,
     initialCommand: found.install_command,
     // An install is done once; it does not belong to a project.
     transient: true,

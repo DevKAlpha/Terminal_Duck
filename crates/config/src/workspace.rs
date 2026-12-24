@@ -83,6 +83,10 @@ pub struct SavedTerminal {
     /// the app. Without it, it starts where the new terminals of its project do.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub folder: Option<String>,
+    /// Whether `title` is a name the user chose. Otherwise the tab names
+    /// itself after what it does. Missing in files of earlier versions.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub named: Option<bool>,
 }
 
 /// A set as versions up to 0.3A saved it: terminals of several projects,
@@ -277,6 +281,7 @@ mod tests {
             shell_id: "pwsh".into(),
             command: command.map(Into::into),
             folder: None,
+            named: None,
         }
     }
 

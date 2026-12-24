@@ -44,10 +44,12 @@ export function buildNewTabMenu(
           label: agent.name,
           options: { title: agent.name, initialCommand: agent.command },
         })),
+        // The name of an agent of the configuration is the user's own: it
+        // stays. The tab of a known agent names itself after its task.
         ...custom.map((agent, index) => ({
           key: `custom:${index}`,
           label: agent.name,
-          options: { title: agent.name, initialCommand: agent.command },
+          options: { title: agent.name, named: true, initialCommand: agent.command },
         })),
       ],
     },
@@ -61,6 +63,7 @@ export function buildNewTabMenu(
                 label: `Instalar ${agent.name}`,
                 options: {
                   title: `Instalar ${agent.name}`,
+                  named: true,
                   initialCommand: agent.install_command,
                   // An install is done once; it does not belong to a project.
                   transient: true,
