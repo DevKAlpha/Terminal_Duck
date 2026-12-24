@@ -148,6 +148,7 @@ fn main() {
             code::code_read,
             duckbord::duckbord_view,
             duckbord::duckbord_show,
+            duckbord::duckbord_folder_of,
             duckbord::duckbord_agents_set,
             duckbord::duckbord_web,
             duckbord::duckbord_web_set,

@@ -11,6 +11,7 @@ import { programOf } from './working';
 import type { Tab } from './tabs';
 
 const AGENTS_KEY = 'terminal:duckbord-agents';
+const UNLINKED_KEY = 'terminal:duckbord-unlinked';
 
 function readAgents(): boolean {
   try {
@@ -20,6 +21,34 @@ function readAgents(): boolean {
     return false;
   }
 }
+
+/** The projects whose board the user took away: none is linked to them by itself. */
+function readUnlinked(): string[] {
+  try {
+    const kept: unknown = JSON.parse(localStorage.getItem(UNLINKED_KEY) ?? '[]');
+    return Array.isArray(kept) ? kept.filter((id) => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+export const isUnlinked = (projectId: string) => readUnlinked().includes(projectId);
+
+export function setUnlinked(projectId: string, on: boolean) {
+  const others = readUnlinked().filter((id) => id !== projectId);
+  try {
+    localStorage.setItem(UNLINKED_KEY, JSON.stringify(on ? [...others, projectId] : others));
+  } catch {
+    // Asked again another day.
+  }
+}
+
+/** Whether `project` is the one linked to the board of a card. */
+export const isLinkedTo = (
+  project: { duckbord?: { board: string; web?: boolean } },
+  board: string,
+  web: boolean,
+) => project.duckbord?.board === board && (project.duckbord.web ?? false) === web;
 
 interface DuckbordState {
   /** The installed agents have the boards among their tools. */
@@ -110,6 +139,8 @@ export function duckbordProblem(error: string): string {
     return 'Falta permitir los tableros de la web.';
   if (/not open in the browser that was paired/.test(error))
     return 'DuckBord no está abierto en el navegador que enlazaste.';
+  if (/trial page of DuckBord is not running/.test(error))
+    return 'La web de prueba no está en marcha. Ejecuta «npm run dev» en la carpeta de DuckBord.';
   if (isGone(error)) return 'El tablero enlazado ya no está. Elige otro.';
   return `DuckBord no respondió como se esperaba: ${error}`;
 }

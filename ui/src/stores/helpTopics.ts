@@ -251,7 +251,10 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'Con «Agentes y otras terminales» encendido, Claude Code, Codex, Gemini CLI, OpenCode y GitHub Copilot CLI usan tus tableros desde su próxima sesión, también fuera de Terminal_Duck. El tablero enlazado al proyecto es el que usan si no nombras otro.',
       },
       {
-        text: '«Trabajar», en una tarjeta, abre una terminal del proyecto con tu agente y esa tarjeta escritos. Se ejecuta cuando pulsas Enter.',
+        text: '«Trabajar», en una tarjeta, abre una terminal del proyecto con tu agente y esa tarjeta escritos. Se ejecuta cuando pulsas Enter. Las tarjetas de DuckBord tienen el mismo botón, «Abrir en Terminal_Duck», cuando el interruptor de los agentes está encendido.',
+      },
+      {
+        text: '«Abrir DuckBord en» abre la app o su página en tu navegador, en el tablero del proyecto. Si un tablero está vinculado al repositorio de GitHub de la carpeta, el proyecto queda enlazado a él. Sin tablero, se abre la pantalla principal.',
       },
       {
         text: 'El comando «duckbord» funciona en cualquier terminal, sin IA: «duckbord board» muestra el tablero del proyecto y «duckbord add . Pendiente Revisar el login» crea una tarjeta. «duckbord help» los lista todos.',

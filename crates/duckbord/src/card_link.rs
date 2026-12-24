@@ -1,5 +1,6 @@
-//! `terminal-duck://card/<board>/<card>`: how DuckBord, or its page in the
-//! browser, asks to work on a card here.
+//! `terminal-duck://card/<board>/<card>`: how DuckBord asks to work on a card
+//! here. `web-card` instead of `card` when it is its page in the browser: the
+//! same board can be in both, and they are two.
 //!
 //! Any page can write such a link, so it only names things: two ids, checked
 //! letter by letter. It cannot carry a command, a text or a path. The window
@@ -32,6 +33,9 @@ pub struct CardLink {
     pub board: String,
     /// Its number (`12`), or its id.
     pub card: String,
+    /// The board is the one of the browser.
+    #[serde(default)]
+    pub web: bool,
 }
 
 fn is_id(text: &str) -> bool {
@@ -46,11 +50,16 @@ fn is_id(text: &str) -> bool {
 impl CardLink {
     /// The card a link names. `None` for anything that is not one.
     pub fn parse(link: &str) -> Option<Self> {
-        let rest = link.strip_prefix(SCHEME)?.strip_prefix("//card/")?;
+        let rest = link.strip_prefix(SCHEME)?;
+        let (web, rest) = match rest.strip_prefix("//card/") {
+            Some(rest) => (false, rest),
+            None => (true, rest.strip_prefix("//web-card/")?),
+        };
         let (board, card) = rest.strip_suffix('/').unwrap_or(rest).split_once('/')?;
         let link = Self {
             board: board.to_owned(),
             card: card.to_owned(),
+            web,
         };
         link.is_valid().then_some(link)
     }
@@ -129,6 +138,7 @@ mod tests {
         CardLink {
             board: "3f2a-1".into(),
             card: "12".into(),
+            web: false,
         }
     }
 
@@ -137,6 +147,13 @@ mod tests {
         assert_eq!(
             CardLink::parse("terminal-duck://card/3f2a-1/12"),
             Some(link())
+        );
+        assert_eq!(
+            CardLink::parse("terminal-duck://web-card/3f2a-1/12"),
+            Some(CardLink {
+                web: true,
+                ..link()
+            })
         );
         // Browsers may end it with a slash.
         assert_eq!(
@@ -159,6 +176,7 @@ mod tests {
             "terminal-duck://card/../../x",
             "terminal-duck://card/a/--dangerous",
             "terminal-duck://run/a/1",
+            "terminal-duck://web-card/a/$(calc)",
             "https://card/a/1",
             "",
         ] {

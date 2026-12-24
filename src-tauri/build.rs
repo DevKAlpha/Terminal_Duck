@@ -61,6 +61,7 @@ const COMMANDS: &[&str] = &[
     "code_read",
     "duckbord_view",
     "duckbord_show",
+    "duckbord_folder_of",
     "duckbord_agents_set",
     "duckbord_web",
     "duckbord_web_set",

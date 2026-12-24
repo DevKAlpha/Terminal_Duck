@@ -1,6 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { AgentStatus } from '../ipc';
-import { agentOfProject, duckbordProblem, isCardLink, taskCommand } from './duckbord';
+import {
+  agentOfProject,
+  duckbordProblem,
+  isCardLink,
+  isLinkedTo,
+  isUnlinked,
+  setUnlinked,
+  taskCommand,
+} from './duckbord';
 
 const agent = (command: string, installed = true) =>
   ({ id: command, name: command, command, installed }) as AgentStatus;
@@ -23,9 +31,37 @@ describe('taskCommand', () => {
 
 describe('isCardLink', () => {
   it('takes ids only', () => {
-    expect(isCardLink({ board: '3f2a-1', card: '12' })).toBe(true);
-    expect(isCardLink({ board: '../x', card: '12' })).toBe(false);
-    expect(isCardLink({ board: 'a', card: '12 && calc' })).toBe(false);
+    expect(isCardLink({ board: '3f2a-1', card: '12', web: false })).toBe(true);
+    expect(isCardLink({ board: '../x', card: '12', web: true })).toBe(false);
+    expect(isCardLink({ board: 'a', card: '12 && calc', web: false })).toBe(false);
+  });
+});
+
+describe('isLinkedTo', () => {
+  it('tells the board of the app from its copy in the browser', () => {
+    expect(isLinkedTo({ duckbord: { board: 'a' } }, 'a', false)).toBe(true);
+    expect(isLinkedTo({ duckbord: { board: 'a' } }, 'a', true)).toBe(false);
+    expect(isLinkedTo({ duckbord: { board: 'a', web: true } }, 'a', true)).toBe(true);
+    expect(isLinkedTo({}, 'a', false)).toBe(false);
+  });
+});
+
+describe('setUnlinked', () => {
+  it('remembers the projects whose board the user took away', () => {
+    const kept = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (key: string, value: string) => void kept.set(key, value),
+    });
+    setUnlinked('a', true);
+    setUnlinked('b', true);
+    setUnlinked('a', false);
+    expect([isUnlinked('a'), isUnlinked('b')]).toEqual([false, true]);
+    for (const text of ['{', '{"a":1}', 'null']) {
+      kept.set('terminal:duckbord-unlinked', text);
+      expect(isUnlinked('a'), text).toBe(false);
+    }
+    vi.unstubAllGlobals();
   });
 });
 

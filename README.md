@@ -741,8 +741,10 @@ La pestaña solo lee y avisa: nunca cambia la configuración de un agente ni des
 La pestaña «DuckBord» del panel lateral muestra los tableros de [DuckBord](https://github.com/DevKAlpha/DuckBord) y los pone a mano de los agentes. DuckBord no tiene que estar abierto: se inicia sin ventana y se cierra solo.
 
 - **El tablero del proyecto.** Elígelo en la lista. Sus columnas y tarjetas se ven ahí, y lo que cambia un agente aparece al momento. Los agentes que trabajan en esa carpeta usan ese tablero si no nombras otro, también fuera de Terminal_Duck.
-- **Trabajar.** En una tarjeta, abre una terminal del proyecto con tu agente y esa tarjeta escritos. Se ejecuta cuando pulsas `Enter`.
-- **Agentes y otras terminales.** Encendido, añade el servidor MCP `duckbord` a los agentes instalados (Claude Code, Codex, Gemini CLI, OpenCode y GitHub Copilot CLI) y el comando `duckbord` a todas las terminales. Apagado, los quita. Apágalo antes de desinstalar Terminal_Duck: el desinstalador no toca los archivos de los agentes.
+- **Abrir DuckBord en Escritorio o Web.** Abre la app o su página en tu navegador, en el tablero del proyecto. Si el proyecto no tiene, en la pantalla principal.
+- **Enlace por GitHub.** Si un tablero de DuckBord está vinculado a un GitHub Project con el repositorio de la carpeta, el proyecto queda enlazado a él. Si hay más de uno igual de válido, lo eliges tú. Con «Sin enlazar» no se vuelve a enlazar solo.
+- **Trabajar.** En una tarjeta, abre una terminal del proyecto con tu agente y esa tarjeta escritos. Se ejecuta cuando pulsas `Enter`. Las tarjetas de DuckBord tienen el mismo botón, «Abrir en Terminal_Duck».
+- **Agentes y otras terminales.** Encendido, añade el servidor MCP `duckbord` a los agentes instalados (Claude Code, Codex, Gemini CLI, OpenCode y GitHub Copilot CLI), el comando `duckbord` a todas las terminales y el botón «Abrir en Terminal_Duck» a las tarjetas de DuckBord (en Windows). Apagado, los quita. Apágalo antes de desinstalar Terminal_Duck: el desinstalador no toca los archivos de los agentes.
 - **También los tableros de la web.** Los que guarda DuckBord en tu navegador son otros. Al encenderlo, DuckBord se abre en el navegador y te pide permiso allí. Tiene que seguir abierto en una pestaña.
 
 Sin IA, en cualquier terminal:
@@ -1198,7 +1200,7 @@ cargo test --workspace
 
 ### Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 493 de la interfaz (Vitest) y 337 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 495 de la interfaz (Vitest) y 344 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
 - **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas y los conjuntos, el rótulo, lo que pliegan los agentes y los fotogramas de los patitos.

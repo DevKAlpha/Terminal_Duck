@@ -32,27 +32,74 @@ async fn apart<T: Send + 'static>(
 }
 
 /// The boards, and the columns and cards of `board`. `null` when DuckBord is
-/// closed and `start` does not say to open it (with no window).
+/// closed and `start` does not say to open it (with no window). `ours` is the
+/// board with the GitHub repository of `folder`.
 #[tauri::command]
 pub async fn duckbord_view(
     duckbord: State<'_, DuckBord>,
     board: Option<String>,
     web: bool,
     start: bool,
+    folder: Option<String>,
 ) -> Result<Option<Value>, String> {
     let boards = duckbord.boards.clone();
-    apart(move || boards.view(board.as_deref(), web, start)).await
+    apart(move || {
+        let repos = repositories(folder.as_deref());
+        boards.view(board.as_deref(), web, start, &repos)
+    })
+    .await
 }
 
-/// Brings DuckBord to the front, at `board`.
+/// The GitHub repositories of the project in `folder`.
+fn repositories(folder: Option<&str>) -> Vec<String> {
+    let home = duckbord_mcp::paths::home();
+    folder.map_or_else(Vec::new, |folder| {
+        term_context::github_repositories(folder.as_ref(), home.as_deref())
+    })
+}
+
+/// Brings DuckBord to the front, the app or the page (`web`): at `board`, else
+/// at the one with the GitHub repository of `folder`, else at its main screen.
 #[tauri::command]
 pub async fn duckbord_show(
     duckbord: State<'_, DuckBord>,
     board: Option<String>,
     web: bool,
+    folder: Option<String>,
 ) -> Result<(), String> {
     let boards = duckbord.boards.clone();
-    apart(move || boards.show(board.as_deref(), web)).await
+    apart(move || {
+        let repos = repositories(folder.as_deref());
+        boards.show(board.as_deref(), web, &repos)
+    })
+    .await
+}
+
+/// A folder that has the GitHub repository of a board.
+#[derive(serde::Serialize)]
+pub struct FolderOfBoard {
+    /// Its place in the list that was asked.
+    folder: usize,
+    /// The name of the board.
+    name: String,
+}
+
+/// Which of `folders` has the GitHub repository of `board`, if only one does.
+#[tauri::command]
+pub async fn duckbord_folder_of(
+    duckbord: State<'_, DuckBord>,
+    board: String,
+    web: bool,
+    folders: Vec<String>,
+) -> Result<Option<FolderOfBoard>, String> {
+    let boards = duckbord.boards.clone();
+    apart(move || {
+        let repos: Vec<_> = folders.iter().map(|at| repositories(Some(at))).collect();
+        Ok(boards
+            .folder_of(&board, web, &repos)
+            .map(|(folder, name)| FolderOfBoard { folder, name }))
+    })
+    .await
 }
 
 /// Gives the boards to the installed agents, in this terminal and in any
@@ -67,6 +114,7 @@ pub async fn duckbord_agents_set(on: bool) -> Result<Vec<AgentReport>, String> {
         }
         let mut reports = agent_setup::duckbord(on, &program.to_string_lossy())?;
         reports.extend(command_everywhere(on, &program));
+        reports.extend(links_here(on));
         Ok(reports)
     })
     .await
@@ -94,6 +142,30 @@ fn command_everywhere(on: bool, program: &std::path::Path) -> Option<AgentReport
         done: note.is_ok(),
         note: note.map_or_else(|error| error, str::to_owned),
     })
+}
+
+/// The button of DuckBord's cards: its links open this program. Only those of
+/// an installed or trial build, like the PATH.
+#[cfg(all(windows, not(debug_assertions)))]
+fn links_here(on: bool) -> Option<AgentReport> {
+    let set = std::env::current_exe()
+        .and_then(|own| term_tools::set_link_program(SCHEME.trim_end_matches(':'), &own, on));
+    let note = match set {
+        Ok(false) => return None,
+        Ok(true) if on => Ok("«Abrir en Terminal_Duck» ya funciona en las tarjetas."),
+        Ok(true) => Ok("«Abrir en Terminal_Duck» ya no abre esta terminal."),
+        Err(error) => Err(format!("No se pudo activar su botón: {error}")),
+    };
+    Some(AgentReport {
+        agent: "Tarjetas de DuckBord".to_owned(),
+        done: note.is_ok(),
+        note: note.map_or_else(|error| error, str::to_owned),
+    })
+}
+
+#[cfg(not(all(windows, not(debug_assertions))))]
+fn links_here(_on: bool) -> Option<AgentReport> {
+    None
 }
 
 #[cfg(not(all(windows, not(debug_assertions))))]

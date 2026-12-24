@@ -48,7 +48,7 @@ interface SidePanelProps {
   fontFamily?: string;
   fontSize?: number;
   /** Opens a terminal with the project's agent ready to work on a card of DuckBord. */
-  onWork: (board: string, card: string) => void;
+  onWork: (board: string, card: string, web: boolean) => void;
 }
 
 /**

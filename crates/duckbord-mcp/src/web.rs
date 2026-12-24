@@ -1,7 +1,7 @@
 //! DuckBord open in the browser, through the hub (hub.rs).
 
 use std::io::{self, Write};
-use std::net::{Ipv4Addr, SocketAddr, TcpStream};
+use std::net::{Ipv4Addr, SocketAddr, TcpStream, ToSocketAddrs};
 use std::sync::Mutex;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -17,6 +17,9 @@ use crate::system;
 const NOT_PAIRED: &str = "Agents cannot use DuckBord on the web yet. The person has to run `duckbord web pair` in a terminal once, or turn it on in Terminal_Duck.";
 const NO_PAGE: &str = "DuckBord is not open in the browser that was paired. It was opened: if the person sees another browser, they should open DuckBord in the paired one. Then try again.";
 
+const NOT_SERVED: &str =
+    "The trial page of DuckBord is not running. Run `npm run dev` in the folder of DuckBord.";
+
 /// Where DuckBord on the web is; the released program knows only one.
 fn site() -> String {
     if cfg!(debug_assertions) {
@@ -26,6 +29,31 @@ fn site() -> String {
     }
     let folder = if crate::paths::QA { "" } else { "DuckBord/" };
     format!("{SITE}/{folder}")
+}
+
+/// Whether the page is there to be opened. Trial builds use the one the person
+/// serves from the code of DuckBord, and the browser would only show an error.
+fn is_served() -> bool {
+    let Some(host) = SITE.strip_prefix("http://") else {
+        return true;
+    };
+    host.to_socket_addrs().is_ok_and(|mut found| {
+        found.any(|at| TcpStream::connect_timeout(&at, Duration::from_millis(400)).is_ok())
+    })
+}
+
+/// The address of `board`, or of the main screen without one. A page that does
+/// not have that board shows its main screen too.
+fn address(board: Option<&str>) -> String {
+    let is_id = |id: &&str| {
+        (1..=64).contains(&id.len())
+            && id
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || c == b'-' || c == b'_')
+    };
+    board
+        .filter(is_id)
+        .map_or_else(site, |id| format!("{}#/b/{id}", site()))
 }
 
 fn connect(agent: &str, key: [u8; 32]) -> io::Result<Conversation> {
@@ -91,6 +119,17 @@ impl Web {
         Answer::failed(NO_PAGE)
     }
 
+    /// Opens DuckBord in the browser of the person, at `board`. A page like any
+    /// other: it needs no permission, and this program learns nothing from it.
+    pub fn show(&self, board: Option<&str>) -> Result<(), String> {
+        if !is_served() {
+            return Err(NOT_SERVED.into());
+        }
+        *self.opened.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now());
+        system::open_in_browser(&address(board))
+            .map_err(|error| format!("The browser did not open: {error}"))
+    }
+
     fn ask(&self, agent: &str, kind: Kind, name: &str, args: &Value) -> Answer {
         // The person may have turned it off since the last call.
         if !Config::load().is_paired() {
@@ -147,4 +186,18 @@ pub fn pair() -> Result<(), String> {
         }
     }
     Err("Nadie aceptó en el navegador. Vuelve a intentarlo con «duckbord web pair».".into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_address_only_carries_an_id() {
+        let main = address(None);
+        assert!(address(Some("3f2a-1")).ends_with("/#/b/3f2a-1"));
+        for bad in ["", "../x", "a/b", "a b", "a\"&calc", &"x".repeat(65)] {
+            assert_eq!(address(Some(bad)), main, "{bad}");
+        }
+    }
 }

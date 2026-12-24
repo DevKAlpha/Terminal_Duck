@@ -10,7 +10,7 @@ import {
   type BoardColumn,
   type DuckbordState,
 } from '../ipc';
-import { duckbordProblem, isGone, useDuckbord } from '../stores/duckbord';
+import { duckbordProblem, isGone, isUnlinked, setUnlinked, useDuckbord } from '../stores/duckbord';
 import { useTabs } from '../stores/tabs';
 
 /** How often the board on screen is read again: changes of the agents show at once. */
@@ -24,7 +24,7 @@ interface DuckbordViewProps {
   /** The project of the terminal in front, or `null` outside projects. */
   projectId: string | null;
   /** Opens a terminal of the project with its agent ready to work on `card`. */
-  onWork: (board: string, card: string) => void;
+  onWork: (board: string, card: string, web: boolean) => void;
 }
 
 /**
@@ -34,7 +34,7 @@ interface DuckbordViewProps {
 export function DuckbordView({ projectId, onWork }: DuckbordViewProps) {
   const project = useTabs((state) => state.projects.find((item) => item.id === projectId));
   const setBoard = useTabs((state) => state.setProjectBoard);
-  const notice = useDuckbord((state) => state.notice);
+  const { notice, setNotice } = useDuckbord();
   const link = project?.duckbord ?? null;
   // Outside projects the user can still look at a board; it is not kept.
   const [looking, setLooking] = useState<{ board: string; web: boolean } | null>(null);
@@ -43,25 +43,43 @@ export function DuckbordView({ projectId, onWork }: DuckbordViewProps) {
   const [state, setState] = useState<DuckbordState | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [connecting, setConnecting] = useState(false);
+  const [opening, setOpening] = useState<'app' | 'web' | null>(null);
 
   const board = link?.board ?? looking?.board ?? null;
-  const onWeb = link?.web ?? web;
+  const onWeb = link ? (link.web ?? false) : web;
+  // Its GitHub repository says which board it has, while it has none.
+  const folder = project && !link ? project.path : null;
   // An answer that arrives late is of another board, or of nobody.
   const asking = useRef(0);
   const shown = useRef('');
+
+  const linkTo = (chosen: { id: string; name: string }) =>
+    project &&
+    setBoard(project.id, {
+      board: chosen.id,
+      name: chosen.name,
+      ...(onWeb ? { web: true } : {}),
+    });
 
   const read = async (start: boolean) => {
     const turn = ++asking.current;
     try {
       let gone: string | null = null;
-      const now = await duckbordView(board, onWeb, start).catch((error: unknown) => {
+      const now = await duckbordView(board, onWeb, start, folder).catch((error: unknown) => {
         if (!isGone(String(error))) throw error;
         // Deleted since: the list, to pick another.
         gone = duckbordProblem(String(error));
-        return duckbordView(null, onWeb, start);
+        return duckbordView(null, onWeb, start, folder);
       });
       if (turn !== asking.current) return;
       setProblem(gone);
+      const ours = now?.boards.find((item) => item.id === now.ours);
+      if (project && folder && ours && !isUnlinked(project.id)) {
+        linkTo(ours);
+        setNotice(
+          `${project.name} quedó enlazado a «${ours.name}»: tienen el mismo repositorio de GitHub.`,
+        );
+      }
       // The same as before draws nothing again.
       const text = JSON.stringify(now);
       if (text !== shown.current) {
@@ -104,10 +122,17 @@ export function DuckbordView({ projectId, onWork }: DuckbordViewProps) {
   const choose = (id: string) => {
     const chosen = state?.boards.find((item) => item.id === id);
     if (!project) return setLooking(chosen ? { board: chosen.id, web: onWeb } : null);
-    setBoard(
-      project.id,
-      chosen ? { board: chosen.id, name: chosen.name, ...(onWeb ? { web: true } : {}) } : null,
-    );
+    setUnlinked(project.id, !chosen);
+    if (chosen) linkTo(chosen);
+    else setBoard(project.id, null);
+  };
+
+  const open = (where: 'app' | 'web') => {
+    setOpening(where);
+    duckbordShow(board, where === 'web', project?.path ?? null)
+      .then(() => setProblem(null))
+      .catch((error: unknown) => setProblem(duckbordProblem(String(error))))
+      .finally(() => setOpening(null));
   };
 
   const current = state?.board ?? null;
@@ -125,7 +150,7 @@ export function DuckbordView({ projectId, onWork }: DuckbordViewProps) {
           {notice}{' '}
           <button
             type="button"
-            onClick={() => useDuckbord.getState().setNotice(null)}
+            onClick={() => setNotice(null)}
             className={`underline ${focusRing}`}
           >
             Entendido
@@ -161,18 +186,21 @@ export function DuckbordView({ projectId, onWork }: DuckbordViewProps) {
             {web ? 'Ver los de la app' : 'Ver los de la web'}
           </button>
         )}
-        <button
-          type="button"
-          className={button}
-          disabled={!state}
-          onClick={() =>
-            void duckbordShow(board, onWeb).catch((error: unknown) =>
-              setProblem(duckbordProblem(String(error))),
-            )
-          }
-        >
-          Abrir DuckBord
-        </button>
+        <div role="group" aria-label="Abrir DuckBord" className="flex w-full items-center gap-2">
+          <span className="min-w-0 flex-1 text-xs text-fg/60">Abrir DuckBord en</span>
+          {(['app', 'web'] as const).map((where) => (
+            <button
+              key={where}
+              type="button"
+              className={button}
+              disabled={opening !== null}
+              title="Se abre en el tablero de este proyecto. Si no tiene, en la pantalla principal."
+              onClick={() => open(where)}
+            >
+              {opening === where ? 'Abriendo…' : where === 'app' ? 'Escritorio' : 'Web'}
+            </button>
+          ))}
+        </div>
       </div>
 
       {problem && (
@@ -202,7 +230,7 @@ export function DuckbordView({ projectId, onWork }: DuckbordViewProps) {
             <Column
               key={index}
               column={column}
-              onWork={project && link ? (card) => onWork(link.board, card) : null}
+              onWork={project && link ? (card) => onWork(link.board, card, onWeb) : null}
             />
           ))}
         </div>

@@ -79,6 +79,7 @@
     "allow-code-read",
     "allow-duckbord-view",
     "allow-duckbord-show",
+    "allow-duckbord-folder-of",
     "allow-duckbord-agents-set",
     "allow-duckbord-web",
     "allow-duckbord-web-set",

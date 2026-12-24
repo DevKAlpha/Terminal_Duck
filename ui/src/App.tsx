@@ -14,6 +14,7 @@ import { ToolsBar } from './components/ToolsBar';
 import { UpdateButton } from './components/UpdateButton';
 import {
   duckbordCard,
+  duckbordFolderOf,
   loadSession,
   loadWorkspace,
   onDuckbordCard,
@@ -30,7 +31,13 @@ import {
   type ShellProfile,
   type Template,
 } from './ipc';
-import { agentOfProject, isCardLink, taskCommand, useDuckbord } from './stores/duckbord';
+import {
+  agentOfProject,
+  isCardLink,
+  isLinkedTo,
+  taskCommand,
+  useDuckbord,
+} from './stores/duckbord';
 import { useHistory } from './stores/history';
 import { sshCommand, useRemote } from './stores/remote';
 import { matchShortcut, type ShortcutHit } from './stores/shortcuts';
@@ -238,30 +245,51 @@ function connectTo(target: string) {
 }
 
 /**
- * Opens a terminal in the project linked to `board` with its agent typed and
+ * The project of a board: the one linked to it, else the only one with its
+ * GitHub repository, which is linked from then on.
+ */
+async function projectOfBoard(board: string, web: boolean) {
+  const { projects, setProjectBoard } = useTabs.getState();
+  const linked = projects.find((item) => isLinkedTo(item, board, web));
+  if (linked) return linked;
+  const free = projects.filter((item) => !item.duckbord);
+  const found = await duckbordFolderOf(
+    board,
+    web,
+    free.map((item) => item.path),
+  ).catch(() => null);
+  const project = found && free[found.folder];
+  if (!project) return null;
+  setProjectBoard(project.id, { board, name: found.name, ...(web ? { web } : {}) });
+  return project;
+}
+
+/**
+ * Opens a terminal in the project of `board` with its agent typed and
  * the card as its task. It waits for the user's Enter: a card can be sent
  * here by a link, and anyone can write a link.
  */
-function workOnCard(board: string, card: string) {
-  const { projects, tabs, selectProject } = useTabs.getState();
+async function workOnCard(board: string, card: string, web: boolean) {
   const tell = useDuckbord.getState().setNotice;
   const show = (notice: string) => {
     tell(notice);
     useSidePanel.getState().setView('duckbord');
     useSidePanel.getState().setOpen(true);
   };
-  const project = projects.find((item) => item.duckbord?.board === board);
+  const project = await projectOfBoard(board, web);
   if (!project)
     return show(
-      'Ningún proyecto está enlazado al tablero de esa tarjeta. Abre el suyo y enlázalo aquí.',
+      `Ningún proyecto está enlazado al tablero de esa tarjeta${web ? ' en la web' : ''}. Abre el suyo y enlázalo aquí.`,
     );
+  const { tabs, selectProject } = useTabs.getState();
   const agent = agentOfProject(tabs, useTools.getState().agents, project.id);
   const typed = agent && taskCommand(programOf(agent.command), card);
   if (!agent || !typed) return show('No hay ningún agente de IA instalado para esa tarjeta.');
   tell(null);
   selectProject(project.id);
   openTab(undefined, {
-    title: `${agent.name} · ${/^\d+$/.test(card) ? `#${card}` : 'tarjeta'}`,
+    // The number first: a narrow tab cuts the end.
+    title: `${/^\d+$/.test(card) ? `#${card}` : 'Tarjeta'} · ${agent.name}`,
     // The card says more than what the agent calls its task.
     named: true,
     typed,
@@ -273,7 +301,7 @@ async function takeCard() {
   const link = await duckbordCard().catch(() => null);
   if (!link || !isCardLink(link)) return;
   if (useTools.getState().agents.length === 0) await useTools.getState().refresh();
-  workOnCard(link.board, link.card);
+  await workOnCard(link.board, link.card, link.web);
 }
 
 /** What this machine has can change while the window is in the background. */

@@ -6,6 +6,7 @@
 //! links of DuckBord that open a card in the terminal ([`card_link`]).
 
 pub mod card_link;
+mod pick;
 
 use duckbord_mcp::config::Web as WebConfig;
 use duckbord_mcp::desktop::Desktop;
@@ -33,12 +34,14 @@ impl Boards {
     }
 
     /// The list of boards and, with `board`, its columns and cards. `None`
-    /// when DuckBord is closed, unless it may be started (`start`).
+    /// when DuckBord is closed, unless it may be started (`start`). `ours` is
+    /// the board of a folder with the GitHub repositories `repos`, if any.
     pub fn view(
         &self,
         board: Option<&str>,
         web: bool,
         start: bool,
+        repos: &[String],
     ) -> Result<Option<Value>, String> {
         let open = || {
             if web {
@@ -50,21 +53,67 @@ impl Boards {
         if !start && !open() {
             return Ok(None);
         }
-        let args = board.map_or_else(|| json!({}), |board| json!({ "board": board }));
-        let answer = self.call(web, Kind::Step, "view", &args);
-        if answer.ok {
-            Ok(Some(answer.data))
-        } else {
-            Err(answer.text)
-        }
+        let mut view = self.ask_view(board, web)?;
+        view["ours"] = json!(pick::board_for(&view, repos));
+        Ok(Some(view))
     }
 
-    /// Brings DuckBord to the front, at `board`.
-    pub fn show(&self, board: Option<&str>, web: bool) -> Result<(), String> {
-        let args = board.map_or_else(|| json!({}), |board| json!({ "board": board }));
-        let answer = self.call(web, Kind::Tool, "app_open", &args);
-        answer.ok.then_some(()).ok_or(answer.text)
+    fn ask_view(&self, board: Option<&str>, web: bool) -> Result<Value, String> {
+        let answer = self.call(web, Kind::Step, "view", &at(board));
+        answer.ok.then_some(answer.data).ok_or(answer.text)
     }
+
+    /// Brings DuckBord to the front: the app, or the page in the browser. It
+    /// opens at `board`, the one linked to the project; else at the one with
+    /// its GitHub repositories, `repos`; else at its main screen.
+    pub fn show(&self, board: Option<&str>, web: bool, repos: &[String]) -> Result<(), String> {
+        let find = || -> Result<Option<String>, String> {
+            let view = self.ask_view(None, web)?;
+            let linked = board.filter(|id| pick::has(&view, id));
+            Ok(linked
+                .or_else(|| pick::board_for(&view, repos))
+                .map(str::to_owned))
+        };
+        let open = |board: Option<&str>| {
+            let answer = self.call(web, Kind::Tool, "app_open", &at(board));
+            answer.ok.then_some(()).ok_or(answer.text)
+        };
+        if !web {
+            return open(find()?.as_deref());
+        }
+        // A page cannot bring its browser to the front, and an address can.
+        // It also works for someone who does not let agents into the browser.
+        if self.web.is_open(NAME) {
+            return self.web.show(find()?.as_deref());
+        }
+        self.web.show(board)?;
+        // What the page does not have, it says once it is open.
+        if web_allowed() && !repos.is_empty() {
+            if let Ok(Some(found)) = find() {
+                if Some(found.as_str()) != board {
+                    return open(Some(&found));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Which of the folders, each with its GitHub repositories, `board` is of:
+    /// its place in `folders`, and the name of the board. Opens nothing.
+    pub fn folder_of(
+        &self,
+        board: &str,
+        web: bool,
+        folders: &[Vec<String>],
+    ) -> Option<(usize, String)> {
+        let view = self.view(None, web, false, &[]).ok()??;
+        pick::folder_for(&view, board, folders)
+    }
+}
+
+/// The arguments that name `board`, or none.
+fn at(board: Option<&str>) -> Value {
+    board.map_or_else(|| json!({}), |board| json!({ "board": board }))
 }
 
 /// Whether the user lets this computer use DuckBord in their browser.

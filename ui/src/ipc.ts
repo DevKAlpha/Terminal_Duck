@@ -689,19 +689,33 @@ export interface BoardColumn {
 export interface DuckbordState {
   boards: { id: string; name: string }[];
   board: { id: string; name: string; columns: BoardColumn[] } | null;
+  /** The board linked to the GitHub repository of the folder asked for, if only one is. */
+  ours: string | null;
 }
 
 /**
  * The boards of DuckBord and, with `board`, its columns and cards. `web` asks
  * the one in the user's browser. `null` when DuckBord is closed, unless
- * `start` says to open it.
+ * `start` says to open it. `folder` is the one `ours` is about.
  */
-export const duckbordView = (board: string | null, web: boolean, start: boolean) =>
-  invoke<DuckbordState | null>('duckbord_view', { board, web, start });
+export const duckbordView = (
+  board: string | null,
+  web: boolean,
+  start: boolean,
+  folder: string | null,
+) => invoke<DuckbordState | null>('duckbord_view', { board, web, start, folder });
 
-/** Brings DuckBord to the front, at `board`. */
-export const duckbordShow = (board: string | null, web: boolean) =>
-  invoke<void>('duckbord_show', { board, web });
+/**
+ * Brings DuckBord to the front, the app or its page in the browser (`web`):
+ * at `board`, else at the one with the GitHub repository of `folder`, else at
+ * its main screen.
+ */
+export const duckbordShow = (board: string | null, web: boolean, folder: string | null) =>
+  invoke<void>('duckbord_show', { board, web, folder });
+
+/** Which of `folders` has the GitHub repository of `board`, if only one does, and the board's name. */
+export const duckbordFolderOf = (board: string, web: boolean, folders: string[]) =>
+  invoke<{ folder: number; name: string } | null>('duckbord_folder_of', { board, web, folders });
 
 /** Gives the boards to the installed agents and to every terminal, or takes them back. */
 export const duckbordAgentsSet = (on: boolean) =>
@@ -720,6 +734,8 @@ export const duckbordWebSet = (on: boolean) => invoke<void>('duckbord_web_set', 
 export interface CardLink {
   board: string;
   card: string;
+  /** The board is the one of the browser: the same can be in the app too. */
+  web: boolean;
 }
 
 /** The card DuckBord asked for, once; `null` when there is none. */
