@@ -471,13 +471,13 @@ Un programa que espera tu respuesta sin que hayas escrito nada todavía (una pre
 
 - **Nada** mientras la terminal trabaja, o **trabaja de ingeniero** si lo que hace es instalar algo.
   - Comandos: los mismos que el patito de la barra inferior, pasado un segundo.
-  - Agentes de IA: mientras piensan o usan sus herramientas, que es cuando muestran abajo la tecla para detenerlos («esc to interrupt» en Claude Code y Codex, «esc to cancel» en Gemini CLI).
+  - Agentes de IA: mientras piensan o usan sus herramientas, que es cuando muestran abajo la tecla para detenerlos («esc to interrupt» en Claude Code y Codex, «esc to cancel» en Gemini CLI). Con la transcripción detallada de Claude Code abierta (`ctrl+o`), esa línea dice «working · Showing detailed transcript» mientras trabaja.
 - **Mira un «?» amarillo**, que parpadea, y aletea mientras un agente espera tu respuesta para seguir: un permiso, aprobar su plan o una pregunta con opciones («enter to select · esc to cancel» en Claude Code). Sale aunque estés mirando esa terminal. Si no la estás mirando, el número amarillo sale también, a su lado.
 - **Celebra** cuando un agente termina su trabajo y aún no lo has visto: salta sobre el agua con el pico abierto y las alas arriba, entre destellos amarillos, cian y rojos. Va con la «:D» (ver «Cuando un agente termina») y se va con ella; mientras tanto no se duerme.
 - **Duerme**, con el ojo cerrado y una «z» que sube, cuando no hay nada en marcha y en un minuto no ha pasado nada.
   - Nada en marcha: el shell espera un comando en su prompt (hacen falta las marcas de prompt) o el agente espera tu siguiente mensaje. Un editor o una consola abiertos sí son algo en marcha.
   - El minuto cuenta desde lo último que pasó: una tecla, una línea del shell, un cambio en la pantalla del agente o el agente que termina.
-  - Un agente cuya pantalla sigue cambiando no se duerme, aunque abajo no diga «esc to interrupt»: por ejemplo, con la transcripción detallada de Claude Code abierta (`ctrl+o`) o con otro aviso en esa línea. Su contador y su animación cambian, y en reposo su pantalla se queda quieta.
+  - Un agente cuya pantalla sigue cambiando no se duerme, aunque abajo no diga que trabaja: por ejemplo, con otro aviso en esa línea. Su contador y su animación cambian, y en reposo su pantalla se queda quieta.
   - Lo que escribes o pegas lo despierta. Cambiar de pestaña o mover el ratón, no.
 
 Si el grupo está plegado, su cabecera muestra un solo patito: el que pregunta si alguna terminal pregunta; si no, el que nada; si no, el que celebra; y duerme solo cuando ninguna trabaja, pregunta ni acaba de terminar. Los patitos que hacen lo mismo se mueven a la vez, y un reloj solo corre mientras alguno está a la vista. Si el sistema pide menos movimiento, van más despacio, pero se mueven.
@@ -1167,7 +1167,7 @@ cargo test --workspace
 
 ### Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 481 de la interfaz (Vitest) y 300 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 482 de la interfaz (Vitest) y 300 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
 - **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas y los conjuntos, el rótulo, lo que pliegan los agentes y los fotogramas de los patitos.
