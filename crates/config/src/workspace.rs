@@ -58,6 +58,10 @@ pub struct BoardLink {
     /// It is in DuckBord on the web, in the user's browser.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub web: bool,
+    /// Agents that work in the project keep it up to date by themselves. The
+    /// `duckbord` program reads it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub track: bool,
 }
 
 /// Terminals of one project that the user grouped, to work with them together.
@@ -309,13 +313,21 @@ mod tests {
 
     #[test]
     fn the_board_of_a_project_is_written_as_the_duckbord_program_reads_it() {
-        let text = r#"{"projects":[{"id":"p","name":"web","path":"/w","duckbord":{"board":"b1","name":"Web","web":true}},{"id":"q","name":"x","path":"/x"}]}"#;
+        let text = r#"{"projects":[{"id":"p","name":"web","path":"/w","duckbord":{"board":"b1","name":"Web","web":true,"track":true}},{"id":"q","name":"x","path":"/x"}]}"#;
         let workspace: Workspace = serde_json::from_str(text).unwrap();
         let link = workspace.projects[0].duckbord.clone().unwrap();
-        assert_eq!((link.board.as_str(), link.web), ("b1", true));
+        assert_eq!(
+            (link.board.as_str(), link.web, link.track),
+            ("b1", true, true)
+        );
         assert!(workspace.projects[1].duckbord.is_none());
         let saved = serde_json::to_value(&workspace).unwrap();
-        assert_eq!(saved["projects"][0]["duckbord"]["board"], "b1");
+        assert_eq!(saved["projects"][0]["duckbord"]["track"], true);
+        // One from before the switch is saved as it was.
+        let old = r#"{"board":"b1","name":"Web"}"#;
+        let link: BoardLink = serde_json::from_str(old).unwrap();
+        assert!(!link.track);
+        assert_eq!(serde_json::to_string(&link).unwrap(), old);
         assert!(saved["projects"][1].get("duckbord").is_none());
     }
 

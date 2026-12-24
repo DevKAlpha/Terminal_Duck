@@ -91,6 +91,21 @@ impl Default for Server {
     }
 }
 
+/// What an agent reads in a project with this `link`.
+fn instructions(catalog: &Catalog, link: Option<&project::Link>) -> String {
+    let mut text = catalog.instructions.clone();
+    if let Some(link) = link {
+        text.push_str(
+            "\n- The person linked this project to a board: leave \"board\" out to use it.",
+        );
+        if link.track && !catalog.tracking.is_empty() {
+            text.push('\n');
+            text.push_str(&catalog.tracking);
+        }
+    }
+    text
+}
+
 impl Server {
     pub fn catalog(&self) -> Arc<Catalog> {
         self.catalog
@@ -101,13 +116,7 @@ impl Server {
 
     /// What an agent reads before anything else.
     pub fn instructions(&self) -> String {
-        let mut text = self.catalog().instructions.clone();
-        if project::link().is_some() {
-            text.push_str(
-                "\n- The person linked this project to a board: leave \"board\" out to use it.",
-            );
-        }
-        text
+        instructions(&self.catalog(), project::link().as_ref())
     }
 
     /// Runs the tool `name` for `agent`. `None` when there is no such tool.
@@ -326,6 +335,24 @@ mod tests {
     use crate::handshake::{hex, random, sha256};
     use std::path::PathBuf;
     use std::sync::Mutex;
+
+    #[test]
+    fn the_board_is_kept_up_to_date_only_where_the_person_wants() {
+        let catalog = Catalog::own();
+        let link = |track| project::Link {
+            board: "b".into(),
+            web: false,
+            track,
+        };
+        let with = |link: Option<&project::Link>| instructions(&catalog, link);
+        assert_eq!(with(None), catalog.instructions);
+        assert!(with(Some(&link(false))).contains("leave \"board\" out"));
+        assert!(!with(Some(&link(false))).contains(&catalog.tracking));
+        let all = with(Some(&link(true)));
+        assert!(all.contains(&catalog.tracking));
+        // Claude Code cuts them there.
+        assert!(all.chars().count() < 4_096);
+    }
 
     /// A DuckBord that remembers what it was asked.
     struct Fake {

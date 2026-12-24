@@ -16,6 +16,9 @@ pub struct Link {
     /// It is on DuckBord in the browser, not on the app.
     #[serde(default)]
     pub web: bool,
+    /// The person wants it up to date while an agent works in the project.
+    #[serde(default)]
+    pub track: bool,
 }
 
 #[derive(Deserialize)]
@@ -113,6 +116,10 @@ mod tests {
         if cfg!(windows) {
             assert_eq!(board(Path::new(r"c:\WORK\Web")), Some(("b".into(), true)));
         }
+        assert!(!link_in(&text, &at("web")).unwrap().track);
+        let track = text.replace(r#""web":true"#, r#""web":true,"track":true"#);
+        assert!(link_in(&track, &at("web")).unwrap().track);
+        assert!(!link_in(&track, &at("")).unwrap().track);
         let known = known_in(&text);
         assert!(known(&at("web")) && known(&at("plain")));
         assert!(!known(&at("web").join("src")) && !known(&at("website")));

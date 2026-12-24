@@ -295,6 +295,25 @@ describe('saved layout', () => {
     expect(toWorkspace(store())).toEqual(saved);
   });
 
+  it('keeps the board up to date only where the user wants, also with another board', () => {
+    const link = () => toWorkspace(store()).projects[0]!.duckbord;
+    store().restore(saved);
+    store().setBoardTracking('p1', true);
+    expect(link()).toBeUndefined();
+
+    store().setProjectBoard('p1', { board: 'b1', name: 'Web' });
+    expect(link()).toEqual({ board: 'b1', name: 'Web' });
+    store().setBoardTracking('p1', true);
+    store().setProjectBoard('p1', { board: 'b2', name: 'Red' });
+    expect(link()).toEqual({ board: 'b2', name: 'Red', track: true });
+    store().setBoardTracking('p1', false);
+    expect(link()).toEqual({ board: 'b2', name: 'Red' });
+
+    store().setBoardTracking('p1', true);
+    store().setProjectBoard('p1', null);
+    expect(toWorkspace(store())).toEqual(saved);
+  });
+
   it('does not save a command that was only typed', () => {
     addProject('web');
     store().open(shell('pwsh'), { title: '#1', typed: 'claude "x"' });

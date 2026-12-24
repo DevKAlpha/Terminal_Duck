@@ -34,7 +34,8 @@ interface DuckbordViewProps {
 export function DuckbordView({ projectId, onWork }: DuckbordViewProps) {
   const project = useTabs((state) => state.projects.find((item) => item.id === projectId));
   const setBoard = useTabs((state) => state.setProjectBoard);
-  const { notice, setNotice } = useDuckbord();
+  const setTracking = useTabs((state) => state.setBoardTracking);
+  const { agents, notice, setNotice } = useDuckbord();
   const link = project?.duckbord ?? null;
   // Outside projects the user can still look at a board; it is not kept.
   const [looking, setLooking] = useState<{ board: string; web: boolean } | null>(null);
@@ -201,6 +202,19 @@ export function DuckbordView({ projectId, onWork }: DuckbordViewProps) {
             </button>
           ))}
         </div>
+        {project && link && (
+          <Switch
+            label="Mantener el tablero al día"
+            about={
+              agents
+                ? 'Desde su próxima sesión, los agentes de este proyecto ponen en curso la tarjeta de su tarea y, al terminar, la comentan y la pasan a revisión.'
+                : 'Lo hacen los agentes de este proyecto. Enciende antes «Agentes y otras terminales».'
+            }
+            on={link.track ?? false}
+            disabled={!agents && !link.track}
+            onChange={() => setTracking(project.id, !link.track)}
+          />
+        )}
       </div>
 
       {problem && (

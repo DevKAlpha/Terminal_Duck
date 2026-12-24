@@ -3,10 +3,11 @@
 //! an agent has its tools at once, without opening DuckBord. When the DuckBord
 //! that answers has another one, that one is used from then on.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::handshake::sha256;
+use crate::server::clean;
 
 const OWN: &str = include_str!("../catalog/catalog.json");
 /// The form of the catalog this program understands.
@@ -36,19 +37,60 @@ pub struct Guide {
     pub text: String,
 }
 
-/// A task the person starts from the menu of their agent.
+/// A task with a name: the person starts it from the menu of their agent, or
+/// asks for it in their own words and the agent reads it as a guide.
 #[derive(Debug, Clone, Deserialize)]
 pub struct Prompt {
     pub name: String,
     pub title: String,
     pub description: String,
     pub text: String,
+    /// What the person may write after the name.
+    #[serde(default)]
+    pub arguments: Vec<Argument>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Argument {
+    pub name: String,
+    pub description: String,
+}
+
+/// The longest argument that is passed on: what the person typed, not a file.
+const ARGUMENT_MAX: usize = 2_000;
+
+impl Prompt {
+    /// Its text, with what the person wrote after the name.
+    pub fn text_with(&self, given: &Value) -> String {
+        let mut text = self.text.clone();
+        for argument in &self.arguments {
+            let value = match &given[&argument.name] {
+                Value::String(value) => clean(value),
+                Value::Number(value) => value.to_string(),
+                _ => continue,
+            };
+            let value: String = value.trim().chars().take(ARGUMENT_MAX).collect();
+            if !value.is_empty() {
+                // Claude Code cuts at spaces what has no quotes, and shows the
+                // agent the whole line.
+                text.push_str(&format!(
+                    "\n\nI gave this {}: {}. If my message shows more words after the command, all of them count.",
+                    argument.name,
+                    Value::from(value)
+                ));
+            }
+        }
+        text
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Catalog {
     format: u64,
     pub instructions: String,
+    /// More of them, for a project that keeps its board up to date.
+    #[serde(default)]
+    pub tracking: String,
     pub tools: Vec<Tool>,
     #[serde(default)]
     pub prompts: Vec<Prompt>,
@@ -81,17 +123,37 @@ impl Catalog {
         })
     }
 
-    /// The guide called `topic` (its id or its title); the list without one.
+    /// The guide called `topic` (its id or its title), or the steps of the
+    /// command with that name; the list without one.
     pub fn guide(&self, topic: Option<&str>) -> String {
         let list = || {
-            self.guides()
-                .map(|(id, guide)| format!("- {id}: {}", guide.title))
+            let guides = self
+                .guides()
+                .map(|(id, guide)| format!("- {id}: {}", guide.title));
+            let commands = self
+                .prompts
+                .iter()
+                .map(|prompt| format!("- {}: {}", prompt.name, prompt.title));
+            guides
+                .chain(["\nCommands:".to_owned()])
+                .chain(commands)
                 .collect::<Vec<_>>()
                 .join("\n")
         };
         let Some(topic) = topic.map(str::trim).filter(|topic| !topic.is_empty()) else {
             return format!("Topics:\n{}", list());
         };
+        // As a person may write it: "/duckbord:start-card", "Start card".
+        let name = topic.rsplit([':', '/']).next().unwrap_or(topic);
+        let name = name.rsplit("__").next().unwrap_or(name);
+        let name = name.trim().replace([' ', '_'], "-");
+        if let Some(prompt) = self
+            .prompts
+            .iter()
+            .find(|prompt| prompt.name.eq_ignore_ascii_case(&name))
+        {
+            return format!("# {}\n\n{}", prompt.name, prompt.text);
+        }
         let found = self
             .guides()
             .find(|(id, guide)| {
@@ -112,6 +174,7 @@ impl Catalog {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
     #[test]
     fn the_catalog_inside_can_be_read() {
@@ -129,6 +192,58 @@ mod tests {
         assert!(catalog.guide(Some("it help desk")).starts_with("# IT"));
         assert!(catalog.guide(None).contains("- study:"));
         assert!(catalog.guide(Some("nope")).contains("- study:"));
+    }
+
+    #[test]
+    fn a_command_is_found_as_people_write_it() {
+        let catalog = Catalog::own();
+        for name in [
+            "start-card",
+            "Start card",
+            "/duckbord:start-card",
+            "mcp__duckbord__start-card",
+        ] {
+            let text = catalog.guide(Some(name));
+            assert!(text.starts_with("# start-card"), "{name}");
+        }
+        assert!(catalog.guide(None).contains("- finish-card:"));
+    }
+
+    #[test]
+    fn a_command_gets_what_the_person_wrote_and_nothing_else() {
+        let catalog = Catalog::own();
+        let prompt = |name: &str| catalog.prompts.iter().find(|p| p.name == name).unwrap();
+        let start = prompt("start-card");
+        let with = |given: Value| start.text_with(&given)[start.text.len()..].to_owned();
+        assert!(with(json!({ "card": "12" })).contains("this card: \"12\""));
+        assert!(with(json!({ "card": 12 })).contains("\"12\""));
+        assert!(with(json!({ "card": "a\"b\u{1b}[2J\u{e0041}" })).contains(r#""a\"b[2J""#));
+        for nothing in [
+            json!({}),
+            json!(null),
+            json!([1]),
+            json!({ "card": " " }),
+            json!({ "card": ["12"] }),
+            json!({ "other": "12" }),
+        ] {
+            assert_eq!(with(nothing.clone()), "", "{nothing}");
+        }
+        assert!(with(json!({ "card": "ñ".repeat(9_000) })).chars().count() < ARGUMENT_MAX + 200);
+        // One without arguments takes none.
+        let next = prompt("next");
+        assert_eq!(next.text_with(&json!({ "card": "12" })), next.text);
+    }
+
+    #[test]
+    fn a_catalog_from_before_the_commands_is_read() {
+        let mut old: Value = serde_json::from_str(OWN).unwrap();
+        old.as_object_mut().unwrap().remove("tracking");
+        for prompt in old["prompts"].as_array_mut().unwrap() {
+            prompt.as_object_mut().unwrap().remove("arguments");
+            prompt.as_object_mut().unwrap().remove("when");
+        }
+        let catalog = Catalog::read(&old.to_string()).unwrap();
+        assert!(catalog.tracking.is_empty() && catalog.prompts[0].arguments.is_empty());
     }
 
     #[test]

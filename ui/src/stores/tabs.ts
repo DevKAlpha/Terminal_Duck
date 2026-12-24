@@ -164,6 +164,8 @@ interface TabsState {
   setProjectStart: (id: string, start: string | null) => void;
   /** Links the project `id` to a board of DuckBord, or to none with `null`. */
   setProjectBoard: (id: string, board: BoardLink | null) => void;
+  /** Whether the agents of a project keep its board up to date by themselves. */
+  setBoardTracking: (id: string, on: boolean) => void;
   /**
    * Shows the active terminal next to the following one of its group, or
    * goes back to one terminal. Does nothing with a single terminal.
@@ -533,9 +535,21 @@ export const useTabs = create<TabsState>((set) => ({
       projects: state.projects.map((project) => {
         if (project.id !== id) return project;
         const copy = { ...project };
-        if (board) copy.duckbord = board;
+        // What the user wants of the agents is about the project, not the board.
+        if (board) copy.duckbord = project.duckbord?.track ? { ...board, track: true } : board;
         else delete copy.duckbord;
         return copy;
+      }),
+    })),
+
+  setBoardTracking: (id, on) =>
+    set((state) => ({
+      projects: state.projects.map((project) => {
+        if (project.id !== id || !project.duckbord) return project;
+        const link = { ...project.duckbord };
+        if (on) link.track = true;
+        else delete link.track;
+        return { ...project, duckbord: link };
       }),
     })),
 

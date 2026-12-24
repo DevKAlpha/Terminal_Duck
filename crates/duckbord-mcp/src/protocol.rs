@@ -167,7 +167,7 @@ impl Session {
             .unwrap_or(&LEGACY[0]);
         json!({
             "protocolVersion": version,
-            "capabilities": { "tools": { "listChanged": true }, "prompts": {} },
+            "capabilities": { "tools": { "listChanged": true }, "prompts": { "listChanged": true } },
             "serverInfo": info(),
             "instructions": self.server.instructions(),
         })
@@ -219,6 +219,7 @@ impl Session {
                     "name": prompt.name,
                     "title": prompt.title,
                     "description": prompt.description,
+                    "arguments": prompt.arguments,
                 })
             })
             .collect();
@@ -237,7 +238,7 @@ impl Session {
         Some(json!({
             "description": prompt.description,
             "messages": [
-                { "role": "user", "content": { "type": "text", "text": prompt.text } },
+                { "role": "user", "content": { "type": "text", "text": prompt.text_with(&params["arguments"]) } },
             ],
         }))
     }
@@ -268,10 +269,12 @@ impl Session {
                 Some((reply, changed)) => {
                     self.answer(&id, &reply, modern);
                     if changed && !modern {
-                        self.send(&json!({
-                            "jsonrpc": "2.0",
-                            "method": "notifications/tools/list_changed",
-                        }));
+                        for list in ["tools", "prompts"] {
+                            self.send(&json!({
+                                "jsonrpc": "2.0",
+                                "method": format!("notifications/{list}/list_changed"),
+                            }));
+                        }
                     }
                 }
                 None => self.fail(&id, -32602, "Unknown tool", None),
@@ -371,14 +374,21 @@ mod tests {
     fn the_tasks_the_person_can_start() {
         let answers = talk(&[
             json!({"jsonrpc":"2.0","id":1,"method":"prompts/list"}),
-            json!({"jsonrpc":"2.0","id":2,"method":"prompts/get","params":{"name":"plan-sprint"}}),
+            json!({"jsonrpc":"2.0","id":2,"method":"prompts/get","params":{"name":"start-card","arguments":{"card":"12"}}}),
             json!({"jsonrpc":"2.0","id":3,"method":"prompts/get","params":{"name":"nope"}}),
         ]);
-        assert_eq!(answers[0]["result"]["prompts"][0]["name"], "plan-sprint");
-        assert!(answers[0]["result"]["prompts"][0].get("text").is_none());
+        let prompts = answers[0]["result"]["prompts"].as_array().unwrap();
+        assert!(prompts.iter().all(|prompt| prompt.get("text").is_none()));
+        let start = prompts.iter().find(|p| p["name"] == "start-card").unwrap();
+        assert_eq!(start["arguments"][0]["name"], "card");
+        // None is required: some agents would refuse to start without it.
+        assert!(start["arguments"][0].get("required").is_none());
         let message = &answers[1]["result"]["messages"][0];
         assert_eq!(message["role"], "user");
-        assert!(message["content"]["text"].as_str().unwrap().len() > 50);
+        assert!(message["content"]["text"]
+            .as_str()
+            .unwrap()
+            .contains("\"12\""));
         assert_eq!(answers[2]["error"]["code"], -32602);
     }
 

@@ -744,6 +744,23 @@ La pestaña «DuckBord» del panel lateral muestra los tableros de [DuckBord](ht
 - **Abrir DuckBord en Escritorio o Web.** Abre la app o su página en tu navegador, en el tablero del proyecto. Si el proyecto no tiene, en la pantalla principal.
 - **Enlace por GitHub.** Si un tablero de DuckBord está vinculado a un GitHub Project con el repositorio de la carpeta, el proyecto queda enlazado a él. Si hay más de uno igual de válido, lo eliges tú. Con «Sin enlazar» no se vuelve a enlazar solo.
 - **Trabajar.** En una tarjeta, abre una terminal del proyecto con tu agente y esa tarjeta escritos. Se ejecuta cuando pulsas `Enter`. Las tarjetas de DuckBord tienen el mismo botón, «Abrir en Terminal_Duck».
+- **Comandos para los agentes.** Los conocen al conectarse. Pídelos con tus palabras o, en Claude Code, escribe `/` y busca `duckbord`:
+
+  | Comando                 | Para pedirlo                             | Qué hace                                                   |
+  | ----------------------- | ---------------------------------------- | ---------------------------------------------------------- |
+  | `next`                  | «¿Qué sigue?»                            | Lo que está en curso, lo que va tarde y qué conviene tomar |
+  | `start-card [n]`        | «Empieza la tarjeta 12»                  | La lee, la pone en curso y trabaja en ella                 |
+  | `progress [nota]`       | «Anota el avance»                        | Marca las subtareas hechas y comenta                       |
+  | `finish-card [n]`       | «Termina la tarjeta»                     | Comprueba que está completa, comenta y la pasa a revisión  |
+  | `new-card <texto>`      | «Crea una tarjeta para…»                 | La escribe completa, si no hay una igual                   |
+  | `plan-to-cards <texto>` | «Convierte este plan en tarjetas»        | Te enseña la lista y las crea cuando aceptas               |
+  | `find-todos`            | «Busca los TODO sin tarjeta»             | Te enseña la lista y crea las que elijas                   |
+  | `sync-board`            | «Pon el tablero al día»                  | Lo compara con los últimos commits y propone los cambios   |
+  | `handoff [n]`           | «Deja la tarjeta lista para otro agente» | Escribe en ella lo hecho, lo que falta y dónde seguir      |
+
+  También `plan-sprint`, `triage`, `network-change` y `week-summary`.
+
+- **Mantener el tablero al día.** Un interruptor de cada proyecto, apagado al principio. Encendido, los agentes que trabajan en esa carpeta ponen en curso la tarjeta de su tarea y, al terminar, marcan sus subtareas, dejan un comentario y la pasan a revisión, sin que lo pidas. No crean tarjetas sin preguntarte ni tocan las demás. Vale desde la próxima sesión del agente. Tu agente te seguirá pidiendo permiso para cambiar tarjetas, salvo que lo permitas en él o en tus reglas del piloto automático (`duckbord: cards_edit`).
 - **Agentes y otras terminales.** Encendido, añade el servidor MCP `duckbord` a los agentes instalados (Claude Code, Codex, Gemini CLI, OpenCode y GitHub Copilot CLI), el comando `duckbord` a todas las terminales y el botón «Abrir en Terminal_Duck» a las tarjetas de DuckBord (en Windows). Apagado, los quita. Apágalo antes de desinstalar Terminal_Duck: el desinstalador no toca los archivos de los agentes.
 - **También los tableros de la web.** Los que guarda DuckBord en tu navegador son otros. Al encenderlo, DuckBord se abre en el navegador y te pide permiso allí. Tiene que seguir abierto en una pestaña.
 

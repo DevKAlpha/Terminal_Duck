@@ -147,6 +147,8 @@ export interface BoardLink {
   name: string;
   /** It is in DuckBord on the web, in the user's browser. */
   web?: boolean;
+  /** Agents that work in the project keep it up to date by themselves. */
+  track?: boolean;
 }
 
 /** The saved projects, each with its sets, as the Rust side stores them. */

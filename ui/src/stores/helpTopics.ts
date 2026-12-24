@@ -254,6 +254,12 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: '«Trabajar», en una tarjeta, abre una terminal del proyecto con tu agente y esa tarjeta escritos. Se ejecuta cuando pulsas Enter. Las tarjetas de DuckBord tienen el mismo botón, «Abrir en Terminal_Duck», cuando el interruptor de los agentes está encendido.',
       },
       {
+        text: 'Los agentes conocen los comandos del tablero. Pídelos con tus palabras: «¿qué sigue?», «empieza la tarjeta 12», «anota el avance», «termina la tarjeta», «crea una tarjeta para…», «convierte este plan en tarjetas», «busca los TODO sin tarjeta», «pon el tablero al día» o «deja la tarjeta lista para otro agente». En Claude Code también están en su menú: escribe / y busca duckbord.',
+      },
+      {
+        text: '«Mantener el tablero al día» es de cada proyecto y empieza apagado. Encendido, los agentes ponen en curso la tarjeta de su tarea y, al terminar, marcan sus subtareas, dejan un comentario y la pasan a revisión, sin que lo pidas. No crean tarjetas sin preguntarte.',
+      },
+      {
         text: '«Abrir DuckBord en» abre la app o su página en tu navegador, en el tablero del proyecto. Si un tablero está vinculado al repositorio de GitHub de la carpeta, el proyecto queda enlazado a él. Sin tablero, se abre la pantalla principal.',
       },
       {
