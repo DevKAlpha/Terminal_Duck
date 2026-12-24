@@ -95,27 +95,45 @@ const slashes = (path: string) => path.replace(/\\/g, '/').replace(/^\.\//, '').
 
 const isAbsolute = (path: string) => /^([A-Za-z]:\/|\/|~)/.test(path);
 
+/** A folder as written in paths here: forward slashes, no slash at the end. */
+const folderOf = (path: string) => slashes(path).replace(/\/+$/, '');
+
 /**
- * `target` relative to the folder `cwd`, or `null` when it is outside it
- * (or cannot be placed, like a path from home).
+ * `target` relative to the project's folder `cwd`, or `null` when it is
+ * outside it (or cannot be placed, like a path from home). A relative
+ * `target` starts in `from`, the folder the agent works in: `app.css`
+ * asked from the project's `src` is `src/app.css`, and from a folder
+ * outside the project it is outside too.
  */
-export function insideProject(target: string, cwd: string | null): string | null {
+export function insideProject(
+  target: string,
+  cwd: string | null,
+  from: string | null = cwd,
+): string | null {
   let path = slashes(target).replace(/^["']|["']$/g, '');
+  if (
+    !isAbsolute(path) &&
+    cwd &&
+    from &&
+    folderOf(from).toLowerCase() !== folderOf(cwd).toLowerCase()
+  )
+    path = `${folderOf(from)}/${path}`;
   if (isAbsolute(path)) {
     if (!cwd) return null;
-    const root = slashes(cwd).replace(/\/+$/, '');
+    const root = folderOf(cwd);
     if (path.toLowerCase() === root.toLowerCase()) return '';
     if (!path.toLowerCase().startsWith(`${root.toLowerCase()}/`)) return null;
     path = path.slice(root.length + 1);
   }
-  // A ".." that climbs above the project leaves it.
-  let depth = 0;
+  // "." stays and ".." goes up; climbing above the project leaves it.
+  const parts: string[] = [];
   for (const part of path.split('/')) {
-    if (part === '..') depth--;
-    else if (part && part !== '.') depth++;
-    if (depth < 0) return null;
+    if (part === '..') {
+      if (parts.length === 0) return null;
+      parts.pop();
+    } else if (part && part !== '.') parts.push(part);
   }
-  return path;
+  return parts.join('/');
 }
 
 /** A glob as a regular expression: `**` any folders, `*` inside one, `?` one character. */
@@ -140,8 +158,13 @@ function globRegex(pattern: string, slashIsSpecial: boolean): RegExp {
 /** Characters a pattern names outright: a rule that names more is more concrete. */
 const concreteness = (pattern: string) => pattern.replace(/[*?]/g, '').length;
 
-/** Whether `rule` covers `request`, whose paths are already relative to the project. */
-function covers(rule: Rule, request: PermissionRequest, cwd: string | null): boolean {
+/** Whether `rule` covers `request`, whose paths are read as in `insideProject`. */
+function covers(
+  rule: Rule,
+  request: PermissionRequest,
+  cwd: string | null,
+  from: string | null,
+): boolean {
   if (rule.action !== request.action) return false;
   if (rule.action === 'comando')
     return globRegex(rule.pattern.trim(), false).test(request.target.trim());
@@ -151,7 +174,7 @@ function covers(rule: Rule, request: PermissionRequest, cwd: string | null): boo
     const host = /^[a-z]+:\/\/([^/:?#]+)/i.exec(url)?.[1] ?? url;
     return globRegex(rule.pattern, false).test(host);
   }
-  const path = insideProject(request.target, cwd);
+  const path = insideProject(request.target, cwd, from);
   return path !== null && globRegex(slashes(rule.pattern), true).test(path);
 }
 
@@ -184,19 +207,23 @@ const ABSOLUTE_IN_COMMAND = /(?:^|[\s"'=(])((?:[A-Za-z]:[\\/]|~[\\/]|\/(?!dev\/n
  * Why `request` is always asked, whatever the rules say; `null` when the
  * rules may answer it.
  */
-export function guardOf(request: PermissionRequest, cwd: string | null): string | null {
+export function guardOf(
+  request: PermissionRequest,
+  cwd: string | null,
+  from: string | null = cwd,
+): string | null {
   const target = request.target;
   if (SECRETS.test(target)) return 'toca credenciales';
   if (request.action === 'comando') {
     if (DESTRUCTIVE.some((pattern) => pattern.test(target))) return 'es un comando destructivo';
     for (const match of target.matchAll(ABSOLUTE_IN_COMMAND)) {
-      if (insideProject(match[1]!, cwd) === null)
+      if (insideProject(match[1]!, cwd, from) === null)
         return 'toca algo fuera de la carpeta del proyecto';
     }
     return null;
   }
   if (request.action === 'web' || request.action === 'otro') return null;
-  return insideProject(target, cwd) === null ? 'está fuera de la carpeta del proyecto' : null;
+  return insideProject(target, cwd, from) === null ? 'está fuera de la carpeta del proyecto' : null;
 }
 
 export interface Decision {
@@ -207,8 +234,16 @@ export interface Decision {
   reason: string;
 }
 
-/** What the autopilot does with `request`, given `rules` and the project's folder. */
-export function decide(request: PermissionRequest, rules: Rule[], cwd: string | null): Decision {
+/**
+ * What the autopilot does with `request`, given `rules`, the project's
+ * folder `cwd` and the folder the agent works in, `from`.
+ */
+export function decide(
+  request: PermissionRequest,
+  rules: Rule[],
+  cwd: string | null,
+  from: string | null = cwd,
+): Decision {
   if (request.action === 'otro') {
     return {
       verdict: 'ask',
@@ -216,9 +251,9 @@ export function decide(request: PermissionRequest, rules: Rule[], cwd: string | 
       reason: 'el piloto aún no sabe leer este tipo de petición',
     };
   }
-  const guard = guardOf(request, cwd);
+  const guard = guardOf(request, cwd, from);
   if (guard) return { verdict: 'ask', rule: null, reason: `límite de seguridad: ${guard}` };
-  const matching = rules.filter((rule) => covers(rule, request, cwd));
+  const matching = rules.filter((rule) => covers(rule, request, cwd, from));
   const deny = matching.filter((rule) => rule.section === 'deny');
   if (deny.length) {
     const rule = deny.reduce((a, b) => (concreteness(b.pattern) > concreteness(a.pattern) ? b : a));
@@ -236,14 +271,18 @@ export function decide(request: PermissionRequest, rules: Rule[], cwd: string | 
  * The rule the user is offered for `request`: as concrete as possible,
  * the file or the command itself, never a whole folder.
  */
-export function proposeRule(request: PermissionRequest, cwd: string | null): string | null {
+export function proposeRule(
+  request: PermissionRequest,
+  cwd: string | null,
+  from: string | null = cwd,
+): string | null {
   if (request.action === 'otro' || !request.target) return null;
   if (request.action === 'comando') return `comando: ${request.target.trim()}`;
   if (request.action === 'web') {
     const host = /^[a-z]+:\/\/([^/:?#]+)/i.exec(request.target)?.[1];
     return host ? `web: ${host}` : null;
   }
-  const path = insideProject(request.target, cwd);
+  const path = insideProject(request.target, cwd, from);
   return path ? `${request.action}: ${path}` : null;
 }
 

@@ -656,17 +656,26 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
           setPanel((current) => (current?.kind === 'ask' ? current : { kind: 'suggest' }));
         });
     };
+    // The project's folder, which the rules and the safety limits speak of,
+    // and the folder the agent works in, where its relative paths start:
+    // one of the project's subfolders after a `cd`. Without a project, the
+    // agent's own folder is both.
+    const folders = (): { cwd: string | null; from: string | null } => {
+      const from = placeRef.current?.path ?? null;
+      const project = useTabs.getState().projects.find((p) => p.id === tab.projectId);
+      return { cwd: project?.path ?? from, from };
+    };
     // While the rules are prepared, the user answers each request in the
     // bar, and the rule is added unless they untick it.
     const askWhileLearning = (request: PermissionRequest) => {
-      const cwd = placeRef.current?.path ?? null;
-      const decision = decide(request, [], cwd);
+      const { cwd, from } = folders();
+      const decision = decide(request, [], cwd, from);
       const guarded = decision.reason.startsWith('límite');
       setPanel({
         kind: 'ask',
         request,
         reason: guarded ? decision.reason : 'mientras planeas, tu respuesta se apunta como regla',
-        proposal: guarded ? null : proposeRule(request, cwd),
+        proposal: guarded ? null : proposeRule(request, cwd, from),
         learning: true,
       });
       squeak(permissionAsk(request));
@@ -679,7 +688,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       learningPathRef.current = null;
       const tail = planFileTail(screenRows(term));
       const history = recentRows(term, PLAN_ROWS);
-      const cwd = placeRef.current?.path ?? null;
+      const { cwd, from } = folders();
       void (async () => {
         const saved = tail ? await autopilotPlan(tail).catch(() => null) : null;
         const plan = saved ?? planText(history);
@@ -689,7 +698,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
         const known = new Set(before.map((rule) => rule.text));
         let current = file;
         let added = 0;
-        for (const rule of rulesFromPlan(plan, cwd).allow) {
+        for (const rule of rulesFromPlan(plan, cwd, from).allow) {
           if (known.has(rule)) continue;
           current = await autopilotAddRule(tab.projectId, 'allow', rule);
           added++;
@@ -800,8 +809,8 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
           }
           const parsed = parseRules(file.text);
           setRuleCount(parsed.rules.length);
-          const cwd = placeRef.current?.path ?? null;
-          const decision = decide(request, parsed.rules, cwd);
+          const { cwd, from } = folders();
+          const decision = decide(request, parsed.rules, cwd, from);
           if (decision.verdict === 'allow') {
             send(keys.accept);
             record(request, { verdict: 'allow', by: 'piloto', reason: decision.reason });
@@ -820,7 +829,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
               kind: 'ask',
               request,
               reason: decision.reason,
-              proposal: guarded ? null : proposeRule(request, cwd),
+              proposal: guarded ? null : proposeRule(request, cwd, from),
             });
             squeak(permissionAsk(request));
           }
