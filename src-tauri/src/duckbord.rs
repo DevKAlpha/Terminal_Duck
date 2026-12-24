@@ -67,6 +67,7 @@ pub async fn duckbord_agents_set(on: bool) -> Result<Vec<AgentReport>, String> {
         }
         let mut reports = agent_setup::duckbord(on, &program.to_string_lossy())?;
         reports.extend(command_everywhere(on, &program));
+        reports.extend(links_here(on));
         Ok(reports)
     })
     .await
@@ -94,6 +95,30 @@ fn command_everywhere(on: bool, program: &std::path::Path) -> Option<AgentReport
         done: note.is_ok(),
         note: note.map_or_else(|error| error, str::to_owned),
     })
+}
+
+/// The button of DuckBord's cards: its links open this program. Only those of
+/// an installed or trial build, like the PATH.
+#[cfg(all(windows, not(debug_assertions)))]
+fn links_here(on: bool) -> Option<AgentReport> {
+    let set = std::env::current_exe()
+        .and_then(|own| term_tools::set_link_program(SCHEME.trim_end_matches(':'), &own, on));
+    let note = match set {
+        Ok(false) => return None,
+        Ok(true) if on => Ok("«Abrir en Terminal_Duck» ya funciona en las tarjetas."),
+        Ok(true) => Ok("«Abrir en Terminal_Duck» ya no abre esta terminal."),
+        Err(error) => Err(format!("No se pudo activar su botón: {error}")),
+    };
+    Some(AgentReport {
+        agent: "Tarjetas de DuckBord".to_owned(),
+        done: note.is_ok(),
+        note: note.map_or_else(|error| error, str::to_owned),
+    })
+}
+
+#[cfg(not(all(windows, not(debug_assertions))))]
+fn links_here(_on: bool) -> Option<AgentReport> {
+    None
 }
 
 #[cfg(not(all(windows, not(debug_assertions))))]

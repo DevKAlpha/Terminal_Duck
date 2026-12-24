@@ -262,6 +262,8 @@ function workOnCard(board: string, card: string) {
   selectProject(project.id);
   openTab(undefined, {
     title: `${agent.name} · ${/^\d+$/.test(card) ? `#${card}` : 'tarjeta'}`,
+    // The card says more than what the agent calls its task.
+    named: true,
     typed,
   });
 }

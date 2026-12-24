@@ -104,6 +104,8 @@ export function duckbordProblem(error: string): string {
     return 'En DuckBord dijiste que no. Se cambia en su menú Archivo (pulsa Alt para verlo).';
   if (/is asking the person, in a dialog/.test(error))
     return 'DuckBord te pregunta si lo permites, en una ventana suya.';
+  if (/takes too long to open/.test(error))
+    return 'DuckBord tarda más de lo normal en abrirse. Prueba otra vez en unos segundos.';
   if (/cannot use DuckBord on the web yet/.test(error))
     return 'Falta permitir los tableros de la web.';
   if (/not open in the browser that was paired/.test(error))
