@@ -154,7 +154,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'Cuando un agente termina su trabajo, el patito pequeño salta y grazna entre destellos, junto a la «:D», hasta que lo ves.',
       },
       {
-        text: 'Una terminal sin nada en marcha que pasa un minuto sin teclas ni salida se duerme: su patito cierra el ojo. Lo que escribes lo despierta.',
+        text: 'Una terminal sin nada en marcha que pasa un minuto sin teclas ni salida se duerme: su patito cierra el ojo. Lo que escribes lo despierta. Un agente cuya pantalla sigue cambiando no se duerme.',
       },
       {
         text: 'Para detenerlo: Ctrl+C. Si hay texto seleccionado, Ctrl+C lo copia.',

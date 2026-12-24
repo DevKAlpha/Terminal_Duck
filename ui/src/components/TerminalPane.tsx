@@ -73,6 +73,8 @@ import { useTabs, type Tab } from '../stores/tabs';
 import {
   agentBusy,
   installsSomething,
+  agentScreen,
+  agentStirred,
   programOf,
   showsWorking,
   SLEEP_AFTER_MS,
@@ -564,6 +566,8 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     // The request that counts, and a change seen once.
     let sighting: Sighting = { shown: null };
     // Whether the user is looking at this very terminal: it is the one on
+    // What the agent showed at the last reading (see `agentScreen`).
+    let lastShown: string | null = null;
     // screen, and the window is the one in use. The system says that: the
     // web view's own focus stays on after the window is minimized, and
     // every question after it went unheard.
@@ -737,6 +741,11 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       readAgent(program, rows, ask !== null);
       if ((agent?.state ?? null) !== before) noteAgent(program);
       // Scrolled up in its own view, to see what it folded: the question
+      // An agent whose screen keeps changing is doing something, whatever
+      // its bottom line says: its duck stays awake.
+      const shown = agent === null ? null : agentScreen(rows);
+      if (shown !== null && agentStirred(lastShown, shown)) stir();
+      lastShown = shown;
       // is below, out of sight and still waiting. Nothing changed.
       if (ask === null && askRef.current && questionBelow(rows)) return;
       // An agent can draw its question in two goes, and a reading in the
