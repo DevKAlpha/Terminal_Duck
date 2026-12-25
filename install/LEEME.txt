@@ -39,6 +39,8 @@ de fábrica. PROGRAMA se quita con el desinstalador.
                     history.txt          comandos recordados, uno por línea
                     pasted\              imágenes pegadas (se borran a los 7 días)
                     shell\               archivo de arranque para zsh
+                    logs\                registro de la app y su historial de fallos;
+                                         la ayuda (?) los muestra en «Registro y fallos»
 
   Acceso directo  Menú Inicio > Terminal_Duck
 
@@ -70,7 +72,7 @@ En los dos casos:
                     config.toml, config.backup.toml, workspace.json
 
   DATOS           ~/.local/share/terminal/data/
-                    history.txt, pasted/, shell/
+                    history.txt, pasted/, shell/, logs/
 
 
 4. ABRIRLA DESDE UNA TERMINAL
