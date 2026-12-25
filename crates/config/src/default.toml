@@ -158,6 +158,16 @@ title = "{tarea}"
 # elige su vista; la de pantalla completa no deja historial en la terminal.
 classic_view = true
 
+[log]
+# La terminal anota en un registro lo que pasa al abrirse, sus fallos y lo
+# que va lento, para comprobar que funciona bien. Está en tu equipo, en la
+# carpeta de datos (logs), y no sale de él si no lo compartes tú desde la
+# ayuda (?), en «Registro y fallos». Nunca guarda los comandos que
+# escribes, lo que muestran las terminales ni el portapapeles.
+# Lo mínimo que se anota: "info" (todo), "warn" (avisos y fallos) o
+# "error" (solo fallos). El historial de fallos se guarda siempre.
+level = "info"
+
 [shortcuts]
 # Cualquier atajo se puede cambiar: aquí, o en la lista de atajos (F1) con
 # «Cambiar». Escribe la acción y su combinación nueva; las que no escribas
