@@ -528,13 +528,13 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'Configuración: config.toml, su copia y tus proyectos. En Windows, %APPDATA%\\terminal; en Linux, ~/.config/terminal.',
       },
       {
-        text: 'Datos: los comandos recordados, las imágenes pegadas y la última sesión. En Windows, %LOCALAPPDATA%\\terminal\\data; en Linux, ~/.local/share/terminal/data.',
+        text: 'Datos: los comandos recordados, las imágenes pegadas, la última sesión y el registro de la app (logs). En Windows, %LOCALAPPDATA%\\terminal\\data; en Linux, ~/.local/share/terminal/data.',
       },
       {
         text: 'Programa: la aplicación, el desinstalador y LEEME.txt, que explica archivo por archivo qué es cada cosa, cómo comprobar un instalador y cómo desinstalar.',
       },
       {
-        text: 'Borrar la carpeta de datos no rompe nada: solo se pierden los comandos recordados, las imágenes pegadas y la última sesión. Borrar la de configuración devuelve el aspecto de fábrica.',
+        text: 'Borrar la carpeta de datos no rompe nada: solo se pierden los comandos recordados, las imágenes pegadas, la última sesión y el registro. Borrar la de configuración devuelve el aspecto de fábrica.',
       },
       { text: 'Desinstalar no toca ni la configuración ni los datos.' },
     ],
@@ -561,6 +561,35 @@ export const HELP_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: 'log',
+    title: 'Registro y fallos',
+    summary:
+      'La terminal anota lo que le pasa para comprobar que funciona bien, y guarda un historial de sus fallos. Todo queda en tu equipo; si algo falla, puedes reportarlo desde aquí.',
+    items: [
+      {
+        text: 'Anota los cierres inesperados, los errores de la ventana, los shells que no abren o que se cierran solos nada más abrirse, y lo que va lento: el arranque, abrir un shell y las operaciones de más de un segundo.',
+      },
+      {
+        text: 'Cada fallo sale una vez, con cuántas veces ha pasado, desde qué versión y cuándo fue la última. Un punto rojo en ? avisa de los fallos nuevos; los avisos (algo lento) no lo encienden.',
+      },
+      {
+        text: 'Nunca anota los comandos que escribes, lo que muestran las terminales, el portapapeles, tus variables ni el contenido de tus archivos. Las claves y tu nombre de usuario en las rutas se tapan antes de escribir.',
+      },
+      {
+        text: '«Comprobar ahora» revisa la configuración, las carpetas, los shells, las marcas del prompt, WebView2, el historial, la última sesión y las actualizaciones.',
+      },
+      {
+        text: '«Ver informe» enseña exactamente lo que se compartiría. «Reportar» o «Preparar issue en GitHub» lo copian y abren un issue nuevo con un resumen: lo pegas, lo revisas y lo envías tú. La app no envía nada por su cuenta.',
+      },
+      {
+        text: 'El registro está en la carpeta de datos, en logs: terminal-duck.log, que guarda unos 4 MB como mucho, y faults.json, el historial (200 fallos o 90 días).',
+      },
+      {
+        text: 'Con level en [log] eliges lo mínimo que se anota: "info" (todo), "warn" o "error". El historial de fallos se guarda siempre.',
+      },
+    ],
+  },
+  {
     id: 'scope',
     title: 'Alcance y límites',
     summary: 'Lo que la terminal hace por ti, y lo que no hace.',
@@ -573,6 +602,9 @@ export const HELP_TOPICS: HelpTopic[] = [
       },
       {
         text: 'Solo se conecta a internet para buscar actualizaciones, que se puede apagar, para mostrar las páginas que se abren en el navegador del panel y, cuando lo pides en «Extensiones», para buscar vulnerabilidades o probar un servidor MCP que vive en una dirección.',
+      },
+      {
+        text: 'El registro de fallos no sale de tu equipo si no lo compartes tú: reportar abre GitHub con el informe en tu portapapeles, y lo envías tú.',
       },
       {
         text: 'No es un editor ni un entorno de desarrollo: trabaja con los shells y los programas que ya tienes.',

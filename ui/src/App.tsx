@@ -60,6 +60,7 @@ import { runPaneAction } from './stores/paneActions';
 import { installTool } from './stores/install';
 import { needsOf, useTools } from './stores/tools';
 import { displayVersion, useUpdate } from './stores/update';
+import { useDiagnostics } from './stores/diagnostics';
 import { useAttention } from './stores/attention';
 import { setAttention } from './ipc';
 import { PANEL_STEP, PANEL_WIDTH, useSidePanel } from './stores/sidePanel';
@@ -268,6 +269,7 @@ async function start() {
   });
   void useHistory.getState().load();
   void useUpdate.getState().load();
+  void useDiagnostics.getState().load();
   // The first time, the user says which shell opens by default.
   const { config, shells } = useSettings.getState();
   if (needsShellChoice(config, shells)) useSettings.getState().setShellChoice(true);
@@ -575,6 +577,7 @@ export function App() {
     shownCount.current = { waiting: waitingCount, done: doneCount };
   }, [waitingCount, doneCount]);
   const updateError = useUpdate((state) => state.error);
+  const unseenFaults = useDiagnostics((state) => state.unseen);
   const hideTools = useTools((state) => state.hide);
 
   const menu = useMemo(
@@ -786,6 +789,7 @@ export function App() {
           onToggleSplit={toggleSplit}
           guideOpen={guideOpen}
           onToggleGuide={toggleGuide}
+          unseenFaults={unseenFaults}
           sidePanelOpen={sidePanelOpen}
           onToggleSidePanel={toggleSidePanel}
           onMenuDone={focusTerminal}

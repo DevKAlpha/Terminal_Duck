@@ -3,6 +3,8 @@ import { openExternal } from '../ipc';
 import { HELP_TOPICS } from '../stores/helpTopics';
 import { useShortcutKeys } from '../stores/keys';
 import { HelpCommands } from './HelpCommands';
+import { HelpLog } from './HelpLog';
+import { useDiagnostics } from '../stores/diagnostics';
 
 /** The full guide, for what does not fit here. */
 const README = 'https://github.com/DevKAlpha/Terminal_Duck#readme';
@@ -34,6 +36,7 @@ export function HelpPanel({
   onOpenExtensions,
 }: HelpPanelProps) {
   const [current, setCurrent] = useState(0);
+  const unseenFaults = useDiagnostics((state) => state.unseen);
   const keysOf = useShortcutKeys();
   const listRef = useRef<HTMLDivElement>(null);
   const topic = HELP_TOPICS[current]!;
@@ -117,6 +120,11 @@ export function HelpPanel({
                 }`}
               >
                 {item.title}
+                {item.id === 'log' && unseenFaults > 0 && (
+                  <span className="ml-1.5 inline-block size-2 rounded-full bg-danger align-middle">
+                    <span className="sr-only">, con fallos nuevos</span>
+                  </span>
+                )}
               </button>
             ))}
           </div>
@@ -152,6 +160,7 @@ export function HelpPanel({
             {topic.id === 'commands' && (
               <HelpCommands activeId={activeId} onOpenExtensions={onOpenExtensions} />
             )}
+            {topic.id === 'log' && <HelpLog />}
           </article>
         </div>
 

@@ -46,6 +46,8 @@ interface TabBarProps {
   guideOpen: boolean;
   /** Shows the guide of the app, or hides it. */
   onToggleGuide: () => void;
+  /** Errors the app wrote down that the user has not looked at: a red dot on `?`. */
+  unseenFaults?: number;
   /** Whether the side panel (code and browser) is open. */
   sidePanelOpen: boolean;
   onToggleSidePanel: () => void;
@@ -264,11 +266,19 @@ export function TabBar(props: TabBarProps) {
         {props.notice}
         <button
           type="button"
-          aria-label="Ayuda"
+          aria-label={
+            props.unseenFaults
+              ? `Ayuda: ${props.unseenFaults} ${props.unseenFaults === 1 ? 'fallo nuevo' : 'fallos nuevos'} en el registro`
+              : 'Ayuda'
+          }
           aria-pressed={props.guideOpen}
-          title="Ayuda: qué hace la terminal, sus herramientas y su alcance"
+          title={
+            props.unseenFaults
+              ? 'Ayuda: hay fallos nuevos en «Registro y fallos»'
+              : 'Ayuda: qué hace la terminal, sus herramientas y su alcance'
+          }
           onClick={props.onToggleGuide}
-          className={`grid w-9 place-items-center border-l border-fg/10 hover:bg-fg/10 hover:text-fg ${
+          className={`relative grid w-9 place-items-center border-l border-fg/10 hover:bg-fg/10 hover:text-fg ${
             props.guideOpen ? 'text-accent' : 'text-fg/60'
           } ${focusRing}`}
         >
@@ -285,6 +295,12 @@ export function TabBar(props: TabBarProps) {
             <path d="M6.2 6.2a1.9 1.9 0 1 1 2.6 1.75c-.5.22-.8.6-.8 1.15v.4" />
             <path d="M8 11.6h.01" strokeWidth="2" />
           </svg>
+          {!!props.unseenFaults && (
+            <span
+              aria-hidden
+              className="absolute top-1.5 right-1.5 size-2 rounded-full bg-danger ring-2 ring-bg"
+            />
+          )}
         </button>
         <button
           type="button"
