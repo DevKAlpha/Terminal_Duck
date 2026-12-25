@@ -4,13 +4,15 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::time::SystemTime;
+use std::time::{Instant, SystemTime};
 
 use tauri::{AppHandle, Emitter, Manager};
 use term_config::{Config, ConfigWatcher, Session, Workspace};
 use term_history::History;
 use term_pty::PtySession;
 use term_shell::ShellProfile;
+
+use crate::diagnostics;
 
 /// Event sent to the UI with the new configuration after a valid edit.
 const CONFIG_CHANGED: &str = "config-changed";
@@ -96,7 +98,11 @@ impl AppState {
         // its own folder before anything reads it.
         if let Some(local) = term_config::local_dir() {
             if let Err(error) = term_config::tidy_data(&local) {
-                eprintln!("old data was left where it was: {error}");
+                diagnostics::warn(
+                    "data",
+                    "not_tidied",
+                    format!("Los datos de una versión anterior quedaron donde estaban: {error}"),
+                );
             }
         }
         let config_path = term_config::default_path();
@@ -105,7 +111,11 @@ impl AppState {
             .and_then(|path| match term_config::load_or_create(path) {
                 Ok(config) => Some(config),
                 Err(error) => {
-                    eprintln!("using the default configuration: {error}");
+                    diagnostics::error(
+                        "config",
+                        "unreadable",
+                        format!("Se usa la configuración de fábrica: {error}"),
+                    );
                     None
                 }
             })
@@ -117,7 +127,11 @@ impl AppState {
             .and_then(|path| match Workspace::load(path) {
                 Ok(workspace) => Some(workspace),
                 Err(error) => {
-                    eprintln!("starting without saved projects: {error}");
+                    diagnostics::error(
+                        "workspace",
+                        "unreadable",
+                        format!("Se empieza sin los proyectos guardados: {error}"),
+                    );
                     None
                 }
             })
@@ -129,19 +143,43 @@ impl AppState {
             .and_then(|path| match History::load(path) {
                 Ok(history) => Some(history),
                 Err(error) => {
-                    eprintln!("starting without command history: {error}");
+                    diagnostics::warn(
+                        "history",
+                        "unreadable",
+                        format!("Se empieza sin el historial de comandos: {error}"),
+                    );
                     None
                 }
             })
             .unwrap_or_default();
 
+        let detecting = Instant::now();
         let shells = term_shell::detect_shells();
+        let names: Vec<&str> = shells.iter().map(|shell| shell.name.as_str()).collect();
+        if shells.is_empty() {
+            diagnostics::error("shell", "none_found", "No se encontró ningún shell.");
+        } else {
+            diagnostics::info(
+                "shell",
+                "detected",
+                format!(
+                    "{} en {} ms: {}",
+                    shells.len(),
+                    detecting.elapsed().as_millis(),
+                    names.join(", ")
+                ),
+            );
+        }
         let shell_support = term_config::data_dir()
             .map(|folder| folder.join("shell"))
             .filter(|folder| match term_shell::install_support(folder) {
                 Ok(()) => true,
                 Err(error) => {
-                    eprintln!("some shells will start without prompt marks: {error}");
+                    diagnostics::warn(
+                        "shell",
+                        "no_prompt_marks",
+                        format!("Algunos shells se abrirán sin marcas del prompt: {error}"),
+                    );
                     false
                 }
             });
@@ -218,7 +256,11 @@ impl AppState {
         let session = match Session::load(self.session_path.as_deref()?) {
             Ok(session) => session?,
             Err(error) => {
-                eprintln!("starting without the last session: {error}");
+                diagnostics::warn(
+                    "session",
+                    "unreadable",
+                    format!("Se empieza sin la última sesión: {error}"),
+                );
                 return None;
             }
         };
@@ -255,7 +297,11 @@ impl AppState {
     fn save_history(&self, history: &History) {
         if let Some(path) = &self.history_path {
             if let Err(error) = history.save(path) {
-                eprintln!("command history was not saved: {error}");
+                diagnostics::error(
+                    "history",
+                    "not_saved",
+                    format!("El historial de comandos no se guardó: {error}"),
+                );
             }
         }
     }
@@ -271,11 +317,13 @@ pub fn watch_config(app: &AppHandle) {
     let handle = app.clone();
     let watcher = term_config::watch(path, move |change| match change {
         Ok(config) => {
+            diagnostics::set_level(&config);
             *lock(&handle.state::<AppState>().config) = config.clone();
             let _ = handle.emit(CONFIG_CHANGED, config);
         }
         // Keep the last good configuration and say what is wrong.
         Err(error) => {
+            diagnostics::warn("config", "invalid", &error);
             let _ = handle.emit(CONFIG_ERROR, error.to_string());
         }
     });
@@ -283,7 +331,11 @@ pub fn watch_config(app: &AppHandle) {
     match watcher {
         Ok(watcher) => *lock(&state.config_watcher) = Some(watcher),
         // The terminal still works; edits just need a restart.
-        Err(error) => eprintln!("configuration will not reload on save: {error}"),
+        Err(error) => diagnostics::warn(
+            "config",
+            "no_reload",
+            format!("La configuración no se recargará al guardarla: {error}"),
+        ),
     }
 }
 
