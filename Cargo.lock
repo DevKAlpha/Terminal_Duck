@@ -4672,6 +4672,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "term-diagnostics"
+version = "0.3.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tempfile",
+ "term-extensions",
+]
+
+[[package]]
 name = "term-extensions"
 version = "0.3.0"
 dependencies = [
@@ -4748,6 +4758,7 @@ dependencies = [
  "term-browser",
  "term-config",
  "term-context",
+ "term-diagnostics",
  "term-extensions",
  "term-history",
  "term-paste",

@@ -218,7 +218,11 @@ fn serve(app: AppHandle, security: Security, first: File, running: Arc<AtomicBoo
         let next = match instance(&security, false) {
             Ok(next) => next,
             Err(error) => {
-                eprintln!("the browser for agents stopped listening: {error}");
+                crate::diagnostics::error(
+                    "browser",
+                    "pipe_stopped",
+                    format!("El navegador para agentes dejó de escuchar: {error}"),
+                );
                 break;
             }
         };

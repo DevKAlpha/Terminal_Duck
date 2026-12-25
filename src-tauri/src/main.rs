@@ -18,6 +18,7 @@ mod browser;
 mod cdp;
 mod code;
 mod commands;
+mod diagnostics;
 mod extensions;
 mod relay;
 mod session;
@@ -55,6 +56,9 @@ fn main() {
         std::env::remove_var(name);
     }
 
+    // First, so that what fails while the rest loads is written down.
+    diagnostics::init();
+
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
@@ -67,11 +71,10 @@ fn main() {
         .manage(code::CodeWatch::default())
         .manage(extensions::Extensions::default())
         .setup(|app| {
+            use tauri::Manager;
             #[cfg(windows)]
-            {
-                use tauri::Manager;
-                app.manage(bridge::Bridge::default());
-            }
+            app.manage(bridge::Bridge::default());
+            diagnostics::attach(app.handle(), &app.state::<state::AppState>().config());
             state::watch_config(app.handle());
             // Pictures pasted days ago are private data nobody needs any more.
             commands::sweep_pasted_pictures();
@@ -139,6 +142,15 @@ fn main() {
             extensions::extensions_probe,
             extensions::extensions_vulns,
             extensions::extensions_reveal,
+            diagnostics::diag_record,
+            diagnostics::diag_ready,
+            diagnostics::diag_faults,
+            diagnostics::diag_seen,
+            diagnostics::diag_clear,
+            diagnostics::diag_check,
+            diagnostics::diag_report,
+            diagnostics::diag_issue,
+            diagnostics::diag_reveal,
         ])
         .build(tauri::generate_context!())
         .expect("the application failed to start");
@@ -146,8 +158,13 @@ fn main() {
     app.run(|handle, event| {
         // A new version the user did not install from its icon goes in as
         // the app closes: the next start is the new version.
-        if let RunEvent::Exit = event {
-            updates::install_on_exit(handle);
+        match event {
+            RunEvent::ExitRequested { .. } => diagnostics::exiting(),
+            RunEvent::Exit => {
+                diagnostics::exiting();
+                updates::install_on_exit(handle);
+            }
+            _ => {}
         }
     });
 }
