@@ -87,6 +87,7 @@ pub struct Config {
     pub session: SessionOptions,
     pub tabs: TabOptions,
     pub claude_code: ClaudeCode,
+    pub log: LogOptions,
     /// Shortcuts the user changed: action (`new-tab`, `paste`…) to its keys
     /// (`Ctrl+Alt+T`). The window knows the actions and checks the keys.
     pub shortcuts: std::collections::BTreeMap<String, String>,
@@ -273,6 +274,23 @@ impl Default for ClaudeCode {
     }
 }
 
+/// The log of the app (see `term-diagnostics`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct LogOptions {
+    /// The least an event must matter to be written: `info`, `warn` or
+    /// `error`. The history of faults keeps every warning and error.
+    pub level: String,
+}
+
+impl Default for LogOptions {
+    fn default() -> Self {
+        Self {
+            level: "info".to_owned(),
+        }
+    }
+}
+
 /// A picture behind the text.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -304,6 +322,7 @@ impl Default for Config {
             session: SessionOptions::default(),
             tabs: TabOptions::default(),
             claude_code: ClaudeCode::default(),
+            log: LogOptions::default(),
             shortcuts: std::collections::BTreeMap::new(),
             agents: Vec::new(),
         }
