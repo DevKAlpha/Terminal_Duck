@@ -4,11 +4,36 @@
  *
  * The types mirror the Rust structs in `crates/`.
  */
-import { Channel, invoke } from '@tauri-apps/api/core';
+import { Channel, invoke as tauriInvoke, type InvokeArgs } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { openUrl } from '@tauri-apps/plugin-opener';
+import { callNote, type DiagEvent } from './ipcWatch';
+
+/**
+ * Every command goes through here. A call that fails when failing is not
+ * a normal answer, or that is slow when it should not be, is written to
+ * the log of the app (see `ipcWatch`).
+ */
+function invoke<T>(command: string, args?: InvokeArgs): Promise<T> {
+  const started = performance.now();
+  return tauriInvoke<T>(command, args).then(
+    (value) => {
+      noteCall(command, performance.now() - started);
+      return value;
+    },
+    (error: unknown) => {
+      noteCall(command, performance.now() - started, error ?? 'sin detalle');
+      throw error;
+    },
+  );
+}
+
+function noteCall(command: string, ms: number, error?: unknown) {
+  const event = callNote(command, ms, error);
+  if (event) diagRecord(event);
+}
 
 /** A shell the terminal can open in a tab. */
 export interface ShellProfile {
@@ -86,6 +111,8 @@ export interface Config {
    * history of the terminal (read when a terminal starts, on the other side).
    */
   claude_code: { classic_view: boolean };
+  /** The least an event must matter to go to the log of the app. */
+  log: { level: string };
   /** Shortcuts the user changed: action (`new-tab`, `paste`…) to its keys (`Ctrl+Alt+T`). */
   shortcuts: Record<string, string>;
 }
@@ -779,3 +806,87 @@ export const extensionsVulns = () => invoke<VulnReport>('extensions_vulns');
 
 /** Shows the file that declares `itemId` selected in its folder. */
 export const extensionsReveal = (itemId: string) => invoke<void>('extensions_reveal', { itemId });
+
+/** A warning or an error, as the history of faults keeps it (see `term-diagnostics`). */
+export interface Fault {
+  /** What part of the app: `config`, `pty`, `ui`, `panic`… */
+  area: string;
+  /** What went wrong, as a short fixed code: `spawn_failed`. */
+  code: string;
+  /** Its last message, already clean of keys and of the user's name. */
+  message: string;
+  level: 'info' | 'warn' | 'error';
+  /** The version of its first time, and of its last one. */
+  since: string;
+  version: string;
+  /** In ms since 1970. */
+  first_seen: number;
+  last_seen: number;
+  count: number;
+  /** Whether the user looked at the history since it last happened. */
+  seen: boolean;
+}
+
+/** Everything the history keeps, for «Registro y fallos». */
+export interface FaultList {
+  /** The one seen last first. */
+  faults: Fault[];
+  /** Errors the user has not looked at. */
+  unseen: number;
+  /** The time from start to the window drawn, once measured. */
+  startup_ms: number | null;
+  /** Whether the log is kept on disk. */
+  kept: boolean;
+}
+
+/** One line of «Comprobar ahora». */
+export interface Check {
+  id: string;
+  label: string;
+  verdict: 'ok' | 'warn' | 'error';
+  detail: string;
+}
+
+/**
+ * Writes something the window met to the log: an error of its own, a call
+ * that failed, something slow. Never fails: the log must not get in the way.
+ */
+export function diagRecord(event: DiagEvent): void {
+  void tauriInvoke('diag_record', { ...event }).catch(() => {});
+}
+
+/** The window is drawn: the start is measured once. */
+export const diagReady = () => tauriInvoke<number | null>('diag_ready');
+
+export const diagFaults = () => tauriInvoke<FaultList>('diag_faults');
+
+/** The user looked at the faults. */
+export const diagSeen = () => tauriInvoke<void>('diag_seen');
+
+/** Forgets every fault and empties the log. */
+export const diagClear = () => tauriInvoke<void>('diag_clear');
+
+/** «Comprobar ahora». */
+export const diagCheck = () => tauriInvoke<Check[]>('diag_check');
+
+/** The report the user may share, in Markdown, clean of keys and of their name. */
+export const diagReport = () => tauriInvoke<string>('diag_report');
+
+/**
+ * Opens a new issue of Terminal_Duck in the browser, with a summary of
+ * `fault` (or of the app) filled in. Copy the report first: the user
+ * pastes it there and sends the issue themselves.
+ */
+export const diagIssue = (fault: Fault | null) =>
+  tauriInvoke<void>('diag_issue', {
+    fault: fault ? { area: fault.area, code: fault.code, first_seen: fault.first_seen } : null,
+  });
+
+/** Shows the log in the file manager. */
+export const diagReveal = () => tauriInvoke<void>('diag_reveal');
+
+/** Calls `handler` with each new warning or error, and the errors not looked at. */
+export const onDiagFault = (handler: (fault: Fault, unseen: number) => void) =>
+  listen<{ fault: Fault; unseen: number }>('diag-fault', (event) =>
+    handler(event.payload.fault, event.payload.unseen),
+  );
