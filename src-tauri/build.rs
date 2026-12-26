@@ -72,6 +72,7 @@ const COMMANDS: &[&str] = &[
     "diag_report",
     "diag_issue",
     "diag_reveal",
+    "first_run",
 ];
 
 fn main() {

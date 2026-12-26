@@ -83,6 +83,9 @@ pub struct AppState {
     pub shells: Vec<ShellProfile>,
     /// The Unix tools of Git for Windows, when this machine has them.
     pub unix_tools: Option<PathBuf>,
+    /// No configuration file before this run: the app opens for the first
+    /// time on this machine, not after an update.
+    pub first_run: bool,
     /// Folder with the start-up files some shells need to mark their
     /// prompt. `None` when it could not be written: those shells then start
     /// as plain terminals.
@@ -106,6 +109,9 @@ impl AppState {
             }
         }
         let config_path = term_config::default_path();
+        // Every version writes the file on its first start, so a missing one
+        // is a new install.
+        let first_run = config_path.as_deref().is_some_and(|path| !path.exists());
         let config = config_path
             .as_deref()
             .and_then(|path| match term_config::load_or_create(path) {
@@ -200,6 +206,7 @@ impl AppState {
             history_path,
             unix_tools: term_shell::unix_tools_dir(&shells),
             shells,
+            first_run,
             shell_support,
         }
     }

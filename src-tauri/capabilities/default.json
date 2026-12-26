@@ -89,6 +89,7 @@
     "allow-diag-check",
     "allow-diag-report",
     "allow-diag-issue",
-    "allow-diag-reveal"
+    "allow-diag-reveal",
+    "allow-first-run"
   ]
 }
