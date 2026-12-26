@@ -58,6 +58,9 @@ pub enum Kind {
     Tool,
     /// A step this program takes around a backup. Never from an agent's words.
     Step,
+    /// A request of DuckBord's own page, drawn by Terminal_Duck in its window.
+    /// Nothing an agent or the `duckbord` program asks for is one.
+    Page,
     /// About the other side itself.
     Own,
 }
@@ -205,6 +208,7 @@ impl Conversation {
         let kind = match kind {
             Kind::Tool => "tool",
             Kind::Step => "step",
+            Kind::Page => "page",
             Kind::Own => name,
         };
         let message = json!({ "id": self.next, "kind": kind, "name": name, "args": args });

@@ -49,6 +49,43 @@ pub struct Area {
     height: f64,
 }
 
+impl Area {
+    /// The same, for a web view, which is never smaller than a pixel.
+    pub fn rect(self) -> Rect {
+        Rect {
+            position: self.position().into(),
+            size: self.size().into(),
+        }
+    }
+
+    pub fn position(self) -> LogicalPosition<f64> {
+        LogicalPosition::new(self.x, self.y)
+    }
+
+    pub fn size(self) -> LogicalSize<f64> {
+        LogicalSize::new(self.width.max(1.0), self.height.max(1.0))
+    }
+}
+
+/// Every web view of the window shares one browser process, which runs with
+/// the switches of the main one: another one asking for others is refused.
+pub fn with_window_switches<R: Runtime>(
+    app: &AppHandle<R>,
+    builder: WebviewBuilder<R>,
+) -> WebviewBuilder<R> {
+    let switches = app
+        .config()
+        .app
+        .windows
+        .iter()
+        .find(|window| window.label == "main")
+        .and_then(|window| window.additional_browser_args.clone());
+    match switches {
+        Some(switches) => builder.additional_browser_args(&switches),
+        None => builder,
+    }
+}
+
 /// An agent at work in a tab, as the panel shows it.
 #[derive(Debug, Clone, Serialize)]
 pub struct AgentMark {
@@ -172,10 +209,7 @@ fn place(app: &AppHandle) {
         };
         match area {
             Some(area) => {
-                let _ = webview.set_bounds(Rect {
-                    position: LogicalPosition::new(area.x, area.y).into(),
-                    size: LogicalSize::new(area.width.max(1.0), area.height.max(1.0)).into(),
-                });
+                let _ = webview.set_bounds(area.rect());
                 let _ = webview.show();
             }
             None => {
@@ -222,7 +256,7 @@ fn open_tab(app: &AppHandle, url: Url, owner: Option<(u64, AgentMark)>) -> Resul
     let on_window = app.clone();
     let on_title = app.clone();
     let on_load = app.clone();
-    let mut builder = WebviewBuilder::new(label_of(id), WebviewUrl::External(url.clone()))
+    let builder = WebviewBuilder::new(label_of(id), WebviewUrl::External(url.clone()))
         .incognito(true)
         // The user may be typing in a terminal when an agent opens a tab.
         .focused(false)
@@ -266,29 +300,13 @@ fn open_tab(app: &AppHandle, url: Url, owner: Option<(u64, AgentMark)>) -> Resul
             });
         });
 
-    // Every web view of the window shares one browser process, which runs
-    // with the switches of the main one: a tab asking for others is refused.
-    let switches = app
-        .config()
-        .app
-        .windows
-        .iter()
-        .find(|window| window.label == "main")
-        .and_then(|window| window.additional_browser_args.clone());
-    if let Some(switches) = switches {
-        builder = builder.additional_browser_args(&switches);
-    }
-
     // A tab the panel does not show yet is made small and hidden.
     let (position, size) = match area.filter(|_| shown) {
-        Some(area) => (
-            LogicalPosition::new(area.x, area.y),
-            LogicalSize::new(area.width.max(1.0), area.height.max(1.0)),
-        ),
+        Some(area) => (area.position(), area.size()),
         None => (LogicalPosition::new(0.0, 0.0), LogicalSize::new(1.0, 1.0)),
     };
     window
-        .add_child(builder, position, size)
+        .add_child(with_window_switches(app, builder), position, size)
         .map_err(|error| error.to_string())?;
 
     {

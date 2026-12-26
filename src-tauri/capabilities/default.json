@@ -84,6 +84,8 @@
     "allow-duckbord-web",
     "allow-duckbord-web-set",
     "allow-duckbord-card",
+    "allow-duckbord-page-show",
+    "allow-duckbord-page-hide",
     "allow-extensions-scan",
     "allow-extensions-probe",
     "allow-extensions-vulns",

@@ -19,6 +19,8 @@ mod cdp;
 mod code;
 mod commands;
 mod duckbord;
+#[cfg_attr(not(windows), path = "duckbord_page_other.rs")]
+mod duckbord_page;
 mod extensions;
 mod relay;
 mod session;
@@ -64,7 +66,11 @@ fn main() {
         std::env::remove_var(name);
     }
 
-    let app = tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(windows)]
+    let builder = builder
+        .register_asynchronous_uri_scheme_protocol(duckbord_page::LABEL, duckbord_page::answer);
+    let app = builder
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
@@ -75,6 +81,7 @@ fn main() {
         .manage(browser::Browser::default())
         .manage(code::CodeWatch::default())
         .manage(duckbord::DuckBord::default())
+        .manage(duckbord_page::Page::default())
         .manage(extensions::Extensions::default())
         .setup(|app| {
             #[cfg(windows)]
@@ -153,6 +160,8 @@ fn main() {
             duckbord::duckbord_web,
             duckbord::duckbord_web_set,
             duckbord::duckbord_card,
+            duckbord_page::duckbord_page_show,
+            duckbord_page::duckbord_page_hide,
             extensions::extensions_scan,
             extensions::extensions_probe,
             extensions::extensions_vulns,

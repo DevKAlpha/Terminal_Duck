@@ -12,6 +12,7 @@ import type { Tab } from './tabs';
 
 const AGENTS_KEY = 'terminal:duckbord-agents';
 const UNLINKED_KEY = 'terminal:duckbord-unlinked';
+const LOOK_KEY = 'terminal:duckbord-look';
 
 function readAgents(): boolean {
   try {
@@ -19,6 +20,17 @@ function readAgents(): boolean {
   } catch {
     // Storage can be blocked, or missing outside a browser.
     return false;
+  }
+}
+
+/** DuckBord itself in the panel, or only the cards of the board, in a list. */
+export type BoardLook = 'page' | 'list';
+
+function readLook(): BoardLook {
+  try {
+    return localStorage.getItem(LOOK_KEY) === 'list' ? 'list' : 'page';
+  } catch {
+    return 'page';
   }
 }
 
@@ -53,15 +65,26 @@ export const isLinkedTo = (
 interface DuckbordState {
   /** The installed agents have the boards among their tools. */
   agents: boolean;
+  look: BoardLook;
   /** What to tell the user about the last card DuckBord sent here. */
   notice: string | null;
+  setLook: (look: BoardLook) => void;
   setAgents: (on: boolean) => void;
   setNotice: (notice: string | null) => void;
 }
 
 export const useDuckbord = create<DuckbordState>()((set) => ({
   agents: readAgents(),
+  look: readLook(),
   notice: null,
+  setLook: (look) => {
+    try {
+      localStorage.setItem(LOOK_KEY, look);
+    } catch {
+      // Remembered for this run only.
+    }
+    set({ look });
+  },
   setAgents: (agents) => {
     try {
       localStorage.setItem(AGENTS_KEY, agents ? '1' : '0');
@@ -128,6 +151,8 @@ export const isGone = (error: string) => /^No board called/.test(error);
 export function duckbordProblem(error: string): string {
   if (/does not know about AI agents/.test(error))
     return 'Este DuckBord es anterior a los agentes. Actualízalo y vuelve a intentarlo.';
+  if (/does not understand its MCP server/.test(error))
+    return 'Este DuckBord es anterior a esta función. Actualízalo para ver el tablero entero aquí.';
   if (/is not installed/.test(error)) return 'DuckBord no está instalado en este equipo.';
   if (/does not let AI agents use DuckBord/.test(error))
     return 'En DuckBord dijiste que no. Se cambia en su menú Archivo (pulsa Alt para verlo).';

@@ -38,7 +38,8 @@ pub struct CardLink {
     pub web: bool,
 }
 
-fn is_id(text: &str) -> bool {
+/// Whether `text` can be the id of a board or a card, and nothing else.
+pub fn is_id(text: &str) -> bool {
     (1..=64).contains(&text.len())
         && text
             .bytes()

@@ -245,13 +245,19 @@ export const HELP_TOPICS: HelpTopic[] = [
     summary: 'Tus tableros en el panel lateral, para ti y para los agentes, sin abrir DuckBord.',
     items: [
       {
-        text: 'En la pestaña «DuckBord» del panel lateral, elige el tablero del proyecto. Sus columnas y tarjetas se ven ahí, con lo que cambian los agentes al momento. Si DuckBord está cerrado, «Conectar» lo inicia sin ventana.',
+        text: 'En la pestaña «DuckBord» del panel lateral, elige el tablero del proyecto. Se ve DuckBord entero, con los mismos tableros que su ventana: mueve tarjetas, ábrelas y edítalas ahí. Lo que cambian los agentes aparece al momento. Si DuckBord está cerrado, «Conectar» lo inicia sin ventana.',
+      },
+      {
+        text: '«Lista» deja solo las tarjetas, por columnas. Los tableros de la web se ven siempre así. Para ver más columnas del tablero, ensancha el panel desde su borde.',
+      },
+      {
+        text: '«Ajustes» guarda los interruptores y «Abrir DuckBord en». Las cuentas de GitHub, Slack y Google se conectan en la ventana de DuckBord, no en el panel.',
       },
       {
         text: 'Con «Agentes y otras terminales» encendido, Claude Code, Codex, Gemini CLI, OpenCode y GitHub Copilot CLI usan tus tableros desde su próxima sesión, también fuera de Terminal_Duck. El tablero enlazado al proyecto es el que usan si no nombras otro.',
       },
       {
-        text: '«Trabajar», en una tarjeta, abre una terminal del proyecto con tu agente y esa tarjeta escritos. Se ejecuta cuando pulsas Enter. Las tarjetas de DuckBord tienen el mismo botón, «Abrir en Terminal_Duck», cuando el interruptor de los agentes está encendido.',
+        text: '«Trabajar», en una tarjeta de la lista, abre una terminal del proyecto con tu agente y esa tarjeta escritos. Se ejecuta cuando pulsas Enter. En el tablero, abre la tarjeta y pulsa «Abrir en Terminal_Duck»: hace lo mismo.',
       },
       {
         text: 'Los agentes conocen los comandos del tablero. Pídelos con tus palabras: «¿qué sigue?», «empieza la tarjeta 12», «anota el avance», «termina la tarjeta», «crea una tarjeta para…», «convierte este plan en tarjetas», «busca los TODO sin tarjeta», «pon el tablero al día» o «deja la tarjeta lista para otro agente». En Claude Code también están en su menú: escribe / y busca duckbord.',

@@ -22,6 +22,26 @@ pub struct DuckBord {
     waiting: Mutex<Option<CardLink>>,
 }
 
+impl DuckBord {
+    #[cfg(windows)]
+    pub fn boards(&self) -> Arc<Boards> {
+        self.boards.clone()
+    }
+
+    fn keep(&self, card: CardLink) {
+        *self
+            .waiting
+            .lock()
+            .unwrap_or_else(|error| error.into_inner()) = Some(card);
+    }
+}
+
+/// DuckBord asks to work on `card`: the window takes it with `duckbord_card`.
+pub fn work_on(app: &AppHandle, card: CardLink) {
+    app.state::<DuckBord>().keep(card);
+    let _ = app.emit_to("main", CARD_EVENT, ());
+}
+
 /// Runs `work` where it may wait: for DuckBord to open, or for the user.
 async fn apart<T: Send + 'static>(
     work: impl FnOnce() -> Result<T, String> + Send + 'static,
@@ -257,25 +277,18 @@ fn let_come_to_front() {}
 pub fn start(app: &AppHandle) {
     static WATCH: OnceLock<RecommendedWatcher> = OnceLock::new();
     let Some(mailbox) = mailbox() else { return };
-    let keep = |app: &AppHandle, link| {
-        *app.state::<DuckBord>()
-            .waiting
-            .lock()
-            .unwrap_or_else(|error| error.into_inner()) = Some(link);
-    };
     if let Some(link) = mailbox.take() {
-        keep(app, link);
+        app.state::<DuckBord>().keep(link);
     }
     let folder = mailbox.folder().to_path_buf();
     let handle = app.clone();
     let watcher = notify::recommended_watcher(move |_| {
         if let Some(link) = mailbox.take() {
-            keep(&handle, link);
             if let Some(window) = handle.get_window("main") {
                 let _ = window.unminimize();
                 let _ = window.set_focus();
             }
-            let _ = handle.emit_to("main", CARD_EVENT, ());
+            work_on(&handle, link);
         }
     });
     if let Ok(mut watcher) = watcher {

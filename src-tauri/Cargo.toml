@@ -50,6 +50,9 @@ term-tools = { path = "../crates/tools" }
 # the pipe agents reach the browser through (see bridge.rs). The same
 # versions Tauri uses, so its window and web view handles are the same types.
 [target.'cfg(windows)'.dependencies]
+# The files of DuckBord's page that are not text (see duckbord_page.rs). The
+# version Tauri brings.
+base64 = "0.23"
 webview2-com = "0.39"
 windows = { version = "0.62", features = [
   "Win32_Foundation",

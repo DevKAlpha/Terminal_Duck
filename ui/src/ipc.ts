@@ -732,6 +732,21 @@ export const duckbordWeb = () => invoke<boolean>('duckbord_web');
  */
 export const duckbordWebSet = (on: boolean) => invoke<void>('duckbord_web_set', { on });
 
+/**
+ * Shows DuckBord itself over `area`, at `board` or at its list of boards. It
+ * must be open. Only on Windows.
+ */
+export const duckbordPageShow = (board: string | null, area: BrowserArea) =>
+  invoke<void>('duckbord_page_show', { board, area });
+
+export const duckbordPageHide = () => invoke<void>('duckbord_page_hide');
+
+/** What happened with the page: DuckBord closed, did not give it (and why), or it saved a file. */
+export type DuckbordPageNews = 'closed' | { refused: string } | { saved: string };
+
+export const onDuckbordPage = (handler: (news: DuckbordPageNews) => void): Promise<UnlistenFn> =>
+  listen<DuckbordPageNews>('duckbord-page', (event) => handler(event.payload));
+
 /** A card DuckBord asked to work on here: its number or id, and its board's id. */
 export interface CardLink {
   board: string;

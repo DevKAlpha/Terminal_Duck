@@ -63,6 +63,13 @@ impl Boards {
         answer.ok.then_some(answer.data).ok_or(answer.text)
     }
 
+    /// A request of DuckBord's own page, shown in the panel, and its answer.
+    /// `None` when DuckBord is closed: it is not started for this.
+    pub fn page(&self, request: &Value) -> Option<Result<Value, String>> {
+        let answer = self.desktop.page(NAME, request)?;
+        Some(answer.ok.then_some(answer.data).ok_or(answer.text))
+    }
+
     /// Brings DuckBord to the front: the app, or the page in the browser. It
     /// opens at `board`, the one linked to the project; else at the one with
     /// its GitHub repositories, `repos`; else at its main screen.

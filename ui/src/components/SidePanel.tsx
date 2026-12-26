@@ -275,7 +275,13 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize, onWork }: S
         <BrowserView key={tab.id} tab={tab} covered={covered} />
       ) : panel.view === 'duckbord' ? (
         // Another project, another board: it starts again.
-        <DuckbordView key={projectId ?? ''} projectId={projectId} onWork={onWork} />
+        <DuckbordView
+          key={projectId ?? ''}
+          projectId={projectId}
+          windows={windows}
+          covered={covered}
+          onWork={onWork}
+        />
       ) : panel.view === 'extensions' ? (
         <ExtensionsView projectId={projectId} session={session} />
       ) : (

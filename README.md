@@ -144,7 +144,7 @@ La terminal se actualiza sola a partir de los releases de este repositorio: no h
 - **Aviso de patito:** cuando un agente espera tu respuesta (un permiso, aprobar su plan o una pregunta con opciones), suena un patito de hule, un número amarillo aparece en su pestaña, en su proyecto y en la barra de tareas, y el sistema te avisa si la ventana no es la que usas. Cuando termina su trabajo, avisa igual, con «:D» en lugar del número.
 - **Panel lateral:** a la derecha de las terminales, el código que escribe el agente, con lo que cambió resaltado, y un navegador. Con «Agentes» encendido, Claude Code, Gemini CLI, OpenCode y GitHub Copilot CLI lo usan como herramienta y ves su puntero mientras trabajan (Windows).
 - **Extensiones:** una pestaña del panel lateral reúne lo que añadiste de terceros a tus agentes y a la app (servidores MCP, plugins, skills, hooks, extensiones) y las bibliotecas del proyecto, con lo que merece una mirada: claves escritas en archivos, paquetes sin versión fija, comandos que se ejecutan solos. Prueba un servidor MCP y busca vulnerabilidades conocidas solo cuando lo pides.
-- **DuckBord:** el tablero del proyecto en el panel lateral, al momento, y tus tableros a mano de los agentes y de cualquier terminal, sin abrir DuckBord.
+- **DuckBord:** DuckBord entero en el panel lateral, en el tablero del proyecto, y tus tableros a mano de los agentes y de cualquier terminal, sin abrir su ventana.
 - **Piloto automático:** responde por ti a los agentes según tus reglas, escritas en un archivo `.md`, y te pregunta lo que no cubren. Si planeas con Claude Code, te ofrece preparar esas reglas a partir del plan.
 
 ### A tu gusto
@@ -740,10 +740,12 @@ La pestaña solo lee y avisa: nunca cambia la configuración de un agente ni des
 
 La pestaña «DuckBord» del panel lateral muestra los tableros de [DuckBord](https://github.com/DevKAlpha/DuckBord) y los pone a mano de los agentes. DuckBord no tiene que estar abierto: se inicia sin ventana y se cierra solo.
 
-- **El tablero del proyecto.** Elígelo en la lista. Sus columnas y tarjetas se ven ahí, y lo que cambia un agente aparece al momento. Los agentes que trabajan en esa carpeta usan ese tablero si no nombras otro, también fuera de Terminal_Duck.
+- **Tablero.** DuckBord entero dentro del panel (en Windows): mueves tarjetas, las abres y las editas como en su ventana, con los mismos tableros. Lo que cambias en un sitio se ve en el otro, y lo que cambia un agente aparece al momento. Para ver más columnas, ensancha el panel desde su borde.
+- **Lista.** Solo las tarjetas, por columnas. Así se ven siempre los tableros de la web, y todos en Linux y macOS.
+- **El tablero del proyecto.** Elígelo arriba. Los agentes que trabajan en esa carpeta usan ese tablero si no nombras otro, también fuera de Terminal_Duck.
 - **Abrir DuckBord en Escritorio o Web.** Abre la app o su página en tu navegador, en el tablero del proyecto. Si el proyecto no tiene, en la pantalla principal.
 - **Enlace por GitHub.** Si un tablero de DuckBord está vinculado a un GitHub Project con el repositorio de la carpeta, el proyecto queda enlazado a él. Si hay más de uno igual de válido, lo eliges tú. Con «Sin enlazar» no se vuelve a enlazar solo.
-- **Trabajar.** En una tarjeta, abre una terminal del proyecto con tu agente y esa tarjeta escritos. Se ejecuta cuando pulsas `Enter`. Las tarjetas de DuckBord tienen el mismo botón, «Abrir en Terminal_Duck».
+- **Trabajar.** En una tarjeta de la lista, abre una terminal del proyecto con tu agente y esa tarjeta escritos. Se ejecuta cuando pulsas `Enter`. Dentro de una tarjeta del tablero, «Abrir en Terminal_Duck» hace lo mismo.
 - **Comandos para los agentes.** Los conocen al conectarse. Pídelos con tus palabras o, en Claude Code, escribe `/` y busca `duckbord`:
 
   | Comando                 | Para pedirlo                             | Qué hace                                                   |
@@ -775,7 +777,9 @@ duckbord help
 
 Un agente no puede eliminar ni archivar un tablero, solo pedirlo. Antes se guarda una copia completa en `.duckbord/backups` del proyecto y otra en los datos de DuckBord, y DuckBord te pregunta. Lo que verán otras personas (GitHub, Slack, calendarios) también te lo pregunta.
 
-Necesita un DuckBord que admita agentes; con uno anterior, la pestaña pide actualizarlo. El servidor MCP está en [DuckBord_MCP](https://github.com/DevKAlpha/DuckBord_MCP), con sus herramientas y su revisión de seguridad.
+Las cuentas de GitHub, Slack y Google se conectan en la ventana de DuckBord y no pasan al panel, que le pide a ella que publique. Eliminar un tablero desde el panel lo pregunta DuckBord en un diálogo del sistema.
+
+Necesita un DuckBord que admita agentes; con uno anterior, la pestaña pide actualizarlo. Si admite agentes pero no el panel, se ve la lista. El servidor MCP está en [DuckBord_MCP](https://github.com/DevKAlpha/DuckBord_MCP), con sus herramientas y su revisión de seguridad.
 
 ### Piloto automático
 
@@ -1029,6 +1033,7 @@ La ventana solo puede llamar a estos comandos. La regla común: envía identific
 | `duckbord_view(board, web, start)`, `duckbord_show(board, web)`                                   | Lee los tableros, o abre DuckBord                                                       | Solo inicia DuckBord con `start`; el tablero es un id                                                                                                        |
 | `duckbord_agents_set(on)`                                                                         | Añade o quita el servidor `duckbord` de los agentes y el comando del PATH del usuario   | El programa es siempre el que está junto a la app                                                                                                            |
 | `duckbord_web`, `duckbord_web_set(on)`                                                            | Si se pueden usar los tableros del navegador                                            | Solo tras aceptarlo en el navegador                                                                                                                          |
+| `duckbord_page_show(board, area)`, `duckbord_page_hide`                                           | Muestra DuckBord en el panel, o lo oculta                                               | El tablero es un id; la vista solo carga `duckbord.localhost`, que contesta el DuckBord de este equipo                                                       |
 | `duckbord_card`                                                                                   | La tarjeta que pidió un enlace, una vez                                                 | Solo dos ids, comprobados letra a letra                                                                                                                      |
 | `set_plan_suggestion(on)`                                                                         | Escribe `suggest_on_plan` en `[autopilot]`                                              | Solo `true` o `false`                                                                                                                                        |
 
@@ -1155,6 +1160,7 @@ Una terminal ejecuta lo que se le pide; lo que debe impedir es que algo se ejecu
 - **Instalación.** En Windows el programa queda en una carpeta que solo un administrador puede cambiar.
 - **Piloto automático.** Las reglas se leen en el equipo, sin IA ni internet. Fuera del proyecto, credenciales y comandos destructivos siempre se preguntan. La terminal solo escribe en tu archivo de reglas cuando apruebas una regla o aceptas prepararlo desde un plan, y la ventana nunca nombra archivos: nombra proyectos. Para leer un plan, solo abre un `.md` reciente de la carpeta de planes de Claude Code cuyo nombre acaba como el que muestra el agente.
 - **Extensiones.** La revisión solo lee archivos y nunca cambia la configuración de un agente. Probar un servidor MCP ejecuta su programa, o se conecta a su dirección, solo cuando lo confirmas, y lo detiene al terminar. Buscar vulnerabilidades envía a `api.osv.dev` el nombre, el ecosistema y la versión de cada paquete, solo al pulsar. La ventana nombra cada elemento por un id: los comandos, las direcciones, las claves y las rutas se quedan en el proceso nativo.
+- **DuckBord en el panel.** Es una vista aparte, sin permiso para ningún comando de la app y sin guardar nada en disco. Su dirección (`duckbord.localhost`) no es un puerto: existe solo para esa vista, y a las páginas del navegador del panel se les responde 403. Cada petición va al DuckBord de tu equipo por su canal privado.
 - **DuckBord.** Los agentes no pueden eliminar un tablero ni publicar fuera sin que lo aceptes en DuckBord. Una tarjeta puede contener instrucciones dirigidas al agente: su texto le llega marcado como datos. Un enlace que abre una tarjeta solo lleva dos ids, y lo que se escribe en la terminal espera tu `Enter`. Detalle en el `SECURITY.md` de DuckBord_MCP.
 - **Actualizaciones firmadas.** Solo se instala un archivo con la firma de Terminal_Duck (ed25519). La clave pública va dentro de la aplicación y la dirección que consulta es fija: la configuración no puede cambiarla. Consulta por `https`, solo hacia GitHub, y nunca instala una versión igual o más vieja.
 - **Dependencias.** `cargo audit` y `npm audit` no informan de vulnerabilidades en esta versión, salvo un aviso de `glib` 0.18, que solo se usa en Linux y viene de Tauri (RUSTSEC-2024-0429).
@@ -1286,6 +1292,8 @@ src-tauri/
   src/agent_setup.rs       Encender o apagar el navegador para agentes
   src/code.rs              Archivos que cambian en la carpeta de una terminal
   src/extensions.rs        Extensiones: revisar, probar un servidor MCP, buscar vulnerabilidades
+  src/duckbord.rs          Los tableros de DuckBord en el panel, su interruptor y los enlaces a una tarjeta
+  src/duckbord_page.rs     DuckBord entero en el panel: su vista y las peticiones de su página (Windows)
   capabilities/            Permisos de la vista principal (build.rs lista los comandos)
   tauri.conf.json          Ventana, política de contenido e instaladores
   windows/installer.nsi    Plantilla del instalador de Windows

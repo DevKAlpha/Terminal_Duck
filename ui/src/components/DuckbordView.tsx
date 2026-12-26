@@ -1,20 +1,24 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   duckbordAgentsSet,
   duckbordShow,
   duckbordView,
   duckbordWeb,
   duckbordWebSet,
+  onDuckbordPage,
   type AgentReport,
   type BoardCard,
   type BoardColumn,
   type DuckbordState,
 } from '../ipc';
 import { duckbordProblem, isGone, isUnlinked, setUnlinked, useDuckbord } from '../stores/duckbord';
+import { placeDuckbordPage } from '../stores/duckbordPage';
 import { useTabs } from '../stores/tabs';
 
 /** How often the board on screen is read again: changes of the agents show at once. */
 const READ_EVERY_MS = 2000;
+/** With DuckBord itself on screen only the names in the bar are read here. */
+const READ_NAMES_EVERY_MS = 10_000;
 
 const focusRing =
   'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent';
@@ -23,19 +27,23 @@ const button = `shrink-0 rounded border border-fg/20 px-2 py-1 text-xs hover:bg-
 interface DuckbordViewProps {
   /** The project of the terminal in front, or `null` outside projects. */
   projectId: string | null;
+  /** On Windows DuckBord itself is shown; elsewhere, the list of cards. */
+  windows: boolean;
+  /** Something of the app is over the panel, and the page would be over it. */
+  covered: boolean;
   /** Opens a terminal of the project with its agent ready to work on `card`. */
   onWork: (board: string, card: string, web: boolean) => void;
 }
 
 /**
- * The boards of DuckBord in the side panel: the one linked to the project,
- * live, and the switch that gives them to the agents.
+ * DuckBord in the side panel, at the board linked to the project: the app
+ * itself, or only its cards in a list. And the switches of the agents.
  */
-export function DuckbordView({ projectId, onWork }: DuckbordViewProps) {
+export function DuckbordView({ projectId, windows, covered, onWork }: DuckbordViewProps) {
   const project = useTabs((state) => state.projects.find((item) => item.id === projectId));
   const setBoard = useTabs((state) => state.setProjectBoard);
   const setTracking = useTabs((state) => state.setBoardTracking);
-  const { agents, notice, setNotice } = useDuckbord();
+  const { agents, look, notice, setLook, setNotice } = useDuckbord();
   const link = project?.duckbord ?? null;
   // Outside projects the user can still look at a board; it is not kept.
   const [looking, setLooking] = useState<{ board: string; web: boolean } | null>(null);
@@ -45,9 +53,17 @@ export function DuckbordView({ projectId, onWork }: DuckbordViewProps) {
   const [problem, setProblem] = useState<string | null>(null);
   const [connecting, setConnecting] = useState(false);
   const [opening, setOpening] = useState<'app' | 'web' | null>(null);
+  // Out of the way once the agents have the boards.
+  const [settings, setSettings] = useState(!agents);
+  /** Why DuckBord did not give its page; the list is shown meanwhile. */
+  const [refused, setRefused] = useState<string | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
 
   const board = link?.board ?? looking?.board ?? null;
   const onWeb = link ? (link.web ?? false) : web;
+  // The boards of the browser are in the browser: here, only their cards.
+  const canShowPage = windows && !onWeb;
+  const showsPage = canShowPage && look === 'page' && refused === null;
   // Its GitHub repository says which board it has, while it has none.
   const folder = project && !link ? project.path : null;
   // An answer that arrives late is of another board, or of nobody.
@@ -102,7 +118,9 @@ export function DuckbordView({ projectId, onWork }: DuckbordViewProps) {
     // One question at a time: DuckBord may be waiting for the user.
     const again = async () => {
       if (!document.hidden) await read(false);
-      if (!gone) timer = window.setTimeout(() => void again(), READ_EVERY_MS);
+      const quiet = showsPage && shown.current !== 'null';
+      if (!gone)
+        timer = window.setTimeout(() => void again(), quiet ? READ_NAMES_EVERY_MS : READ_EVERY_MS);
     };
     void again();
     return () => {
@@ -111,8 +129,20 @@ export function DuckbordView({ projectId, onWork }: DuckbordViewProps) {
       asking.current++;
       window.clearTimeout(timer);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `read` only depends on these two
-  }, [board, onWeb]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `read` only depends on the first two
+  }, [board, onWeb, showsPage]);
+
+  useEffect(() => {
+    const stop = onDuckbordPage((news) => {
+      if (news === 'closed') {
+        asking.current++;
+        shown.current = 'null';
+        setState(null);
+      } else if ('refused' in news) setRefused(duckbordProblem(news.refused));
+      else setSaved(news.saved);
+    });
+    return () => void stop.then((unlisten) => unlisten());
+  }, []);
 
   const connect = async () => {
     setConnecting(true);
@@ -139,32 +169,11 @@ export function DuckbordView({ projectId, onWork }: DuckbordViewProps) {
   const current = state?.board ?? null;
   return (
     <div className="flex min-h-0 flex-1 flex-col text-sm">
-      <Switches
-        webAllowed={webAllowed}
-        onWebAllowed={(on) => {
-          setWebAllowed(on);
-          if (!on) setWeb(false);
-        }}
-      />
-      {notice && (
-        <div role="status" className="shrink-0 border-b border-fg/10 px-3 py-2 text-xs">
-          {notice}{' '}
-          <button
-            type="button"
-            onClick={() => setNotice(null)}
-            className={`underline ${focusRing}`}
-          >
-            Entendido
-          </button>
-        </div>
-      )}
-
-      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-fg/10 px-3 py-2">
-        <label className="flex min-w-0 flex-1 items-center gap-2">
-          <span className="shrink-0 text-xs text-fg/60">
-            {project ? `Tablero de ${project.name}` : 'Tablero'}
-          </span>
+      <div className="flex shrink-0 items-center gap-2 border-b border-fg/10 px-3 py-1.5">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           <select
+            aria-label={project ? `Tablero de ${project.name}` : 'Tablero'}
+            title={project ? `Tablero de ${project.name}` : undefined}
             value={board ?? ''}
             disabled={!state}
             onChange={(event) => choose(event.target.value)}
@@ -181,7 +190,53 @@ export function DuckbordView({ projectId, onWork }: DuckbordViewProps) {
               </option>
             ))}
           </select>
-        </label>
+        </div>
+        {canShowPage && (
+          <div role="group" aria-label="Cómo se ve" className="flex shrink-0">
+            {(['page', 'list'] as const).map((each) => {
+              const on = (each === 'page') === showsPage;
+              return (
+                <button
+                  key={each}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => {
+                    setRefused(null);
+                    setLook(each);
+                  }}
+                  className={`h-7 border border-fg/15 px-2 text-xs first:rounded-l last:-ml-px last:rounded-r ${
+                    on ? 'bg-fg/15 text-fg' : 'text-fg/60 hover:bg-fg/10'
+                  } ${focusRing}`}
+                >
+                  {each === 'page' ? 'Tablero' : 'Lista'}
+                </button>
+              );
+            })}
+          </div>
+        )}
+        <button
+          type="button"
+          aria-expanded={settings}
+          onClick={() => setSettings(!settings)}
+          className={`h-7 shrink-0 rounded border border-fg/15 px-2 text-xs ${
+            settings ? 'bg-fg/15 text-fg' : 'text-fg/60 hover:bg-fg/10'
+          } ${focusRing}`}
+        >
+          Ajustes
+        </button>
+      </div>
+
+      <div
+        hidden={!settings}
+        className="max-h-[60%] shrink-0 space-y-3 overflow-y-auto border-b border-fg/10 px-3 py-2"
+      >
+        <Switches
+          webAllowed={webAllowed}
+          onWebAllowed={(on) => {
+            setWebAllowed(on);
+            if (!on) setWeb(false);
+          }}
+        />
         {webAllowed && !link && (
           <button type="button" className={button} onClick={() => setWeb(!web)}>
             {web ? 'Ver los de la app' : 'Ver los de la web'}
@@ -217,9 +272,11 @@ export function DuckbordView({ projectId, onWork }: DuckbordViewProps) {
         )}
       </div>
 
-      {problem && (
+      {notice && <Notice text={notice} onClose={() => setNotice(null)} />}
+      {saved && <Notice text={`Guardado en ${saved}`} onClose={() => setSaved(null)} />}
+      {(problem ?? refused) && (
         <p role="alert" className="shrink-0 border-b border-fg/10 px-3 py-2 text-xs select-text">
-          {problem}
+          {problem ?? refused}
         </p>
       )}
 
@@ -238,6 +295,12 @@ export function DuckbordView({ projectId, onWork }: DuckbordViewProps) {
             {!onWeb && <p className="text-xs">Se inicia sin ventana y se cierra solo.</p>}
           </div>
         </div>
+      ) : showsPage ? (
+        <Page
+          board={state.board?.id ?? null}
+          covered={covered}
+          onFail={(error) => setRefused(duckbordProblem(error))}
+        />
       ) : current ? (
         <div className="min-h-0 flex-1 overflow-y-auto pb-3">
           {current.columns.map((column, index) => (
@@ -255,6 +318,53 @@ export function DuckbordView({ projectId, onWork }: DuckbordViewProps) {
             : 'Elige un tablero para verlo aquí. Para enlazarlo, abre antes un proyecto.'}
         </p>
       )}
+    </div>
+  );
+}
+
+/** The room for DuckBord itself: a web view of its own, laid over it by the app. */
+function Page(props: { board: string | null; covered: boolean; onFail: (error: string) => void }) {
+  const { board, covered } = props;
+  const room = useRef<HTMLDivElement>(null);
+  const fail = useRef(props.onFail);
+  useEffect(() => {
+    fail.current = props.onFail;
+  });
+
+  useLayoutEffect(() => {
+    const element = room.current;
+    if (!element || covered) return;
+    const place = () => {
+      const { left: x, top: y, width, height } = element.getBoundingClientRect();
+      void placeDuckbordPage({ board, area: { x, y, width, height } }, (error) =>
+        fail.current(error),
+      );
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(element);
+    window.addEventListener('resize', place);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', place);
+      void placeDuckbordPage(null);
+    };
+  }, [board, covered]);
+
+  return (
+    <div ref={room} className="grid min-h-0 flex-1 place-items-center text-xs text-fg/50">
+      Abriendo DuckBord…
+    </div>
+  );
+}
+
+function Notice({ text, onClose }: { text: string; onClose: () => void }) {
+  return (
+    <div role="status" className="shrink-0 border-b border-fg/10 px-3 py-2 text-xs select-text">
+      {text}{' '}
+      <button type="button" onClick={onClose} className={`underline ${focusRing}`}>
+        Entendido
+      </button>
     </div>
   );
 }
@@ -282,7 +392,7 @@ function Switches({
   };
 
   return (
-    <div className="shrink-0 space-y-2 border-b border-fg/10 px-3 py-2">
+    <div className="space-y-2">
       <Switch
         label="Agentes y otras terminales"
         about="Claude Code, Codex, Gemini CLI, OpenCode y Copilot CLI usan tus tableros, y el comando «duckbord» funciona en cualquier terminal. Eliminar un tablero siempre te lo pregunta DuckBord, con una copia hecha antes."

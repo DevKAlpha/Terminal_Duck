@@ -158,17 +158,47 @@ impl Desktop {
         {
             return true;
         }
-        let found = paths::duckbord()
-            .and_then(|data| door(&data).ok()?)
-            .and_then(|(address, key)| {
-                Conversation::start(connect(&address).ok()?, key, agent).ok()
-            });
+        let found = Self::already_open(agent);
         let open = found.is_some();
         self.kept
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .extend(found);
         open
+    }
+
+    /// One request of DuckBord's page, which Terminal_Duck draws in its window:
+    /// `None` when DuckBord is closed. It is never started for this: the page
+    /// asks all the time, and the person may have closed DuckBord on purpose.
+    pub fn page(&self, agent: &str, request: &Value) -> Option<Answer> {
+        loop {
+            let kept = self.kept.lock().unwrap_or_else(|e| e.into_inner()).pop();
+            let reused = kept.is_some();
+            let mut conversation = kept.or_else(|| Self::already_open(agent))?;
+            match conversation.call(Kind::Page, "page", request, CALL) {
+                Ok(answer) => {
+                    self.keep(conversation);
+                    return Some(answer);
+                }
+                Err(Lost::NotSent) if reused => {}
+                Err(Lost::NotSent | Lost::Unknown) => return None,
+                Err(Lost::Late) => return Some(Answer::failed(LATE)),
+            }
+        }
+    }
+
+    /// A new conversation with DuckBord, if it is open.
+    fn already_open(agent: &str) -> Option<Conversation> {
+        let (address, key) = door(&paths::duckbord()?).ok()??;
+        Conversation::start(connect(&address).ok()?, key, agent).ok()
+    }
+
+    /// Keeps a conversation for the next calls.
+    fn keep(&self, conversation: Conversation) {
+        let mut kept = self.kept.lock().unwrap_or_else(|e| e.into_inner());
+        if kept.len() < KEPT {
+            kept.push(conversation);
+        }
     }
 
     /// A conversation with the open DuckBord, starting it if it is closed.
@@ -216,10 +246,7 @@ impl Desktop {
             };
             match conversation.call(kind, name, args, CALL) {
                 Ok(answer) => {
-                    let mut kept = self.kept.lock().unwrap_or_else(|e| e.into_inner());
-                    if kept.len() < KEPT {
-                        kept.push(conversation);
-                    }
+                    self.keep(conversation);
                     return answer;
                 }
                 // One kept from before, and DuckBord closed since: once more.
