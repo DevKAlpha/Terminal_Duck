@@ -103,8 +103,10 @@ La terminal se actualiza sola a partir de los releases de este repositorio: no h
 3. Cuando está lista, aparece arriba a la derecha, junto al botón de la vista dividida, un icono con un punto azul.
 4. Desde ese icono puedes instalarla ya o dejarla para luego. «Instalar ahora» cierra las terminales abiertas y vuelve a abrir la aplicación con tus proyectos.
 5. Si no haces nada, se instala sola al cerrar la terminal: la próxima vez que la abras ya es la versión nueva.
+6. La primera vez que abres la versión nueva, la ventana «Novedades» explica cada añadido, cambio y corrección, y lo que debes saber si vienes de la anterior.
 
 - Tu configuración, tus proyectos y tu historial no se tocan.
+- «Novedades» viene dentro de la app, con las notas de la versión instalada: no necesita internet. Sale una sola vez por versión, y nunca la primera vez que abres la app en un equipo. «Novedades», en el pie de la guía (`?`), la vuelve a abrir con todas las versiones desde la 0.3A, y «Más en la ayuda» lleva de cada cambio a su tema de la guía.
 - En Windows el instalador pide permiso de administrador, porque el programa está en una carpeta que solo un administrador puede cambiar. En Linux, con `.deb` o `.rpm`, pide tu contraseña con la ventana del sistema; el AppImage se sustituye sin pedir nada.
 - Solo cuenta el release marcado como «Latest». Un borrador o un pre-release no le llega a nadie.
 - La 0.1A no trae el actualizador: desde ella, la versión siguiente se instala a mano una vez.
@@ -132,6 +134,7 @@ La terminal se actualiza sola a partir de los releases de este repositorio: no h
 - **Cinema Duck:** una terminal en otro equipo por SSH, con tus equipos de `~/.ssh/config` en un menú. Su icono es la pantalla de un cine.
 - **Ayuda a mano:** atajos de teclado para todo, y todos se pueden cambiar (`F1` los muestra), y una guía dentro de la app (botón `?`), con los comandos de tus skills y tus servidores MCP.
 - **Registro y fallos:** la terminal anota sus fallos y lo que va lento, y un punto rojo en `?` avisa de los nuevos. Desde la guía la compruebas con un clic y preparas un issue en GitHub con el informe.
+- **Novedades:** al abrir una versión nueva, una ventana explica cada añadido, cambio y corrección, con sus atajos y sus líneas de configuración.
 - **Tu shell:** la primera vez, la terminal pregunta qué shell abrir por defecto. «Shell por defecto», en la barra lateral, lo cambia.
 
 ### Para trabajar con agentes de IA
@@ -995,7 +998,7 @@ La ventana solo puede llamar a estos comandos. La regla común: envía identific
 | `open_folder(id)`                                                                                 | Abre en el explorador la carpeta donde trabaja el agente de la sesión, o la de su shell | Solo carpetas que existen; nunca un archivo                                                                                                                  |
 | `paths_exist`, `reveal_path`                                                                      | Enlaces de rutas impresas                                                               | Las reglas de `local_path`                                                                                                                                   |
 | `image_preview`                                                                                   | Los bytes de una imagen nombrada en la terminal, para su miniatura                      | Las reglas de `local_path`; solo PNG, JPG, WebP o GIF (nunca SVG), hasta 25 MB                                                                               |
-| `get_config`, `open_config_file`                                                                  | La configuración y su archivo                                                           |                                                                                                                                                              |
+| `get_config`, `open_config_file`, `first_run`                                                     | La configuración y su archivo; si la app se abre por primera vez en este equipo         |                                                                                                                                                              |
 | `list_templates`, `apply_template(id)`                                                            | Plantillas de aspecto                                                                   | Copia antes el archivo como `config.backup.toml`                                                                                                             |
 | `read_background`                                                                                 | Los bytes de la imagen de fondo                                                         | Solo el archivo de tu configuración: PNG, JPG, WebP o GIF, hasta 25 MB                                                                                       |
 | `load_workspace`, `save_workspace`, `pick_folder`                                                 | Proyectos guardados y diálogo de carpeta del sistema                                    |                                                                                                                                                              |
@@ -1056,7 +1059,7 @@ Un archivo TOML legible. Todas las claves son opcionales: la que falta toma su v
 | `[input] suggestions`                                        | `true`                                | Sugerencia en gris tras el cursor                                                                                                |
 | `[input] hints`                                              | `true`                                | Línea de ayuda bajo la terminal                                                                                                  |
 | `[input] history_size`                                       | `1000`                                | Comandos recordados. `0` no recuerda ninguno                                                                                     |
-| `[input] select_with`                                        | `ctrl`                                | Tecla que, con las flechas, selecciona texto del comando: `ctrl` o `shift`                                                       |
+| `[input] select_with`                                        | `shift`                               | Tecla que, con las flechas, selecciona texto del comando: `shift` o `ctrl`                                                       |
 | `[updates] check`                                            | `true`                                | Busca versiones nuevas en GitHub al abrir y cada 6 horas                                                                         |
 | `[notifications] sound`, `volume`, `badge`, `system`, `done` | `true`, `0.5`, `true`, `true`, `true` | El patito, los números y el aviso del sistema cuando un agente espera tu respuesta; con `done`, también cuando termina, con «:D» |
 | `[autopilot] suggest_on_plan`                                | `true`                                | Al planear con Claude Code, ofrecer las reglas del piloto sacadas del plan                                                       |
@@ -1090,7 +1093,7 @@ Si tu archivo conserva, sin tocar, las líneas de tema o de fuente que escribió
 | `autopilot.json`              | JSON     | Qué archivo de reglas usa cada proyecto                                                                                                                                                                                       |
 | `autopilot/*.md`              | Markdown | Los archivos de reglas de ejemplo que creas desde la terminal                                                                                                                                                                 |
 
-Los datos están en la carpeta local del equipo, no en la que se sincroniza con la cuenta: el historial puede contener lo que el filtro no vio. El ancho de la barra lateral, el reparto de la vista dividida, si la barra está oculta, el ancho del panel lateral, si está abierto, si «Agentes» está encendido y si al cerrar se pregunta por las rutas se guardan en el almacenamiento de la ventana. El navegador del panel no guarda nada: su perfil es privado. Fuera de estas carpetas, solo se escribe la entrada `terminal-duck-browser` en la configuración de cada agente, al encender o apagar «Agentes».
+Los datos están en la carpeta local del equipo, no en la que se sincroniza con la cuenta: el historial puede contener lo que el filtro no vio. El ancho de la barra lateral, el reparto de la vista dividida, si la barra está oculta, el ancho del panel lateral, si está abierto, si «Agentes» está encendido, si al cerrar se pregunta por las rutas y la última versión cuyas novedades viste se guardan en el almacenamiento de la ventana. El navegador del panel no guarda nada: su perfil es privado. Fuera de estas carpetas, solo se escribe la entrada `terminal-duck-browser` en la configuración de cada agente, al encender o apagar «Agentes».
 
 #### La interfaz por dentro
 
@@ -1122,6 +1125,7 @@ Los datos están en la carpeta local del equipo, no en la que se sincroniza con 
 | `stores/update`, `components/UpdateButton`                                           | La versión nueva lista para instalar, su icono con punto azul y la versión dicha con letra (0.3.0 es 0.3A)                                                                      |
 | `stores/extensions`, `components/ExtensionsView`                                     | La pestaña «Extensiones»: lo instalado de terceros, qué dice cada aviso y el resultado de probar un servidor o de buscar vulnerabilidades                                       |
 | `stores/helpTopics`, `agentCommands`, `components/HelpPanel`, `HelpCommands`         | La guía del botón `?`: temas, sus atajos, el alcance de la terminal y los comandos de skills y MCP de cada agente, con los de este equipo                                       |
+| `stores/releaseNotes`, `stores/news`, `components/NewsPanel`                         | «Novedades»: lo que trae cada versión, escrito a mano junto al código, qué versiones no has visto y la ventana que las cuenta, dibujada como los menús                          |
 | `stores/diagnostics`, `components/HelpLog`                                           | «Registro y fallos»: el historial, «Comprobar ahora», el informe y el issue, y el punto rojo de `?`                                                                             |
 | `ipcWatch`, `watchErrors`, `components/ErrorBoundary`                                | Qué llamadas al proceso nativo se anotan (las que fallan sin que fallar sea una respuesta, y las de más de un segundo), los errores que nada capturó y la pantalla «Algo falló» |
 | `components/ShellPicker`                                                             | La pregunta del primer arranque: qué shell abrir por defecto                                                                                                                    |
@@ -1219,9 +1223,11 @@ cargo test --workspace
 
 `npm run build` va antes que los comandos de `cargo`: la app Rust incluye `ui/dist` al compilar.
 
+**Una versión nueva** trae sus novedades: una entrada al principio de `ui/src/stores/releaseNotes.ts`, con cada añadido, cambio y corrección explicado para quien usa la app, y lo que debe saber quien viene de la anterior. Una prueba falla si la versión de `src-tauri/tauri.conf.json` no tiene la suya.
+
 ### Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 506 de la interfaz (Vitest) y 334 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 520 de la interfaz (Vitest) y 334 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
 - **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas y los conjuntos, el rótulo, lo que pliegan los agentes y los fotogramas de los patitos.
