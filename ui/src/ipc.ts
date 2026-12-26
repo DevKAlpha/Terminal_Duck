@@ -218,6 +218,9 @@ export const listPrograms = (shellId: string) =>
 
 export const getConfig = () => invoke<Config>('get_config');
 
+/** Whether the app opens for the first time on this machine, not after an update. */
+export const firstRun = () => invoke<boolean>('first_run');
+
 /** A ready-made look the user can apply: colours, font and cursor. */
 export interface Template {
   id: string;
