@@ -88,6 +88,7 @@ fn main() {
             commands::list_programs,
             commands::ssh_status,
             commands::get_config,
+            commands::first_run,
             commands::open_config_file,
             commands::list_templates,
             commands::apply_template,

@@ -113,6 +113,13 @@ pub fn get_config(state: State<'_, AppState>) -> Config {
     state.config()
 }
 
+/// Whether the app opens for the first time on this machine, rather than
+/// after an update: the window tells what is new only after an update.
+#[tauri::command]
+pub fn first_run(state: State<'_, AppState>) -> bool {
+    state.first_run
+}
+
 /// The ready-made looks the user can apply, each with what it looks like.
 #[tauri::command]
 pub fn list_templates() -> Vec<OfferedTemplate> {
