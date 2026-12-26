@@ -24,9 +24,15 @@ const LINGER = 900;
  * Dragging it goes through the history, a click above or below it moves a
  * screen, and the wheel over it scrolls as it does over the text. A program
  * that takes the whole screen (an editor, a pager) has no history to show:
- * there is no thumb, and the strip lets the pointer through.
+ * there is no thumb, and the strip lets the pointer through. The blank rows
+ * kept under the screen (`hidden`, see agentHole) are not part of the
+ * history: with them out of sight, the screen is at the bottom.
  */
-export function attachScrollbar(term: Terminal, host: HTMLElement): IDisposable {
+export function attachScrollbar(
+  term: Terminal,
+  host: HTMLElement,
+  hidden: () => number = () => 0,
+): IDisposable {
   const track = document.createElement('div');
   track.className = 'term-track';
   track.setAttribute('aria-hidden', 'true');
@@ -45,7 +51,7 @@ export function attachScrollbar(term: Terminal, host: HTMLElement): IDisposable 
 
   const linesOf = (): Lines => {
     const buffer = term.buffer.active;
-    return { rows: term.rows, length: buffer.length, top: buffer.viewportY };
+    return { rows: term.rows, length: buffer.length - hidden(), top: buffer.viewportY };
   };
   // Only the proportions count: a line is its share of the strip.
   const lineHeight = () => track.clientHeight / Math.max(1, term.rows);

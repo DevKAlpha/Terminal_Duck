@@ -18,6 +18,7 @@ mod browser;
 mod cdp;
 mod code;
 mod commands;
+mod diagnostics;
 mod duckbord;
 #[cfg_attr(not(windows), path = "duckbord_page_other.rs")]
 mod duckbord_page;
@@ -66,6 +67,9 @@ fn main() {
         std::env::remove_var(name);
     }
 
+    // First, so that what fails while the rest loads is written down.
+    diagnostics::init();
+
     let builder = tauri::Builder::default();
     #[cfg(windows)]
     let builder = builder
@@ -84,11 +88,10 @@ fn main() {
         .manage(duckbord_page::Page::default())
         .manage(extensions::Extensions::default())
         .setup(|app| {
+            use tauri::Manager;
             #[cfg(windows)]
-            {
-                use tauri::Manager;
-                app.manage(bridge::Bridge::default());
-            }
+            app.manage(bridge::Bridge::default());
+            diagnostics::attach(app.handle(), &app.state::<state::AppState>().config());
             state::watch_config(app.handle());
             // Pictures pasted days ago are private data nobody needs any more.
             commands::sweep_pasted_pictures();
@@ -103,6 +106,7 @@ fn main() {
             commands::list_programs,
             commands::ssh_status,
             commands::get_config,
+            commands::first_run,
             commands::open_config_file,
             commands::list_templates,
             commands::apply_template,
@@ -166,6 +170,15 @@ fn main() {
             extensions::extensions_probe,
             extensions::extensions_vulns,
             extensions::extensions_reveal,
+            diagnostics::diag_record,
+            diagnostics::diag_ready,
+            diagnostics::diag_faults,
+            diagnostics::diag_seen,
+            diagnostics::diag_clear,
+            diagnostics::diag_check,
+            diagnostics::diag_report,
+            diagnostics::diag_issue,
+            diagnostics::diag_reveal,
         ])
         .build(tauri::generate_context!())
         .expect("the application failed to start");
@@ -173,8 +186,13 @@ fn main() {
     app.run(|handle, event| {
         // A new version the user did not install from its icon goes in as
         // the app closes: the next start is the new version.
-        if let RunEvent::Exit = event {
-            updates::install_on_exit(handle);
+        match event {
+            RunEvent::ExitRequested { .. } => diagnostics::exiting(),
+            RunEvent::Exit => {
+                diagnostics::exiting();
+                updates::install_on_exit(handle);
+            }
+            _ => {}
         }
     });
 }

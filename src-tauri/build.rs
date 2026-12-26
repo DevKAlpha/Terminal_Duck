@@ -72,6 +72,16 @@ const COMMANDS: &[&str] = &[
     "extensions_probe",
     "extensions_vulns",
     "extensions_reveal",
+    "diag_record",
+    "diag_ready",
+    "diag_faults",
+    "diag_seen",
+    "diag_clear",
+    "diag_check",
+    "diag_report",
+    "diag_issue",
+    "diag_reveal",
+    "first_run",
 ];
 
 fn main() {

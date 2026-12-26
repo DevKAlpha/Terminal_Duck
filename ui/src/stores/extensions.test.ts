@@ -27,6 +27,7 @@ function item(overrides: Partial<Installed> = {}): Installed {
     file: '~/.claude.json',
     warnings: [],
     can_probe: true,
+    invoke: null,
     ...overrides,
   };
 }

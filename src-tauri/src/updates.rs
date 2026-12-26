@@ -75,9 +75,8 @@ pub fn start(app: &AppHandle) {
         loop {
             // A failed look (no network, no release with updates yet) is
             // silent: the next one may work.
-            if let Err(error) = tauri::async_runtime::block_on(look(&app)) {
-                eprintln!("no update: {error}");
-            }
+            let looked = tauri::async_runtime::block_on(look(&app));
+            crate::diagnostics::update_looked(looked.map_err(|error| error.to_string()));
             std::thread::sleep(CHECK_EVERY);
         }
     });
@@ -112,9 +111,14 @@ pub fn install_now(app: &AppHandle) -> Result<(), String> {
         return Err("no new version is ready".into());
     };
     let update = ready.update.restart_after_install(true);
-    update
-        .install(&ready.bytes)
-        .map_err(|error| error.to_string())?;
+    update.install(&ready.bytes).map_err(|error| {
+        crate::diagnostics::error(
+            "update",
+            "not_installed",
+            format!("La versión nueva no se instaló: {error}"),
+        );
+        error.to_string()
+    })?;
     // Linux: the new version is in place; start it.
     app.restart();
 }
@@ -127,6 +131,10 @@ pub fn install_on_exit(app: &AppHandle) {
     };
     let update = ready.update.restart_after_install(false);
     if let Err(error) = update.install(&ready.bytes) {
-        eprintln!("the update was not installed: {error}");
+        crate::diagnostics::error(
+            "update",
+            "not_installed",
+            format!("La versión nueva no se instaló al cerrar: {error}"),
+        );
     }
 }

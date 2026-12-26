@@ -2,6 +2,7 @@
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
+use std::time::Instant;
 
 use serde::{Deserialize, Serialize};
 use tauri::ipc::{Channel, InvokeResponseBody, Response};
@@ -15,6 +16,7 @@ use term_pty::{PtySession, SpawnOptions};
 use term_shell::{CwdScanner, Os, ShellProfile};
 use term_tools::{AgentStatus, Need, SshStatus, ToolStatus};
 
+use crate::diagnostics;
 use crate::state::{AppState, Whereabouts};
 
 /// Image types the background accepts. The file is handed to the web view,
@@ -117,6 +119,13 @@ fn with_folder(path: OsString, folder: Option<&Path>) -> OsString {
 #[tauri::command]
 pub fn get_config(state: State<'_, AppState>) -> Config {
     state.config()
+}
+
+/// Whether the app opens for the first time on this machine, rather than
+/// after an update: the window tells what is new only after an update.
+#[tauri::command]
+pub fn first_run(state: State<'_, AppState>) -> bool {
+    state.first_run
 }
 
 /// The ready-made looks the user can apply, each with what it looks like.
@@ -534,6 +543,8 @@ pub fn pty_spawn(
         .map(Path::to_path_buf);
     let mut scanner = CwdScanner::default();
 
+    let shell_name = shell.name.clone();
+    diagnostics::terminal_opening(id, &shell_name);
     let options = SpawnOptions {
         program: shell.program.clone(),
         args,
@@ -542,6 +553,7 @@ pub fn pty_spawn(
         cols,
         rows,
     };
+    let spawn_started = Instant::now();
     let spawned = PtySession::spawn(
         options,
         move |bytes| {
@@ -569,9 +581,12 @@ pub fn pty_spawn(
             let _ = on_data.send(InvokeResponseBody::Raw(bytes.to_vec()));
         },
         move |code| {
+            diagnostics::terminal_exited(id, code);
             let _ = on_exit.send(code);
         },
     );
+    let failure = spawned.as_ref().err().map(ToString::to_string);
+    diagnostics::terminal_opened(id, &shell_name, spawn_started.elapsed(), failure.as_deref());
     let session = match spawned {
         Ok(session) => session,
         Err(error) => {
@@ -786,6 +801,8 @@ pub fn pty_resize(state: State<'_, AppState>, id: u32, cols: u16, rows: u16) -> 
 /// shell exited by itself, so this is the only place sessions are freed.
 #[tauri::command]
 pub fn pty_kill(state: State<'_, AppState>, id: u32) {
+    // Closed by the user: how its shell ends now is not a fault.
+    diagnostics::terminal_closing(id);
     // Dropping the session kills the process and closes the pseudo-terminal.
     state.sessions().remove(&id);
     state.places.forget(id);

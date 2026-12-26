@@ -3,6 +3,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import { CloseDialog } from './components/CloseDialog';
 import { Divider } from './components/Divider';
 import { HelpPanel } from './components/HelpPanel';
+import { NewsPanel } from './components/NewsPanel';
 import { ShortcutsPanel } from './components/ShortcutsPanel';
 import { SidePanel } from './components/SidePanel';
 import { Sidebar } from './components/Sidebar';
@@ -70,6 +71,8 @@ import { runPaneAction } from './stores/paneActions';
 import { installTool } from './stores/install';
 import { needsOf, useTools } from './stores/tools';
 import { displayVersion, useUpdate } from './stores/update';
+import { useDiagnostics } from './stores/diagnostics';
+import { useNews } from './stores/news';
 import { useAttention } from './stores/attention';
 import { setAttention } from './ipc';
 import { PANEL_STEP, PANEL_WIDTH, useSidePanel } from './stores/sidePanel';
@@ -339,6 +342,7 @@ async function start() {
   });
   void useHistory.getState().load();
   void useUpdate.getState().load();
+  void useDiagnostics.getState().load();
   // The first time, the user says which shell opens by default.
   const { config, shells } = useSettings.getState();
   if (needsShellChoice(config, shells)) useSettings.getState().setShellChoice(true);
@@ -346,6 +350,8 @@ async function start() {
   refreshMachine();
   void onDuckbordCard(() => void takeCard());
   void takeCard();
+  // What the version brings, the first time it opens after an update.
+  void useNews.getState().load();
 }
 
 /** The shell chosen in the first start: it becomes the default and opens. */
@@ -602,6 +608,9 @@ export function App() {
   const setSidePanelWidth = useSidePanel((state) => state.setWidth);
   const toggleSidePanel = useSidePanel((state) => state.toggle);
   const toggleGuide = useSettings((state) => state.toggleGuide);
+  const news = useNews((state) => state.shown);
+  // The topic the guide opens on, when the news sends there.
+  const guideTopic = useSettings((state) => state.guideTopic);
   // The work area, to turn a pointer position into a share of its width.
   const workRef = useRef<HTMLElement>(null);
   const leftShare = `${splitRatio * 100}%`;
@@ -648,6 +657,7 @@ export function App() {
     shownCount.current = { waiting: waitingCount, done: doneCount };
   }, [waitingCount, doneCount]);
   const updateError = useUpdate((state) => state.error);
+  const unseenFaults = useDiagnostics((state) => state.unseen);
   const hideTools = useTools((state) => state.hide);
 
   const menu = useMemo(
@@ -748,6 +758,34 @@ export function App() {
             toggleGuide();
             if (!helpOpen) toggleHelp();
           }}
+          activeId={activeId}
+          onOpenExtensions={() => {
+            toggleGuide();
+            const panel = useSidePanel.getState();
+            panel.setView('extensions');
+            panel.setOpen(true);
+          }}
+          onShowNews={() => {
+            toggleGuide();
+            useNews.getState().openAll();
+          }}
+          initialTopic={guideTopic}
+        />
+      )}
+      {news && (
+        <NewsPanel
+          releases={news}
+          onClose={() => {
+            useNews.getState().close();
+            // Once the window is gone: while it is up, it keeps the keyboard.
+            setTimeout(focusTerminal, 0);
+          }}
+          onOpenTopic={(topicId) => {
+            useNews.getState().close();
+            useSettings.getState().openGuideAt(topicId);
+          }}
+          fontFamily={config?.font.family}
+          fontSize={config?.font.size}
         />
       )}
       {closing && (
@@ -852,6 +890,7 @@ export function App() {
           onToggleSplit={toggleSplit}
           guideOpen={guideOpen}
           onToggleGuide={toggleGuide}
+          unseenFaults={unseenFaults}
           sidePanelOpen={sidePanelOpen}
           onToggleSidePanel={toggleSidePanel}
           onMenuDone={focusTerminal}
@@ -1027,7 +1066,7 @@ export function App() {
       <SidePanel
         onWork={workOnCard}
         activeId={activeId}
-        covered={guideOpen || helpOpen || closing !== null}
+        covered={guideOpen || helpOpen || news !== null || closing !== null}
         fontFamily={config?.font.family}
         fontSize={config?.font.size}
       />

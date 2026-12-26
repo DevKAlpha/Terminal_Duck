@@ -157,7 +157,7 @@ export function ExtensionsView({ projectId, session }: ScanTarget) {
               onlyLook={onlyLook}
             />
             <Section
-              title="Plugins, skills y hooks"
+              title="Plugins, skills, comandos y hooks"
               about="Lo que añade instrucciones, comandos o servidores a tus agentes."
               items={report.plugins}
               vulns={vulns}
@@ -335,6 +335,11 @@ function ItemRow({ item, vulns }: { item: Installed; vulns: VulnReport | null })
           title={item.detail}
         >
           {item.detail}
+        </p>
+      )}
+      {item.invoke && (
+        <p className="mt-0.5 truncate text-xs text-fg/70 select-text">
+          Se usa con <code className="font-mono text-fg/90">{item.invoke}</code>
         </p>
       )}
       {(item.via || item.source) && (

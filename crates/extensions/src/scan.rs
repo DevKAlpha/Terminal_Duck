@@ -216,6 +216,35 @@ fn subfolders(dir: &Path) -> Vec<PathBuf> {
     found
 }
 
+/// The files ending in `.{ext}` in `dir`, by name, and in its folders down
+/// to `depth` more levels. Hidden files and folders are left out.
+fn command_files(dir: &Path, ext: &str, depth: usize, found: &mut Vec<PathBuf>) {
+    let mut entries: Vec<PathBuf> = fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| {
+            path.file_name()
+                .is_some_and(|name| !name.to_string_lossy().starts_with('.'))
+        })
+        .collect();
+    entries.sort();
+    for path in entries {
+        if path.is_dir() {
+            if depth > 0 {
+                command_files(&path, ext, depth - 1, found);
+            }
+        } else if path
+            .extension()
+            .is_some_and(|found| found.eq_ignore_ascii_case(ext))
+            && path.is_file()
+        {
+            found.push(path);
+        }
+    }
+}
+
 fn same_folder(a: &str, b: &Path) -> bool {
     let form = |path: &str| {
         path.replace('\\', "/")
@@ -452,12 +481,18 @@ impl Walk<'_> {
             item.agent = Some(agent);
             item.via = via.clone();
             item.file = Some(self.label(&file));
+            item.invoke = skills::skill_invocation(
+                agent,
+                &item.name,
+                via.as_deref(),
+                head.as_ref().and_then(|head| head.user_invocable),
+            );
             match &head {
                 Some(head) => {
                     item.detail = head
                         .description
                         .as_ref()
-                        .map(|text| text.chars().take(240).collect());
+                        .map(|text| skills::clip(text, 240));
                     if skills::allows_commands(&head.allowed_tools) {
                         item.warnings
                             .push(Warning::new(Level::Warning, "skill_allows_commands"));
@@ -474,6 +509,65 @@ impl Walk<'_> {
                     "skill_scripts",
                     scripts.to_string(),
                 ));
+            }
+            self.push(
+                List::Plugins,
+                item,
+                Private {
+                    file: Some(file),
+                    ..Private::default()
+                },
+            );
+        }
+    }
+
+    /// The commands the user calls with a `/`, one file each, in `dir` and
+    /// in its folders: Markdown for Claude Code and OpenCode, TOML for
+    /// Gemini CLI.
+    fn commands_in(
+        &mut self,
+        dir: &Path,
+        agent: &'static str,
+        scope: &'static str,
+        via: Option<String>,
+    ) {
+        let ext = if agent == "gemini" { "toml" } else { "md" };
+        let depth = if agent == "opencode" { 0 } else { 3 };
+        let mut files = Vec::new();
+        command_files(dir, ext, depth, &mut files);
+        for file in files {
+            let Ok(relative) = file.strip_prefix(dir) else {
+                continue;
+            };
+            let relative = relative.to_string_lossy().replace('\\', "/");
+            let Some(text) = self.text(&file) else {
+                continue;
+            };
+            let head = if ext == "md" {
+                skills::skill_head(&text)
+            } else {
+                None
+            };
+            let name = relative
+                .rsplit_once('.')
+                .map_or(relative.as_str(), |(stem, _)| stem)
+                .to_owned();
+            let mut item = Item::new("command", name, scope);
+            item.agent = Some(agent);
+            item.via = via.clone();
+            item.file = Some(self.label(&file));
+            item.invoke = skills::command_invocation(agent, &relative, via.as_deref());
+            item.detail = if ext == "md" {
+                skills::markdown_description(&text)
+            } else {
+                skills::toml_description(&text)
+            };
+            if head
+                .as_ref()
+                .is_some_and(|head| skills::allows_commands(&head.allowed_tools))
+            {
+                item.warnings
+                    .push(Warning::new(Level::Warning, "skill_allows_commands"));
             }
             self.push(
                 List::Plugins,
@@ -578,6 +672,12 @@ impl Walk<'_> {
         if let Some(dir) = self.project_file(".claude/skills") {
             self.skills_in(&dir, "claude", "project", None);
         }
+        if let Some(dir) = places.claude_dir.as_ref().map(|dir| dir.join("commands")) {
+            self.commands_in(&dir, "claude", "user", None);
+        }
+        if let Some(dir) = self.project_file(".claude/commands") {
+            self.commands_in(&dir, "claude", "project", None);
+        }
     }
 
     fn claude_plugins(&mut self, dir: &Path, enabled: &BTreeMap<String, bool>) {
@@ -628,9 +728,7 @@ impl Walk<'_> {
             item.agent = Some("claude");
             item.via = install.marketplace().map(str::to_owned);
             item.version = install.version.clone().or(about.version.clone());
-            item.detail = about
-                .description
-                .map(|text| text.chars().take(240).collect());
+            item.detail = about.description.map(|text| skills::clip(&text, 240));
             item.source = install
                 .marketplace()
                 .and_then(|market| markets.get(market))
@@ -705,6 +803,12 @@ impl Walk<'_> {
             }
             self.skills_in(
                 &path.join("skills"),
+                "claude",
+                "plugin",
+                Some(plugin_name.clone()),
+            );
+            self.commands_in(
+                &path.join("commands"),
                 "claude",
                 "plugin",
                 Some(plugin_name.clone()),
@@ -801,6 +905,17 @@ impl Walk<'_> {
                 );
             }
         }
+        if let Some(dir) = self
+            .places
+            .gemini_dir
+            .as_ref()
+            .map(|dir| dir.join("commands"))
+        {
+            self.commands_in(&dir, "gemini", "user", None);
+        }
+        if let Some(dir) = self.project_file(".gemini/commands") {
+            self.commands_in(&dir, "gemini", "project", None);
+        }
         let Some(dir) = self
             .places
             .gemini_dir
@@ -827,9 +942,7 @@ impl Walk<'_> {
             let mut item = Item::new("extension", &name, "user");
             item.agent = Some("gemini");
             item.version = about.version;
-            item.detail = about
-                .description
-                .map(|text| text.chars().take(240).collect());
+            item.detail = about.description.map(|text| skills::clip(&text, 240));
             item.source = source.describe();
             item.file = Some(self.label(&file));
             item.warnings = source.warnings();
@@ -864,6 +977,12 @@ impl Walk<'_> {
             }
             self.skills_in(
                 &folder.join("skills"),
+                "gemini",
+                "extension",
+                Some(name.clone()),
+            );
+            self.commands_in(
+                &folder.join("commands"),
                 "gemini",
                 "extension",
                 Some(name.clone()),
@@ -969,6 +1088,19 @@ impl Walk<'_> {
                     },
                 );
             }
+        }
+        // Commands: `commands`, or `command` as older versions named it.
+        let mut dirs = Vec::new();
+        if let Some(dir) = &self.places.opencode_dir {
+            dirs.push((dir.join("commands"), "user"));
+            dirs.push((dir.join("command"), "user"));
+        }
+        if let Some(project) = &self.places.project {
+            dirs.push((project.join(".opencode").join("commands"), "project"));
+            dirs.push((project.join(".opencode").join("command"), "project"));
+        }
+        for (dir, scope) in dirs {
+            self.commands_in(&dir, "opencode", scope, None);
         }
     }
 
@@ -1462,7 +1594,9 @@ mod tests {
         let skill = &found.report.plugins[4];
         assert_eq!(skill.via.as_deref(), Some("fmt"));
         assert_eq!(codes(skill), ["skill_allows_commands", "skill_scripts"]);
+        assert_eq!(skill.invoke.as_deref(), Some("/fmt:tidy"));
         assert_eq!(codes(&found.report.plugins[5]), ["bad_manifest"]);
+        assert_eq!(found.report.plugins[5].invoke.as_deref(), Some("/mine"));
 
         let server = &found.report.mcp[0];
         assert_eq!(
@@ -1474,6 +1608,97 @@ mod tests {
         let spec = found.private[&server.id].probe.as_ref().unwrap();
         assert_eq!(spec.cwd.as_deref(), Some(install.as_path()));
         assert_eq!(spec.vars[0].0, "CLAUDE_PLUGIN_ROOT");
+    }
+
+    #[test]
+    fn commands_and_skills_say_how_the_user_calls_them() {
+        let root = tempfile::tempdir().unwrap();
+        let places = places(root.path());
+        let home = places.home.clone().unwrap();
+        let project = places.project.clone().unwrap();
+        let claude = home.join(".claude");
+        write(
+            &claude.join("commands").join("deploy.md"),
+            "---\ndescription: Publica la app\nallowed-tools: Bash(git:*)\n---\nPublica.",
+        );
+        write(
+            &claude
+                .join("commands")
+                .join("frontend")
+                .join("component.md"),
+            "# Crea un componente\n",
+        );
+        write(&claude.join("commands").join("notes.txt"), "no");
+        write(&claude.join("commands").join(".draft.md"), "no");
+        write(
+            &claude.join("skills").join("bg").join("SKILL.md"),
+            "---\nname: bg\nuser-invocable: false\n---\n",
+        );
+        write(
+            &project.join(".claude").join("commands").join("test.md"),
+            "Corre las pruebas",
+        );
+        write(
+            &home
+                .join(".gemini")
+                .join("commands")
+                .join("git")
+                .join("commit.toml"),
+            "description = \"Hace un commit\"\nprompt = \"...\"\n",
+        );
+        let opencode = home.join(".config").join("opencode").join("commands");
+        write(&opencode.join("review.md"), "Revisa");
+        write(&opencode.join("deep").join("x.md"), "No se lee");
+        write(
+            &home
+                .join(".codex")
+                .join("skills")
+                .join("pdf-tools")
+                .join("SKILL.md"),
+            "---\nname: pdf\ndescription: PDF\n---\n",
+        );
+
+        let found = scan(&places, &AppParts::default(), &|_| None);
+        let called: Vec<(&str, &str, Option<&str>, Option<&str>)> = found
+            .report
+            .plugins
+            .iter()
+            .map(|item| {
+                (
+                    item.kind,
+                    item.name.as_str(),
+                    item.invoke.as_deref(),
+                    item.detail.as_deref(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            called,
+            vec![
+                ("skill", "bg", None, None),
+                ("command", "deploy", Some("/deploy"), Some("Publica la app")),
+                (
+                    "command",
+                    "frontend/component",
+                    Some("/frontend:component"),
+                    Some("Crea un componente")
+                ),
+                ("command", "test", Some("/test"), Some("Corre las pruebas")),
+                ("skill", "pdf", Some("$pdf"), Some("PDF")),
+                (
+                    "command",
+                    "git/commit",
+                    Some("/git:commit"),
+                    Some("Hace un commit")
+                ),
+                ("command", "review", Some("/review"), Some("Revisa")),
+            ]
+        );
+        let deploy = &found.report.plugins[1];
+        assert_eq!((deploy.agent, deploy.scope), (Some("claude"), "user"));
+        assert_eq!(codes(deploy), ["skill_allows_commands"]);
+        assert_eq!(found.report.plugins[3].scope, "project");
+        assert_eq!(found.report.plugins[6].agent, Some("opencode"));
     }
 
     #[test]

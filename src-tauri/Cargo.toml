@@ -38,6 +38,7 @@ tauri-plugin-updater = "2"
 term-browser = { path = "../crates/browser" }
 term-config = { path = "../crates/config" }
 term-context = { path = "../crates/context" }
+term-diagnostics = { path = "../crates/diagnostics" }
 term-duckbord = { path = "../crates/duckbord" }
 term-extensions = { path = "../crates/extensions" }
 term-history = { path = "../crates/history" }
@@ -62,6 +63,7 @@ windows = { version = "0.62", features = [
   "Win32_System_Diagnostics_ToolHelp",
   "Win32_System_IO",
   "Win32_System_Pipes",
+  "Win32_System_Registry",
   "Win32_System_Threading",
   "Win32_UI_WindowsAndMessaging",
 ] }

@@ -89,6 +89,16 @@
     "allow-extensions-scan",
     "allow-extensions-probe",
     "allow-extensions-vulns",
-    "allow-extensions-reveal"
+    "allow-extensions-reveal",
+    "allow-diag-record",
+    "allow-diag-ready",
+    "allow-diag-faults",
+    "allow-diag-seen",
+    "allow-diag-clear",
+    "allow-diag-check",
+    "allow-diag-report",
+    "allow-diag-issue",
+    "allow-diag-reveal",
+    "allow-first-run"
   ]
 }

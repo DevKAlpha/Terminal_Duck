@@ -2,6 +2,9 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { openExternal } from '../ipc';
 import { HELP_TOPICS } from '../stores/helpTopics';
 import { useShortcutKeys } from '../stores/keys';
+import { HelpCommands } from './HelpCommands';
+import { HelpLog } from './HelpLog';
+import { useDiagnostics } from '../stores/diagnostics';
 
 /** The full guide, for what does not fit here. */
 const README = 'https://github.com/DevKAlpha/Terminal_Duck#readme';
@@ -12,16 +15,39 @@ interface HelpPanelProps {
   onClose: () => void;
   /** Opens the list of keyboard shortcuts (F1) in place of this panel. */
   onShowShortcuts: () => void;
+  /** The terminal in use: whose project's skills and commands the guide lists. */
+  activeId: number | null;
+  /** Closes the guide and shows the «Extensiones» tab of the side panel. */
+  onOpenExtensions: () => void;
+  /** Closes the guide and shows what each version brought. */
+  onShowNews: () => void;
+  /** The topic to open on, by id; the first one without it. */
+  initialTopic?: string;
 }
 
 /**
  * The guide of the app, over the window: what it is, what each tool does
  * and how far it goes. Topics on the left, the chosen one on the right.
  * Escape or a click outside closes it; the arrows move between topics.
- * Presentational only: the text comes from `stores/helpTopics`.
+ * The text comes from `stores/helpTopics`; the topic of commands adds what
+ * was found on this machine (`HelpCommands`).
  */
-export function HelpPanel({ version, onClose, onShowShortcuts }: HelpPanelProps) {
-  const [current, setCurrent] = useState(0);
+export function HelpPanel({
+  version,
+  onClose,
+  onShowShortcuts,
+  activeId,
+  onOpenExtensions,
+  onShowNews,
+  initialTopic,
+}: HelpPanelProps) {
+  const [current, setCurrent] = useState(() =>
+    Math.max(
+      0,
+      HELP_TOPICS.findIndex((item) => item.id === initialTopic),
+    ),
+  );
+  const unseenFaults = useDiagnostics((state) => state.unseen);
   const keysOf = useShortcutKeys();
   const listRef = useRef<HTMLDivElement>(null);
   const topic = HELP_TOPICS[current]!;
@@ -65,7 +91,7 @@ export function HelpPanel({ version, onClose, onShowShortcuts }: HelpPanelProps)
         role="dialog"
         aria-modal="true"
         aria-labelledby="help-title"
-        className="flex h-[min(36rem,100%)] w-full max-w-4xl flex-col rounded border border-fg/20 bg-bg text-sm shadow-lg"
+        className="flex h-[min(36rem,calc(100dvh_-_2rem))] w-full max-w-4xl flex-col rounded border border-fg/20 bg-bg text-sm shadow-lg"
       >
         <header className="flex shrink-0 items-center justify-between gap-2 border-b border-fg/10 py-2 pr-2 pl-4">
           <h2 id="help-title" className="font-semibold">
@@ -105,6 +131,11 @@ export function HelpPanel({ version, onClose, onShowShortcuts }: HelpPanelProps)
                 }`}
               >
                 {item.title}
+                {item.id === 'log' && unseenFaults > 0 && (
+                  <span className="ml-1.5 inline-block size-2 rounded-full bg-danger align-middle">
+                    <span className="sr-only">, con fallos nuevos</span>
+                  </span>
+                )}
               </button>
             ))}
           </div>
@@ -129,9 +160,18 @@ export function HelpPanel({ version, onClose, onShowShortcuts }: HelpPanelProps)
                       {item.shortcuts?.map((id) => keysOf(id, true)).join(' / ') ?? item.keys}
                     </kbd>
                   )}
+                  {item.command && (
+                    <code className="shrink-0 rounded border border-fg/20 bg-fg/5 px-1.5 py-0.5 font-mono text-xs whitespace-nowrap">
+                      {item.command}
+                    </code>
+                  )}
                 </li>
               ))}
             </ul>
+            {topic.id === 'commands' && (
+              <HelpCommands activeId={activeId} onOpenExtensions={onOpenExtensions} />
+            )}
+            {topic.id === 'log' && <HelpLog />}
           </article>
         </div>
 
@@ -142,6 +182,13 @@ export function HelpPanel({ version, onClose, onShowShortcuts }: HelpPanelProps)
             className="rounded px-2 py-1 text-fg/80 outline-none hover:bg-fg/10 hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
           >
             Atajos de teclado ({keysOf('help', true)})
+          </button>
+          <button
+            type="button"
+            onClick={onShowNews}
+            className="rounded px-2 py-1 text-fg/80 outline-none hover:bg-fg/10 hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            Novedades
           </button>
           <button
             type="button"

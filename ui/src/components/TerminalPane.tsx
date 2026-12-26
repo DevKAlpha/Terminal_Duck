@@ -93,6 +93,7 @@ import { AutopilotPanel, type PanelState } from './AutopilotPanel';
 import { attachFoldedLinks } from './foldedLinks';
 import { attachPathLinks } from './pathLinks';
 import { attachScrollbar } from './terminalScrollbar';
+import { attachAgentHole } from './agentHole';
 import { attachPromptAssist, type PromptAssist } from './promptAssist';
 import { attachAgentEdit, type AgentEdit } from './agentEdit';
 import { StatusBar } from './StatusBar';
@@ -361,7 +362,11 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     const fit = new FitAddon();
     term.loadAddon(fit);
     term.open(host);
-    const scrollbar = attachScrollbar(term, host);
+    // The black hole an agent leaves under its box when the box gets
+    // shorter: kept under the screen (see agentHole). `running` is read
+    // later, once there is output.
+    const hole = attachAgentHole(term, () => running !== null && programOf(running) in AGENT_NAMES);
+    const scrollbar = attachScrollbar(term, host, hole.hidden);
     // The GPU renderer is loaded while the pane is on screen (see below).
     fit.fit();
     termRef.current = term;
@@ -864,6 +869,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
         running = command;
         agent = null;
         markAgent();
+        hole.reset();
         // What the tab is called while nobody named it.
         useActivity.getState().setCommand(tab.id, command);
         commandWork(showsWorking(command) ? Date.now() : null, installsSomething(command));
@@ -875,6 +881,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
         running = startCommand;
         startCommand = null;
         markAgent();
+        hole.reset();
         useActivity.getState().setCommand(tab.id, started);
         promptSeen = true;
         // Back at the prompt: nothing works any more, command or agent. On
@@ -1156,6 +1163,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       pathLinks.dispose();
       foldedLinks.dispose();
       scrollbar.dispose();
+      hole.dispose();
       actions();
       assist.dispose();
       assistRef.current = null;
