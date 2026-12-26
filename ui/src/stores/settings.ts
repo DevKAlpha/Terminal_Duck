@@ -101,7 +101,11 @@ interface SettingsState {
   toggleHelp: () => void;
   /** Whether the guide of the app (the `?` button) is on screen. */
   guideOpen: boolean;
+  /** The topic the guide opens on, by id; the first one when `undefined`. */
+  guideTopic: string | undefined;
   toggleGuide: () => void;
+  /** Opens the guide on a topic. */
+  openGuideAt: (topic: string) => void;
   /** Makes the text one step larger (`1`) or smaller (`-1`). */
   zoomBy: (step: 1 | -1) => void;
   resetZoom: () => void;
@@ -251,7 +255,9 @@ export const useSettings = create<SettingsState>((set, get) => {
     setShortcutCapture: (on) => set({ shortcutCapture: on }),
 
     guideOpen: false,
-    toggleGuide: () => set((state) => ({ guideOpen: !state.guideOpen })),
+    guideTopic: undefined,
+    toggleGuide: () => set((state) => ({ guideOpen: !state.guideOpen, guideTopic: undefined })),
+    openGuideAt: (topic) => set({ guideOpen: true, guideTopic: topic }),
   };
 });
 

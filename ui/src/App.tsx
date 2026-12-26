@@ -3,6 +3,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import { CloseDialog } from './components/CloseDialog';
 import { Divider } from './components/Divider';
 import { HelpPanel } from './components/HelpPanel';
+import { NewsPanel } from './components/NewsPanel';
 import { ShortcutsPanel } from './components/ShortcutsPanel';
 import { SidePanel } from './components/SidePanel';
 import { Sidebar } from './components/Sidebar';
@@ -61,6 +62,7 @@ import { installTool } from './stores/install';
 import { needsOf, useTools } from './stores/tools';
 import { displayVersion, useUpdate } from './stores/update';
 import { useDiagnostics } from './stores/diagnostics';
+import { useNews } from './stores/news';
 import { useAttention } from './stores/attention';
 import { setAttention } from './ipc';
 import { PANEL_STEP, PANEL_WIDTH, useSidePanel } from './stores/sidePanel';
@@ -275,6 +277,8 @@ async function start() {
   if (needsShellChoice(config, shells)) useSettings.getState().setShellChoice(true);
   else if (!broughtBack) openTab();
   refreshMachine();
+  // What the version brings, the first time it opens after an update.
+  void useNews.getState().load();
 }
 
 /** The shell chosen in the first start: it becomes the default and opens. */
@@ -531,6 +535,9 @@ export function App() {
   const setSidePanelWidth = useSidePanel((state) => state.setWidth);
   const toggleSidePanel = useSidePanel((state) => state.toggle);
   const toggleGuide = useSettings((state) => state.toggleGuide);
+  const news = useNews((state) => state.shown);
+  // The topic the guide opens on, when the news sends there.
+  const guideTopic = useSettings((state) => state.guideTopic);
   // The work area, to turn a pointer position into a share of its width.
   const workRef = useRef<HTMLElement>(null);
   const leftShare = `${splitRatio * 100}%`;
@@ -685,6 +692,26 @@ export function App() {
             panel.setView('extensions');
             panel.setOpen(true);
           }}
+          onShowNews={() => {
+            toggleGuide();
+            useNews.getState().openAll();
+          }}
+          initialTopic={guideTopic}
+        />
+      )}
+      {news && (
+        <NewsPanel
+          releases={news}
+          onClose={() => {
+            useNews.getState().close();
+            focusTerminal();
+          }}
+          onOpenTopic={(topicId) => {
+            useNews.getState().close();
+            useSettings.getState().openGuideAt(topicId);
+          }}
+          fontFamily={config?.font.family}
+          fontSize={config?.font.size}
         />
       )}
       {closing && (
@@ -964,7 +991,7 @@ export function App() {
       )}
       <SidePanel
         activeId={activeId}
-        covered={guideOpen || helpOpen || closing !== null}
+        covered={guideOpen || helpOpen || news !== null || closing !== null}
         fontFamily={config?.font.family}
         fontSize={config?.font.size}
       />

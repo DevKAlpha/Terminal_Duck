@@ -553,6 +553,12 @@ export const HELP_TOPICS: HelpTopic[] = [
       },
       { text: 'Tu configuración, tus proyectos y tu historial no se tocan.' },
       {
+        text: 'La primera vez que abres una versión nueva, la ventana «Novedades» explica cada añadido, cambio y corrección, y lo que debes saber si vienes de la anterior. Viene dentro de la app: no necesita internet.',
+      },
+      {
+        text: '«Novedades», en el pie de esta ayuda, la vuelve a abrir con todas las versiones.',
+      },
+      {
         text: 'Solo cuenta el release marcado como «Latest»: un borrador o un pre-release no le llega a nadie.',
       },
       {

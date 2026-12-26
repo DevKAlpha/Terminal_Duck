@@ -19,6 +19,10 @@ interface HelpPanelProps {
   activeId: number | null;
   /** Closes the guide and shows the «Extensiones» tab of the side panel. */
   onOpenExtensions: () => void;
+  /** Closes the guide and shows what each version brought. */
+  onShowNews: () => void;
+  /** The topic to open on, by id; the first one without it. */
+  initialTopic?: string;
 }
 
 /**
@@ -34,8 +38,15 @@ export function HelpPanel({
   onShowShortcuts,
   activeId,
   onOpenExtensions,
+  onShowNews,
+  initialTopic,
 }: HelpPanelProps) {
-  const [current, setCurrent] = useState(0);
+  const [current, setCurrent] = useState(() =>
+    Math.max(
+      0,
+      HELP_TOPICS.findIndex((item) => item.id === initialTopic),
+    ),
+  );
   const unseenFaults = useDiagnostics((state) => state.unseen);
   const keysOf = useShortcutKeys();
   const listRef = useRef<HTMLDivElement>(null);
@@ -171,6 +182,13 @@ export function HelpPanel({
             className="rounded px-2 py-1 text-fg/80 outline-none hover:bg-fg/10 hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
           >
             Atajos de teclado ({keysOf('help', true)})
+          </button>
+          <button
+            type="button"
+            onClick={onShowNews}
+            className="rounded px-2 py-1 text-fg/80 outline-none hover:bg-fg/10 hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            Novedades
           </button>
           <button
             type="button"
