@@ -704,7 +704,8 @@ export function App() {
           releases={news}
           onClose={() => {
             useNews.getState().close();
-            focusTerminal();
+            // Once the window is gone: while it is up, it keeps the keyboard.
+            setTimeout(focusTerminal, 0);
           }}
           onOpenTopic={(topicId) => {
             useNews.getState().close();
