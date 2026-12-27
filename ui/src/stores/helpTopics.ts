@@ -222,6 +222,9 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'Cuando un agente termina su trabajo, el patito pequeño salta y grazna entre destellos, junto a la «:D», hasta que lo ves.',
       },
       {
+        text: 'Cuando un comando que tardó o el trabajo de un agente acaba en un error, el patito pequeño se queda bajo una nube de tormenta, mojado y con el ojo rojo, junto a una «:(» roja, hasta que lo ves.',
+      },
+      {
         text: 'Una terminal sin nada en marcha que pasa un minuto sin teclas ni salida se duerme: su patito cierra el ojo. Lo que escribes lo despierta. Un agente cuya pantalla sigue cambiando no se duerme.',
       },
       {
@@ -279,7 +282,10 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'Cuando un agente termina su trabajo y espera tu siguiente mensaje, suena el mismo patito y aparece «:D» en lugar del número: no pide nada, ya acabó. Se quita con «done = false» en [notifications].',
       },
       {
-        text: 'En [notifications]: sound = false calla el patito, volume (de 0 a 1) cambia su volumen y badge = false quita los números y la «:D».',
+        text: 'Cuando un comando que tardó más de un segundo acaba con un código de error, o el trabajo de un agente acaba en un error de la API, suena el mismo patito y aparece «:(» en lugar del número. Un comando que paras con Ctrl+C no cuenta, y cmd no dice cómo acaban sus comandos. Se quita con «failed = false» en [notifications].',
+      },
+      {
+        text: 'En [notifications]: sound = false calla el patito, volume (de 0 a 1) cambia su volumen y badge = false quita los números, la «:D» y la «:(».',
       },
       {
         text: 'Claude Code se reconoce entero: sus permisos, su plan y sus preguntas con opciones. Codex, Gemini CLI, OpenCode y GitHub Copilot CLI, por las palabras de su petición de permiso.',

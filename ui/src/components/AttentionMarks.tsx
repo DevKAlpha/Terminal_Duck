@@ -44,6 +44,23 @@ export function DoneBadge({ label, className = '' }: { label: string; className?
   );
 }
 
+/**
+ * A red «:(» instead of the number: the work of a terminal ended in an
+ * error and the user has not looked at it yet.
+ */
+export function FailedBadge({ label, className = '' }: { label: string; className?: string }) {
+  return (
+    <span
+      role="status"
+      aria-label={label}
+      title={label}
+      className={`inline-grid min-w-[1.45em] place-items-center rounded-full bg-[#ef4444] px-[0.4em] text-[0.8em] leading-[1.45em] font-bold whitespace-nowrap text-white ${className}`}
+    >
+      :(
+    </span>
+  );
+}
+
 interface PilotIconProps {
   className?: string;
   /** Tooltip; without it the icon is decoration. */

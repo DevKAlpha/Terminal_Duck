@@ -4,6 +4,7 @@ import {
   countWaiting,
   DONE_AFTER_MS,
   doneLabel,
+  failedLabel,
   groupDuck,
   LOG_SIZE,
   sameDuck,
@@ -25,7 +26,15 @@ const request = (id: string): AgentAsk =>
   });
 
 beforeEach(() =>
-  useAttention.setState({ waiting: {}, done: {}, ducks: {}, agents: {}, autopilot: {}, log: {} }),
+  useAttention.setState({
+    waiting: {},
+    done: {},
+    failed: {},
+    ducks: {},
+    agents: {},
+    autopilot: {},
+    log: {},
+  }),
 );
 
 describe('attention store', () => {
@@ -184,6 +193,51 @@ describe('attention store', () => {
   it('says what the smile means', () => {
     expect(doneLabel(1)).toBe('Un agente terminó: te toca escribir');
     expect(doneLabel(2)).toBe('2 agentes terminaron');
+  });
+
+  it('keeps work that failed until the user sees it, a request or new work', () => {
+    const store = useAttention.getState();
+    store.setFailed(1, 100);
+    store.setFailed(2, 200);
+    store.setFailed(3, 300);
+    store.setFailed(4, 400);
+    expect(useAttention.getState().failed).toEqual({ 1: 100, 2: 200, 3: 300, 4: 400 });
+
+    store.markSeen(1);
+    store.setWaiting(2, request('a'));
+    store.setFailed(3, null);
+    store.forget(4);
+
+    expect(useAttention.getState().failed).toEqual({});
+  });
+
+  it('work ends one way: finished or failed, whichever came last', () => {
+    const store = useAttention.getState();
+    store.setDone(1, 100);
+    store.setFailed(1, 200);
+    expect(useAttention.getState().done).toEqual({});
+    expect(useAttention.getState().failed).toEqual({ 1: 200 });
+
+    store.setDone(1, 300);
+    expect(useAttention.getState().failed).toEqual({});
+    expect(useAttention.getState().done).toEqual({ 1: 300 });
+  });
+
+  it('a folded group shows work that failed after work, before an agent that finished', () => {
+    const ducks: Record<number, Duck> = {
+      1: { kind: 'done', since: 100 },
+      2: { kind: 'failed', since: 300 },
+      3: { kind: 'asleep', since: 50 },
+    };
+    expect(groupDuck(ducks, [1, 2, 3])).toEqual({ kind: 'failed', since: 300 });
+    expect(
+      groupDuck({ ...ducks, 4: { kind: 'working', since: 900, by: 'command' } }, [1, 2, 3, 4]),
+    ).toEqual({ kind: 'working', since: 900, by: 'command' });
+  });
+
+  it('says what the sad face means', () => {
+    expect(failedLabel(1)).toBe('Acabó en un error: míralo');
+    expect(failedLabel(2)).toBe('2 terminales acabaron en un error');
   });
 });
 

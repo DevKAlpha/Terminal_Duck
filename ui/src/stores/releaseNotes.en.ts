@@ -53,6 +53,19 @@ export const RELEASES_EN: Release[] = [
           },
           {
             kind: 'added',
+            title: '«:(» and a duck under the storm when something fails',
+            text: 'If a command that took more than a second ends with an error code (npm run build, cargo test…) or the work of an agent ends in an error of the API, the terminal tells you with the same duck and shows a red «:(» instead of the number. The duck of the tab stays under a storm cloud that rains on it, wet and with its eye red, until you look at that terminal. A command you stop with Ctrl+C does not count. PowerShell, bash, zsh and fish say how each command ended; cmd cannot.',
+            config: '[notifications]\nfailed = true',
+            topic: 'agents',
+          },
+          {
+            kind: 'fixed',
+            title: 'The duck works again with Claude Code 2.1.358',
+            text: 'Claude Code stopped showing «esc to interrupt» while it works, and its tab was left without a duck and without «:D» at the end. Now the terminal recognises it by its line of work, the one with the verb ending in «…» and the time: «✻ Fiddle-faddling… (54m 15s)».',
+            topic: 'working',
+          },
+          {
+            kind: 'added',
             title: 'It tells you the same with the window in the background, all session long',
             text: 'The terminal asks WebView2 not to slow down its clocks when the window is covered or minimised, and asks Windows whether the window is the one you use. Each squeak opens its own audio and closes it when done, so it does not go mute if you change speakers. So it tells you the same in the first hour as in the tenth.',
           },

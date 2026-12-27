@@ -73,13 +73,16 @@ import { useTabs, type Tab } from '../stores/tabs';
 import { cleanTask, useActivity } from '../stores/tabNames';
 import {
   agentBusy,
+  agentFailed,
   agentScreen,
   agentStirred,
+  commandFailed,
   installsSomething,
   programOf,
   showsWorking,
   SLEEP_AFTER_MS,
   typedByUser,
+  WORKING_DELAY_MS,
 } from '../stores/working';
 import { FOLDED_KEYS, questionBelow, type FoldedLink } from '../stores/folded';
 import { registerPaneActions } from '../stores/paneActions';
@@ -418,7 +421,9 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     let sleepTimer = 0;
     const showDuck = () => {
       // An agent that finished, not seen yet: it celebrates, not sleeps.
+      // Work that failed, not seen yet: it sits under a storm cloud.
       const finished = useAttention.getState().done[tab.id];
+      const failedAt = useAttention.getState().failed[tab.id];
       const next: Duck | null =
         commandSince !== null
           ? { kind: 'working', since: commandSince, by: commandInstalls ? 'install' : 'command' }
@@ -426,11 +431,13 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
             ? { kind: 'working', since: agent.since, by: 'agent' }
             : agent?.state === 'asking'
               ? { kind: 'asking', since: agent.since }
-              : finished !== undefined
-                ? { kind: 'done', since: finished }
-                : asleep
-                  ? { kind: 'asleep', since: stirredAt }
-                  : null;
+              : failedAt !== undefined
+                ? { kind: 'failed', since: failedAt }
+                : finished !== undefined
+                  ? { kind: 'done', since: finished }
+                  : asleep
+                    ? { kind: 'asleep', since: stirredAt }
+                    : null;
       const attention = useAttention.getState();
       if (!sameDuck(attention.ducks[tab.id], next)) attention.setDuck(tab.id, next);
     };
@@ -617,7 +624,9 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       if (now !== 'resting') {
         // An agent that asks or closes leaves that work unfinished.
         if (now !== 'working') workSince = null;
-        if (tab.id in useAttention.getState().done) useAttention.getState().setDone(tab.id, null);
+        const { done, failed, setDone, setFailed } = useAttention.getState();
+        if (tab.id in done) setDone(tab.id, null);
+        if (tab.id in failed) setFailed(tab.id, null);
         return;
       }
       if (workSince === null) return;
@@ -630,9 +639,24 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
         // It still rests: that work is over, finished or too short to tell.
         workSince = null;
         if (!agentFinished(worked, 'resting', restAt)) return;
-        if (!useSettings.getState().config?.notifications.done) return;
+        // Its last message says whether that work ended in an error.
+        const failed = program !== null && agentFailed(program, screenRows(term));
+        const notifications = useSettings.getState().config?.notifications;
+        if (!(failed ? notifications?.failed : notifications?.done)) return;
         void looking().then((seen) => {
           if (seen || disposed || agent?.state !== 'resting') return;
+          if (failed) {
+            useAttention.getState().setFailed(tab.id, Date.now());
+            showDuck();
+            tell(
+              tr(`${name} acabó en un error`, `${name} ended in an error`),
+              tr(
+                'Su trabajo acabó en un error de la API. Mira qué dice y vuelve a intentarlo.',
+                'Its work ended in an error of the API. See what it says and try again.',
+              ),
+            );
+            return;
+          }
           useAttention.getState().setDone(tab.id, Date.now());
           showDuck();
           tell(
@@ -644,6 +668,25 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
           );
         });
       }, DONE_CONFIRM_MS);
+    };
+    // A command that worked long enough to show its duck (`since`) ended
+    // with `status`: an error, not stopped by the user, puts the duck under
+    // a storm cloud with a «:(», and the system tells, as for an agent that
+    // finished. Not while the user is looking at this very terminal: they
+    // see it fail.
+    const noteCommandEnd = (command: string, since: number, status: number | null) => {
+      if (Date.now() - since < WORKING_DELAY_MS || !commandFailed(status)) return;
+      if (!useSettings.getState().config?.notifications.failed) return;
+      const shown = command.length > 40 ? `${command.slice(0, 39)}…` : command;
+      void looking().then((seen) => {
+        if (seen || disposed) return;
+        useAttention.getState().setFailed(tab.id, Date.now());
+        showDuck();
+        tell(
+          tr(`«${shown}» falló`, `«${shown}» failed`),
+          tr(`Acabó con el código ${status}.`, `It ended with code ${status}.`),
+        );
+      });
     };
     // An agent that plans: preparing the autopilot's rules is offered, once
     // per run of the agent, to a project without rules and with the
@@ -886,15 +929,21 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       onRun: (command) => {
         running = command;
         agent = null;
+        if (tab.id in useAttention.getState().failed)
+          useAttention.getState().setFailed(tab.id, null);
         markAgent();
         hole.reset();
         // What the tab is called while nobody named it.
         useActivity.getState().setCommand(tab.id, command);
         commandWork(showsWorking(command) ? Date.now() : null, installsSomething(command));
       },
-      // The prompt is back: the command finished. The first prompt is also
-      // when the shell runs the command the tab was opened with.
-      onPrompt: () => {
+      // The prompt is back: the command finished, with `status` (see
+      // `noteCommandEnd`). The first prompt is also when the shell runs the
+      // command the tab was opened with.
+      onPrompt: (status) => {
+        if (running !== null && commandSince !== null) {
+          noteCommandEnd(running, commandSince, status);
+        }
         const started = startCommand;
         running = startCommand;
         startCommand = null;
@@ -938,13 +987,16 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     // Coming back from a minimized window may bring no focus event (see
     // `looking`): a click or a key in the terminal says it is seen.
     const seen = () => {
-      const { waiting, done, markSeen } = useAttention.getState();
-      if (tab.id in waiting || tab.id in done) markSeen(tab.id);
+      const { waiting, done, failed, markSeen } = useAttention.getState();
+      if (tab.id in waiting || tab.id in done || tab.id in failed) markSeen(tab.id);
     };
     host.addEventListener('pointerdown', seen);
-    // Its «:D» seen, wherever that happened: the duck stops celebrating.
+    // Its «:D» or its «:(» seen, wherever that happened: the duck stops
+    // celebrating, or the storm goes.
     const stopCheering = useAttention.subscribe((state, before) => {
-      if (tab.id in before.done && !(tab.id in state.done)) showDuck();
+      const gone = (seen: Record<number, number>, was: Record<number, number>) =>
+        tab.id in was && !(tab.id in seen);
+      if (gone(state.done, before.done) || gone(state.failed, before.failed)) showDuck();
     });
     assistRef.current = assist;
 

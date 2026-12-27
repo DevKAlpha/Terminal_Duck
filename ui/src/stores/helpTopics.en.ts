@@ -197,6 +197,9 @@ export const HELP_TOPICS_EN: HelpTopic[] = [
         text: 'When an agent finishes its work, the small duck jumps and quacks among sparkles, next to the «:D», until you see it.',
       },
       {
+        text: 'When a command that took a while or the work of an agent ends in an error, the small duck stays under a storm cloud, wet and with its eye red, next to a red «:(», until you see it.',
+      },
+      {
         text: 'A terminal with nothing running that goes a minute without keys or output falls asleep: its duck closes its eye. What you type wakes it up. An agent whose screen keeps changing does not fall asleep.',
       },
       { text: 'To stop it: Ctrl+C. If there is selected text, Ctrl+C copies it.', keys: 'Ctrl+C' },
@@ -251,7 +254,10 @@ export const HELP_TOPICS_EN: HelpTopic[] = [
         text: 'When an agent finishes its work and waits for your next message, the same duck squeaks and «:D» appears instead of the number: it asks for nothing, it is done. «done = false» in [notifications] takes it away.',
       },
       {
-        text: 'In [notifications]: sound = false quiets the duck, volume (from 0 to 1) changes its volume and badge = false takes away the numbers and the «:D».',
+        text: 'When a command that took more than a second ends with an error code, or the work of an agent ends in an error of the API, the same duck squeaks and «:(» appears instead of the number. A command you stop with Ctrl+C does not count, and cmd does not say how its commands end. «failed = false» in [notifications] takes it away.',
+      },
+      {
+        text: 'In [notifications]: sound = false quiets the duck, volume (from 0 to 1) changes its volume and badge = false takes away the numbers, the «:D» and the «:(».',
       },
       {
         text: 'Claude Code is recognised in full: its permissions, its plan and its questions with options. Codex, Gemini CLI, OpenCode and GitHub Copilot CLI, by the words of their request for permission.',

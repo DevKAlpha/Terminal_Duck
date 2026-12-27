@@ -11,10 +11,17 @@ import {
   type Tab,
   type TerminalSet,
 } from '../stores/tabs';
-import { countWaiting, doneLabel, groupDuck, waitingLabel, type Duck } from '../stores/attention';
+import {
+  countWaiting,
+  doneLabel,
+  failedLabel,
+  groupDuck,
+  waitingLabel,
+  type Duck,
+} from '../stores/attention';
 import { AGENT_NAMES } from '../stores/permissions';
 import type { DuckLook } from '../stores/banner';
-import { DoneBadge, WaitingBadge } from './AttentionMarks';
+import { DoneBadge, FailedBadge, WaitingBadge } from './AttentionMarks';
 import { DuckMark } from './DuckMark';
 import { NameInput } from './NameInput';
 import { TINT, tintStyle } from '../stores/agentTint';
@@ -94,6 +101,8 @@ interface SidebarProps {
   onMenuDone: () => void;
   /** Terminals whose AI agent finished and waits for the next message (shown when `badges`). */
   done: Record<number, unknown>;
+  /** Terminals whose command or agent's work ended in an error (shown when `badges`). */
+  failed: Record<number, unknown>;
   /** Terminals whose AI agent waits for the user's permission (shown when `badges`). */
   waiting: Record<number, unknown>;
   badges: boolean;
@@ -343,6 +352,8 @@ export function Sidebar(props: SidebarProps) {
                     count={1}
                     label={tr('Un agente espera tu respuesta', 'An agent waits for your answer')}
                   />
+                ) : tab.id in props.failed ? (
+                  <FailedBadge label={failedLabel(1)} />
                 ) : (
                   tab.id in props.done && <DoneBadge label={doneLabel(1)} />
                 ))}
@@ -457,7 +468,14 @@ export function Sidebar(props: SidebarProps) {
           own.map((tab) => tab.id),
         )
       : 0;
-    // A request comes first: the «:D» only shows while none waits.
+    // A request comes first, then work that failed: the «:D» only shows
+    // while none waits or failed.
+    const failed = props.badges
+      ? countWaiting(
+          props.failed,
+          own.map((tab) => tab.id),
+        )
+      : 0;
     const finished = props.badges
       ? countWaiting(
           props.done,
@@ -557,6 +575,8 @@ export function Sidebar(props: SidebarProps) {
         {duck && <DuckMark duck={duck} look={props.look} />}
         {waiting > 0 ? (
           <WaitingBadge count={waiting} label={waitingLabel(waiting)} />
+        ) : failed > 0 ? (
+          <FailedBadge label={failedLabel(failed)} />
         ) : (
           finished > 0 && <DoneBadge label={doneLabel(finished)} />
         )}

@@ -94,6 +94,19 @@ export const RELEASES: Release[] = [
           },
           {
             kind: 'added',
+            title: '«:(» y un patito bajo la tormenta cuando algo falla',
+            text: 'Si un comando que tardó más de un segundo acaba con un código de error (npm run build, cargo test…) o el trabajo de un agente acaba en un error de la API, la terminal avisa con el mismo patito y muestra una «:(» roja en lugar del número. El patito de la pestaña se queda bajo una nube de tormenta que le llueve encima, mojado y con el ojo rojo, hasta que miras esa terminal. Un comando que paras con Ctrl+C no cuenta. PowerShell, bash, zsh y fish dicen cómo acabó cada comando; cmd no puede.',
+            config: '[notifications]\nfailed = true',
+            topic: 'agents',
+          },
+          {
+            kind: 'fixed',
+            title: 'El patito vuelve a trabajar con Claude Code 2.1.358',
+            text: 'Claude Code dejó de mostrar «esc to interrupt» mientras trabaja, y su pestaña se quedaba sin patito y sin «:D» al acabar. Ahora la terminal lo reconoce por su línea de trabajo, la del verbo acabado en «…» y el tiempo: «✻ Fiddle-faddling… (54m 15s)».',
+            topic: 'working',
+          },
+          {
+            kind: 'added',
             title: 'Avisa igual con la ventana en segundo plano y toda la sesión',
             text: 'La terminal le pide a WebView2 que no frene sus relojes cuando la ventana está tapada o minimizada, y pregunta a Windows si la ventana es la que usas. Cada graznido abre su propio audio y lo cierra al acabar, para que no se quede mudo si cambias de altavoz. Así avisa igual en la primera hora que en la décima.',
           },

@@ -5,7 +5,7 @@ import type { PickMode, Split, Tab } from '../stores/tabs';
 import type { Duck } from '../stores/attention';
 import type { DuckLook } from '../stores/banner';
 import { DuckMark } from './DuckMark';
-import { AutopilotMark, DoneBadge, WaitingBadge } from './AttentionMarks';
+import { AutopilotMark, DoneBadge, FailedBadge, WaitingBadge } from './AttentionMarks';
 import { NewTabMenu } from './NewTabMenu';
 import { NameInput } from './NameInput';
 import { ScrollArea } from './ScrollArea';
@@ -13,7 +13,7 @@ import { reveal } from './scrollbar';
 import { TINT, tintStyle } from '../stores/agentTint';
 import { AGENT_NAMES } from '../stores/permissions';
 import { useShortcutKeys } from '../stores/keys';
-import { doneLabel } from '../stores/attention';
+import { doneLabel, failedLabel } from '../stores/attention';
 import { tr } from '../i18n';
 
 interface TabBarProps {
@@ -58,6 +58,8 @@ interface TabBarProps {
   waiting: Record<number, unknown>;
   /** Tabs whose AI agent finished and waits for the next message (shown when `badges`). */
   done: Record<number, unknown>;
+  /** Tabs whose command or agent's work ended in an error (shown when `badges`). */
+  failed: Record<number, unknown>;
   badges: boolean;
   /** Tabs with the autopilot on. */
   autopilot: Record<number, boolean>;
@@ -231,6 +233,8 @@ export function TabBar(props: TabBarProps) {
                           'An agent waits for your answer',
                         )}
                       />
+                    ) : tab.id in props.failed ? (
+                      <FailedBadge label={failedLabel(1)} />
                     ) : (
                       tab.id in props.done && <DoneBadge label={doneLabel(1)} />
                     ))}
