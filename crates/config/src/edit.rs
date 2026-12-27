@@ -121,11 +121,104 @@ pub fn set_table_value(text: &str, table: &str, key: &str, value: Option<&str>) 
     join(&lines, end)
 }
 
+/// The settings the app itself writes at the top of the file. Whatever
+/// they say, a file with only these changed is still the one the app wrote.
+const APP_KEYS: [&str; 3] = ["language", "default_shell", "start_folder"];
+
+/// The value of the top-level setting `key`, as written (`"pwsh"`).
+fn top_value(text: &str, key: &str) -> Option<String> {
+    let top = text.lines().take_while(|l| !is_table(l));
+    top.filter(|l| sets(l, key, false))
+        .last()
+        .and_then(|l| l.split_once('='))
+        .map(|(_, value)| value.trim().to_string())
+}
+
+/// `text` with the line ending `\n` and no blank end, to compare files.
+fn plain(text: &str) -> String {
+    text.replace("\r\n", "\n").trim_end().to_string()
+}
+
+/// `text` with `language` set to `lang`.
+///
+/// A file that is still the one the app wrote, in either language, with
+/// only the settings the app writes changed (`APP_KEYS`), comes back as the
+/// file of `lang` with those settings: its comments then speak the language
+/// the user chose. Any other file only gets the line changed.
+pub fn set_language(text: &str, lang: term_lang::Lang) -> String {
+    let values: Vec<(&str, Option<String>)> = APP_KEYS
+        .iter()
+        .map(|key| (*key, top_value(text, key)))
+        .collect();
+    let with_values = |file: &str| {
+        values.iter().fold(file.to_string(), |file, (key, value)| {
+            set_top_value(&file, key, value.as_deref())
+        })
+    };
+    let code = toml_string(lang.code());
+    let untouched = [term_lang::Lang::Es, term_lang::Lang::En]
+        .into_iter()
+        .any(|other| plain(&with_values(crate::default_toml(other))) == plain(text));
+    if untouched {
+        set_top_value(
+            &with_values(crate::default_toml(lang)),
+            "language",
+            Some(&code),
+        )
+    } else {
+        set_top_value(text, "language", Some(&code))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use term_lang::Lang;
 
     const FILE: &str = "# Configuración\nversion = 1\n\n# Shell de las pestañas nuevas.\n# default_shell = \"pwsh\"\n\nscrollback = 5000\n\n[font]\nsize = 16\n\n[shortcuts]\n# Ejemplo:\n# paste = \"Ctrl+Shift+V\"\n\n[updates]\ncheck = true\n";
+
+    #[test]
+    fn a_file_the_app_wrote_comes_back_in_the_language_chosen() {
+        let spanish = set_top_value(
+            crate::DEFAULT_TOML,
+            "default_shell",
+            Some(&toml_string("git-bash")),
+        );
+
+        let english = set_language(&spanish, Lang::En);
+
+        assert!(english.starts_with("# Terminal_Duck: settings."));
+        let config = crate::Config::parse(&english).unwrap();
+        assert_eq!(config.language, Some(Lang::En));
+        assert_eq!(config.default_shell.as_deref(), Some("git-bash"));
+        // And back: the Spanish file, with both settings.
+        let back = set_language(&english, Lang::Es);
+        assert!(back.starts_with("# Terminal_Duck: configuración."));
+        let config = crate::Config::parse(&back).unwrap();
+        assert_eq!(config.language, Some(Lang::Es));
+        assert_eq!(config.default_shell.as_deref(), Some("git-bash"));
+    }
+
+    #[test]
+    fn a_file_the_user_changed_only_gets_the_line() {
+        let mine = crate::DEFAULT_TOML.replace("scrollback = 5000", "scrollback = 9000");
+
+        let updated = set_language(&mine, Lang::En);
+
+        assert!(updated.starts_with("# Terminal_Duck: configuración."));
+        assert!(updated.contains("\nlanguage = \"en\"\n"));
+        assert!(updated.contains("scrollback = 9000"));
+        assert_eq!(updated.lines().count(), mine.lines().count());
+    }
+
+    #[test]
+    fn windows_line_ends_still_count_as_the_file_the_app_wrote() {
+        let windows = crate::DEFAULT_TOML.replace('\n', "\r\n");
+
+        let english = set_language(&windows, Lang::En);
+
+        assert!(english.starts_with("# Terminal_Duck: settings."));
+    }
 
     #[test]
     fn a_commented_example_becomes_the_setting() {

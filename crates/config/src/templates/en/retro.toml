@@ -1,0 +1,47 @@
+# ── Template «Phosphor» ───────────────────────────────────────────────────────
+# Detailed: the screen of a computer of the eighties. Nearly everything is
+# green on purpose; errors still come out in red so that they show. The
+# Share Tech Mono letter and a duck with a green hat.
+
+[font]
+family = "Share Tech Mono, JetBrains Mono, Cascadia Code, Consolas, Menlo, DejaVu Sans Mono, monospace"
+# A large letter and close lines, as on an old monitor.
+size = 16
+line_height = 1.15
+
+[cursor]
+style = "block"
+blink = true
+
+[theme]
+preset = "dark"
+background = "#0b120b"
+foreground = "#4af26a"
+cursor = "#7dff97"
+selection = "#4af26a44"
+accent = "#4af26a"
+# The duck of the banner: its hat, the band of the hat and the letters of the
+# name TERMINAL_DUCK.
+hat = "#4af26a"
+hat_band = "#0b120b"
+title = "#4af26a"
+
+# Different shades of green instead of different colours: programs still
+# tell things apart, but the screen keeps a single colour.
+[theme.ansi]
+black = "#0b120b"
+red = "#ff5f56"
+green = "#4af26a"
+yellow = "#c8f05a"
+blue = "#3cc99a"
+magenta = "#8fe08f"
+cyan = "#5fe6c0"
+white = "#b6f7c1"
+bright_black = "#3f7a4b"
+bright_red = "#ff8a80"
+bright_green = "#7dff97"
+bright_yellow = "#e0ff8a"
+bright_blue = "#6ff0c0"
+bright_magenta = "#b4f5b4"
+bright_cyan = "#8fffe0"
+bright_white = "#eaffee"

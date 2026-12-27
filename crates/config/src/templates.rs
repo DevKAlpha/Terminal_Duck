@@ -10,96 +10,163 @@
 //! Applying a template only replaces those tables. The shell, the agents,
 //! the background picture and every other setting of the user stay as they
 //! are.
+//!
+//! Each template has its comments in Spanish (`templates/`) and in English
+//! (`templates/en/`), with the same values: the one of the language in use
+//! goes into the file.
 
 use serde::Serialize;
+use term_lang::Lang;
 
 use crate::{Config, ConfigError};
 
 /// A look the user can apply.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Template {
     /// Stable key the UI sends back.
     pub id: &'static str,
-    /// Name shown to the user.
-    pub name: &'static str,
+    /// Name shown to the user, in Spanish and in English.
+    name: [&'static str; 2],
     /// One line about what it looks like and what it teaches.
-    pub about: &'static str,
+    about: [&'static str; 2],
     /// Whether it writes every colour (`true`) or only a few lines.
     pub detailed: bool,
     /// The tables it puts in the configuration file.
-    #[serde(skip)]
-    text: &'static str,
+    text: [&'static str; 2],
 }
 
 /// Tables a template owns. Any table under them (`theme.ansi`) goes too.
 const OWNED: [&str; 3] = ["font", "cursor", "theme"];
 
-/// First characters of the comment that opens every template.
-const BANNER: &str = "# ── Plantilla";
+/// First characters of the comment that opens every template, in each
+/// language: a template applied in the other one goes away too.
+const BANNERS: [&str; 2] = ["# ── Plantilla", "# ── Template"];
+
+/// The place of `lang` in the pairs of a template.
+fn at(lang: Lang) -> usize {
+    match lang {
+        Lang::Es => 0,
+        Lang::En => 1,
+    }
+}
 
 const TEMPLATES: &[Template] = &[
     Template {
         id: "default",
-        name: "Original",
-        about: "El aspecto de Terminal_Duck: consola de router, letra de píxeles Unifont y patito con chistera maltrecha y fantasma.",
+        name: ["Original", "Original"],
+        about: [
+            "El aspecto de Terminal_Duck: consola de router, letra de píxeles Unifont y patito con chistera maltrecha y fantasma.",
+            "The look of Terminal_Duck: a router console, the Unifont pixel letter and a duck with a battered, ghostly top hat.",
+        ],
         detailed: false,
-        text: include_str!("templates/default.toml"),
+        text: [
+            include_str!("templates/default.toml"),
+            include_str!("templates/en/default.toml"),
+        ],
     },
     Template {
         id: "dark",
-        name: "Medianoche",
-        about: "Azul noche, letra IBM Plex Mono y patito de sombrero azul con cinta dorada.",
+        name: ["Medianoche", "Midnight"],
+        about: [
+            "Azul noche, letra IBM Plex Mono y patito de sombrero azul con cinta dorada.",
+            "Night blue, the IBM Plex Mono letter and a duck with a blue hat and a golden band.",
+        ],
         detailed: false,
-        text: include_str!("templates/dark.toml"),
+        text: [
+            include_str!("templates/dark.toml"),
+            include_str!("templates/en/dark.toml"),
+        ],
     },
     Template {
         id: "light",
-        name: "Nube",
-        about: "Fondo claro, letra Fira Code, cursor de barra y patito de sombrero celeste.",
+        name: ["Nube", "Cloud"],
+        about: [
+            "Fondo claro, letra Fira Code, cursor de barra y patito de sombrero celeste.",
+            "A light background, the Fira Code letter, a bar cursor and a duck with a sky-blue hat.",
+        ],
         detailed: false,
-        text: include_str!("templates/light.toml"),
+        text: [
+            include_str!("templates/light.toml"),
+            include_str!("templates/en/light.toml"),
+        ],
     },
     Template {
         id: "contrast",
-        name: "Faro",
-        about: "Alto contraste: letra grande Atkinson Hyperlegible Mono y todo lo importante en amarillo.",
+        name: ["Faro", "Lighthouse"],
+        about: [
+            "Alto contraste: letra grande Atkinson Hyperlegible Mono y todo lo importante en amarillo.",
+            "High contrast: the large Atkinson Hyperlegible Mono letter and everything that matters in yellow.",
+        ],
         detailed: false,
-        text: include_str!("templates/contrast.toml"),
+        text: [
+            include_str!("templates/contrast.toml"),
+            include_str!("templates/en/contrast.toml"),
+        ],
     },
     Template {
         id: "amber",
-        name: "Ámbar",
-        about: "Monitor de fósforo ámbar con letra de píxeles VT323. Retoca el tema oscuro con pocas líneas.",
+        name: ["Ámbar", "Amber"],
+        about: [
+            "Monitor de fósforo ámbar con letra de píxeles VT323. Retoca el tema oscuro con pocas líneas.",
+            "An amber phosphor monitor with the VT323 pixel letter. It touches up the dark theme with a few lines.",
+        ],
         detailed: false,
-        text: include_str!("templates/amber.toml"),
+        text: [
+            include_str!("templates/amber.toml"),
+            include_str!("templates/en/amber.toml"),
+        ],
     },
     Template {
         id: "nord",
-        name: "Fiordo",
-        about: "Azules fríos y poco contraste, letra Red Hat Mono y patito de sombrero de nieve.",
+        name: ["Fiordo", "Fjord"],
+        about: [
+            "Azules fríos y poco contraste, letra Red Hat Mono y patito de sombrero de nieve.",
+            "Cold blues and little contrast, the Red Hat Mono letter and a duck with a snow hat.",
+        ],
         detailed: true,
-        text: include_str!("templates/nord.toml"),
+        text: [
+            include_str!("templates/nord.toml"),
+            include_str!("templates/en/nord.toml"),
+        ],
     },
     Template {
         id: "dracula",
-        name: "Vampiro",
-        about: "Morado oscuro y colores vivos, letra Victor Mono y patito de sombrero morado con cinta roja.",
+        name: ["Vampiro", "Vampire"],
+        about: [
+            "Morado oscuro y colores vivos, letra Victor Mono y patito de sombrero morado con cinta roja.",
+            "Dark purple and vivid colours, the Victor Mono letter and a duck with a purple hat and a red band.",
+        ],
         detailed: true,
-        text: include_str!("templates/dracula.toml"),
+        text: [
+            include_str!("templates/dracula.toml"),
+            include_str!("templates/en/dracula.toml"),
+        ],
     },
     Template {
         id: "paper",
-        name: "Pergamino",
-        about: "Hoja escrita a máquina: fondo crema, letra Courier Prime y patito de sombrero de cuero.",
+        name: ["Pergamino", "Parchment"],
+        about: [
+            "Hoja escrita a máquina: fondo crema, letra Courier Prime y patito de sombrero de cuero.",
+            "A typewritten page: a cream background, the Courier Prime letter and a duck with a leather hat.",
+        ],
         detailed: true,
-        text: include_str!("templates/paper.toml"),
+        text: [
+            include_str!("templates/paper.toml"),
+            include_str!("templates/en/paper.toml"),
+        ],
     },
     Template {
         id: "retro",
-        name: "Fósforo",
-        about: "Monitor verde de los ochenta, letra Share Tech Mono y patito de sombrero verde.",
+        name: ["Fósforo", "Phosphor"],
+        about: [
+            "Monitor verde de los ochenta, letra Share Tech Mono y patito de sombrero verde.",
+            "A green monitor of the eighties, the Share Tech Mono letter and a duck with a green hat.",
+        ],
         detailed: true,
-        text: include_str!("templates/retro.toml"),
+        text: [
+            include_str!("templates/retro.toml"),
+            include_str!("templates/en/retro.toml"),
+        ],
     },
 ];
 
@@ -117,16 +184,34 @@ pub struct TemplateLook {
     pub font_family: String,
 }
 
-/// A template with its look, as the menu receives it.
+/// A template with its look, as the menu receives it: its name and what it
+/// is about in the language in use.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct OfferedTemplate {
-    #[serde(flatten)]
-    pub template: Template,
+    pub id: &'static str,
+    pub name: &'static str,
+    pub about: &'static str,
+    pub detailed: bool,
     /// `None` only if the template could not be applied, which a test rules out.
     pub look: Option<TemplateLook>,
 }
 
 impl Template {
+    /// Its name in the language in use.
+    pub fn name(&self) -> &'static str {
+        self.name[at(term_lang::current())]
+    }
+
+    /// What it is about, in the language in use.
+    pub fn about(&self) -> &'static str {
+        self.about[at(term_lang::current())]
+    }
+
+    /// Its text in `lang`.
+    fn text(&self, lang: Lang) -> &'static str {
+        self.text[at(lang)]
+    }
+
     /// The look of this template, applied on top of the default file.
     pub fn look(&self) -> Option<TemplateLook> {
         let applied = apply_template(crate::DEFAULT_TOML, self.id).ok()?;
@@ -143,7 +228,10 @@ pub fn offered_templates() -> Vec<OfferedTemplate> {
     TEMPLATES
         .iter()
         .map(|template| OfferedTemplate {
-            template: *template,
+            id: template.id,
+            name: template.name(),
+            about: template.about(),
+            detailed: template.detailed,
             look: template.look(),
         })
         .collect()
@@ -180,7 +268,11 @@ pub fn apply_template(config: &str, id: &str) -> Result<String, ConfigError> {
         }
     }
 
-    let applied = format!("{}\n\n{}", kept.trim_end(), template.text);
+    let applied = format!(
+        "{}\n\n{}",
+        kept.trim_end(),
+        template.text(term_lang::current())
+    );
     Config::parse(&applied)?;
     Ok(applied)
 }
@@ -198,7 +290,7 @@ fn table_name(line: &str) -> Option<&str> {
 /// It sits right above the first table of that template, so without this
 /// one more would pile up with every template applied.
 fn drop_banner(kept: &mut String) {
-    let Some(start) = kept.rfind(BANNER) else {
+    let Some(start) = BANNERS.iter().filter_map(|banner| kept.rfind(banner)).max() else {
         return;
     };
     let only_comments = kept[start..]
@@ -220,7 +312,16 @@ mod tests {
             let applied = apply_template(DEFAULT_TOML, template.id).unwrap();
 
             assert!(Config::parse(&applied).is_ok(), "{}", template.id);
-            assert!(template.text.starts_with(BANNER), "{}", template.id);
+            assert!(
+                template.text(Lang::Es).starts_with(BANNERS[0]),
+                "{}",
+                template.id
+            );
+            assert!(
+                template.text(Lang::En).starts_with(BANNERS[1]),
+                "{}",
+                template.id
+            );
         }
     }
 
@@ -246,7 +347,7 @@ mod tests {
         assert_eq!(looks.len(), offered.len());
 
         let original = &offered[0];
-        assert_eq!(original.template.name, "Original");
+        assert_eq!(original.name, "Original");
         assert!(original
             .look
             .as_ref()
@@ -314,7 +415,44 @@ mod tests {
         let once = apply_template(DEFAULT_TOML, "nord").unwrap();
 
         assert_eq!(file, once);
-        assert_eq!(file.matches(BANNER).count(), 1);
+        assert_eq!(file.matches(BANNERS[0]).count(), 1);
+    }
+
+    #[test]
+    fn each_template_has_the_same_look_in_english_and_its_words_in_english() {
+        for template in templates() {
+            let spanish = apply_template(DEFAULT_TOML, template.id).unwrap();
+            let english = term_lang::with(Lang::En, || {
+                apply_template(DEFAULT_TOML, template.id).unwrap()
+            });
+            assert_eq!(
+                Config::parse(&spanish).unwrap(),
+                Config::parse(&english).unwrap(),
+                "{}",
+                template.id
+            );
+            assert!(english.contains(BANNERS[1]), "{}", template.id);
+            let english_part = &english[english.find(BANNERS[1]).unwrap()..];
+            assert!(
+                !english_part.contains(['á', 'é', 'í', 'ó', 'ú', 'ñ']),
+                "{}",
+                template.id
+            );
+            term_lang::with(Lang::En, || {
+                assert!(!template.name().contains(['á', 'é', 'í', 'ó', 'ú', 'ñ']));
+                assert!(!template.about().contains(['á', 'é', 'í', 'ó', 'ú', 'ñ']));
+            });
+        }
+    }
+
+    #[test]
+    fn a_template_in_the_other_language_goes_away_too() {
+        let spanish = apply_template(DEFAULT_TOML, "nord").unwrap();
+
+        let english = term_lang::with(Lang::En, || apply_template(&spanish, "retro").unwrap());
+
+        assert_eq!(english.matches(BANNERS[0]).count(), 0);
+        assert_eq!(english.matches(BANNERS[1]).count(), 1);
     }
 
     #[test]
