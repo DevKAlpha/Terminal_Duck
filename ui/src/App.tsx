@@ -602,6 +602,7 @@ export function App() {
   // AI agents that wait for the user, and terminals with the autopilot on.
   const waiting = useAttention((state) => state.waiting);
   const done = useAttention((state) => state.done);
+  const failed = useAttention((state) => state.failed);
   const autopilot = useAttention((state) => state.autopilot);
   const ducks = useAttention((state) => state.ducks);
   const agentsOpen = useAttention((state) => state.agents);
@@ -609,15 +610,18 @@ export function App() {
   const badges = config?.notifications.badge ?? true;
   const waitingCount = badges ? Object.keys(waiting).length : 0;
   const doneCount = badges ? Object.keys(done).length : 0;
-  const shownCount = useRef({ waiting: 0, done: 0 });
+  const failedCount = badges ? Object.keys(failed).length : 0;
+  const shownCount = useRef({ waiting: 0, done: 0, failed: 0 });
   useEffect(() => {
     // One more than before asks for attention: the taskbar button flashes
-    // if the window is in the background.
+    // if the window is in the background. Work that failed has no mark of
+    // its own there: the button only flashes.
     const shown = shownCount.current;
-    const more = waitingCount > shown.waiting || doneCount > shown.done;
+    const more =
+      waitingCount > shown.waiting || doneCount > shown.done || failedCount > shown.failed;
     void setAttention(waitingCount, doneCount > 0, more).catch(() => {});
-    shownCount.current = { waiting: waitingCount, done: doneCount };
-  }, [waitingCount, doneCount]);
+    shownCount.current = { waiting: waitingCount, done: doneCount, failed: failedCount };
+  }, [waitingCount, doneCount, failedCount]);
   const updateError = useUpdate((state) => state.error);
   const unseenFaults = useDiagnostics((state) => state.unseen);
   const hideTools = useTools((state) => state.hide);
@@ -833,6 +837,7 @@ export function App() {
             onMenuDone={focusTerminal}
             waiting={waiting}
             done={done}
+            failed={failed}
             badges={badges}
             ducks={ducks}
             look={config.theme}
@@ -877,6 +882,7 @@ export function App() {
           onMenuDone={focusTerminal}
           waiting={waiting}
           done={done}
+          failed={failed}
           badges={badges}
           autopilot={autopilot}
           ducks={ducks}

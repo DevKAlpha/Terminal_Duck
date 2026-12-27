@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   agentBusy,
+  agentFailed,
   agentScreen,
   agentStirred,
   askingFrame,
   asleepFrame,
+  commandFailed,
   doneFrame,
   elapsedLabel,
+  failedFrame,
   INSTALL_VERBS,
   installingFrame,
   installsSomething,
@@ -128,6 +131,42 @@ describe('agentBusy', () => {
     expect(agentBusy('claude', ['Pulsa esc to interrupt para pararlo', ...resting])).toBe(false);
   });
 
+  // The bottom of Claude Code 2.1.358 at work: «esc to interrupt» is gone,
+  // and a tip, its tasks or a waiting message can go under its spinner.
+  const spinning = (spinner: string, under: string[] = []) => [
+    '● Avance: parte 4 de 4.',
+    '',
+    spinner,
+    ...under,
+    '',
+    `${box} add-local-error-logging ─`,
+    '❯ ',
+    box,
+    '  ⏵⏵ auto mode on (shift+tab to cycle)',
+  ];
+
+  it('sees Claude Code 2.1.358 at work by its spinner, higher up', () => {
+    const tip = ['  ⎿  Tip: Use /btw to ask a side question without interrupting Claude'];
+    expect(
+      agentBusy('claude', spinning('· Fiddle-faddling… (54m 15s · ↓ 93.6k tokens)', tip)),
+    ).toBe(true);
+    expect(agentBusy('claude', spinning('✻ Compacting conversation… (34s)'))).toBe(true);
+    const tasks = Array.from({ length: 8 }, (_, i) => `     ☐ Task ${i + 1}`);
+    expect(agentBusy('claude', spinning('✶ Noodling…', ['  ⎿  ☒ Read the code', ...tasks]))).toBe(
+      true,
+    );
+  });
+
+  it('a finished turn, or a spinner quoted in the conversation, is not work', () => {
+    expect(agentBusy('claude', spinning('✻ Sautéed for 18s · done 10:01 p.m.'))).toBe(false);
+    expect(agentBusy('claude', spinning('  · Fiddle-faddling… (54m 15s · ↓ 93.6k tokens)'))).toBe(
+      false,
+    );
+    expect(agentBusy('claude', spinning('> ✻ Noodling… (3s)'))).toBe(false);
+    // Only Claude Code draws that line.
+    expect(agentBusy('codex', spinning('✻ Noodling… (3s)'))).toBe(false);
+  });
+
   it('knows the words of each agent, and nothing of other programs', () => {
     expect(agentBusy('codex', ['• Working (12s • esc to interrupt)'])).toBe(true);
     expect(agentBusy('gemini', ['⠏ Thinking (esc to cancel, 3s)'])).toBe(true);
@@ -137,9 +176,10 @@ describe('agentBusy', () => {
 
 describe('agentScreen and agentStirred', () => {
   const box = '─'.repeat(40);
-  // Claude Code at work in its detailed view: no «esc to interrupt» at the bottom.
+  // A screen that changes with nothing at the bottom that says it works: a
+  // tool's own clock, in Claude Code's detailed view.
   const detailed = (seconds: number) => [
-    `✻ Noodling… (${seconds}s)`,
+    `  ⎿  Running… (${seconds}s)`,
     '',
     '  Showing detailed transcript · ctrl+o to toggle',
   ];
@@ -276,6 +316,106 @@ describe('doneFrame', () => {
         });
       });
     }
+  });
+});
+
+describe('failedFrame', () => {
+  const frames = Array.from({ length: 7 }, (_, tick) => failedFrame(tick));
+  const count = (frame: string[], marks: RegExp) => (frame.join('').match(marks) ?? []).length;
+
+  it('is the size of the swimming duck, on the same water', () => {
+    for (const frame of frames) {
+      expect(frame).toHaveLength(WORKING_HEIGHT);
+      expect(frame.every((row) => row.length === WORKING_WIDTH)).toBe(true);
+      expect(frame.at(-1)).toBe('A'.repeat(WORKING_WIDTH));
+    }
+  });
+
+  it('sits low under a cloud, its eye red', () => {
+    for (const frame of frames) {
+      expect(frame[0]).toMatch(/^\.+[NM]+\.+$/);
+      expect(frame.join('')).toContain('R');
+      expect(frame.join('')).not.toContain('K');
+      // Its hat starts under the cloud, a row lower than on the swimming duck.
+      expect(frame.findIndex((row) => row.includes('W'))).toBe(2);
+    }
+  });
+
+  it('rains a row each frame, and never through the duck', () => {
+    // Four rows to fall through: four frames, then again.
+    expect(new Set(frames.slice(0, 4).map((frame) => frame.join('\n'))).size).toBe(4);
+    const duck = (frame: string[]) => count(frame, /[WBYROD]/g);
+    for (const frame of frames) expect(duck(frame)).toBe(duck(frames[0]!));
+    for (const frame of frames) expect(count(frame.slice(0, -1), /A/g)).toBeGreaterThan(0);
+  });
+
+  it('flashes once every seven frames, and lights the cloud up', () => {
+    const flashes = frames.filter((frame) => frame.join('').includes('Q'));
+    expect(flashes).toHaveLength(1);
+    expect(flashes[0]![0]).toContain('M');
+    expect(frames[0]![0]).not.toContain('M');
+    expect(failedFrame(13).join('')).toContain('Q');
+    expect(failedFrame(6 + 28)).toEqual(flashes[0]);
+  });
+});
+
+describe('commandFailed', () => {
+  it('is any code but 0', () => {
+    expect(commandFailed(0)).toBe(false);
+    expect(commandFailed(1)).toBe(true);
+    expect(commandFailed(2)).toBe(true);
+    expect(commandFailed(-1)).toBe(true);
+  });
+
+  it('a shell that does not say, or a command the user stopped, is no failure', () => {
+    expect(commandFailed(null)).toBe(false);
+    expect(commandFailed(130)).toBe(false);
+    expect(commandFailed(-1073741510)).toBe(false);
+  });
+});
+
+describe('agentFailed', () => {
+  const box = '─'.repeat(40);
+  // Claude Code at rest: its last message, then its prompt.
+  const resting = (...last: string[]) => [
+    '● Done earlier.',
+    '',
+    ...last,
+    '',
+    `${box} add-local-error-logging ─`,
+    '❯ ',
+    box,
+    '  ⏵⏵ auto mode on (shift+tab to cycle)',
+  ];
+  const error =
+    '  ⎿  API Error: 529 {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}';
+
+  it('sees the work of Claude Code end in an error', () => {
+    expect(agentFailed('claude', resting('> fix the tests', error))).toBe(true);
+    expect(
+      agentFailed('claude', resting('❯ fix the tests', '  ⎿  API Error (Request timed out.)')),
+    ).toBe(true);
+  });
+
+  it('work that went well, or that the user stopped, did not fail', () => {
+    expect(agentFailed('claude', resting('● All the tests pass.', '✻ Worked for 18s'))).toBe(false);
+    expect(
+      agentFailed(
+        'claude',
+        resting('> fix it', '  ⎿  Interrupted · What should Claude do instead?'),
+      ),
+    ).toBe(false);
+    // An error further up, and then a message that went well.
+    expect(agentFailed('claude', resting('> go', error, '', '> again', '● Done this time.'))).toBe(
+      false,
+    );
+    // The words in what Claude Code writes are not its error.
+    expect(agentFailed('claude', resting('● An «API Error: 529» means it is busy.'))).toBe(false);
+  });
+
+  it('knows only Claude Code, and needs its prompt', () => {
+    expect(agentFailed('codex', resting('> go', error))).toBe(false);
+    expect(agentFailed('claude', ['> go', error])).toBe(false);
   });
 });
 

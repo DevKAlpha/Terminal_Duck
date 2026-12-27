@@ -191,7 +191,8 @@ export function installsSomething(command: string): boolean {
 
 /**
  * What an AI agent shows at the bottom while it works: the key that stops
- * it. Claude Code and Codex say «esc to interrupt», Gemini CLI «esc to
+ * it. Codex, and Claude Code up to 2.1.346, say «esc to interrupt»
+ * (newer Claude Code: see `CLAUDE_SPINNER`), Gemini CLI «esc to
  * cancel». At rest, or asking for permission, they say something else
  * (Claude Code then says «esc to cancel»: only its own words count). With
  * its detailed transcript open (ctrl+o), Claude Code hides that line and
@@ -209,6 +210,20 @@ const BUSY: Record<string, RegExp> = {
 const BUSY_ROWS = 4;
 
 /**
+ * The line Claude Code shows over its prompt while it works: its spinner,
+ * a word or two ending in «…», and then the time gone by
+ * (`✻ Fiddle-faddling… (54m 15s · ↓ 93.6k tokens)`). Since 2.1.358 its
+ * bottom line no longer says «esc to interrupt», so this line is what tells.
+ * It can sit well above the bottom: a tip, its list of tasks and the
+ * messages waiting their turn go under it. It starts its row, while the
+ * conversation is indented; and once done it says «✻ Sautéed for 18s»,
+ * without «…».
+ */
+const CLAUDE_SPINNER = /^[·✢✳✶✻✽*] [^\s…][^…]{0,40}…/u;
+/** How many of the last written rows may hold Claude Code's spinner line. */
+const SPINNER_ROWS = 24;
+
+/**
  * Whether the AI agent `program` is at work, by the bottom of its screen
  * (`rows`, top to bottom). Only the last rows with text count: the same
  * words higher up are part of the conversation.
@@ -217,7 +232,10 @@ export function agentBusy(program: string, rows: string[]): boolean {
   const busy = BUSY[program];
   if (!busy) return false;
   const written = rows.filter((row) => row.trim() !== '');
-  return written.slice(-BUSY_ROWS).some((row) => busy.test(row));
+  if (written.slice(-BUSY_ROWS).some((row) => busy.test(row))) return true;
+  return (
+    program === 'claude' && written.slice(-SPINNER_ROWS).some((row) => CLAUDE_SPINNER.test(row))
+  );
 }
 
 /**
@@ -242,6 +260,56 @@ export function agentScreen(rows: string[]): string {
  */
 export function agentStirred(before: string | null, now: string): boolean {
   return before !== null && before !== now;
+}
+
+/**
+ * The codes of a command the user stopped with Ctrl+C: 130 in bash and the
+ * shells of Linux, 0xC000013A in Windows (a negative number in
+ * PowerShell). Stopping a command is not a failure.
+ */
+const STOPPED = new Set([130, -1073741510, 3221225786]);
+
+/**
+ * Whether a command failed, by the code the shell said it ended with
+ * (`OSC 133 ; D`, see `promptAssist`): any but 0, unless the user stopped
+ * it. `null`, a shell that does not say (cmd), is no failure.
+ */
+export function commandFailed(status: number | null): boolean {
+  return status !== null && status !== 0 && !STOPPED.has(status);
+}
+
+/**
+ * What Claude Code shows when its work ends in an error, under the message:
+ * «⎿  API Error: 529 {…}», «⎿  API Error (Request timed out.)…».
+ */
+const CLAUDE_ERROR = /^(?:\s*⎿|●)\s+API Error\b/;
+/** A row that starts a message: Claude Code's «●», the user's «>» or «❯». */
+const MESSAGE_START = /^[●>❯]/;
+/** A line across, as Claude Code draws them around its prompt. */
+const RULE_ROW = /^\s*─{10,}/;
+
+/**
+ * Whether the work of the AI agent `program` ended in an error, by its
+ * screen once it rests (`rows`, top to bottom): its last message, above
+ * its prompt, says so. Only Claude Code, whose words are known. An error
+ * further up, followed by a message that went well, is over.
+ */
+export function agentFailed(program: string, rows: string[]): boolean {
+  if (program !== 'claude') return false;
+  const written = rows.filter((row) => row.trim() !== '').slice(-SPINNER_ROWS);
+  // The prompt starts at the second line across from the bottom.
+  let top = written.length;
+  for (let rules = 0; rules < 2;) {
+    top--;
+    if (top < 0) return false;
+    if (RULE_ROW.test(written[top]!)) rules++;
+  }
+  for (let at = top - 1; at >= 0; at--) {
+    const row = written[at]!;
+    if (CLAUDE_ERROR.test(row)) return true;
+    if (MESSAGE_START.test(row)) return false;
+  }
+  return false;
 }
 
 /** What the duck is doing: one word per command, picked by when it started. */
@@ -543,6 +611,44 @@ const BLOW = [[WRENCH_UP], [WRENCH_HALF], [WRENCH_DOWN, SPARKS], [WRENCH_HALF]];
 export function installingFrame(tick: number): string[] {
   const rows = stillDuck(ENGINEER);
   for (const [glyph, x, y] of BLOW[tick % BLOW.length]!) stamp(rows, glyph, x, y);
+  return rows.map((row) => row.join(''));
+}
+
+/** Time between two frames of the duck under the storm: the rain falls a row each. */
+export const FAILED_MS = 240;
+
+/** The duck something failed for: its eye red (`R`). */
+const STORMED = SWIMMER.map((line, y) => (y === 4 ? '....YRYYOO.' : line));
+/** The storm cloud over it, grey (`N`), and lit up by the lightning (`M`). */
+const CLOUD = ['..NNNNNN..', 'NNNNNNNNNN'];
+/** Where the cloud goes: right over the duck's head. */
+const CLOUD_X = 3;
+/** The lightning, in the yellow of the «:D» (`Q`), and where it strikes. */
+const BOLT: [string[], number, number] = [['.Q', 'Q.', '.Q'], 13, 2];
+/** The columns the rain falls in, from under the cloud, and the rows it falls through. */
+const RAIN_COLUMNS = [3, 5, 10, 12];
+const RAIN_TOP = 2;
+const RAIN_ROWS = 4;
+/** One flash of lightning every so many frames. */
+const FLASH_EVERY = 7;
+
+/**
+ * Frame `tick` of the duck whose command or agent's work ended in an
+ * error, the same size as the swimming one: wet, its eye red, it sits low
+ * in the water under a storm cloud. The rain falls a row each frame, each
+ * column a row after the one before, and it does not fall through the
+ * duck. Now and then the lightning strikes and lights the cloud up.
+ */
+export function failedFrame(tick: number): string[] {
+  // Down one row: the water hides its bottom, and the cloud fits above it.
+  const rows = stillDuck(STORMED, [], -1);
+  const flash = tick % FLASH_EVERY === FLASH_EVERY - 1;
+  stamp(rows, flash ? CLOUD.map((line) => line.replaceAll('N', 'M')) : CLOUD, CLOUD_X, 0);
+  RAIN_COLUMNS.forEach((x, i) => {
+    const y = RAIN_TOP + ((tick + i) % RAIN_ROWS);
+    if (rows[y]![x] === '.') rows[y]![x] = 'A';
+  });
+  if (flash) stamp(rows, ...BOLT);
   return rows.map((row) => row.join(''));
 }
 

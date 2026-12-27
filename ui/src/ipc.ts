@@ -99,6 +99,8 @@ export interface Config {
     system: boolean;
     /** Also when an agent finishes its work, with a «:D» instead of a number. */
     done: boolean;
+    /** Also when a command or the work of an agent ends in an error, with «:(». */
+    failed: boolean;
   };
   /** While the user plans with an agent, offer to prepare the autopilot's rules. */
   autopilot: { suggest_on_plan: boolean };
