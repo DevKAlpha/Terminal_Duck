@@ -34,8 +34,12 @@ export interface PromptAssistOptions {
   guide: () => GuideContext;
   /** Called when there is something new to say about the line, or nothing any more. */
   onHint: (hint: Hint | null) => void;
-  /** Called each time the shell shows a prompt: the last command has finished. */
-  onPrompt: () => void;
+  /**
+   * Called each time the shell shows a prompt: the last command has
+   * finished. `status` is the code it ended with, as the shell said it
+   * (`OSC 133 ; D`), or `null` when it did not say.
+   */
+  onPrompt: (status: number | null) => void;
   /** Installs the missing tool with id `id`, in a tab of its own. */
   install?: (id: string) => void;
 }
@@ -81,6 +85,8 @@ let nextTip = 0;
 export function attachPromptAssist(term: Terminal, options: PromptAssistOptions): PromptAssist {
   /** Where the prompt ended. `null` when no prompt is waiting for a command. */
   let start: { marker: IMarker; x: number } | null = null;
+  /** How the last command ended, said by the shell before its prompt. */
+  let status: number | null = null;
   /** The ends of a selection made with the keyboard, as indexes in the line. */
   let keyboardSelection: { anchor: number; focus: number } | null = null;
   let ghost: { decoration: IDecoration; marker: IMarker; rest: string; key: string } | null = null;
@@ -250,13 +256,17 @@ export function attachPromptAssist(term: Terminal, options: PromptAssistOptions)
   }
 
   const subscriptions: IDisposable[] = [
-    // OSC 133 are the prompt marks: A before the prompt, B after it.
+    // OSC 133 are the prompt marks: A before the prompt, B after it, and D
+    // before both with the code the last command ended with.
     term.parser.registerOscHandler(133, (data) => {
+      const ended = /^D;(-?\d+)$/.exec(data);
+      if (ended) status = Number(ended[1]);
       if (data.startsWith('B')) {
         leavePrompt();
         start = { marker: term.registerMarker(0), x: term.buffer.active.cursorX };
         scheduleRefresh();
-        options.onPrompt();
+        options.onPrompt(status);
+        status = null;
       }
       return true;
     }),
