@@ -63,7 +63,7 @@ export const HELP_TOPICS_EN: HelpTopic[] = [
         text: 'To create a set, choose several terminals of a project with Ctrl+click (one more) or Shift+click (all the ones in between), in the sidebar or in the tabs, and press «Create set». Its terminals start in the folder of the project.',
       },
       {
-        text: 'A new set turns «Agents» on if it was off: its agents have the browser and the other terminals from their next session, and a notice says which agent got them. agent_tools = false, in [sets] of the settings file, prevents it.',
+        text: 'A new set turns «Agents» on if it was off: its agents have the browser and the other terminals from their next session, and so does «Agents and other terminals» of DuckBord, for your boards. A notice says which agent got what. agent_tools = false, in [sets] of the settings file, prevents it.',
       },
       {
         text: 'The button of each terminal in the sidebar moves it to another set of its project, or takes it out of its own, without restarting it.',

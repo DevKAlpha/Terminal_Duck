@@ -344,7 +344,7 @@ A set puts together some terminals of a project to work with them at once: for e
 - **Moving a terminal.** With the mouse over a terminal of the sidebar, its set button moves it to another set of its project, or takes it out of its own. It keeps running: it does not restart. A set left without terminals because they went elsewhere disappears; one whose terminals you closed stays in the list.
 - **Moving around.** The tab bar shows the open set, one terminal at a time, like a project. `Ctrl+Tab` goes to the next one of the set, and `Ctrl+Shift+↓` / `Ctrl+Shift+↑` go from group to group in the order of the bar: General, and each project followed by its sets.
 - **Removing.** The `×` of the set removes it, without closing anything: its terminals go back to their project.
-- **Ready for its agents.** Making a set, either way, turns «Agents» on if it was off: its agents have the browser and the other terminals from their next session, and a notice under the tabs says which agent got them. `agent_tools = false`, in `[sets]`, prevents it.
+- **Ready for its agents.** Making a set, either way, turns «Agents» on if it was off: its agents have the browser and the other terminals from their next session. It also turns on «Agents and other terminals» of DuckBord if it was off, for your boards. A notice under the tabs says which agent got what. `agent_tools = false`, in `[sets]`, prevents it.
 - When the app opens again, sets are still inside their project, with their terminals at work.
 
 The terminals of a set start in the folder of their project and use the rules of its autopilot, like the others of the project.

@@ -341,7 +341,7 @@ Un conjunto junta algunas terminales de un proyecto para trabajar con ellas a la
 - **Llevar una terminal.** Al pasar el ratón por una terminal de la barra lateral, su botón de conjunto la lleva a otro conjunto de su proyecto, o la saca del suyo. Sigue corriendo: no se reinicia. Un conjunto que se queda sin terminales porque pasaron a otro sitio desaparece; uno cuyas terminales cerraste sigue en la lista.
 - **Navegar.** La barra de pestañas muestra el conjunto abierto, una terminal a la vez, como un proyecto. `Ctrl+Tab` pasa a la siguiente del conjunto, y `Ctrl+Shift+↓` / `Ctrl+Shift+↑` pasan de grupo en el orden de la barra: General, y cada proyecto seguido de sus conjuntos.
 - **Quitar.** La `×` del conjunto lo quita, sin cerrar nada: sus terminales vuelven a su proyecto.
-- **Listo para sus agentes.** Crear un conjunto, de cualquiera de las dos formas, enciende «Agentes» si estaba apagado: sus agentes tienen el navegador y las demás terminales desde su próxima sesión, y un aviso bajo las pestañas dice qué agente las recibió. `agent_tools = false`, en `[sets]`, lo evita.
+- **Listo para sus agentes.** Crear un conjunto, de cualquiera de las dos formas, enciende «Agentes» si estaba apagado: sus agentes tienen el navegador y las demás terminales desde su próxima sesión. También enciende «Agentes y otras terminales» de DuckBord si estaba apagado, para tus tableros. Un aviso bajo las pestañas dice qué agente recibió qué. `agent_tools = false`, en `[sets]`, lo evita.
 - Al volver a abrir la app, los conjuntos siguen dentro de su proyecto, con sus terminales en marcha.
 
 Las terminales de un conjunto arrancan en la carpeta de su proyecto y usan las reglas de su piloto automático, como las demás del proyecto.

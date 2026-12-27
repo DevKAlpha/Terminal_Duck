@@ -1124,8 +1124,8 @@ export function App() {
         {setReady && agentReports && (
           <AgentReports
             headline={tr(
-              'Conjunto listo: sus agentes tienen el navegador y las demás terminales desde su próxima sesión.',
-              'Set ready: its agents have the browser and the other terminals from their next session.',
+              'Conjunto listo: sus agentes tienen sus herramientas desde su próxima sesión.',
+              'Set ready: its agents have their tools from their next session.',
             )}
             reports={agentReports}
             onDone={() => {

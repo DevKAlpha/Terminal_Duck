@@ -88,7 +88,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'Para crear un conjunto, elige varias terminales de un proyecto con Ctrl+clic (una más) o Mayús+clic (todas las de en medio), en la barra lateral o en las pestañas, y pulsa «Crear conjunto». Sus terminales arrancan en la carpeta del proyecto.',
       },
       {
-        text: 'Un conjunto nuevo enciende «Agentes» si estaba apagado: sus agentes tienen el navegador y las demás terminales desde su próxima sesión, y un aviso dice qué agente lo recibió. agent_tools = false, en [sets] del archivo de configuración, lo evita.',
+        text: 'Un conjunto nuevo enciende «Agentes» si estaba apagado: sus agentes tienen el navegador y las demás terminales desde su próxima sesión, y lo mismo «Agentes y otras terminales» de DuckBord, para tus tableros. Un aviso dice qué agente recibió qué. agent_tools = false, en [sets] del archivo de configuración, lo evita.',
       },
       {
         text: 'El botón de cada terminal en la barra lateral la lleva a otro conjunto de su proyecto, o la saca del suyo, sin reiniciarla.',
