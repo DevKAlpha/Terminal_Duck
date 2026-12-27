@@ -160,6 +160,13 @@ show_folder = true
 # doble clic manda; si lo dejas vacío, vuelve este. "{shell}" = como antes.
 title = "{tarea}"
 
+[sets]
+# Al crear un conjunto, se encienden las herramientas de los agentes si
+# estaban apagadas: el navegador y las demás terminales (y, con DuckBord, sus
+# tableros), para que sus agentes empiecen a trabajar con ellas. Los agentes
+# las tienen desde su próxima sesión. false = un conjunto no enciende nada.
+agent_tools = true
+
 [claude_code]
 # Claude Code abre su vista clásica: la conversación queda en el historial de
 # la terminal y la barra de desplazamiento la recorre. false = Claude Code
