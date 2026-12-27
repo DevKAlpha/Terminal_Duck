@@ -798,7 +798,7 @@ duckbord move . 12 Done
 duckbord help
 ```
 
-`duckbord` speaks the language you picked in the terminal. Elsewhere, the one of `DUCKBORD_LANG` (`es` or `en`) or the system's. To agents it always speaks English.
+`duckbord` speaks the language you picked in Terminal_Duck, in any terminal; with none picked, the system's. The variable `DUCKBORD_LANG` (`es` or `en`) wins over both. To agents it always speaks English.
 
 An agent cannot delete or archive a board, only ask for it. First a full copy is kept in `.duckbord/backups` of the project and another in the data of DuckBord, and DuckBord asks you. What other people will see (GitHub, Slack, calendars) is asked too.
 

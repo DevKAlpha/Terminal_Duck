@@ -10,10 +10,12 @@ use term_config::{Config, Lang};
 
 fn main() -> ExitCode {
     duckbord_mcp::system::keep_handles();
-    // It speaks to people in the language picked in the terminal; without
-    // one, DuckBord_MCP decides (DUCKBORD_LANG, or the system's).
-    if let Some(lang) = picked_language() {
-        duckbord_mcp::lang::set_english(lang == Lang::En);
+    // It speaks to people in the language picked in the terminal. DUCKBORD_LANG
+    // wins over it, and without either DuckBord_MCP takes the system's.
+    if std::env::var_os("DUCKBORD_LANG").is_none() {
+        if let Some(lang) = picked_language() {
+            duckbord_mcp::lang::set_english(lang == Lang::En);
+        }
     }
     duckbord_mcp::cli::run(std::env::args().skip(1).collect())
 }

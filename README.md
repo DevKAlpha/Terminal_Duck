@@ -795,7 +795,7 @@ duckbord move . 12 Hecho
 duckbord help
 ```
 
-`duckbord` habla el idioma que elegiste en la terminal. Fuera de ella, el de `DUCKBORD_LANG` (`es` o `en`) o el del sistema. A los agentes siempre les habla en inglés.
+`duckbord` habla el idioma que elegiste en Terminal_Duck, en cualquier terminal; sin idioma elegido, el del sistema. La variable `DUCKBORD_LANG` (`es` o `en`) manda sobre los dos. A los agentes siempre les habla en inglés.
 
 Un agente no puede eliminar ni archivar un tablero, solo pedirlo. Antes se guarda una copia completa en `.duckbord/backups` del proyecto y otra en los datos de DuckBord, y DuckBord te pregunta. Lo que verán otras personas (GitHub, Slack, calendarios) también te lo pregunta.
 
