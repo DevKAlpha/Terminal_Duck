@@ -13,6 +13,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
+use term_lang::{tr, trf};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -532,7 +533,11 @@ impl Hands {
         match action {
             Action::Open { url } => {
                 let url = web_url(&url)?;
-                let doing = format!("Abre {}", url.host_str().unwrap_or("una página"));
+                let doing = trf!(
+                    "Abre {}",
+                    "Opens {}",
+                    url.host_str().unwrap_or(tr!("una página", "a page"))
+                );
                 let id = open_tab(&self.app, url, Some((self.conversation, mark())))
                     .map_err(|error| format!("The tab did not open: {error}."))?;
                 self.tab = Some(id);
@@ -553,7 +558,11 @@ impl Hands {
                     id,
                     name,
                     colour,
-                    format!("Abre {}", url.host_str().unwrap_or("una página")),
+                    trf!(
+                        "Abre {}",
+                        "Opens {}",
+                        url.host_str().unwrap_or(tr!("una página", "a page"))
+                    ),
                 );
                 webview.navigate(url).map_err(|error| error.to_string())?;
                 self.settle(id, &webview, name, colour);
@@ -561,13 +570,23 @@ impl Hands {
             }
             Action::Snapshot => {
                 let (id, webview) = self.my_tab()?;
-                self.doing(id, name, colour, "Lee la página".into());
+                self.doing(
+                    id,
+                    name,
+                    colour,
+                    tr!("Lee la página", "Reads the page").into(),
+                );
                 self.read(&webview, TEXT_ON_REQUEST)
             }
             Action::Click { target } => {
                 let (id, webview) = self.my_tab()?;
                 let found = self.find(&webview, &target, false)?;
-                self.doing(id, name, colour, format!("Hace clic en «{}»", found.name));
+                self.doing(
+                    id,
+                    name,
+                    colour,
+                    trf!("Hace clic en «{}»", "Clicks «{}»", found.name),
+                );
                 self.point(id, &webview, found.x, found.y, name, colour, true)?;
                 click(&webview, found.x, found.y)?;
                 self.settle(id, &webview, name, colour);
@@ -581,7 +600,12 @@ impl Hands {
             } => {
                 let (id, webview) = self.my_tab()?;
                 let found = self.find(&webview, &target, false)?;
-                self.doing(id, name, colour, format!("Escribe en «{}»", found.name));
+                self.doing(
+                    id,
+                    name,
+                    colour,
+                    trf!("Escribe en «{}»", "Types in «{}»", found.name),
+                );
                 self.point(id, &webview, found.x, found.y, name, colour, true)?;
                 click(&webview, found.x, found.y)?;
                 // Selected, so the text replaces what the field held.
@@ -598,7 +622,12 @@ impl Hands {
                 let (id, webview) = self.my_tab()?;
                 let pressed =
                     page::key(&key).ok_or_else(|| format!("There is no key called {key}."))?;
-                self.doing(id, name, colour, format!("Pulsa {}", pressed.key.trim()));
+                self.doing(
+                    id,
+                    name,
+                    colour,
+                    trf!("Pulsa {}", "Presses {}", pressed.key.trim()),
+                );
                 press(&webview, &pressed)?;
                 self.settle(id, &webview, name, colour);
                 let page = self.read(&webview, TEXT_AFTER_ACTION)?;
@@ -607,9 +636,9 @@ impl Hands {
             Action::Scroll { down, pages } => {
                 let (id, webview) = self.my_tab()?;
                 let doing = if down {
-                    "Baja por la página"
+                    tr!("Baja por la página", "Scrolls down the page")
                 } else {
-                    "Sube por la página"
+                    tr!("Sube por la página", "Scrolls up the page")
                 };
                 self.doing(id, name, colour, doing.into());
                 let moved = cdp::evaluate(
@@ -626,7 +655,12 @@ impl Hands {
             }
             Action::Screenshot => {
                 let (id, webview) = self.my_tab()?;
-                self.doing(id, name, colour, "Mira la página".into());
+                self.doing(
+                    id,
+                    name,
+                    colour,
+                    tr!("Mira la página", "Looks at the page").into(),
+                );
                 let shot = cdp::call(
                     &webview,
                     "Page.captureScreenshot",
@@ -648,7 +682,7 @@ impl Hands {
                     .checked_sub(1)
                     .and_then(|before| history["entries"].get(before))
                     .ok_or("There is no page before this one.")?;
-                self.doing(id, name, colour, "Vuelve atrás".into());
+                self.doing(id, name, colour, tr!("Vuelve atrás", "Goes back").into());
                 cdp::call(
                     &webview,
                     "Page.navigateToHistoryEntry",
@@ -659,7 +693,12 @@ impl Hands {
             }
             Action::Wait { seconds } => {
                 let (id, webview) = self.my_tab()?;
-                self.doing(id, name, colour, "Espera a la página".into());
+                self.doing(
+                    id,
+                    name,
+                    colour,
+                    tr!("Espera a la página", "Waits for the page").into(),
+                );
                 thread::sleep(Duration::from_secs_f64(seconds));
                 self.settle(id, &webview, name, colour);
                 self.read(&webview, TEXT_ON_REQUEST)

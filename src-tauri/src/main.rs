@@ -20,6 +20,7 @@ mod code;
 mod commands;
 mod diagnostics;
 mod extensions;
+mod lang;
 mod relay;
 mod session;
 mod state;
@@ -56,6 +57,8 @@ fn main() {
         std::env::remove_var(name);
     }
 
+    // The system's language until the configuration says which one.
+    term_lang::set(lang::system());
     // First, so that what fails while the rest loads is written down.
     diagnostics::init();
 
@@ -89,6 +92,8 @@ fn main() {
             commands::ssh_status,
             commands::get_config,
             commands::first_run,
+            commands::set_language,
+            commands::system_language,
             commands::open_config_file,
             commands::list_templates,
             commands::apply_template,

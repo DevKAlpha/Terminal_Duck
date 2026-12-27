@@ -4658,6 +4658,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+ "term-lang",
  "thiserror 2.0.21",
  "toml 0.9.12+spec-1.1.0",
 ]
@@ -4679,6 +4680,7 @@ dependencies = [
  "serde_json",
  "tempfile",
  "term-extensions",
+ "term-lang",
 ]
 
 [[package]]
@@ -4698,6 +4700,14 @@ version = "0.3.0"
 dependencies = [
  "dirs 6.0.0",
  "tempfile",
+]
+
+[[package]]
+name = "term-lang"
+version = "0.3.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -4734,6 +4744,7 @@ version = "0.3.0"
 dependencies = [
  "serde",
  "tempfile",
+ "term-lang",
  "which",
  "winreg 0.55.0",
 ]
@@ -4761,6 +4772,7 @@ dependencies = [
  "term-diagnostics",
  "term-extensions",
  "term-history",
+ "term-lang",
  "term-paste",
  "term-pty",
  "term-shell",

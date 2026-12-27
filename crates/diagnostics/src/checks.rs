@@ -2,6 +2,7 @@
 //! in words the user reads.
 
 use serde::Serialize;
+use term_lang::{tr, trf};
 
 /// A start slower than this is worth a warning, in ms.
 pub const SLOW_START_MS: u64 = 5000;
@@ -74,36 +75,64 @@ pub fn judge(m: &Measured) -> Vec<Check> {
     match &m.config {
         Some(Ok(())) => add(
             "config",
-            "Configuración",
+            tr!("Configuración", "Settings"),
             Good,
-            "config.toml se lee bien.".into(),
+            tr!("config.toml se lee bien.", "config.toml reads well.").into(),
         ),
         Some(Err(error)) => add(
             "config",
-            "Configuración",
+            tr!("Configuración", "Settings"),
             Error,
-            format!("config.toml tiene un error: {error}. Se usa la última configuración buena."),
+            trf!(
+                "config.toml tiene un error: {error}. Se usa la última configuración buena.",
+                "config.toml has an error: {error}. The last good settings are used."
+            ),
         ),
         None => add(
             "config",
-            "Configuración",
+            tr!("Configuración", "Settings"),
             Warn,
-            "No hay carpeta para la configuración: se usan los valores de fábrica.".into(),
+            tr!(
+                "No hay carpeta para la configuración: se usan los valores de fábrica.",
+                "There is no folder for the settings: the factory values are used."
+            )
+            .into(),
         ),
     }
     for (id, label, folder) in [
-        ("config_dir", "Carpeta de la configuración", &m.config_dir),
-        ("data_dir", "Carpeta de los datos", &m.data_dir),
+        (
+            "config_dir",
+            tr!("Carpeta de la configuración", "Folder of the settings"),
+            &m.config_dir,
+        ),
+        (
+            "data_dir",
+            tr!("Carpeta de los datos", "Folder of the data"),
+            &m.data_dir,
+        ),
     ] {
         match folder {
-            Some(Ok(())) => add(id, label, Good, "Se puede escribir en ella.".into()),
+            Some(Ok(())) => add(
+                id,
+                label,
+                Good,
+                tr!("Se puede escribir en ella.", "It can be written to.").into(),
+            ),
             Some(Err(error)) => add(
                 id,
                 label,
                 Error,
-                format!("No se puede escribir en ella: {error}"),
+                trf!(
+                    "No se puede escribir en ella: {error}",
+                    "It cannot be written to: {error}"
+                ),
             ),
-            None => add(id, label, Warn, "No se encontró la carpeta.".into()),
+            None => add(
+                id,
+                label,
+                Warn,
+                tr!("No se encontró la carpeta.", "The folder was not found.").into(),
+            ),
         }
     }
     if m.shells.is_empty() {
@@ -111,42 +140,61 @@ pub fn judge(m: &Measured) -> Vec<Check> {
             "shells",
             "Shells",
             Error,
-            "No se encontró ningún shell.".into(),
+            tr!("No se encontró ningún shell.", "No shell was found.").into(),
         );
     } else {
         add("shells", "Shells", Good, m.shells.join(", "));
     }
     match &m.default_shell {
-        Some((id, true)) => add("default_shell", "Shell por defecto", Good, id.clone()),
+        Some((id, true)) => add(
+            "default_shell",
+            tr!("Shell por defecto", "Default shell"),
+            Good,
+            id.clone(),
+        ),
         Some((id, false)) => add(
             "default_shell",
-            "Shell por defecto",
+            tr!("Shell por defecto", "Default shell"),
             Warn,
-            format!("«{id}» no está en este equipo: se abre el primero que se encontró."),
+            trf!(
+                "«{id}» no está en este equipo: se abre el primero que se encontró.",
+                "«{id}» is not on this computer: the first one found opens."
+            ),
         ),
         None => add(
             "default_shell",
-            "Shell por defecto",
+            tr!("Shell por defecto", "Default shell"),
             Good,
             match m.shells.first() {
-                Some(first) => format!("El primero que se encontró: {first}."),
-                None => "Ninguno.".into(),
+                Some(first) => trf!(
+                    "El primero que se encontró: {first}.",
+                    "The first one found: {first}."
+                ),
+                None => tr!("Ninguno.", "None.").into(),
             },
         ),
     }
     if m.prompt_marks {
         add(
             "prompt_marks",
-            "Marcas del prompt",
+            tr!("Marcas del prompt", "Prompt marks"),
             Good,
-            "Instaladas: las sugerencias y la edición del comando funcionan.".into(),
+            tr!(
+                "Instaladas: las sugerencias y la edición del comando funcionan.",
+                "Installed: the suggestions and the editing of the command work."
+            )
+            .into(),
         );
     } else {
         add(
             "prompt_marks",
-            "Marcas del prompt",
+            tr!("Marcas del prompt", "Prompt marks"),
             Warn,
-            "No se pudieron instalar: algunos shells se abren sin sugerencias.".into(),
+            tr!(
+                "No se pudieron instalar: algunos shells se abren sin sugerencias.",
+                "They could not be installed: some shells open without suggestions."
+            )
+            .into(),
         );
     }
     match &m.webview {
@@ -155,80 +203,113 @@ pub fn judge(m: &Measured) -> Vec<Check> {
             "webview",
             "WebView2",
             Error,
-            format!("No se pudo leer su versión: {error}"),
+            trf!(
+                "No se pudo leer su versión: {error}",
+                "Its version could not be read: {error}"
+            ),
         ),
         None => {}
     }
     match &m.history {
         Some(Ok(count)) => add(
             "history",
-            "Historial de comandos",
+            tr!("Historial de comandos", "History of commands"),
             Good,
-            format!("{count} comandos recordados."),
+            trf!(
+                "{count} comandos recordados.",
+                "{count} commands remembered."
+            ),
         ),
         Some(Err(error)) => add(
             "history",
-            "Historial de comandos",
+            tr!("Historial de comandos", "History of commands"),
             Warn,
-            format!("No se puede leer: {error}"),
+            trf!("No se puede leer: {error}", "It cannot be read: {error}"),
         ),
         None => add(
             "history",
-            "Historial de comandos",
+            tr!("Historial de comandos", "History of commands"),
             Warn,
-            "No hay carpeta de datos.".into(),
+            tr!("No hay carpeta de datos.", "There is no folder for data.").into(),
         ),
     }
     match &m.session {
-        Some(Ok(true)) => add("session", "Última sesión", Good, "Se puede leer.".into()),
+        Some(Ok(true)) => add(
+            "session",
+            tr!("Última sesión", "Last session"),
+            Good,
+            tr!("Se puede leer.", "It can be read.").into(),
+        ),
         Some(Ok(false)) => add(
             "session",
-            "Última sesión",
+            tr!("Última sesión", "Last session"),
             Good,
-            "Aún no hay una guardada.".into(),
+            tr!("Aún no hay una guardada.", "None is saved yet.").into(),
         ),
         Some(Err(error)) => add(
             "session",
-            "Última sesión",
+            tr!("Última sesión", "Last session"),
             Warn,
-            format!("No se puede leer: {error}. Al abrir se empieza sin ella."),
+            trf!(
+                "No se puede leer: {error}. Al abrir se empieza sin ella.",
+                "It cannot be read: {error}. The app starts without it."
+            ),
         ),
         None => {}
     }
     match (&m.updates_on, &m.last_update) {
         (false, _) => add(
             "updates",
-            "Actualizaciones",
+            tr!("Actualizaciones", "Updates"),
             Good,
-            "Desactivadas en la configuración.".into(),
+            tr!(
+                "Desactivadas en la configuración.",
+                "Turned off in the settings."
+            )
+            .into(),
         ),
         (true, None) => add(
             "updates",
-            "Actualizaciones",
+            tr!("Actualizaciones", "Updates"),
             Good,
-            "Aún no se han buscado: se buscan 20 s después de abrir.".into(),
+            tr!(
+                "Aún no se han buscado: se buscan 20 s después de abrir.",
+                "Not looked for yet: they are looked for 20 s after opening."
+            )
+            .into(),
         ),
         (true, Some(Ok(()))) => add(
             "updates",
-            "Actualizaciones",
+            tr!("Actualizaciones", "Updates"),
             Good,
-            "La última búsqueda funcionó.".into(),
+            tr!("La última búsqueda funcionó.", "The last search worked.").into(),
         ),
         (true, Some(Err(error))) => add(
             "updates",
-            "Actualizaciones",
+            tr!("Actualizaciones", "Updates"),
             Warn,
-            format!("La última búsqueda falló: {error}"),
+            trf!(
+                "La última búsqueda falló: {error}",
+                "The last search failed: {error}"
+            ),
         ),
     }
     match m.startup_ms {
         Some(ms) if ms > SLOW_START_MS => add(
             "startup",
-            "Arranque",
+            tr!("Arranque", "Start-up"),
             Warn,
-            format!("{ms} ms: más lento de lo normal."),
+            trf!(
+                "{ms} ms: más lento de lo normal.",
+                "{ms} ms: slower than normal."
+            ),
         ),
-        Some(ms) => add("startup", "Arranque", Good, format!("{ms} ms.")),
+        Some(ms) => add(
+            "startup",
+            tr!("Arranque", "Start-up"),
+            Good,
+            format!("{ms} ms."),
+        ),
         None => {}
     }
     checks

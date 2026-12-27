@@ -12,6 +12,7 @@
 
 use std::sync::Mutex;
 use std::time::Duration;
+use term_lang::trf;
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
@@ -115,7 +116,10 @@ pub fn install_now(app: &AppHandle) -> Result<(), String> {
         crate::diagnostics::error(
             "update",
             "not_installed",
-            format!("La versión nueva no se instaló: {error}"),
+            trf!(
+                "La versión nueva no se instaló: {error}",
+                "The new version was not installed: {error}"
+            ),
         );
         error.to_string()
     })?;
@@ -134,7 +138,10 @@ pub fn install_on_exit(app: &AppHandle) {
         crate::diagnostics::error(
             "update",
             "not_installed",
-            format!("La versión nueva no se instaló al cerrar: {error}"),
+            trf!(
+                "La versión nueva no se instaló al cerrar: {error}",
+                "The new version was not installed on closing: {error}"
+            ),
         );
     }
 }

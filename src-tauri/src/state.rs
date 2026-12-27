@@ -5,6 +5,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Instant, SystemTime};
+use term_lang::{tr, trf};
 
 use tauri::{AppHandle, Emitter, Manager};
 use term_config::{Config, ConfigWatcher, Session, Workspace};
@@ -104,7 +105,10 @@ impl AppState {
                 diagnostics::warn(
                     "data",
                     "not_tidied",
-                    format!("Los datos de una versión anterior quedaron donde estaban: {error}"),
+                    trf!(
+                        "Los datos de una versión anterior quedaron donde estaban: {error}",
+                        "The data of an earlier version stayed where it was: {error}"
+                    ),
                 );
             }
         }
@@ -114,18 +118,25 @@ impl AppState {
         let first_run = config_path.as_deref().is_some_and(|path| !path.exists());
         let config = config_path
             .as_deref()
-            .and_then(|path| match term_config::load_or_create(path) {
-                Ok(config) => Some(config),
-                Err(error) => {
-                    diagnostics::error(
-                        "config",
-                        "unreadable",
-                        format!("Se usa la configuración de fábrica: {error}"),
-                    );
-                    None
-                }
-            })
+            .and_then(
+                |path| match term_config::load_or_create(path, term_lang::current()) {
+                    Ok(config) => Some(config),
+                    Err(error) => {
+                        diagnostics::error(
+                            "config",
+                            "unreadable",
+                            trf!(
+                                "Se usa la configuración de fábrica: {error}",
+                                "The factory settings are used: {error}"
+                            ),
+                        );
+                        None
+                    }
+                },
+            )
             .unwrap_or_default();
+        // From here on, the language the user picked, if any.
+        crate::lang::follow(&config);
 
         let workspace_path = term_config::workspace_path();
         let workspace = workspace_path
@@ -136,7 +147,10 @@ impl AppState {
                     diagnostics::error(
                         "workspace",
                         "unreadable",
-                        format!("Se empieza sin los proyectos guardados: {error}"),
+                        trf!(
+                            "Se empieza sin los proyectos guardados: {error}",
+                            "Starting without the saved projects: {error}"
+                        ),
                     );
                     None
                 }
@@ -152,7 +166,10 @@ impl AppState {
                     diagnostics::warn(
                         "history",
                         "unreadable",
-                        format!("Se empieza sin el historial de comandos: {error}"),
+                        trf!(
+                            "Se empieza sin el historial de comandos: {error}",
+                            "Starting without the history of commands: {error}"
+                        ),
                     );
                     None
                 }
@@ -163,13 +180,18 @@ impl AppState {
         let shells = term_shell::detect_shells();
         let names: Vec<&str> = shells.iter().map(|shell| shell.name.as_str()).collect();
         if shells.is_empty() {
-            diagnostics::error("shell", "none_found", "No se encontró ningún shell.");
+            diagnostics::error(
+                "shell",
+                "none_found",
+                tr!("No se encontró ningún shell.", "No shell was found."),
+            );
         } else {
             diagnostics::info(
                 "shell",
                 "detected",
-                format!(
+                trf!(
                     "{} en {} ms: {}",
+                    "{} in {} ms: {}",
                     shells.len(),
                     detecting.elapsed().as_millis(),
                     names.join(", ")
@@ -184,7 +206,10 @@ impl AppState {
                     diagnostics::warn(
                         "shell",
                         "no_prompt_marks",
-                        format!("Algunos shells se abrirán sin marcas del prompt: {error}"),
+                        trf!(
+                            "Algunos shells se abrirán sin marcas del prompt: {error}",
+                            "Some shells will open without prompt marks: {error}"
+                        ),
                     );
                     false
                 }
@@ -266,7 +291,10 @@ impl AppState {
                 diagnostics::warn(
                     "session",
                     "unreadable",
-                    format!("Se empieza sin la última sesión: {error}"),
+                    trf!(
+                        "Se empieza sin la última sesión: {error}",
+                        "Starting without the last session: {error}"
+                    ),
                 );
                 return None;
             }
@@ -307,7 +335,10 @@ impl AppState {
                 diagnostics::error(
                     "history",
                     "not_saved",
-                    format!("El historial de comandos no se guardó: {error}"),
+                    trf!(
+                        "El historial de comandos no se guardó: {error}",
+                        "The history of commands was not saved: {error}"
+                    ),
                 );
             }
         }
@@ -325,6 +356,7 @@ pub fn watch_config(app: &AppHandle) {
     let watcher = term_config::watch(path, move |change| match change {
         Ok(config) => {
             diagnostics::set_level(&config);
+            crate::lang::follow(&config);
             *lock(&handle.state::<AppState>().config) = config.clone();
             let _ = handle.emit(CONFIG_CHANGED, config);
         }
@@ -341,7 +373,10 @@ pub fn watch_config(app: &AppHandle) {
         Err(error) => diagnostics::warn(
             "config",
             "no_reload",
-            format!("La configuración no se recargará al guardarla: {error}"),
+            trf!(
+                "La configuración no se recargará al guardarla: {error}",
+                "The settings will not reload when saved: {error}"
+            ),
         ),
     }
 }

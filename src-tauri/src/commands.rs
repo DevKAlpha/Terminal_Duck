@@ -113,6 +113,24 @@ pub fn get_config(state: State<'_, AppState>) -> Config {
     state.config()
 }
 
+/// Makes `code` (`es` or `en`) the language of the app. The native side
+/// speaks it at once; the file gets `language`, and a file that is still
+/// the one the app wrote comes back with its comments in that language.
+#[tauri::command]
+pub fn set_language(state: State<'_, AppState>, code: String) -> Result<(), String> {
+    let lang =
+        term_config::Lang::parse(&code).ok_or_else(|| format!("unknown language: {code}"))?;
+    term_lang::set(lang);
+    edit_config(&state, |text| term_config::set_language(text, lang))
+}
+
+/// The language of the system, `es` or `en`: the one the app speaks until
+/// the user picks one, and the one its question offers first.
+#[tauri::command]
+pub fn system_language() -> &'static str {
+    crate::lang::system().code()
+}
+
 /// Whether the app opens for the first time on this machine, rather than
 /// after an update: the window tells what is new only after an update.
 #[tauri::command]
@@ -137,8 +155,8 @@ pub fn apply_template(state: State<'_, AppState>, id: String) -> Result<(), Stri
         .config_path()
         .ok_or("this system has no configuration folder")?;
     // A file that was deleted meanwhile starts again from the default one.
-    let current =
-        std::fs::read_to_string(path).unwrap_or_else(|_| term_config::DEFAULT_TOML.to_owned());
+    let current = std::fs::read_to_string(path)
+        .unwrap_or_else(|_| term_config::default_toml(term_lang::current()).to_owned());
     let applied = term_config::apply_template(&current, &id).map_err(|error| error.to_string())?;
     std::fs::write(path.with_file_name("config.backup.toml"), &current)
         .and_then(|()| std::fs::write(path, applied))
@@ -152,8 +170,8 @@ fn edit_config(state: &AppState, change: impl FnOnce(&str) -> String) -> Result<
         .config_path()
         .ok_or("this system has no configuration folder")?;
     // A file that was deleted meanwhile starts again from the default one.
-    let current =
-        std::fs::read_to_string(path).unwrap_or_else(|_| term_config::DEFAULT_TOML.to_owned());
+    let current = std::fs::read_to_string(path)
+        .unwrap_or_else(|_| term_config::default_toml(term_lang::current()).to_owned());
     std::fs::write(path, change(&current))
         .map_err(|error| format!("could not write the configuration file: {error}"))
 }

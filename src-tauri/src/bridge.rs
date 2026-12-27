@@ -18,6 +18,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::Duration;
+use term_lang::trf;
 
 use serde_json::Value;
 use tauri::{AppHandle, Manager};
@@ -221,7 +222,10 @@ fn serve(app: AppHandle, security: Security, first: File, running: Arc<AtomicBoo
                 crate::diagnostics::error(
                     "browser",
                     "pipe_stopped",
-                    format!("El navegador para agentes dejó de escuchar: {error}"),
+                    trf!(
+                        "El navegador para agentes dejó de escuchar: {error}",
+                        "The browser for agents stopped listening: {error}"
+                    ),
                 );
                 break;
             }
