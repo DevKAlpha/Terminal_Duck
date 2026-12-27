@@ -126,6 +126,9 @@ system = true
 # Also when an agent finishes its work and waits for your next message: the
 # same duck, and «:D» instead of the number.
 done = true
+# Also when a command that took a while, or the work of an agent, ends in an
+# error: a duck under a storm cloud, and «:(».
+failed = true
 
 [autopilot]
 # When you plan with Claude Code and the project has no rules yet, the

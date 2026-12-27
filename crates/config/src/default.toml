@@ -125,6 +125,9 @@ system = true
 # También cuando un agente termina su trabajo y espera tu siguiente mensaje:
 # el mismo patito, y «:D» en lugar del número.
 done = true
+# También cuando un comando que tardó o el trabajo de un agente acaba en un
+# error: un patito bajo una nube de tormenta, y «:(».
+failed = true
 
 [autopilot]
 # Cuando planeas con Claude Code y el proyecto aún no tiene reglas, la
