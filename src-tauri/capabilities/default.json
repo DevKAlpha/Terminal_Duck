@@ -90,6 +90,8 @@
     "allow-diag-report",
     "allow-diag-issue",
     "allow-diag-reveal",
-    "allow-first-run"
+    "allow-first-run",
+    "allow-set-language",
+    "allow-system-language"
   ]
 }

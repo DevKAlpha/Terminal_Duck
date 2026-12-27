@@ -10,6 +10,7 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
+use term_lang::{tr, trf};
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, State};
@@ -86,8 +87,9 @@ pub fn init() {
     info(
         "app",
         "started",
-        format!(
+        trf!(
             "Terminal_Duck {} en {} · {}",
+            "Terminal_Duck {} on {} · {}",
             env!("CARGO_PKG_VERSION"),
             os_name(),
             std::env::consts::ARCH
@@ -159,15 +161,16 @@ fn panic_message(info: &std::panic::PanicHookInfo<'_>) -> String {
         .downcast_ref::<&str>()
         .map(|text| (*text).to_owned())
         .or_else(|| payload.downcast_ref::<String>().cloned())
-        .unwrap_or_else(|| "sin mensaje".to_owned());
+        .unwrap_or_else(|| tr!("sin mensaje", "no message").to_owned());
     let place = info
         .location()
         .map(|place| format!("{}:{}", place.file(), place.line()))
-        .unwrap_or_else(|| "lugar desconocido".to_owned());
+        .unwrap_or_else(|| tr!("lugar desconocido", "unknown place").to_owned());
     let thread = std::thread::current();
-    format!(
+    trf!(
         "{what} (en {place}, hilo {})",
-        thread.name().unwrap_or("sin nombre")
+        "{what} (at {place}, thread {})",
+        thread.name().unwrap_or(tr!("sin nombre", "no name"))
     )
 }
 
@@ -199,13 +202,19 @@ pub fn terminal_opened(id: u32, shell: &str, took: Duration, failure: Option<&st
         error(
             "pty",
             "spawn_failed",
-            format!("{shell} no se pudo abrir: {reason}"),
+            trf!(
+                "{shell} no se pudo abrir: {reason}",
+                "{shell} could not open: {reason}"
+            ),
         );
     } else if ms > u128::from(SLOW_SPAWN_MS) {
         warn(
             "perf",
             "slow_spawn",
-            format!("{shell} tardó {ms} ms en abrirse."),
+            trf!(
+                "{shell} tardó {ms} ms en abrirse.",
+                "{shell} took {ms} ms to open."
+            ),
         );
     }
 }
@@ -236,15 +245,19 @@ pub fn terminal_exited(id: u32, code: Option<u32>) {
         Some(code) if code != 0 && lived < EARLY_EXIT => error(
             "pty",
             "exited_early",
-            format!(
+            trf!(
                 "{shell} se cerró con el código {code} a los {} ms de abrirse.",
+                "{shell} closed with code {code} {} ms after opening.",
                 lived.as_millis()
             ),
         ),
         Some(code) if code != 0 => info(
             "pty",
             "exited",
-            format!("{shell} terminó con el código {code}."),
+            trf!(
+                "{shell} terminó con el código {code}.",
+                "{shell} ended with code {code}."
+            ),
         ),
         _ => {}
     }
@@ -277,7 +290,7 @@ pub struct FaultList {
 fn diagnostics() -> Result<&'static Diagnostics, String> {
     DIAGNOSTICS
         .get()
-        .ok_or_else(|| "el registro no está disponible".to_owned())
+        .ok_or_else(|| tr!("el registro no está disponible", "the log is not available").to_owned())
 }
 
 /// Something the window met: an error of its own, a command that failed
@@ -319,13 +332,19 @@ pub fn diag_ready() -> Option<u64> {
             warn(
                 "perf",
                 "slow_start",
-                format!("La ventana tardó {ms} ms en abrirse."),
+                trf!(
+                    "La ventana tardó {ms} ms en abrirse.",
+                    "The window took {ms} ms to open."
+                ),
             );
         } else {
             info(
                 "perf",
                 "startup",
-                format!("La ventana se abrió en {ms} ms."),
+                trf!(
+                    "La ventana se abrió en {ms} ms.",
+                    "The window opened in {ms} ms."
+                ),
             );
         }
         return Some(ms);
@@ -360,7 +379,10 @@ pub fn diag_clear() {
         info(
             "app",
             "cleared",
-            "El usuario borró el registro y el historial.",
+            tr!(
+                "El usuario borró el registro y el historial.",
+                "The user cleared the log and the history."
+            ),
         );
     }
 }
@@ -379,9 +401,13 @@ pub async fn diag_check(state: State<'_, AppState>) -> Result<Vec<Check>, String
         "check",
         "done",
         if failed.is_empty() {
-            "Comprobación: todo bien.".to_owned()
+            tr!("Comprobación: todo bien.", "Check: all good.").to_owned()
         } else {
-            format!("Comprobación con avisos: {}.", failed.join(", "))
+            trf!(
+                "Comprobación con avisos: {}.",
+                "Check with warnings: {}.",
+                failed.join(", ")
+            )
         },
     );
     Ok(checks)
@@ -440,10 +466,10 @@ pub async fn diag_issue(
 /// Shows the log in the file manager.
 #[tauri::command]
 pub fn diag_reveal(app: AppHandle) -> Result<(), String> {
-    let folder = diagnostics()?
-        .recorder
-        .folder()
-        .ok_or("no hay carpeta para el registro")?;
+    let folder = diagnostics()?.recorder.folder().ok_or(tr!(
+        "no hay carpeta para el registro",
+        "there is no folder for the log"
+    ))?;
     let log = folder.join(term_diagnostics::log::FILE_NAME);
     let opener = app.opener();
     if log.exists() {
@@ -504,7 +530,7 @@ fn measure(state: &AppState, diagnostics: &Diagnostics) -> Measured {
 /// Whether a file can be written in `folder`: one is written and deleted.
 fn writable(folder: &Path) -> Result<(), String> {
     if !folder.is_dir() {
-        return Err("no existe".to_owned());
+        return Err(tr!("no existe", "does not exist").to_owned());
     }
     let probe = folder.join(".comprobacion-terminal-duck");
     std::fs::write(&probe, b"ok").map_err(|error| error.to_string())?;

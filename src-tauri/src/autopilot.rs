@@ -7,14 +7,16 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
+use term_lang::tr;
 
 use serde::Serialize;
 use tauri::AppHandle;
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use term_config::{
-    add_rule, autopilot_example_path, autopilot_files_path, valid_autopilot_key, valid_rule,
-    AutopilotFiles, RuleSection, AUTOPILOT_FILE_MAX, AUTOPILOT_PLAN_TEMPLATE, AUTOPILOT_TEMPLATE,
+    add_rule, autopilot_example_path, autopilot_files_path, autopilot_plan_template,
+    autopilot_template, valid_autopilot_key, valid_rule, AutopilotFiles, RuleSection,
+    AUTOPILOT_FILE_MAX,
 };
 
 /// The rules file of a project, as the window reads it.
@@ -87,7 +89,10 @@ pub async fn autopilot_choose(
     let Some(picked) = app
         .dialog()
         .file()
-        .set_title("Reglas del piloto automático")
+        .set_title(tr!(
+            "Reglas del piloto automático",
+            "Rules of the autopilot"
+        ))
         .add_filter("Markdown", &["md", "markdown", "txt"])
         .blocking_pick_file()
     else {
@@ -109,8 +114,8 @@ pub fn autopilot_create(
 ) -> Result<RulesFile, String> {
     let key = key_of(project_id)?;
     let template = match kind.as_deref() {
-        None | Some("example") => AUTOPILOT_TEMPLATE,
-        Some("plan") => AUTOPILOT_PLAN_TEMPLATE,
+        None | Some("example") => autopilot_template(term_lang::current()),
+        Some("plan") => autopilot_plan_template(term_lang::current()),
         Some(other) => return Err(format!("unknown kind of rules file: {other}")),
     };
     let path = autopilot_example_path(&key).ok_or("this system has no configuration folder")?;
@@ -197,7 +202,11 @@ pub fn autopilot_add_rule(
     let key = key_of(project_id)?;
     let section = RuleSection::parse(&section).ok_or("unknown section")?;
     if !valid_rule(&line) {
-        return Err("not a rule: write it as «acción: patrón»".into());
+        return Err(tr!(
+            "not a rule: write it as «acción: patrón»",
+            "not a rule: write it as «action: pattern»"
+        )
+        .into());
     }
     let path = file_of(&key)?.ok_or("the project has no rules file")?;
     let text = read(&path)?.text;

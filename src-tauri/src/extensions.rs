@@ -14,6 +14,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
+use term_lang::{tr, trf};
 
 use serde::Serialize;
 use serde_json::Value;
@@ -39,7 +40,12 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-const GONE: &str = "Ese elemento ya no está en la lista. Revisa de nuevo.";
+fn gone() -> &'static str {
+    tr!(
+        "Ese elemento ya no está en la lista. Revisa de nuevo.",
+        "That item is no longer on the list. Check again."
+    )
+}
 
 /// Reads what the user added, for the project `project_id` or, without
 /// one, for the folder of terminal `id`. Only files are read.
@@ -135,9 +141,9 @@ pub fn extensions_reveal(
     let file = lock(&extensions.last)
         .as_ref()
         .and_then(|scan| scan.private.get(&item_id)?.file.clone())
-        .ok_or(GONE)?;
+        .ok_or_else(gone)?;
     if !file.exists() {
-        return Err("El archivo ya no existe.".to_owned());
+        return Err(tr!("El archivo ya no existe.", "The file no longer exists.").to_owned());
     }
     app.opener()
         .reveal_item_in_dir(&file)
@@ -155,7 +161,7 @@ pub async fn extensions_probe(
     let spec = lock(&extensions.last)
         .as_ref()
         .and_then(|scan| scan.private.get(&item_id)?.probe.clone())
-        .ok_or(GONE)?;
+        .ok_or_else(gone)?;
     match spec.transport.clone() {
         Transport::Stdio { command, args, env } => {
             tauri::async_runtime::spawn_blocking(move || stdio::probe(&spec, &command, &args, &env))
@@ -242,9 +248,19 @@ async fn ask_osv(packages: Vec<(Package, Vec<String>)>) -> Result<VulnReport, St
             .body(osv::batch_body(chunk).to_string())
             .send()
             .await
-            .map_err(|error| format!("No se pudo consultar OSV: {}", error.without_url()))?;
+            .map_err(|error| {
+                trf!(
+                    "No se pudo consultar OSV: {}",
+                    "Could not ask OSV: {}",
+                    error.without_url()
+                )
+            })?;
         if !response.status().is_success() {
-            return Err(format!("OSV respondió {}.", response.status().as_u16()));
+            return Err(trf!(
+                "OSV respondió {}.",
+                "OSV answered {}.",
+                response.status().as_u16()
+            ));
         }
         let text = response.text().await.map_err(|error| error.to_string())?;
         let value: Value = serde_json::from_str(&text).map_err(|error| error.to_string())?;
@@ -410,8 +426,9 @@ mod stdio {
         let Some(path) = find_program_in(&program, search.as_deref()) else {
             return Probe::failed(
                 "not_started",
-                Some(format!(
+                Some(trf!(
                     "No se encontró {}.",
+                    "{} was not found.",
                     term_extensions::risk::program_name(&program)
                 )),
             );
@@ -536,7 +553,13 @@ mod stdio {
                 // A server may have no tools, only prompts or resources.
                 Ok(Reply::Error(_)) => break,
                 Err(Ended::Timeout) => {
-                    note = Some("No terminó de listar sus herramientas.".to_owned());
+                    note = Some(
+                        tr!(
+                            "No terminó de listar sus herramientas.",
+                            "It did not finish listing its tools."
+                        )
+                        .to_owned(),
+                    );
                     break;
                 }
                 Err(ended) => return Err(ended),
@@ -646,9 +669,9 @@ mod http {
     fn unreachable(error: reqwest::Error) -> Probe {
         let error = error.without_url();
         let text = if error.is_timeout() {
-            "No respondió a tiempo.".to_owned()
+            tr!("No respondió a tiempo.", "It did not answer in time.").to_owned()
         } else if error.is_connect() {
-            "No se pudo conectar.".to_owned()
+            tr!("No se pudo conectar.", "Could not connect.").to_owned()
         } else {
             error.to_string()
         };
@@ -687,7 +710,13 @@ mod http {
             },
             _ => Probe::failed(
                 "no_answer",
-                Some("No envió la dirección para hablarle.".to_owned()),
+                Some(
+                    tr!(
+                        "No envió la dirección para hablarle.",
+                        "It did not send the address to talk to it."
+                    )
+                    .to_owned(),
+                ),
             ),
         }
     }
@@ -743,7 +772,13 @@ mod http {
             None => {
                 return Probe::failed(
                     "no_answer",
-                    Some("No respondió como servidor MCP.".to_owned()),
+                    Some(
+                        tr!(
+                            "No respondió como servidor MCP.",
+                            "It did not answer as an MCP server."
+                        )
+                        .to_owned(),
+                    ),
                 )
             }
         };

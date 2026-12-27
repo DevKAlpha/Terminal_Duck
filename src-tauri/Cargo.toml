@@ -33,6 +33,7 @@ term-context = { path = "../crates/context" }
 term-diagnostics = { path = "../crates/diagnostics" }
 term-extensions = { path = "../crates/extensions" }
 term-history = { path = "../crates/history" }
+term-lang = { path = "../crates/lang" }
 term-paste = { path = "../crates/paste" }
 term-pty = { path = "../crates/pty" }
 term-shell = { path = "../crates/shell" }
@@ -45,6 +46,7 @@ term-tools = { path = "../crates/tools" }
 webview2-com = "0.39"
 windows = { version = "0.62", features = [
   "Win32_Foundation",
+  "Win32_Globalization",
   "Win32_Security",
   "Win32_Security_Authorization",
   "Win32_Storage_FileSystem",

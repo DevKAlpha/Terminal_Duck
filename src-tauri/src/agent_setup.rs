@@ -6,6 +6,7 @@
 
 use serde::Serialize;
 use tauri::AppHandle;
+use term_lang::{tr, trf};
 
 /// What happened with one agent. Elsewhere than Windows there is none.
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -52,7 +53,11 @@ pub fn agent_browser_set(
     _on: bool,
     _tell_agents: bool,
 ) -> Result<Vec<AgentReport>, String> {
-    Err("El navegador para agentes funciona solo en Windows por ahora.".to_owned())
+    Err(tr!(
+        "El navegador para agentes funciona solo en Windows por ahora.",
+        "The browser for agents works only on Windows for now."
+    )
+    .to_owned())
 }
 
 /// Claude Code is told with its own command, which knows where it keeps
@@ -74,9 +79,16 @@ fn claude(on: bool, exe: &str) -> Option<AgentReport> {
         agent: "Claude Code".to_owned(),
         done: result.is_ok(),
         note: match result {
-            Ok(()) if on => "Puede usar el navegador desde su próxima sesión.".to_owned(),
-            Ok(()) => "Ya no tiene el navegador.".to_owned(),
-            Err(error) => format!("No se pudo cambiar: {error}"),
+            Ok(()) if on => tr!(
+                "Puede usar el navegador desde su próxima sesión.",
+                "It can use the browser from its next session."
+            )
+            .to_owned(),
+            Ok(()) => tr!("Ya no tiene el navegador.", "It no longer has the browser.").to_owned(),
+            Err(error) => trf!(
+                "No se pudo cambiar: {error}",
+                "Could not change it: {error}"
+            ),
         },
     })
 }
@@ -101,7 +113,7 @@ fn run(program: &std::path::Path, args: &[String]) -> Result<(), String> {
     let said = said
         .lines()
         .find(|line| !line.trim().is_empty())
-        .unwrap_or("falló");
+        .unwrap_or(tr!("falló", "failed"));
     Err(said.trim().chars().take(200).collect())
 }
 
@@ -130,7 +142,15 @@ fn file_agent(
     let text = match std::fs::read_to_string(&path) {
         Ok(text) => text,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
-        Err(error) => return report(false, format!("No se pudo leer su configuración: {error}")),
+        Err(error) => {
+            return report(
+                false,
+                trf!(
+                    "No se pudo leer su configuración: {error}",
+                    "Could not read its settings: {error}"
+                ),
+            )
+        }
     };
     let changed = if on {
         with_browser(agent, &text, exe)
@@ -141,27 +161,42 @@ fn file_agent(
         Ok(Some(new)) => match write_whole(&path, &new) {
             Ok(()) if on => report(
                 true,
-                "Puede usar el navegador desde su próxima sesión.".into(),
+                tr!(
+                    "Puede usar el navegador desde su próxima sesión.",
+                    "It can use the browser from its next session."
+                )
+                .into(),
             ),
-            Ok(()) => report(true, "Ya no tiene el navegador.".into()),
+            Ok(()) => report(
+                true,
+                tr!("Ya no tiene el navegador.", "It no longer has the browser.").into(),
+            ),
             Err(error) => report(
                 false,
-                format!("No se pudo guardar su configuración: {error}"),
+                trf!(
+                    "No se pudo guardar su configuración: {error}",
+                    "Could not save its settings: {error}"
+                ),
             ),
         },
-        Ok(None) if on => report(true, "Ya tenía el navegador.".into()),
+        Ok(None) if on => report(
+            true,
+            tr!("Ya tenía el navegador.", "It already had the browser.").into(),
+        ),
         Ok(None) => None,
         Err(ConfigError::NotJson) => report(
             false,
-            format!(
+            trf!(
                 "Su configuración tiene comentarios o un error, y no se tocó: {}",
+                "Its settings have comments or an error, and were not touched: {}",
                 path.display()
             ),
         ),
         Err(ConfigError::Unexpected) => report(
             false,
-            format!(
+            trf!(
                 "Su configuración tiene otra forma, y no se tocó: {}",
+                "Its settings have another shape, and were not touched: {}",
                 path.display()
             ),
         ),

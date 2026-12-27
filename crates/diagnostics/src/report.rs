@@ -6,6 +6,7 @@ use crate::checks::{Check, Verdict};
 use crate::faults::Fault;
 use crate::redact::{clip, Redactor};
 use crate::time::rfc3339;
+use term_lang::{tr, trf};
 
 /// Where issues of Terminal_Duck are opened. Fixed here, never taken from
 /// the window.
@@ -39,10 +40,18 @@ pub fn report(
 ) -> String {
     let clean = |text: &str| redactor.clean(text);
     let mut out = String::new();
-    out.push_str("## Informe de Terminal_Duck\n\n");
-    out.push_str(&format!("- Versión: {}\n", clean(&about.version)));
-    out.push_str(&format!(
+    out.push_str(tr!(
+        "## Informe de Terminal_Duck\n\n",
+        "## Terminal_Duck report\n\n"
+    ));
+    out.push_str(&trf!(
+        "- Versión: {}\n",
+        "- Version: {}\n",
+        clean(&about.version)
+    ));
+    out.push_str(&trf!(
         "- Sistema: {} · {}\n",
+        "- System: {} · {}\n",
         clean(&about.os),
         clean(&about.arch)
     ));
@@ -53,12 +62,16 @@ pub fn report(
         out.push_str(&format!("- Shells: {}\n", clean(&about.shells.join(", "))));
     }
     if let Some(ms) = about.startup_ms {
-        out.push_str(&format!("- Arranque: {ms} ms\n"));
+        out.push_str(&trf!("- Arranque: {ms} ms\n", "- Start-up: {ms} ms\n"));
     }
-    out.push_str(&format!("- Fecha del informe: {}\n", rfc3339(now_ms)));
+    out.push_str(&trf!(
+        "- Fecha del informe: {}\n",
+        "- Date of the report: {}\n",
+        rfc3339(now_ms)
+    ));
 
     if !checks.is_empty() {
-        out.push_str("\n### Comprobación\n\n");
+        out.push_str(tr!("\n### Comprobación\n\n", "\n### Check\n\n"));
         for check in checks {
             let mark = match check.verdict {
                 Verdict::Ok => "✓",
@@ -73,13 +86,18 @@ pub fn report(
         }
     }
 
-    out.push_str(&format!("\n### Fallos ({})\n\n", faults.len()));
+    out.push_str(&trf!(
+        "\n### Fallos ({})\n\n",
+        "\n### Faults ({})\n\n",
+        faults.len()
+    ));
     if faults.is_empty() {
-        out.push_str("Ninguno registrado.\n");
+        out.push_str(tr!("Ninguno registrado.\n", "None recorded.\n"));
     }
     for fault in faults.iter().take(REPORT_FAULTS) {
-        out.push_str(&format!(
+        out.push_str(&trf!(
             "- `{}/{}` · {} · desde {} · última vez {} ({})\n  {}\n",
+            "- `{}/{}` · {} · since {} · last time {} ({})\n  {}\n",
             clean(&fault.area),
             clean(&fault.code),
             times(fault.count),
@@ -90,12 +108,17 @@ pub fn report(
         ));
     }
     if faults.len() > REPORT_FAULTS {
-        out.push_str(&format!("- … y {} más.\n", faults.len() - REPORT_FAULTS));
+        out.push_str(&trf!(
+            "- … y {} más.\n",
+            "- … and {} more.\n",
+            faults.len() - REPORT_FAULTS
+        ));
     }
 
     let start = log_tail.len().saturating_sub(REPORT_LINES);
-    out.push_str(&format!(
+    out.push_str(&trf!(
         "\n### Registro (últimas {} líneas)\n\n````text\n",
+        "\n### Log (last {} lines)\n\n````text\n",
         log_tail.len() - start
     ));
     for line in &log_tail[start..] {
@@ -112,44 +135,56 @@ pub fn report(
 pub fn issue_url(about: &About, fault: Option<&Fault>, redactor: &Redactor) -> String {
     let clean = |text: &str| redactor.clean(text);
     let title = match fault {
-        Some(fault) => format!(
+        Some(fault) => trf!(
             "Fallo: {}/{} — {}",
+            "Fault: {}/{} — {}",
             clean(&fault.area),
             clean(&fault.code),
             clip(&clean(&fault.message), 60)
         ),
-        None => format!("Informe de Terminal_Duck {}", clean(&about.version)),
+        None => trf!(
+            "Informe de Terminal_Duck {}",
+            "Terminal_Duck report {}",
+            clean(&about.version)
+        ),
     };
     // Shorter and shorter messages until the address fits.
     for room in [400, 150, 0] {
         let mut body = String::new();
         body.push_str(
-            "### Qué pasó\n\n<!-- Cuéntalo con tus palabras: qué hacías y qué esperabas. -->\n\n",
+            tr!("### Qué pasó\n\n<!-- Cuéntalo con tus palabras: qué hacías y qué esperabas. -->\n\n", "### What happened\n\n<!-- Tell it in your words: what you were doing and what you expected. -->\n\n"),
         );
-        body.push_str("### Datos\n\n");
-        body.push_str(&format!("- Versión: {}\n", clean(&about.version)));
-        body.push_str(&format!(
+        body.push_str(tr!("### Datos\n\n", "### Data\n\n"));
+        body.push_str(&trf!(
+            "- Versión: {}\n",
+            "- Version: {}\n",
+            clean(&about.version)
+        ));
+        body.push_str(&trf!(
             "- Sistema: {} · {}\n",
+            "- System: {} · {}\n",
             clean(&about.os),
             clean(&about.arch)
         ));
         if let Some(fault) = fault {
-            body.push_str(&format!(
+            body.push_str(&trf!(
                 "- Fallo: `{}/{}` · {} · desde {}\n",
+                "- Fault: `{}/{}` · {} · since {}\n",
                 clean(&fault.area),
                 clean(&fault.code),
                 times(fault.count),
                 clean(&fault.since)
             ));
             if room > 0 {
-                body.push_str(&format!(
+                body.push_str(&trf!(
                     "- Mensaje: {}\n",
+                    "- Message: {}\n",
                     clip(&clean(&fault.message), room)
                 ));
             }
         }
         body.push_str(
-            "\n### Informe completo\n\nLa app copió el informe en tu portapapeles. Pégalo aquí debajo y revísalo antes de enviar.\n",
+            tr!("\n### Informe completo\n\nLa app copió el informe en tu portapapeles. Pégalo aquí debajo y revísalo antes de enviar.\n", "\n### Full report\n\nThe app copied the report to your clipboard. Paste it below and check it before sending.\n"),
         );
         let url = format!(
             "{NEW_ISSUE}?title={}&body={}",
@@ -165,9 +200,9 @@ pub fn issue_url(about: &About, fault: Option<&Fault>, redactor: &Redactor) -> S
 
 fn times(count: u32) -> String {
     if count == 1 {
-        "1 vez".to_owned()
+        tr!("1 vez", "once").to_owned()
     } else {
-        format!("{count} veces")
+        trf!("{count} veces", "{count} times")
     }
 }
 
