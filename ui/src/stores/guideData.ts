@@ -4,7 +4,7 @@
  *
  * It is a short list on purpose: the commands a person meets in their first
  * months with a terminal, on any of the three systems. Texts are shown to
- * the user, so they are in Spanish like the rest of the interface.
+ * the user: they are in Spanish here, and in English in `guideData.en.ts`.
  */
 
 /** The three ways of writing commands a shell can follow. */
