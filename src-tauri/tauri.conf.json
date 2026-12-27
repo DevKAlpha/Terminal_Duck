@@ -30,8 +30,8 @@
     "targets": ["nsis", "deb", "rpm", "appimage", "dmg", "app"],
     "publisher": "DevKAlpha",
     "category": "Utility",
-    "shortDescription": "Terminal de escritorio para shells, Git y agentes de IA",
-    "longDescription": "Terminal de escritorio ligera para Windows, Linux y macOS. Trabaja con los shells de cada sistema, con Git y con agentes de IA, y ayuda a quien empieza a usar una terminal.",
+    "shortDescription": "Desktop terminal for shells, Git and AI agents",
+    "longDescription": "Light desktop terminal for Windows, Linux and macOS, in English and Spanish. It works with the shells of each system, with Git and with AI agents, and helps whoever starts to use a terminal.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -60,7 +60,8 @@
       "rpm": {}
     },
     "resources": {
-      "../install/LEEME.txt": "LEEME.txt"
+      "../install/LEEME.txt": "LEEME.txt",
+      "../install/README.txt": "README.txt"
     },
     "createUpdaterArtifacts": true
   },
