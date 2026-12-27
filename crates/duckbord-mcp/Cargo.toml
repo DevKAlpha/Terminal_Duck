@@ -1,5 +1,5 @@
 # Copied from DuckBord_MCP by scripts/duckbord-mcp.mjs. Change it there.
-# Commit: fff25c7c3296115dad1be376442c0864404bf694313d726d1eaa47daa493de39
+# Commit: 5ac03b39af44f078132da10dedadeba286983b5bb5749de1bbd546c66de36d68
 
 [package]
 name = "duckbord-mcp"
@@ -30,6 +30,7 @@ tungstenite = { version = "0.30", default-features = false, features = ["handsha
 windows-registry = "0.101"
 windows-sys = { version = "0.61", features = [
   "Win32_Foundation",
+  "Win32_Globalization",
   "Win32_System_Console",
   "Win32_System_Threading",
   "Win32_UI_Shell",

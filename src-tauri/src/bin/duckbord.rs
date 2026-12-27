@@ -6,7 +6,20 @@
 
 use std::process::ExitCode;
 
+use term_config::{Config, Lang};
+
 fn main() -> ExitCode {
     duckbord_mcp::system::keep_handles();
+    // It speaks to people in the language picked in the terminal; without
+    // one, DuckBord_MCP decides (DUCKBORD_LANG, or the system's).
+    if let Some(lang) = picked_language() {
+        duckbord_mcp::lang::set_english(lang == Lang::En);
+    }
     duckbord_mcp::cli::run(std::env::args().skip(1).collect())
+}
+
+/// The language of the configuration file of the terminal, if it says one.
+fn picked_language() -> Option<Lang> {
+    let text = std::fs::read_to_string(term_config::default_path()?).ok()?;
+    Config::parse(&text).ok()?.language
 }

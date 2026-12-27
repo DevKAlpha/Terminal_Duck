@@ -11,6 +11,7 @@ use serde_json::{json, Value};
 use crate::config::Web as Config;
 use crate::desktop::{CALL, LATE, LOST};
 use crate::hub::{GREETING, PORT, SITE};
+use crate::lang::{english, tr};
 use crate::link::{Answer, Conversation, Kind, Lost};
 use crate::system;
 
@@ -169,15 +170,32 @@ impl Web {
 
 /// Opens DuckBord with a new pairing link and waits for the person's yes.
 pub fn pair() -> Result<(), String> {
-    let write = |error: io::Error| format!("No se pudo guardar el permiso: {error}");
+    let write = |error: io::Error| {
+        if english() {
+            format!("Could not save the permission: {error}")
+        } else {
+            format!("No se pudo guardar el permiso: {error}")
+        }
+    };
     let mut config = Config::load();
     let before = config.page_key();
     let key = config.start_pairing();
     config.save().map_err(write)?;
-    start_hub().map_err(|error| format!("No se pudo iniciar el enlace: {error}"))?;
+    start_hub().map_err(|error| {
+        if english() {
+            format!("Could not start the link: {error}")
+        } else {
+            format!("No se pudo iniciar el enlace: {error}")
+        }
+    })?;
     // After the #, so the key never leaves the browser.
-    system::open_in_browser(&format!("{}#/agents/{key}", site()))
-        .map_err(|error| format!("No se pudo abrir el navegador: {error}"))?;
+    system::open_in_browser(&format!("{}#/agents/{key}", site())).map_err(|error| {
+        if english() {
+            format!("Could not open the browser: {error}")
+        } else {
+            format!("No se pudo abrir el navegador: {error}")
+        }
+    })?;
     let until = Instant::now() + Duration::from_secs(crate::config::PAIRING_SECONDS);
     while Instant::now() < until {
         thread::sleep(Duration::from_millis(500));
@@ -186,7 +204,11 @@ pub fn pair() -> Result<(), String> {
             return Ok(());
         }
     }
-    Err("Nadie aceptó en el navegador. Vuelve a intentarlo con «duckbord web pair».".into())
+    Err(tr(
+        "Nadie aceptó en el navegador. Vuelve a intentarlo con «duckbord web pair».",
+        "Nobody accepted in the browser. Try again with «duckbord web pair».",
+    )
+    .into())
 }
 
 #[cfg(test)]

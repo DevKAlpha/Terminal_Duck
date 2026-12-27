@@ -7,11 +7,17 @@ use std::process::ExitCode;
 use serde_json::{json, Map, Value};
 
 use crate::config::Web as WebConfig;
+use crate::lang::{english, tr};
 use crate::server::Server;
 use crate::{hub, project, protocol, web};
 
 /// How the terminal signs its changes.
 const NAME: &str = "Terminal";
+
+/// What `duckbord help` says, in the language in use.
+fn help() -> &'static str {
+    tr(HELP, HELP_EN).trim_end()
+}
 
 const HELP: &str = "\
 duckbord: tus tableros de DuckBord desde la terminal y para agentes de IA
@@ -47,6 +53,47 @@ duckbord: tus tableros de DuckBord desde la terminal y para agentes de IA
 
   <tablero> es su nombre o su id. Un punto es el tablero enlazado al proyecto
   de esta carpeta, el mismo que se usa si no escribes ninguno.
+
+  Habla español o inglés: el de DUCKBORD_LANG (es o en) o el del sistema.
+";
+
+const HELP_EN: &str = "\
+duckbord: your DuckBord boards from the terminal and for AI agents
+
+  duckbord boards                       Lists the boards
+  duckbord board [board]                Shows a board
+  duckbord card <board> <#n>            Shows a card
+  duckbord find <text>                  Finds cards in every board
+  duckbord add <board> <column> <title>
+                                        Creates a card
+  duckbord move <board> <#n> <column>
+                                        Moves a card
+  duckbord comment <board> <#n> <text>
+                                        Comments on a card
+  duckbord undo <board>                 Undoes the last change made from here
+  duckbord backup <board>               Keeps a full copy
+  duckbord backups                      Lists the copies
+  duckbord restore <copy>               Brings one back; it never replaces a board
+  duckbord open [board]                 Brings DuckBord to the front
+  duckbord call <tool> [json]           Uses any tool of the agents
+
+  duckbord mcp                          MCP server (the agent starts it)
+  duckbord mcp config                   How to add it to each agent
+
+  duckbord web pair                     Lets it use the boards of the browser
+  duckbord web status                   Says whether it may
+  duckbord web off                      Stops letting it
+
+  --web                                 Uses the browser instead of the app
+
+  To take a board from the app to the browser: «duckbord backup Red» and
+  «duckbord restore <copy> --web». The other way round, the same.
+
+  <board> is its name or its id. A dot is the board linked to the project of
+  this folder, the same one used when you write none.
+
+  It speaks Spanish or English: the one of DUCKBORD_LANG (es or en) or the
+  system's.
 ";
 
 /// Runs the command in `args` (without the name of the program).
@@ -72,9 +119,18 @@ pub fn run(args: Vec<String>) -> ExitCode {
             Err(error) => fail(&error.to_string()),
         },
         ["web", "pair"] => {
-            println!("Acepta en la página de DuckBord que se abre en tu navegador…");
+            println!(
+                "{}",
+                tr(
+                    "Acepta en la página de DuckBord que se abre en tu navegador…",
+                    "Accept on the page of DuckBord that opens in your browser…"
+                )
+            );
             match web::pair() {
-                Ok(()) => say("Listo: los agentes ya pueden usar los tableros de ese navegador."),
+                Ok(()) => say(tr(
+                    "Listo: los agentes ya pueden usar los tableros de ese navegador.",
+                    "Done: agents can now use the boards of that browser.",
+                )),
                 Err(error) => fail(&error),
             }
         }
@@ -82,14 +138,24 @@ pub fn run(args: Vec<String>) -> ExitCode {
             let mut config = WebConfig::load();
             config.turn_off();
             match config.save() {
-                Ok(()) => say("Los agentes ya no pueden usar los tableros del navegador."),
+                Ok(()) => say(tr(
+                    "Los agentes ya no pueden usar los tableros del navegador.",
+                    "Agents can no longer use the boards of the browser.",
+                )),
+                Err(error) if english() => fail(&format!("Could not save it: {error}")),
                 Err(error) => fail(&format!("No se pudo guardar: {error}")),
             }
         }
         ["web", "status"] => say(if WebConfig::load().is_paired() {
-            "Permitido: los agentes pueden usar los tableros del navegador."
+            tr(
+                "Permitido: los agentes pueden usar los tableros del navegador.",
+                "Allowed: agents can use the boards of the browser.",
+            )
         } else {
-            "No permitido. Actívalo con «duckbord web pair»."
+            tr(
+                "No permitido. Actívalo con «duckbord web pair».",
+                "Not allowed. Turn it on with «duckbord web pair».",
+            )
         }),
         ["boards"] => tool("boards_list", json!({})),
         ["board"] => tool("board_read", json!({})),
@@ -118,11 +184,16 @@ pub fn run(args: Vec<String>) -> ExitCode {
         ["call", name] => tool(name, json!({})),
         ["call", name, args] => match serde_json::from_str::<Map<String, Value>>(args) {
             Ok(args) => tool(name, Value::Object(args)),
+            Err(error) if english() => fail(&format!("The JSON is not valid: {error}")),
             Err(error) => fail(&format!("El JSON no es válido: {error}")),
         },
         ["--version" | "-V"] => say(&format!("duckbord {}", env!("CARGO_PKG_VERSION"))),
-        [] | ["help" | "--help" | "-h"] => say(HELP.trim_end()),
-        _ => fail(&format!("No conozco esa orden.\n\n{}", HELP.trim_end())),
+        [] | ["help" | "--help" | "-h"] => say(help()),
+        _ => fail(&format!(
+            "{}\n\n{}",
+            tr("No conozco esa orden.", "I do not know that command."),
+            help()
+        )),
     }
 }
 
@@ -139,11 +210,17 @@ fn fail(text: &str) -> ExitCode {
 
 fn tool(name: &str, args: Value, on_web: bool) -> ExitCode {
     let Value::Object(mut args) = args else {
-        return fail("Los argumentos son un objeto JSON.");
+        return fail(tr(
+            "Los argumentos son un objeto JSON.",
+            "The arguments are an object of JSON.",
+        ));
     };
     if args.get("board") == Some(&json!(".")) {
         if project::link().is_none() {
-            return fail("Esta carpeta no está en un proyecto enlazado a un tablero.");
+            return fail(tr(
+                "Esta carpeta no está en un proyecto enlazado a un tablero.",
+                "This folder is not in a project linked to a board.",
+            ));
         }
         args.remove("board");
     }
@@ -157,7 +234,10 @@ fn tool(name: &str, args: Value, on_web: bool) -> ExitCode {
         args.insert("place".into(), json!("web"));
     }
     match server.run(NAME, name, args) {
-        None => fail("No hay ninguna herramienta con ese nombre."),
+        None => fail(tr(
+            "No hay ninguna herramienta con ese nombre.",
+            "There is no tool with that name.",
+        )),
         Some((reply, _)) if reply.failed => fail(&reply.text),
         Some((reply, _)) => {
             // The marks are for agents; a person does not need them.

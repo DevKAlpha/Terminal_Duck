@@ -13,6 +13,7 @@ pub mod config;
 pub mod desktop;
 pub mod handshake;
 pub mod hub;
+pub mod lang;
 pub mod link;
 pub mod paths;
 pub mod project;
