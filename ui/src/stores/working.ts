@@ -620,13 +620,16 @@ export const FAILED_MS = 240;
 /** The duck something failed for: its eye red (`R`). */
 const STORMED = SWIMMER.map((line, y) => (y === 4 ? '....YRYYOO.' : line));
 /** The storm cloud over it, grey (`N`), and lit up by the lightning (`M`). */
-const CLOUD = ['..NNNNNN..', 'NNNNNNNNNN'];
-/** Where the cloud goes: right over the duck's head. */
-const CLOUD_X = 3;
+const CLOUD = ['.NNN.', 'NNNNN'];
+/**
+ * Where the cloud goes: over its beak, clear of its hat. Right over the
+ * hat, with no room between them, it reads as part of the hat.
+ */
+const CLOUD_X = 10;
 /** The lightning, in the yellow of the «:D» (`Q`), and where it strikes. */
-const BOLT: [string[], number, number] = [['.Q', 'Q.', '.Q'], 13, 2];
+const BOLT: [string[], number, number] = [['.Q', 'Q.', '.Q'], 12, 2];
 /** The columns the rain falls in, from under the cloud, and the rows it falls through. */
-const RAIN_COLUMNS = [3, 5, 10, 12];
+const RAIN_COLUMNS = [10, 12, 14];
 const RAIN_TOP = 2;
 const RAIN_ROWS = 4;
 /** One flash of lightning every so many frames. */
@@ -635,9 +638,10 @@ const FLASH_EVERY = 7;
 /**
  * Frame `tick` of the duck whose command or agent's work ended in an
  * error, the same size as the swimming one: wet, its eye red, it sits low
- * in the water under a storm cloud. The rain falls a row each frame, each
- * column a row after the one before, and it does not fall through the
- * duck. Now and then the lightning strikes and lights the cloud up.
+ * in the water, and a storm cloud rains on its face. The rain falls a row
+ * each frame, each column a row after the one before, and it does not fall
+ * through the duck. Now and then the lightning strikes and lights the cloud
+ * up.
  */
 export function failedFrame(tick: number): string[] {
   // Down one row: the water hides its bottom, and the cloud fits above it.
