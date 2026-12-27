@@ -12,7 +12,7 @@ use serde_json::Value;
 use term_browser::mcp::{self, Action, Conversation, Reply};
 
 /// Why the other terminals cannot be reached from where the agent runs.
-const NO_TEAM: &str = "The other terminals of Terminal_Duck cannot be reached from here. Start this agent in a terminal of Terminal_Duck, with «Agents» turned on in its side panel.";
+const NO_TEAM: &str = "The other terminals of Terminal_Duck cannot be reached from here. Start this agent in a terminal of Terminal_Duck, with «Agents» turned on in its side panel; if it runs in one, that Terminal_Duck is older than this tool and needs an update.";
 
 /// Why the browser cannot be reached from where the agent runs.
 const NOT_HERE: &str = "The browser of Terminal_Duck cannot be reached from here. Start this agent in a terminal of Terminal_Duck, with the browser for agents turned on in its side panel.";
@@ -40,13 +40,16 @@ pub fn run() -> i32 {
 pub fn run_team() -> i32 {
     #[cfg(windows)]
     if let Some(mut pipe) = crate::bridge::connect() {
-        // The app learns what this link is about, and says it heard.
+        // The app learns what this link is about, and says the same back.
+        // An older app, which only knows the browser, answers with an error:
+        // the terminals cannot be reached through it.
+        let hello = Value::String(term_team::HELLO.to_owned()).to_string();
         let heard = say(&mut pipe, term_team::HELLO).is_ok()
             && pipe
                 .try_clone()
                 .ok()
                 .and_then(|from_app| crate::bridge::read_line(&mut io::BufReader::new(from_app)))
-                .is_some();
+                .is_some_and(|answer| answer.trim() == hello);
         if heard {
             return pass_through(pipe, team_alone);
         }

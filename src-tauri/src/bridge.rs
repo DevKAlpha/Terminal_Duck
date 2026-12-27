@@ -260,7 +260,12 @@ fn talk(app: AppHandle, pipe: File, conversation: u64) {
         return;
     };
     if first == term_team::HELLO {
-        if send(&mut writer, None) {
+        // Said back, so the link knows this app speaks about the terminals:
+        // an older one would answer with an error.
+        if send(
+            &mut writer,
+            Some(Value::String(term_team::HELLO.to_owned())),
+        ) {
             team_talk(app, reader, writer, session);
         }
         return;
