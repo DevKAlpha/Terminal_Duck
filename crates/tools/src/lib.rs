@@ -75,6 +75,11 @@ fn system_lookup() -> impl Fn(&str) -> bool {
     }
 }
 
+/// The Spanish or the English of a pair, by the language in use.
+fn said(pair: [&'static str; 2]) -> &'static str {
+    term_lang::tr!(pair[0], pair[1])
+}
+
 /// Same as [`detect`], with the PATH lookup and the system supplied by the
 /// caller. `is_on_path` also answers [`WSL_DISTRO`].
 pub fn detect_with(is_on_path: &dyn Fn(&str) -> bool, windows: bool) -> Vec<ToolStatus> {
@@ -90,7 +95,7 @@ pub fn detect_with(is_on_path: &dyn Fn(&str) -> bool, windows: bool) -> Vec<Tool
             id: tool.id,
             name: tool.name,
             provides: tool.provides,
-            about: tool.about,
+            about: said(tool.about),
             group: tool.group,
             commands: tool.commands,
             installed: tool.programs.iter().any(|program| is_on_path(program)),
@@ -102,8 +107,8 @@ pub fn detect_with(is_on_path: &dyn Fn(&str) -> bool, windows: bool) -> Vec<Tool
             website: tool.website,
             for_agents: match tool.agents {
                 AgentNeed::No => None,
-                AgentNeed::Everywhere(why) => Some(why),
-                AgentNeed::OnWindows(why) => windows.then_some(why),
+                AgentNeed::Everywhere(why) => Some(said(why)),
+                AgentNeed::OnWindows(why) => windows.then_some(said(why)),
             },
         })
         .collect()

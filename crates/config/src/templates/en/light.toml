@@ -1,0 +1,22 @@
+# ── Template «Cloud» ──────────────────────────────────────────────────────────
+# Simple: a light background and grey ink, softer than the console. The
+# Fira Code letter, a bar cursor and a duck with a sky-blue hat.
+
+[font]
+family = "Fira Code, JetBrains Mono, Cascadia Code, Consolas, Menlo, DejaVu Sans Mono, monospace"
+size = 14
+line_height = 1.3
+
+[cursor]
+# A thin bar shows better than a block on a light background.
+style = "bar"
+blink = true
+
+[theme]
+preset = "light"
+background = "#f6f9fc"
+# The duck of the banner: its hat, the band of the hat and the letters of the
+# name TERMINAL_DUCK.
+hat = "#5aa9e6"
+hat_band = "#1d4e89"
+title = "#2f6fd0"

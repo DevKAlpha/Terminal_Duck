@@ -31,6 +31,7 @@ import {
 } from '../stores/sidePanel';
 import { DuckbordView } from './DuckbordView';
 import { ExtensionsView } from './ExtensionsView';
+import { tr } from '../i18n';
 
 /** How often the folder of the terminal in front is asked for: the shell may have moved. */
 const WATCH_EVERY_MS = 3000;
@@ -151,25 +152,31 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize, onWork }: S
       })
       .catch((error: unknown) => {
         panel.setAgentBrowser(false);
-        setReports([{ agent: 'Navegador para agentes', done: false, note: String(error) }]);
+        setReports([
+          {
+            agent: tr('Navegador para agentes', 'Browser for agents'),
+            done: false,
+            note: String(error),
+          },
+        ]);
       })
       .finally(() => setBusy(false));
   };
 
   return (
     <aside
-      aria-label="Panel lateral"
+      aria-label={tr('Panel lateral', 'Side panel')}
       style={{ ...font, width: panelWidthIn(panel.width, room) }}
       className="flex h-full shrink-0 flex-col border-l border-fg/10 bg-fg/[0.03]"
     >
       <div
         role="tablist"
-        aria-label="Pestañas del panel"
+        aria-label={tr('Pestañas del panel', 'Tabs of the panel')}
         className="flex h-9 shrink-0 border-b border-fg/10"
       >
         <div className="flex min-w-0 flex-1 overflow-x-auto">
           <PanelTab
-            label="Código"
+            label={tr('Código', 'Code')}
             selected={panel.view === 'code'}
             onSelect={() => panel.setView('code')}
           />
@@ -179,7 +186,7 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize, onWork }: S
             onSelect={() => panel.setView('duckbord')}
           />
           <PanelTab
-            label="Extensiones"
+            label={tr('Extensiones', 'Extensions')}
             selected={panel.view === 'extensions'}
             onSelect={() => panel.setView('extensions')}
           />
@@ -197,8 +204,8 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize, onWork }: S
           {windows && (
             <button
               type="button"
-              aria-label="Pestaña nueva del navegador"
-              title="Pestaña nueva del navegador"
+              aria-label={tr('Pestaña nueva del navegador', 'New browser tab')}
+              title={tr('Pestaña nueva del navegador', 'New browser tab')}
               onClick={() =>
                 void browserNewTab().then(
                   (id) => panel.setView(id),
@@ -220,8 +227,14 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize, onWork }: S
             onClick={toggleAgents}
             title={
               panel.agentBrowser
-                ? 'Los agentes de las terminales pueden usar este navegador. Pulsa para apagarlo.'
-                : 'Deja que Claude Code, Gemini CLI, OpenCode y Copilot CLI usen este navegador.'
+                ? tr(
+                    'Los agentes de las terminales pueden usar este navegador. Pulsa para apagarlo.',
+                    'The agents of the terminals can use this browser. Press to turn it off.',
+                  )
+                : tr(
+                    'Deja que Claude Code, Gemini CLI, OpenCode y Copilot CLI usen este navegador.',
+                    'Lets Claude Code, Gemini CLI, OpenCode and Copilot CLI use this browser.',
+                  )
             }
             className={`flex shrink-0 items-center gap-2 border-l border-fg/10 px-2 text-xs hover:bg-fg/10 ${focusRing}`}
           >
@@ -237,13 +250,13 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize, onWork }: S
                 }`}
               />
             </span>
-            Agentes
+            {tr('Agentes', 'Agents')}
           </button>
         )}
         <button
           type="button"
-          aria-label="Cerrar el panel"
-          title="Cerrar el panel"
+          aria-label={tr('Cerrar el panel', 'Close the panel')}
+          title={tr('Cerrar el panel', 'Close the panel')}
           onClick={() => panel.setOpen(false)}
           className={`w-9 shrink-0 border-l border-fg/10 text-fg/60 hover:bg-fg/10 hover:text-fg ${focusRing}`}
         >
@@ -266,7 +279,7 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize, onWork }: S
             onClick={() => setReports(null)}
             className={`mt-1 underline ${focusRing}`}
           >
-            Entendido
+            {tr('Entendido', 'Got it')}
           </button>
         </div>
       )}
@@ -330,7 +343,7 @@ function PanelTab(props: {
       {props.onClose && (
         <button
           type="button"
-          aria-label={`Cerrar ${props.label}`}
+          aria-label={tr(`Cerrar ${props.label}`, `Close ${props.label}`)}
           onClick={props.onClose}
           className={`mr-1 grid size-5 shrink-0 place-items-center rounded text-fg/50 hover:bg-fg/15 hover:text-fg ${focusRing}`}
         >
@@ -378,13 +391,28 @@ function BrowserView({ tab, covered }: { tab: BrowserTab; covered: boolean }) {
           (document.activeElement as HTMLElement | null)?.blur();
         }}
       >
-        <BarButton label="Atrás" onClick={() => void browserStep(tab.id, -1)} glyph="←" />
-        <BarButton label="Adelante" onClick={() => void browserStep(tab.id, 1)} glyph="→" />
-        <BarButton label="Volver a cargar" onClick={() => void browserStep(tab.id, 0)} glyph="↻" />
+        <BarButton
+          label={tr('Atrás', 'Back')}
+          onClick={() => void browserStep(tab.id, -1)}
+          glyph="←"
+        />
+        <BarButton
+          label={tr('Adelante', 'Forward')}
+          onClick={() => void browserStep(tab.id, 1)}
+          glyph="→"
+        />
+        <BarButton
+          label={tr('Volver a cargar', 'Reload')}
+          onClick={() => void browserStep(tab.id, 0)}
+          glyph="↻"
+        />
         <input
-          aria-label="Dirección o búsqueda"
+          aria-label={tr('Dirección o búsqueda', 'Address or search')}
           value={address}
-          placeholder="Escribe una dirección o lo que quieras buscar"
+          placeholder={tr(
+            'Escribe una dirección o lo que quieras buscar',
+            'Type an address or what you want to search',
+          )}
           spellCheck={false}
           onFocus={(event) => {
             setTyped(address);
@@ -407,10 +435,16 @@ function BrowserView({ tab, covered }: { tab: BrowserTab; covered: boolean }) {
           />
           <span className="min-w-0 flex-1 truncate">
             {tab.taken ? (
-              <>Detuviste a {agent.name}. La pestaña es tuya.</>
+              <>
+                {tr(
+                  `Detuviste a ${agent.name}. La pestaña es tuya.`,
+                  `You stopped ${agent.name}. The tab is yours.`,
+                )}
+              </>
             ) : (
               <>
-                <b className="font-semibold">{agent.name}</b> usa el navegador
+                <b className="font-semibold">{agent.name}</b>{' '}
+                {tr('usa el navegador', 'uses the browser')}
                 {agent.doing && <> · {agent.doing}</>}
               </>
             )}
@@ -420,7 +454,7 @@ function BrowserView({ tab, covered }: { tab: BrowserTab; covered: boolean }) {
             onClick={() => void browserStopAgent(tab.id, !tab.taken)}
             className={`shrink-0 rounded border border-fg/20 px-2 py-0.5 hover:bg-fg/10 ${focusRing}`}
           >
-            {tab.taken ? 'Dejar que siga' : 'Detener'}
+            {tab.taken ? tr('Dejar que siga', 'Let it go on') : tr('Detener', 'Stop')}
           </button>
         </div>
       )}
@@ -472,15 +506,19 @@ function CodeView({
       <div className="shrink-0 border-b border-fg/10 px-3 py-2 text-xs text-fg/60">
         {folder ? (
           <>
-            Cambios en <span className="text-fg/80 select-text">{folder}</span>
+            {tr('Cambios en', 'Changes in')}{' '}
+            <span className="text-fg/80 select-text">{folder}</span>
           </>
         ) : (
-          'La terminal en uso no está en una carpeta de este equipo.'
+          tr(
+            'La terminal en uso no está en una carpeta de este equipo.',
+            'The terminal in use is not in a folder of this computer.',
+          )
         )}
       </div>
       {files.length > 0 && (
         <ul
-          aria-label="Archivos que cambiaron"
+          aria-label={tr('Archivos que cambiaron', 'Files that changed')}
           className="max-h-[30%] shrink-0 overflow-y-auto border-b border-fg/10 py-1"
         >
           {files.map((file) => (
@@ -507,17 +545,29 @@ function CodeView({
           <div className="max-w-[44ch] space-y-3">
             <p>
               {shown?.removed
-                ? 'Ese archivo se borró.'
-                : 'Aquí aparece el código que el agente de la terminal escribe, con lo que cambió resaltado.'}
+                ? tr('Ese archivo se borró.', 'That file was deleted.')
+                : tr(
+                    'Aquí aparece el código que el agente de la terminal escribe, con lo que cambió resaltado.',
+                    'Here appears the code the agent of the terminal writes, with what changed highlighted.',
+                  )}
             </p>
             {windows && !agentBrowser && (
               <p>
-                Con <b className="font-semibold">Agentes</b> encendido, Claude Code, Gemini CLI,
-                OpenCode y Copilot CLI pueden abrir páginas en pestañas de este panel y verás su
-                puntero.
+                {tr('Con', 'With')} <b className="font-semibold">{tr('Agentes', 'Agents')}</b>{' '}
+                {tr(
+                  'encendido, Claude Code, Gemini CLI, OpenCode y Copilot CLI pueden abrir páginas en pestañas de este panel y verás su puntero.',
+                  'on, Claude Code, Gemini CLI, OpenCode and Copilot CLI can open pages in tabs of this panel and you will see their pointer.',
+                )}
               </p>
             )}
-            {!windows && <p>El navegador del panel funciona solo en Windows por ahora.</p>}
+            {!windows && (
+              <p>
+                {tr(
+                  'El navegador del panel funciona solo en Windows por ahora.',
+                  'The browser of the panel works only on Windows for now.',
+                )}
+              </p>
+            )}
           </div>
         </div>
       )}
@@ -551,7 +601,12 @@ function CodeFileView({ file, following }: { file: CodeFile; following: boolean 
     if (changed && following) firstChanged.current?.scrollIntoView({ block: 'center' });
   }, [changed, following]);
 
-  if (problem) return <p className="p-4 text-sm text-fg/60">No se puede mostrar: {problem}</p>;
+  if (problem)
+    return (
+      <p className="p-4 text-sm text-fg/60">
+        {tr('No se puede mostrar:', 'It cannot be shown:')} {problem}
+      </p>
+    );
   if (text === null) return <div className="flex-1" />;
   const lines = text.split('\n');
   const digits = String(lines.length).length;

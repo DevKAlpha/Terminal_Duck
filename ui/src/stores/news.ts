@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { firstRun } from '../ipc';
-import { RELEASES, unseenReleases, type Release } from './releaseNotes';
+import { RELEASES, unseenReleases } from './releaseNotes';
 
 /**
  * The last version whose news the user saw. A view preference, kept by the
@@ -27,8 +27,12 @@ function saveSeen(version: string) {
 }
 
 interface NewsState {
-  /** The versions on screen, newest first; `null` while the window is closed. */
-  shown: Release[] | null;
+  /**
+   * The versions on screen, newest first; `null` while the window is
+   * closed. Versions, not their notes: the window reads them in the
+   * language in use, which can change while it is open.
+   */
+  shown: string[] | null;
   /** On start: shows what is new since the last version the user saw, once. */
   load: () => Promise<void>;
   /** Shows the news of every version, from the guide. */
@@ -50,9 +54,9 @@ export const useNews = create<NewsState>((set) => ({
       saveSeen(current);
       return;
     }
-    set({ shown: releases });
+    set({ shown: releases.map((release) => release.version) });
   },
-  openAll: () => set({ shown: RELEASES }),
+  openAll: () => set({ shown: RELEASES.map((release) => release.version) }),
   close: () => {
     saveSeen(__APP_VERSION__);
     set({ shown: null });

@@ -4,6 +4,8 @@
  * draws it, and a test checks that every key named here is a real shortcut.
  */
 
+import { tr } from '../i18n';
+import { HELP_TOPICS_EN } from './helpTopics.en';
 import type { ShortcutId } from './shortcuts';
 
 /** One thing the user can do, with the keys that do it when there are some. */
@@ -25,6 +27,9 @@ export interface HelpTopic {
   items: HelpItem[];
 }
 
+/** The help in the language of the window (`helpTopics.en.ts` has the English). */
+export const helpTopics = (): HelpTopic[] => tr(HELP_TOPICS, HELP_TOPICS_EN);
+
 export const HELP_TOPICS: HelpTopic[] = [
   {
     id: 'what',
@@ -41,6 +46,9 @@ export const HELP_TOPICS: HelpTopic[] = [
       },
       {
         text: 'Funciona en Windows y en Linux. Su configuración es un archivo de texto que puedes leer y editar.',
+      },
+      {
+        text: 'Habla español e inglés. La primera vez pregunta cuál, y «Idioma», en la barra lateral, lo cambia al momento, sin reiniciar. Los comentarios del archivo de configuración, las plantillas y las reglas nuevas siguen el idioma elegido; language, arriba del archivo, lo guarda.',
       },
     ],
   },
@@ -214,6 +222,9 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'Cuando un agente termina su trabajo, el patito pequeño salta y grazna entre destellos, junto a la «:D», hasta que lo ves.',
       },
       {
+        text: 'Cuando un comando que tardó o el trabajo de un agente acaba en un error, el patito pequeño se queda bajo una nube de tormenta, mojado y con el ojo rojo, junto a una «:(» roja, hasta que lo ves.',
+      },
+      {
         text: 'Una terminal sin nada en marcha que pasa un minuto sin teclas ni salida se duerme: su patito cierra el ojo. Lo que escribes lo despierta. Un agente cuya pantalla sigue cambiando no se duerme.',
       },
       {
@@ -271,7 +282,10 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'Cuando un agente termina su trabajo y espera tu siguiente mensaje, suena el mismo patito y aparece «:D» en lugar del número: no pide nada, ya acabó. Se quita con «done = false» en [notifications].',
       },
       {
-        text: 'En [notifications]: sound = false calla el patito, volume (de 0 a 1) cambia su volumen y badge = false quita los números y la «:D».',
+        text: 'Cuando un comando que tardó más de un segundo acaba con un código de error, o el trabajo de un agente acaba en un error de la API, suena el mismo patito y aparece «:(» en lugar del número. Un comando que paras con Ctrl+C no cuenta, y cmd no dice cómo acaban sus comandos. Se quita con «failed = false» en [notifications].',
+      },
+      {
+        text: 'En [notifications]: sound = false calla el patito, volume (de 0 a 1) cambia su volumen y badge = false quita los números, la «:D» y la «:(».',
       },
       {
         text: 'Claude Code se reconoce entero: sus permisos, su plan y sus preguntas con opciones. Codex, Gemini CLI, OpenCode y GitHub Copilot CLI, por las palabras de su petición de permiso.',
@@ -422,7 +436,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         shortcuts: ['autopilot'],
       },
       {
-        text: 'Reglas en tres secciones: «Permitir», «Rechazar» y «Preguntar», una por línea, como «- editar: src/**/*.css» o «- comando: git push*».',
+        text: 'Reglas en tres secciones: «Permitir», «Rechazar» y «Preguntar», una por línea, como «- editar: src/**/*.css» o «- comando: git push*». Un archivo en inglés («Allow», «- edit: …») funciona igual.',
       },
       {
         text: 'Una regla de «Rechazar» gana siempre; entre las demás, la más concreta. Al rechazar, el agente recibe el motivo.',
@@ -571,7 +585,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'Datos: los comandos recordados, las imágenes pegadas, la última sesión y el registro de la app (logs). En Windows, %LOCALAPPDATA%\\terminal\\data; en Linux, ~/.local/share/terminal/data.',
       },
       {
-        text: 'Programa: la aplicación, el desinstalador y LEEME.txt, que explica archivo por archivo qué es cada cosa, cómo comprobar un instalador y cómo desinstalar.',
+        text: 'Programa: la aplicación, el desinstalador, y LEEME.txt y README.txt (el mismo en inglés), que explican archivo por archivo qué es cada cosa, cómo comprobar un instalador y cómo desinstalar.',
       },
       {
         text: 'Borrar la carpeta de datos no rompe nada: solo se pierden los comandos recordados, las imágenes pegadas, la última sesión y el registro. Borrar la de configuración devuelve el aspecto de fábrica.',

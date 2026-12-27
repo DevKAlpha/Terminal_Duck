@@ -9,7 +9,9 @@ import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { openUrl } from '@tauri-apps/plugin-opener';
+import type { Lang } from './i18n';
 import { callNote, type DiagEvent } from './ipcWatch';
+import { tr } from './i18n';
 
 /**
  * Every command goes through here. A call that fails when failing is not
@@ -24,7 +26,7 @@ function invoke<T>(command: string, args?: InvokeArgs): Promise<T> {
       return value;
     },
     (error: unknown) => {
-      noteCall(command, performance.now() - started, error ?? 'sin detalle');
+      noteCall(command, performance.now() - started, error ?? tr('sin detalle', 'no detail'));
       throw error;
     },
   );
@@ -47,6 +49,8 @@ export interface ShellProfile {
 /** The user's configuration file, with defaults filled in. */
 export interface Config {
   version: number;
+  /** The language the user picked; `null` until the first start asks. */
+  language: Lang | null;
   default_shell: string | null;
   /** Folder the terminals outside projects start in; `null` is the home folder. */
   start_folder: string | null;
@@ -95,6 +99,8 @@ export interface Config {
     system: boolean;
     /** Also when an agent finishes its work, with a «:D» instead of a number. */
     done: boolean;
+    /** Also when a command or the work of an agent ends in an error, with «:(». */
+    failed: boolean;
   };
   /** While the user plans with an agent, offer to prepare the autopilot's rules. */
   autopilot: { suggest_on_plan: boolean };
@@ -487,6 +493,12 @@ export const setStartFolder = (path: string | null) => invoke<void>('set_start_f
 
 /** Makes `id` the shell new tabs open with, in the configuration file. */
 export const setDefaultShell = (id: string) => invoke<void>('set_default_shell', { id });
+
+/** Makes `code` the language of the app, in the configuration file and on the native side. */
+export const setLanguage = (code: Lang) => invoke<void>('set_language', { code });
+
+/** The language of the system: the one spoken until the user picks one. */
+export const systemLanguage = () => invoke<Lang>('system_language');
 
 /** Sets the keys of a shortcut (`Ctrl+Alt+B`), or gives back its factory keys with `null`. */
 export const setShortcut = (action: string, keys: string | null) =>

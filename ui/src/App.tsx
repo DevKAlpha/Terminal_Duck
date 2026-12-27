@@ -3,6 +3,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import { CloseDialog } from './components/CloseDialog';
 import { Divider } from './components/Divider';
 import { HelpPanel } from './components/HelpPanel';
+import { LanguagePicker } from './components/LanguagePicker';
 import { NewsPanel } from './components/NewsPanel';
 import { ShortcutsPanel } from './components/ShortcutsPanel';
 import { SidePanel } from './components/SidePanel';
@@ -25,6 +26,7 @@ import {
   saveWorkspace,
   sessionPlace,
   setDefaultShell,
+  setLanguage,
   setStartFolder,
   toggleFullscreen,
   type Config,
@@ -73,6 +75,8 @@ import { needsOf, useTools } from './stores/tools';
 import { displayVersion, useUpdate } from './stores/update';
 import { useDiagnostics } from './stores/diagnostics';
 import { useNews } from './stores/news';
+import { releases } from './stores/releaseNotes';
+import { useLang, useLangNow, type Lang, tr } from './i18n';
 import { useAttention } from './stores/attention';
 import { setAttention } from './ipc';
 import { PANEL_STEP, PANEL_WIDTH, useSidePanel } from './stores/sidePanel';
@@ -343,6 +347,9 @@ async function start() {
   void useHistory.getState().load();
   void useUpdate.getState().load();
   void useDiagnostics.getState().load();
+  // The first time, the user says which language the app speaks: what
+  // comes next (the shell to open, the news) waits for the answer.
+  if (!useLang.getState().picked) await askLanguage();
   // The first time, the user says which shell opens by default.
   const { config, shells } = useSettings.getState();
   if (needsShellChoice(config, shells)) useSettings.getState().setShellChoice(true);
@@ -352,6 +359,30 @@ async function start() {
   void takeCard();
   // What the version brings, the first time it opens after an update.
   void useNews.getState().load();
+}
+
+/** Ends the wait of the first start for the language, once answered. */
+let languageAnswered: (() => void) | null = null;
+
+/** Asks the language over the window, and waits for the answer. */
+function askLanguage(): Promise<void> {
+  useSettings.getState().setLanguageChoice(true);
+  return new Promise((resolve) => {
+    languageAnswered = resolve;
+  });
+}
+
+/**
+ * Makes `lang` the language of the app: the window speaks it at once, and
+ * the configuration file keeps it (the native side too). Answers the
+ * question of the first start, if it was up.
+ */
+function chooseLanguage(lang: Lang) {
+  useLang.getState().follow(lang);
+  useSettings.getState().setLanguageChoice(false);
+  void setLanguage(lang).catch(() => {});
+  languageAnswered?.();
+  languageAnswered = null;
 }
 
 /** The shell chosen in the first start: it becomes the default and opens. */
@@ -584,6 +615,10 @@ function handleShortcut(event: KeyboardEvent) {
 }
 
 export function App() {
+  // Everything is drawn again in the language chosen, at once.
+  const language = useLangNow();
+  const languageChoice = useSettings((state) => state.languageChoice);
+  const systemLang = useLang((state) => state.system);
   const config = useSettings((state) => state.config);
   const shells = useSettings((state) => state.shells);
   const shellChoice = useSettings((state) => state.shellChoice);
@@ -640,6 +675,7 @@ export function App() {
   // AI agents that wait for the user, and terminals with the autopilot on.
   const waiting = useAttention((state) => state.waiting);
   const done = useAttention((state) => state.done);
+  const failed = useAttention((state) => state.failed);
   const autopilot = useAttention((state) => state.autopilot);
   const ducks = useAttention((state) => state.ducks);
   const agentsOpen = useAttention((state) => state.agents);
@@ -647,15 +683,18 @@ export function App() {
   const badges = config?.notifications.badge ?? true;
   const waitingCount = badges ? Object.keys(waiting).length : 0;
   const doneCount = badges ? Object.keys(done).length : 0;
-  const shownCount = useRef({ waiting: 0, done: 0 });
+  const failedCount = badges ? Object.keys(failed).length : 0;
+  const shownCount = useRef({ waiting: 0, done: 0, failed: 0 });
   useEffect(() => {
     // One more than before asks for attention: the taskbar button flashes
-    // if the window is in the background.
+    // if the window is in the background. Work that failed has no mark of
+    // its own there: the button only flashes.
     const shown = shownCount.current;
-    const more = waitingCount > shown.waiting || doneCount > shown.done;
+    const more =
+      waitingCount > shown.waiting || doneCount > shown.done || failedCount > shown.failed;
     void setAttention(waitingCount, doneCount > 0, more).catch(() => {});
-    shownCount.current = { waiting: waitingCount, done: doneCount };
-  }, [waitingCount, doneCount]);
+    shownCount.current = { waiting: waitingCount, done: doneCount, failed: failedCount };
+  }, [waitingCount, doneCount, failedCount]);
   const updateError = useUpdate((state) => state.error);
   const unseenFaults = useDiagnostics((state) => state.unseen);
   const hideTools = useTools((state) => state.hide);
@@ -772,9 +811,26 @@ export function App() {
           initialTopic={guideTopic}
         />
       )}
-      {news && (
+      {languageChoice && (
+        <LanguagePicker
+          system={systemLang}
+          onPick={(lang) => {
+            chooseLanguage(lang);
+            setTimeout(focusTerminal, 0);
+          }}
+          font={
+            config
+              ? {
+                  fontFamily: config.font.family,
+                  fontSize: panelTextSize(effectiveFontSize(config.font.size, zoom)),
+                }
+              : undefined
+          }
+        />
+      )}
+      {news && !languageChoice && (
         <NewsPanel
-          releases={news}
+          releases={releases().filter((release) => news.includes(release.version))}
           onClose={() => {
             useNews.getState().close();
             // Once the window is gone: while it is up, it keeps the keyboard.
@@ -849,9 +905,12 @@ export function App() {
             shells={shells}
             defaultShell={pickDefaultShell(config, shells)?.id ?? null}
             onSetDefaultShell={(id) => void setDefaultShell(id).catch(() => {})}
+            language={language}
+            onSetLanguage={chooseLanguage}
             onMenuDone={focusTerminal}
             waiting={waiting}
             done={done}
+            failed={failed}
             badges={badges}
             ducks={ducks}
             look={config.theme}
@@ -859,7 +918,7 @@ export function App() {
             onApplyTemplate={(id) => void applyTemplate(id)}
           />
           <Divider
-            label="Ancho de la barra de proyectos"
+            label={tr('Ancho de la barra de proyectos', 'Width of the projects bar')}
             now={sidebarWidth}
             min={SIDEBAR_WIDTH.min}
             max={SIDEBAR_WIDTH.max}
@@ -896,6 +955,7 @@ export function App() {
           onMenuDone={focusTerminal}
           waiting={waiting}
           done={done}
+          failed={failed}
           badges={badges}
           autopilot={autopilot}
           ducks={ducks}
@@ -954,7 +1014,10 @@ export function App() {
             className="flex items-start gap-3 bg-fg/10 px-3 py-2 text-sm select-text"
           >
             <p className="min-w-0 flex-1">
-              El archivo de configuración tiene un error y se mantiene la configuración anterior:{' '}
+              {tr(
+                'El archivo de configuración tiene un error y se mantiene la configuración anterior:',
+                'The settings file has an error, and the previous settings stay:',
+              )}{' '}
               {configError}
             </p>
             <button
@@ -962,7 +1025,7 @@ export function App() {
               onClick={dismissConfigError}
               className="shrink-0 underline outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              Cerrar
+              {tr('Cerrar', 'Close')}
             </button>
           </div>
         )}
@@ -998,7 +1061,7 @@ export function App() {
 
           {split && (
             <Divider
-              label="Reparto entre las dos terminales"
+              label={tr('Reparto entre las dos terminales', 'Share between the two terminals')}
               now={splitRatio * 100}
               min={SPLIT_RATIO.min * 100}
               max={SPLIT_RATIO.max * 100}
@@ -1029,10 +1092,15 @@ export function App() {
                   {activeProject && <p className="mb-3 select-text">{activeProject.path}</p>}
                   {activeSet && (
                     <p className="mb-3 max-w-[40ch]">
-                      «{activeSet.name}» no tiene terminales. Abre una aquí, o trae otras de{' '}
-                      {projects.find((project) => project.id === activeSet.projectId)?.name ??
-                        'su proyecto'}{' '}
-                      con el botón de conjunto de su fila en la barra lateral.
+                      {(() => {
+                        const from =
+                          projects.find((project) => project.id === activeSet.projectId)?.name ??
+                          tr('su proyecto', 'its project');
+                        return tr(
+                          `«${activeSet.name}» no tiene terminales. Abre una aquí, o trae otras de ${from} con el botón de conjunto de su fila en la barra lateral.`,
+                          `«${activeSet.name}» has no terminals. Open one here, or bring others from ${from} with the set button of its row in the sidebar.`,
+                        );
+                      })()}
                     </p>
                   )}
                   <button
@@ -1040,11 +1108,16 @@ export function App() {
                     onClick={() => openTab()}
                     className="rounded border border-fg/20 px-4 py-2 outline-none hover:bg-fg/10 hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
                   >
-                    Nueva terminal
+                    {tr('Nueva terminal', 'New terminal')}
                   </button>
                 </div>
               ) : (
-                <p>No se encontró ningún shell instalado en este equipo.</p>
+                <p>
+                  {tr(
+                    'No se encontró ningún shell instalado en este equipo.',
+                    'No shell was found installed on this computer.',
+                  )}
+                </p>
               )}
             </div>
           )}
@@ -1053,7 +1126,7 @@ export function App() {
 
       {sidePanelOpen && (
         <Divider
-          label="Ancho del panel lateral"
+          label={tr('Ancho del panel lateral', 'Width of the side panel')}
           now={sidePanelWidth}
           min={PANEL_WIDTH.min}
           max={PANEL_WIDTH.max}
@@ -1066,7 +1139,7 @@ export function App() {
       <SidePanel
         onWork={workOnCard}
         activeId={activeId}
-        covered={guideOpen || helpOpen || news !== null || closing !== null}
+        covered={guideOpen || helpOpen || news !== null || closing !== null || languageChoice}
         fontFamily={config?.font.family}
         fontSize={config?.font.size}
       />

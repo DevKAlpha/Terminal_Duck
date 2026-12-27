@@ -22,6 +22,19 @@ import {
   type Family,
   type Task,
 } from './guideData';
+import {
+  DANGERS_EN,
+  EVERYWHERE_EN,
+  LINUX_ONLY_EN,
+  ORIGIN_EN,
+  PROGRAMS_EN,
+  REWRITES_EN,
+  TASKS_EN,
+} from './guideData.en';
+import { tr } from '../i18n';
+
+/** What `task` does, in the language in use. */
+const aboutOf = (task: Task) => tr(task.about, TASKS_EN[task.posix ?? ''] ?? task.about);
 
 /** What is known about the terminal the line is typed in. */
 export interface GuideContext {
@@ -94,13 +107,13 @@ function startsWithCommand(line: string, spelling: string): boolean {
 
 function rewrite(line: string, context: GuideContext): Hint | null {
   const family = familyOf(context.shell);
-  for (const rule of REWRITES) {
+  for (const [index, rule] of REWRITES.entries()) {
     if (rule.shell ? rule.shell !== context.shell : rule.family !== family) continue;
     const match = rule.match.exec(line);
     if (!match) continue;
     return {
       tone: 'info',
-      text: rule.text,
+      text: tr(rule.text, REWRITES_EN[index] ?? rule.text),
       fix: {
         from: match.index,
         to: match.index + match[0].length,
@@ -112,8 +125,9 @@ function rewrite(line: string, context: GuideContext): Hint | null {
 }
 
 function danger(line: string): Hint | null {
-  const found = DANGERS.find((rule) => rule.match.test(line));
-  return found ? { tone: 'warning', text: found.text } : null;
+  const index = DANGERS.findIndex((rule) => rule.match.test(line));
+  const found = DANGERS[index];
+  return found ? { tone: 'warning', text: tr(found.text, DANGERS_EN[index] ?? found.text) } : null;
 }
 
 /** A command of another system that this shell cannot run. */
@@ -122,11 +136,14 @@ function foreign(line: string, word: string, context: GuideContext): Hint | null
   const lower = word.toLowerCase();
 
   if (family !== 'posix' && has(LINUX_ONLY, lower)) {
-    const known = LINUX_ONLY[lower]!;
+    const known = tr(LINUX_ONLY, LINUX_ONLY_EN)[lower]!;
     return {
       tone: 'info',
       subject: word,
-      text: `es de Linux: ${known.about.toLowerCase()}. ${known.onWindows}`,
+      text: tr(
+        `es de Linux: ${known.about.toLowerCase()}. ${known.onWindows}`,
+        `is from Linux: ${known.about.toLowerCase()}. ${known.onWindows}`,
+      ),
     };
   }
 
@@ -140,12 +157,22 @@ function foreign(line: string, word: string, context: GuideContext): Hint | null
       const ours = task[family];
       const subject = line.slice(0, theirs.length);
       if (!ours) {
-        return { tone: 'info', subject, text: `es de ${ORIGIN[other]} y aquí no existe.` };
+        return {
+          tone: 'info',
+          subject,
+          text: tr(
+            `es de ${ORIGIN[other]} y aquí no existe.`,
+            `is from ${ORIGIN_EN[other]} and does not exist here.`,
+          ),
+        };
       }
       return {
         tone: 'info',
         subject,
-        text: `es de ${ORIGIN[other]}. Aquí se escribe ${ours}.`,
+        text: tr(
+          `es de ${ORIGIN[other]}. Aquí se escribe ${ours}.`,
+          `is from ${ORIGIN_EN[other]}. Here it is written ${ours}.`,
+        ),
         fix: { from: 0, to: theirs.length, text: ours },
       };
     }
@@ -208,29 +235,36 @@ function typo(word: string, context: GuideContext): Hint | null {
   return {
     tone: 'info',
     subject: word,
-    text: `no es un comando de este equipo. ¿Quisiste escribir ${meant}?`,
+    text: tr(
+      `no es un comando de este equipo. ¿Quisiste escribir ${meant}?`,
+      `is not a command of this computer. Did you mean ${meant}?`,
+    ),
     fix: { from: 0, to: word.length, text: meant },
   };
 }
 
 /** What `name` (one or more words, lower case) does in this family, if known. */
 function describe(name: string, family: Family): string | null {
-  if (has(PROGRAMS, name)) return PROGRAMS[name]!;
-  if (has(EVERYWHERE, name)) return EVERYWHERE[name]!;
+  if (has(PROGRAMS, name)) return tr(PROGRAMS, PROGRAMS_EN)[name] ?? PROGRAMS[name]!;
+  if (has(EVERYWHERE, name)) return tr(EVERYWHERE, EVERYWHERE_EN)[name] ?? EVERYWHERE[name]!;
   const own = TASKS.find((task) => isWritten(task, family, name));
-  if (own) return own.about;
+  if (own) return aboutOf(own);
   if (family === 'powershell' && has(POWERSHELL_ALIASES, name)) {
     const real = POWERSHELL_ALIASES[name]!;
     const aliased = TASKS.find((task) => isWritten(task, family, real.toLowerCase()));
-    return aliased ? `${aliased.about}. En PowerShell es otro nombre de ${real}` : null;
+    if (!aliased) return null;
+    return tr(
+      `${aboutOf(aliased)}. En PowerShell es otro nombre de ${real}`,
+      `${aboutOf(aliased)}. In PowerShell it is another name for ${real}`,
+    );
   }
   // The same name means something else to a Linux shell.
   if (family === 'posix' && POSIX_BUILTINS.has(name)) return null;
-  if (has(LINUX_ONLY, name)) return LINUX_ONLY[name]!.about;
+  if (has(LINUX_ONLY, name)) return tr(LINUX_ONLY, LINUX_ONLY_EN)[name]!.about;
   // A command of another system that is installed here all the same, like
   // the Linux tools Git brings to PowerShell and cmd.
   const borrowed = TASKS.find((task) => FAMILIES.some((other) => isWritten(task, other, name)));
-  return borrowed?.about ?? null;
+  return borrowed ? aboutOf(borrowed) : null;
 }
 
 /** Whether `family` writes `task` as `spelling` (in lower case), options aside. */
@@ -249,7 +283,10 @@ function missingTool(word: string, context: GuideContext): Hint | null {
   return {
     tone: 'info',
     subject: word,
-    text: `no está instalado en este equipo. Viene con ${tool.name}.`,
+    text: tr(
+      `no está instalado en este equipo. Viene con ${tool.name}.`,
+      `is not installed on this computer. It comes with ${tool.name}.`,
+    ),
     install: tool,
   };
 }
@@ -264,7 +301,11 @@ function explain(line: string, context: GuideContext): Hint | null {
     const about = describe(subject.toLowerCase(), family);
     if (!about) continue;
     if (!runsHere(words[0]!.toLowerCase(), context)) {
-      return { tone: 'info', subject: words[0]!, text: 'no está instalado en este equipo.' };
+      return {
+        tone: 'info',
+        subject: words[0]!,
+        text: tr('no está instalado en este equipo.', 'is not installed on this computer.'),
+      };
     }
     return { tone: 'info', subject, text: about };
   }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { UpdateInfo } from '../ipc';
 import { displayVersion } from '../stores/update';
+import { tr } from '../i18n';
 
 interface UpdateButtonProps {
   /** The new version, downloaded and checked. */
@@ -59,10 +60,13 @@ export function UpdateButton({ update, error, onInstallNow, onDone }: UpdateButt
       <button
         ref={buttonRef}
         type="button"
-        aria-label={`Nueva versión ${version} lista`}
+        aria-label={tr(`Nueva versión ${version} lista`, `New version ${version} ready`)}
         aria-haspopup="dialog"
         aria-expanded={open}
-        title={`Terminal_Duck ${version} está lista. Se instala al cerrar la terminal, o ahora desde aquí.`}
+        title={tr(
+          `Terminal_Duck ${version} está lista. Se instala al cerrar la terminal, o ahora desde aquí.`,
+          `Terminal_Duck ${version} is ready. It installs when the terminal closes, or now from here.`,
+        )}
         onClick={() => setOpen((was) => !was)}
         className={`relative grid w-9 place-items-center border-l border-fg/10 text-fg/70 hover:bg-fg/10 hover:text-fg ${focusRing}`}
       >
@@ -95,10 +99,14 @@ export function UpdateButton({ update, error, onInstallNow, onDone }: UpdateButt
           className="absolute top-full right-0 z-30 mt-1 w-80 max-w-[90vw] space-y-3 rounded-xl border border-fg/15 bg-bg p-4 text-sm shadow-xl"
         >
           <div>
-            <p className="font-semibold text-fg">Terminal_Duck {version} está lista</p>
+            <p className="font-semibold text-fg">
+              {tr(`Terminal_Duck ${version} está lista`, `Terminal_Duck ${version} is ready`)}
+            </p>
             <p className="mt-1 text-fg/70">
-              Ya está descargada y comprobada. Se instala sola cuando cierres la terminal: hasta
-              entonces no cambia nada.
+              {tr(
+                'Ya está descargada y comprobada. Se instala sola cuando cierres la terminal: hasta entonces no cambia nada.',
+                'It is downloaded and checked. It installs by itself when you close the terminal: until then nothing changes.',
+              )}
             </p>
           </div>
           {update.notes && (
@@ -109,7 +117,7 @@ export function UpdateButton({ update, error, onInstallNow, onDone }: UpdateButt
           )}
           {error && (
             <p role="alert" className="text-xs text-fg select-text">
-              No se pudo instalar: {error}
+              {tr('No se pudo instalar:', 'It could not be installed:')} {error}
             </p>
           )}
           <div className="flex flex-wrap items-center gap-2">
@@ -118,7 +126,7 @@ export function UpdateButton({ update, error, onInstallNow, onDone }: UpdateButt
               onClick={onInstallNow}
               className={`rounded-lg bg-[#3b82f6] px-3 py-1.5 font-medium text-white hover:brightness-110 ${focusRing}`}
             >
-              Instalar ahora
+              {tr('Instalar ahora', 'Install now')}
             </button>
             <button
               ref={laterRef}
@@ -126,12 +134,14 @@ export function UpdateButton({ update, error, onInstallNow, onDone }: UpdateButt
               onClick={close}
               className={`rounded-lg px-3 py-1.5 text-fg/70 hover:bg-fg/10 hover:text-fg ${focusRing}`}
             >
-              Más tarde
+              {tr('Más tarde', 'Later')}
             </button>
           </div>
           <p className="text-xs text-fg/55">
-            «Instalar ahora» cierra las terminales abiertas y vuelve a abrir la aplicación con tus
-            proyectos.
+            {tr(
+              '«Instalar ahora» cierra las terminales abiertas y vuelve a abrir la aplicación con tus proyectos.',
+              '«Install now» closes the open terminals and opens the app again with your projects.',
+            )}
           </p>
         </div>
       )}

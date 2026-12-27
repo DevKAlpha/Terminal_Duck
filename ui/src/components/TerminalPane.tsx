@@ -73,13 +73,16 @@ import { useTabs, type Tab } from '../stores/tabs';
 import { cleanTask, useActivity } from '../stores/tabNames';
 import {
   agentBusy,
+  agentFailed,
   agentScreen,
   agentStirred,
+  commandFailed,
   installsSomething,
   programOf,
   showsWorking,
   SLEEP_AFTER_MS,
   typedByUser,
+  WORKING_DELAY_MS,
 } from '../stores/working';
 import { FOLDED_KEYS, questionBelow, type FoldedLink } from '../stores/folded';
 import { registerPaneActions } from '../stores/paneActions';
@@ -107,6 +110,7 @@ import {
 } from '../stores/session';
 import type { SessionAgent } from '../ipc';
 import { usePlaces } from '../stores/places';
+import { tr } from '../i18n';
 
 /**
  * The part of the user's configuration that xterm.js draws. `seeThrough`
@@ -417,7 +421,9 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     let sleepTimer = 0;
     const showDuck = () => {
       // An agent that finished, not seen yet: it celebrates, not sleeps.
+      // Work that failed, not seen yet: it sits under a storm cloud.
       const finished = useAttention.getState().done[tab.id];
+      const failedAt = useAttention.getState().failed[tab.id];
       const next: Duck | null =
         commandSince !== null
           ? { kind: 'working', since: commandSince, by: commandInstalls ? 'install' : 'command' }
@@ -425,11 +431,13 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
             ? { kind: 'working', since: agent.since, by: 'agent' }
             : agent?.state === 'asking'
               ? { kind: 'asking', since: agent.since }
-              : finished !== undefined
-                ? { kind: 'done', since: finished }
-                : asleep
-                  ? { kind: 'asleep', since: stirredAt }
-                  : null;
+              : failedAt !== undefined
+                ? { kind: 'failed', since: failedAt }
+                : finished !== undefined
+                  ? { kind: 'done', since: finished }
+                  : asleep
+                    ? { kind: 'asleep', since: stirredAt }
+                    : null;
       const attention = useAttention.getState();
       if (!sameDuck(attention.ducks[tab.id], next)) attention.setDuck(tab.id, next);
     };
@@ -616,27 +624,69 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       if (now !== 'resting') {
         // An agent that asks or closes leaves that work unfinished.
         if (now !== 'working') workSince = null;
-        if (tab.id in useAttention.getState().done) useAttention.getState().setDone(tab.id, null);
+        const { done, failed, setDone, setFailed } = useAttention.getState();
+        if (tab.id in done) setDone(tab.id, null);
+        if (tab.id in failed) setFailed(tab.id, null);
         return;
       }
       if (workSince === null) return;
       const worked = { state: 'working' as const, since: workSince };
       const restAt = Date.now();
-      const name = (program !== null && AGENT_NAMES[program]) || 'El agente';
+      const name = (program !== null && AGENT_NAMES[program]) || tr('El agente', 'The agent');
       doneTimer = window.setTimeout(() => {
         doneTimer = 0;
         if (disposed || agent?.state !== 'resting') return;
         // It still rests: that work is over, finished or too short to tell.
         workSince = null;
         if (!agentFinished(worked, 'resting', restAt)) return;
-        if (!useSettings.getState().config?.notifications.done) return;
+        // Its last message says whether that work ended in an error.
+        const failed = program !== null && agentFailed(program, screenRows(term));
+        const notifications = useSettings.getState().config?.notifications;
+        if (!(failed ? notifications?.failed : notifications?.done)) return;
         void looking().then((seen) => {
           if (seen || disposed || agent?.state !== 'resting') return;
+          if (failed) {
+            useAttention.getState().setFailed(tab.id, Date.now());
+            showDuck();
+            tell(
+              tr(`${name} acabó en un error`, `${name} ended in an error`),
+              tr(
+                'Su trabajo acabó en un error de la API. Mira qué dice y vuelve a intentarlo.',
+                'Its work ended in an error of the API. See what it says and try again.',
+              ),
+            );
+            return;
+          }
           useAttention.getState().setDone(tab.id, Date.now());
           showDuck();
-          tell(`${name} terminó`, 'Terminó su trabajo y espera tu siguiente mensaje.');
+          tell(
+            tr(`${name} terminó`, `${name} finished`),
+            tr(
+              'Terminó su trabajo y espera tu siguiente mensaje.',
+              'It finished its work and waits for your next message.',
+            ),
+          );
         });
       }, DONE_CONFIRM_MS);
+    };
+    // A command that worked long enough to show its duck (`since`) ended
+    // with `status`: an error, not stopped by the user, puts the duck under
+    // a storm cloud with a «:(», and the system tells, as for an agent that
+    // finished. Not while the user is looking at this very terminal: they
+    // see it fail.
+    const noteCommandEnd = (command: string, since: number, status: number | null) => {
+      if (Date.now() - since < WORKING_DELAY_MS || !commandFailed(status)) return;
+      if (!useSettings.getState().config?.notifications.failed) return;
+      const shown = command.length > 40 ? `${command.slice(0, 39)}…` : command;
+      void looking().then((seen) => {
+        if (seen || disposed) return;
+        useAttention.getState().setFailed(tab.id, Date.now());
+        showDuck();
+        tell(
+          tr(`«${shown}» falló`, `«${shown}» failed`),
+          tr(`Acabó con el código ${status}.`, `It ended with code ${status}.`),
+        );
+      });
     };
     // An agent that plans: preparing the autopilot's rules is offered, once
     // per run of the agent, to a project without rules and with the
@@ -680,11 +730,16 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     const askWhileLearning = (request: PermissionRequest) => {
       const { cwd, from } = folders();
       const decision = decide(request, [], cwd, from);
-      const guarded = decision.reason.startsWith('límite');
+      const guarded = decision.guarded === true;
       setPanel({
         kind: 'ask',
         request,
-        reason: guarded ? decision.reason : 'mientras planeas, tu respuesta se apunta como regla',
+        reason: guarded
+          ? decision.reason
+          : tr(
+              'mientras planeas, tu respuesta se apunta como regla',
+              'while you plan, your answer is written down as a rule',
+            ),
         proposal: guarded ? null : proposeRule(request, cwd, from),
         learning: true,
       });
@@ -703,7 +758,10 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
         const saved = tail ? await autopilotPlan(tail).catch(() => null) : null;
         const plan = saved ?? planText(history);
         const file = await autopilotRules(tab.projectId);
-        if (!file) throw new Error('el archivo de reglas ya no está');
+        if (!file)
+          throw new Error(
+            tr('el archivo de reglas ya no está', 'the rules file is no longer there'),
+          );
         const before = parseRules(file.text).rules;
         const known = new Set(before.map((rule) => rule.text));
         let current = file;
@@ -726,7 +784,10 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       })().catch((error: unknown) => {
         if (!disposed) {
           setNotice(
-            `Piloto automático: no se pudieron añadir las reglas del plan (${String(error)}).`,
+            tr(
+              `Piloto automático: no se pudieron añadir las reglas del plan (${String(error)}).`,
+              `Autopilot: the rules of the plan could not be added (${String(error)}).`,
+            ),
           );
         }
       });
@@ -839,7 +900,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
               window.setTimeout(() => send('\r'), 150);
             }, REASON_AFTER_MS);
           } else {
-            const guarded = decision.reason.startsWith('límite');
+            const guarded = decision.guarded === true;
             setPanel({
               kind: 'ask',
               request,
@@ -868,15 +929,21 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       onRun: (command) => {
         running = command;
         agent = null;
+        if (tab.id in useAttention.getState().failed)
+          useAttention.getState().setFailed(tab.id, null);
         markAgent();
         hole.reset();
         // What the tab is called while nobody named it.
         useActivity.getState().setCommand(tab.id, command);
         commandWork(showsWorking(command) ? Date.now() : null, installsSomething(command));
       },
-      // The prompt is back: the command finished. The first prompt is also
-      // when the shell runs the command the tab was opened with.
-      onPrompt: () => {
+      // The prompt is back: the command finished, with `status` (see
+      // `noteCommandEnd`). The first prompt is also when the shell runs the
+      // command the tab was opened with.
+      onPrompt: (status) => {
+        if (running !== null && commandSince !== null) {
+          noteCommandEnd(running, commandSince, status);
+        }
         const started = startCommand;
         running = startCommand;
         startCommand = null;
@@ -920,13 +987,16 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     // Coming back from a minimized window may bring no focus event (see
     // `looking`): a click or a key in the terminal says it is seen.
     const seen = () => {
-      const { waiting, done, markSeen } = useAttention.getState();
-      if (tab.id in waiting || tab.id in done) markSeen(tab.id);
+      const { waiting, done, failed, markSeen } = useAttention.getState();
+      if (tab.id in waiting || tab.id in done || tab.id in failed) markSeen(tab.id);
     };
     host.addEventListener('pointerdown', seen);
-    // Its «:D» seen, wherever that happened: the duck stops celebrating.
+    // Its «:D» or its «:(» seen, wherever that happened: the duck stops
+    // celebrating, or the storm goes.
     const stopCheering = useAttention.subscribe((state, before) => {
-      if (tab.id in before.done && !(tab.id in state.done)) showDuck();
+      const gone = (seen: Record<number, number>, was: Record<number, number>) =>
+        tab.id in was && !(tab.id in seen);
+      if (gone(state.done, before.done) || gone(state.failed, before.failed)) showDuck();
     });
     assistRef.current = assist;
 
@@ -939,8 +1009,14 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       if (skipped > 0) {
         setNotice(
           skipped === 1
-            ? 'Se omitió 1 vídeo: los vídeos aún no se pueden pegar.'
-            : `Se omitieron ${skipped} vídeos: los vídeos aún no se pueden pegar.`,
+            ? tr(
+                'Se omitió 1 vídeo: los vídeos aún no se pueden pegar.',
+                '1 video was left out: videos cannot be pasted yet.',
+              )
+            : tr(
+                `Se omitieron ${skipped} vídeos: los vídeos aún no se pueden pegar.`,
+                `${skipped} videos were left out: videos cannot be pasted yet.`,
+              ),
         );
       }
     };
@@ -970,10 +1046,13 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
             : null;
           if (native) {
             send(native.keys);
-            showPictures(pasted.paths, `Adjuntada a ${native.agent}`);
+            showPictures(
+              pasted.paths,
+              tr(`Adjuntada a ${native.agent}`, `Attached to ${native.agent}`),
+            );
           } else {
             insertFiles(pasted.paths);
-            showPictures(pasted.paths, 'Pegada como ruta');
+            showPictures(pasted.paths, tr('Pegada como ruta', 'Pasted as a path'));
           }
         })
         // The clipboard could not be read in full: text alone still can be.
@@ -986,7 +1065,12 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     const reveal = (path: string) => {
       if (sessionId === null) return;
       revealPath(sessionId, tab.shellId, path).catch(() =>
-        setNotice('No se pudo mostrar: ya no existe o no está en este equipo.'),
+        setNotice(
+          tr(
+            'No se pudo mostrar: ya no existe o no está en este equipo.',
+            'It could not be shown: it no longer exists or is not on this computer.',
+          ),
+        ),
       );
     };
     function openLink(event: MouseEvent, url: string) {
@@ -1027,7 +1111,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     const dropped = onFilesDropped((paths) => {
       if (!activeRef.current) return;
       insertFiles(paths);
-      showPictures(paths, 'Soltada como ruta');
+      showPictures(paths, tr('Soltada como ruta', 'Dropped as a path'));
     });
     // In the box of Claude Code, the selection is edited as in a chat.
     const agentEdit = attachAgentEdit(term, {
@@ -1098,7 +1182,12 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
         void resizePty(id, term.cols, term.rows);
       })
       .catch((error: unknown) => {
-        term.writeln(`\x1b[31mNo se pudo iniciar el shell: ${String(error)}\x1b[0m`);
+        term.writeln(
+          tr(
+            `\x1b[31mNo se pudo iniciar el shell: ${String(error)}\x1b[0m`,
+            `\x1b[31mThe shell could not start: ${String(error)}\x1b[0m`,
+          ),
+        );
       });
 
     const input = term.onData((data) => {
@@ -1263,7 +1352,12 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
         if (requestRef.current) pilotRef.current(requestRef.current);
       })
       .catch((error: unknown) =>
-        setNotice(`Piloto automático: no se pudieron leer las reglas (${String(error)}).`),
+        setNotice(
+          tr(
+            `Piloto automático: no se pudieron leer las reglas (${String(error)}).`,
+            `Autopilot: the rules could not be read (${String(error)}).`,
+          ),
+        ),
       );
     return () => {
       gone = true;
@@ -1309,24 +1403,33 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     if (requestRef.current) pilotRef.current(requestRef.current);
   };
   const failed = (what: string) => (error: unknown) =>
-    setNotice(`Piloto automático: no se pudo ${what} (${String(error)}).`);
+    setNotice(
+      tr(
+        `Piloto automático: no se pudo ${what} (${String(error)}).`,
+        `Autopilot: could not ${what} (${String(error)}).`,
+      ),
+    );
   /** The answer to the offer of preparing the rules while planning. */
   const suggestion = (choice: 'yes' | 'later' | 'never') => {
     setPanel(null);
     termRef.current?.focus();
     if (choice !== 'yes') {
       planPhaseRef.current = 'declined';
-      if (choice === 'never') setPlanSuggestion(false).catch(failed('guardar la preferencia'));
+      if (choice === 'never')
+        setPlanSuggestion(false).catch(failed(tr('guardar la preferencia', 'save the preference')));
       return;
     }
-    autopilotCreate(tab.projectId, 'plan').then((file) => {
-      planPhaseRef.current = 'learning';
-      learningPathRef.current = file.path;
-      setRuleCount(parseRules(file.text).rules.length);
-      setPanel({ kind: 'learning', path: file.path });
-      // The plan may already wait for approval.
-      if (planningRef.current === 'approval') harvestRef.current();
-    }, failed('crear el archivo'));
+    autopilotCreate(tab.projectId, 'plan').then(
+      (file) => {
+        planPhaseRef.current = 'learning';
+        learningPathRef.current = file.path;
+        setRuleCount(parseRules(file.text).rules.length);
+        setPanel({ kind: 'learning', path: file.path });
+        // The plan may already wait for approval.
+        if (planningRef.current === 'approval') harvestRef.current();
+      },
+      failed(tr('crear el archivo', 'create the file')),
+    );
   };
   /** How the autopilot goes on once the plan is approved. */
   const review = (choice: 'use' | 'choose' | 'none') => {
@@ -1334,11 +1437,14 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     termRef.current?.focus();
     if (choice === 'use') useAttention.getState().setAutopilot(tab.id, true);
     if (choice === 'choose') {
-      autopilotChoose(tab.projectId).then((file) => {
-        if (!file) return;
-        useAttention.getState().setAutopilot(tab.id, true);
-        rulesReady(file);
-      }, failed('leer el archivo'));
+      autopilotChoose(tab.projectId).then(
+        (file) => {
+          if (!file) return;
+          useAttention.getState().setAutopilot(tab.id, true);
+          rulesReady(file);
+        },
+        failed(tr('leer el archivo', 'read the file')),
+      );
     }
   };
   /** The user's own answer to a request the rules did not cover. */
@@ -1353,12 +1459,14 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       request: describeRequest(request),
       verdict: accept ? 'allow' : 'deny',
       by: 'tú',
-      reason: rule ? `y se añadió la regla «${rule}»` : 'respondida a mano',
+      reason: rule
+        ? tr(`y se añadió la regla «${rule}»`, `and the rule «${rule}» was added`)
+        : tr('respondida a mano', 'answered by hand'),
     });
     if (rule) {
       autopilotAddRule(tab.projectId, accept ? 'allow' : 'deny', rule)
         .then((file) => setRuleCount(parseRules(file.text).rules.length))
-        .catch(failed('añadir la regla'));
+        .catch(failed(tr('añadir la regla', 'add the rule')));
     }
   };
 
@@ -1398,7 +1506,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       {pendingPaste && (
         <div
           role="alertdialog"
-          aria-label="Confirmar el pegado"
+          aria-label={tr('Confirmar el pegado', 'Confirm the paste')}
           style={panelFont}
           className="flex items-center gap-3 bg-fg/10 px-3 py-2 text-sm"
           onKeyDown={(event) => {
@@ -1406,8 +1514,10 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
           }}
         >
           <p className="min-w-0 flex-1">
-            Vas a pegar {pendingPaste.lines} líneas. Este shell ejecuta cada línea al pegarla, sin
-            esperar a Enter.
+            {tr(
+              `Vas a pegar ${pendingPaste.lines} líneas. Este shell ejecuta cada línea al pegarla, sin esperar a Enter.`,
+              `You are about to paste ${pendingPaste.lines} lines. This shell runs each line as it is pasted, without waiting for Enter.`,
+            )}
           </p>
           <button
             type="button"
@@ -1416,14 +1526,14 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
             onClick={() => endPaste(false)}
             className="shrink-0 rounded border border-fg/30 px-2 py-0.5 outline-none hover:bg-fg/10 focus-visible:ring-2 focus-visible:ring-accent"
           >
-            Cancelar
+            {tr('Cancelar', 'Cancel')}
           </button>
           <button
             type="button"
             onClick={() => endPaste(true)}
             className="shrink-0 rounded border border-fg/30 px-2 py-0.5 outline-none hover:bg-fg/10 focus-visible:ring-2 focus-visible:ring-accent"
           >
-            Pegar y ejecutar
+            {tr('Pegar y ejecutar', 'Paste and run')}
           </button>
         </div>
       )}
@@ -1435,12 +1545,22 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
           font={panelFont}
           log={log}
           onChoose={() =>
-            void autopilotChoose(tab.projectId).then(rulesReady, failed('leer el archivo'))
+            void autopilotChoose(tab.projectId).then(
+              rulesReady,
+              failed(tr('leer el archivo', 'read the file')),
+            )
           }
           onCreate={() =>
-            void autopilotCreate(tab.projectId).then(rulesReady, failed('crear el archivo'))
+            void autopilotCreate(tab.projectId).then(
+              rulesReady,
+              failed(tr('crear el archivo', 'create the file')),
+            )
           }
-          onOpenRules={() => void autopilotOpen(tab.projectId).catch(failed('abrir las reglas'))}
+          onOpenRules={() =>
+            void autopilotOpen(tab.projectId).catch(
+              failed(tr('abrir las reglas', 'open the rules')),
+            )
+          }
           onAnswer={answer}
           onSuggestion={suggestion}
           onReview={review}
@@ -1488,7 +1608,14 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
           if (id === null) return;
           // Rust answers in English; the reason shown is the one that
           // happens in practice.
-          openFolder(id).catch(() => setNotice('No se pudo abrir la carpeta: ya no existe.'));
+          openFolder(id).catch(() =>
+            setNotice(
+              tr(
+                'No se pudo abrir la carpeta: ya no existe.',
+                'The folder could not be opened: it no longer exists.',
+              ),
+            ),
+          );
         }}
       />
     </div>

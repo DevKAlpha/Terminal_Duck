@@ -5,7 +5,7 @@ import type { PickMode, Split, Tab } from '../stores/tabs';
 import type { Duck } from '../stores/attention';
 import type { DuckLook } from '../stores/banner';
 import { DuckMark } from './DuckMark';
-import { AutopilotMark, DoneBadge, WaitingBadge } from './AttentionMarks';
+import { AutopilotMark, DoneBadge, FailedBadge, WaitingBadge } from './AttentionMarks';
 import { NewTabMenu } from './NewTabMenu';
 import { NameInput } from './NameInput';
 import { ScrollArea } from './ScrollArea';
@@ -13,7 +13,8 @@ import { reveal } from './scrollbar';
 import { TINT, tintStyle } from '../stores/agentTint';
 import { AGENT_NAMES } from '../stores/permissions';
 import { useShortcutKeys } from '../stores/keys';
-import { doneLabel } from '../stores/attention';
+import { doneLabel, failedLabel } from '../stores/attention';
+import { tr } from '../i18n';
 
 interface TabBarProps {
   tabs: Tab[];
@@ -57,6 +58,8 @@ interface TabBarProps {
   waiting: Record<number, unknown>;
   /** Tabs whose AI agent finished and waits for the next message (shown when `badges`). */
   done: Record<number, unknown>;
+  /** Tabs whose command or agent's work ended in an error (shown when `badges`). */
+  failed: Record<number, unknown>;
   badges: boolean;
   /** Tabs with the autopilot on. */
   autopilot: Record<number, boolean>;
@@ -109,9 +112,12 @@ export function TabBar(props: TabBarProps) {
     >
       <button
         type="button"
-        aria-label="Proyectos"
+        aria-label={tr('Proyectos', 'Projects')}
         aria-pressed={sidebarOpen}
-        title={`Mostrar u ocultar los proyectos (${keysOf('toggle-sidebar')})`}
+        title={tr(
+          `Mostrar u ocultar los proyectos (${keysOf('toggle-sidebar')})`,
+          `Show or hide the projects (${keysOf('toggle-sidebar')})`,
+        )}
         onClick={onToggleSidebar}
         className={`w-9 border-r border-fg/10 text-fg/60 hover:bg-fg/10 hover:text-fg ${focusRing}`}
       >
@@ -121,7 +127,7 @@ export function TabBar(props: TabBarProps) {
       <ScrollArea
         axis="x"
         role="tablist"
-        aria-label="Pestañas"
+        aria-label={tr('Pestañas', 'Tabs')}
         scrollerRef={setStrip}
         frameClassName="min-w-0"
         className="flex items-stretch gap-1 px-1 pt-1"
@@ -159,7 +165,7 @@ export function TabBar(props: TabBarProps) {
                 <span className="flex h-full min-w-[8em] items-center pr-1 pl-2">
                   <NameInput
                     initial={name}
-                    label={`Nombre de la terminal ${name}`}
+                    label={tr(`Nombre de la terminal ${name}`, `Name of the terminal ${name}`)}
                     allowEmpty
                     onDone={(title) => {
                       if (title !== null) props.onRename(tab.id, title);
@@ -176,7 +182,10 @@ export function TabBar(props: TabBarProps) {
                   aria-selected={selected}
                   aria-controls={`panel-${tab.id}`}
                   data-renames
-                  title={`${folder ? `Carpeta: ${folder.path}. ` : ''}${picked ? 'Elegida. ' : ''}${agent ? `${AGENT_NAMES[agent] ?? agent} abierto. ` : ''}Doble clic o ${keysOf('rename-tab')} para cambiar el nombre. Ctrl+clic o Mayús+clic para elegir varias.`}
+                  title={tr(
+                    `${folder ? `Carpeta: ${folder.path}. ` : ''}${picked ? 'Elegida. ' : ''}${agent ? `${AGENT_NAMES[agent] ?? agent} abierto. ` : ''}Doble clic o ${keysOf('rename-tab')} para cambiar el nombre. Ctrl+clic o Mayús+clic para elegir varias.`,
+                    `${folder ? `Folder: ${folder.path}. ` : ''}${picked ? 'Chosen. ' : ''}${agent ? `${AGENT_NAMES[agent] ?? agent} open. ` : ''}Double click or ${keysOf('rename-tab')} to change the name. Ctrl+click or Shift+click to choose several.`,
+                  )}
                   // Ctrl or Shift pick terminals, as in a file manager, to group them.
                   onMouseDown={(event) => {
                     if (event.shiftKey) event.preventDefault();
@@ -212,12 +221,20 @@ export function TabBar(props: TabBarProps) {
                     <AutopilotMark
                       on
                       className="size-3.5 shrink-0 text-accent"
-                      title="Piloto automático encendido"
+                      title={tr('Piloto automático encendido', 'Autopilot on')}
                     />
                   )}
                   {props.badges &&
                     (tab.id in props.waiting ? (
-                      <WaitingBadge count={1} label="Un agente espera tu respuesta" />
+                      <WaitingBadge
+                        count={1}
+                        label={tr(
+                          'Un agente espera tu respuesta',
+                          'An agent waits for your answer',
+                        )}
+                      />
+                    ) : tab.id in props.failed ? (
+                      <FailedBadge label={failedLabel(1)} />
                     ) : (
                       tab.id in props.done && <DoneBadge label={doneLabel(1)} />
                     ))}
@@ -225,8 +242,11 @@ export function TabBar(props: TabBarProps) {
               )}
               <button
                 type="button"
-                aria-label={`Cerrar ${name}`}
-                title={`Cerrar pestaña (${keysOf('close-tab')})`}
+                aria-label={tr(`Cerrar ${name}`, `Close ${name}`)}
+                title={tr(
+                  `Cerrar pestaña (${keysOf('close-tab')})`,
+                  `Close tab (${keysOf('close-tab')})`,
+                )}
                 onClick={() => onClose(tab.id)}
                 className={`mr-1 grid size-5 place-items-center rounded text-fg/50 hover:bg-fg/15 hover:text-fg ${focusRing}`}
               >
@@ -243,8 +263,14 @@ export function TabBar(props: TabBarProps) {
           onPick={onPick}
           onDone={props.onMenuDone}
           name="new-tab"
-          label="Nueva pestaña: elige un shell o un agente"
-          title={`Nueva pestaña: elige un shell o un agente de IA (${keysOf('new-tab-menu')}). ${keysOf('new-tab')} abre el shell predeterminado.`}
+          label={tr(
+            'Nueva pestaña: elige un shell o un agente',
+            'New tab: choose a shell or an agent',
+          )}
+          title={tr(
+            `Nueva pestaña: elige un shell o un agente de IA (${keysOf('new-tab-menu')}). ${keysOf('new-tab')} abre el shell predeterminado.`,
+            `New tab: choose a shell or an AI agent (${keysOf('new-tab-menu')}). ${keysOf('new-tab')} opens the default shell.`,
+          )}
           className="grid w-9 place-items-center text-lg text-fg/60 hover:bg-fg/10 hover:text-fg"
         >
           <span aria-hidden>+</span>
@@ -252,8 +278,8 @@ export function TabBar(props: TabBarProps) {
       ) : (
         <button
           type="button"
-          aria-label="Nueva pestaña"
-          title={`Nueva pestaña (${keysOf('new-tab')})`}
+          aria-label={tr('Nueva pestaña', 'New tab')}
+          title={tr(`Nueva pestaña (${keysOf('new-tab')})`, `New tab (${keysOf('new-tab')})`)}
           // Called without the click: onNew takes an optional shell.
           onClick={() => onNew()}
           className={`w-9 text-lg text-fg/60 hover:bg-fg/10 hover:text-fg ${focusRing}`}
@@ -268,14 +294,23 @@ export function TabBar(props: TabBarProps) {
           type="button"
           aria-label={
             props.unseenFaults
-              ? `Ayuda: ${props.unseenFaults} ${props.unseenFaults === 1 ? 'fallo nuevo' : 'fallos nuevos'} en el registro`
-              : 'Ayuda'
+              ? tr(
+                  `Ayuda: ${props.unseenFaults} ${props.unseenFaults === 1 ? 'fallo nuevo' : 'fallos nuevos'} en el registro`,
+                  `Help: ${props.unseenFaults} new ${props.unseenFaults === 1 ? 'fault' : 'faults'} in the log`,
+                )
+              : tr('Ayuda', 'Help')
           }
           aria-pressed={props.guideOpen}
           title={
             props.unseenFaults
-              ? 'Ayuda: hay fallos nuevos en «Registro y fallos»'
-              : 'Ayuda: qué hace la terminal, sus herramientas y su alcance'
+              ? tr(
+                  'Ayuda: hay fallos nuevos en «Registro y fallos»',
+                  'Help: there are new faults in «Log and faults»',
+                )
+              : tr(
+                  'Ayuda: qué hace la terminal, sus herramientas y su alcance',
+                  'Help: what the terminal does, its tools and its reach',
+                )
           }
           onClick={props.onToggleGuide}
           className={`relative grid w-9 place-items-center border-l border-fg/10 hover:bg-fg/10 hover:text-fg ${
@@ -304,12 +339,18 @@ export function TabBar(props: TabBarProps) {
         </button>
         <button
           type="button"
-          aria-label="Vista dividida"
+          aria-label={tr('Vista dividida', 'Split view')}
           aria-pressed={split !== null}
           title={
             split
-              ? `Volver a una sola terminal (${keysOf('toggle-split')})`
-              : `Ver dos terminales lado a lado (${keysOf('toggle-split')})`
+              ? tr(
+                  `Volver a una sola terminal (${keysOf('toggle-split')})`,
+                  `Back to a single terminal (${keysOf('toggle-split')})`,
+                )
+              : tr(
+                  `Ver dos terminales lado a lado (${keysOf('toggle-split')})`,
+                  `See two terminals side by side (${keysOf('toggle-split')})`,
+                )
           }
           onClick={onToggleSplit}
           className={`grid w-9 place-items-center border-l border-fg/10 hover:bg-fg/10 hover:text-fg ${
@@ -330,9 +371,12 @@ export function TabBar(props: TabBarProps) {
         </button>
         <button
           type="button"
-          aria-label="Panel lateral"
+          aria-label={tr('Panel lateral', 'Side panel')}
           aria-pressed={props.sidePanelOpen}
-          title={`Panel lateral: código y navegador (${keysOf('toggle-side-panel')})`}
+          title={tr(
+            `Panel lateral: código y navegador (${keysOf('toggle-side-panel')})`,
+            `Side panel: code and browser (${keysOf('toggle-side-panel')})`,
+          )}
           onClick={props.onToggleSidePanel}
           className={`grid w-9 place-items-center border-l border-fg/10 hover:bg-fg/10 hover:text-fg ${
             props.sidePanelOpen ? 'text-accent' : 'text-fg/60'

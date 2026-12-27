@@ -1,0 +1,52 @@
+# ── Template «Fjord» ──────────────────────────────────────────────────────────
+# Detailed: it sets every colour, the font and the cursor. Cold blues and
+# little contrast between colours, for many hours in a row. The Red Hat Mono
+# letter and a duck with a snow hat. Colours of the Nord palette
+# (nordtheme.com).
+
+[font]
+family = "Red Hat Mono, JetBrains Mono, Cascadia Code, Consolas, Menlo, DejaVu Sans Mono, monospace"
+size = 14
+# A little more air between lines.
+line_height = 1.35
+
+[cursor]
+style = "bar"
+blink = true
+
+[theme]
+# The starting theme only fills in what is not written here. This template
+# writes everything, so it never shows.
+preset = "dark"
+background = "#2e3440"
+foreground = "#d8dee9"
+cursor = "#88c0d0"
+# The last two digits are the transparency of the selection.
+selection = "#88c0d04d"
+# Colour of the active tab and of the focus.
+accent = "#88c0d0"
+# The duck of the banner: its hat, the band of the hat and the letters of the
+# name TERMINAL_DUCK.
+hat = "#eceff4"
+hat_band = "#5e81ac"
+title = "#88c0d0"
+
+# The 16 colours programs ask for. The first eight are the normal ones and
+# the "bright_" ones their vivid versions (bold, warnings).
+[theme.ansi]
+black = "#3b4252"
+red = "#bf616a"
+green = "#a3be8c"
+yellow = "#ebcb8b"
+blue = "#81a1c1"
+magenta = "#b48ead"
+cyan = "#88c0d0"
+white = "#e5e9f0"
+bright_black = "#616e88"
+bright_red = "#d0737d"
+bright_green = "#b5d19c"
+bright_yellow = "#f0d9a0"
+bright_blue = "#93b4d6"
+bright_magenta = "#c7a0c0"
+bright_cyan = "#8fbcbb"
+bright_white = "#eceff4"

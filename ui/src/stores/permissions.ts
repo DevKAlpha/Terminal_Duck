@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Requests for permission of AI agents, read from the screen.
  *
@@ -201,9 +202,23 @@ export function detectPermission(program: string, rows: string[]): PermissionReq
   return program === 'claude' ? claudeCode(bottom) : otherAgent(program, bottom);
 }
 
+/** The word of an action in the language of the window (`comando` is `command`). */
+const actionWord = (action: Exclude<PermissionAction, 'otro'>): string =>
+  tr(action, ENGLISH_ACTION[action]);
+
+const ENGLISH_ACTION: Record<Exclude<PermissionAction, 'otro'>, string> = {
+  editar: 'edit',
+  crear: 'create',
+  borrar: 'delete',
+  leer: 'read',
+  comando: 'command',
+  web: 'web',
+  duckbord: 'duckbord',
+};
+
 /** The request in a few words, for the user: «editar styles/site.css». */
 export function describeRequest(request: PermissionRequest): string {
   if (request.action === 'otro') return request.target || request.question;
   const target = request.target.length > 120 ? `${request.target.slice(0, 117)}…` : request.target;
-  return `${request.action} ${target}`;
+  return `${actionWord(request.action)} ${target}`;
 }

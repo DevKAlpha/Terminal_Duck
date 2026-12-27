@@ -10,6 +10,7 @@ import {
   type Split,
 } from './tabs';
 import { programOf } from './working';
+import { tr } from '../i18n';
 
 /**
  * The last run, brought back (see Rust `term_config::Session`). Processes
@@ -93,12 +94,16 @@ const RESUME: Record<string, { last: string; pick: string; pickNote?: string }> 
   gemini: {
     last: 'gemini --resume latest',
     pick: 'gemini',
-    pickNote: 'escribe /resume para elegirla',
+    get pickNote() {
+      return tr('escribe /resume para elegirla', 'type /resume to choose it');
+    },
   },
   opencode: {
     last: 'opencode --continue',
     pick: 'opencode',
-    pickNote: 'escribe /sessions para elegirla',
+    get pickNote() {
+      return tr('escribe /sessions para elegirla', 'type /sessions to choose it');
+    },
   },
   copilot: { last: 'copilot --resume', pick: 'copilot --resume' },
 };
@@ -121,20 +126,35 @@ export function resumeCommand(agent: SessionAgent, alone: boolean): Resumption |
   if (agent.program === 'claude' && agent.conversation && UUID.test(agent.conversation)) {
     return {
       command: `claude --resume ${agent.conversation.toLowerCase()}`,
-      note: `Retomando la conversación de ${name}.`,
+      note: tr(
+        `Retomando la conversación de ${name}.`,
+        `Taking up the conversation of ${name} again.`,
+      ),
     };
   }
   if (alone && ways.last !== ways.pick) {
     return {
       command: ways.last,
-      note: `Retomando la última conversación de ${name} en esta carpeta.`,
+      note: tr(
+        `Retomando la última conversación de ${name} en esta carpeta.`,
+        `Taking up the last conversation of ${name} in this folder again.`,
+      ),
     };
   }
   if (alone)
-    return { command: ways.pick, note: `Elige la conversación de ${name} que quieres retomar.` };
+    return {
+      command: ways.pick,
+      note: tr(
+        `Elige la conversación de ${name} que quieres retomar.`,
+        `Choose the conversation of ${name} you want to take up again.`,
+      ),
+    };
   return {
     command: ways.pick,
-    note: `Había varios ${name} en esta carpeta: elige su conversación${ways.pickNote ? ` (${ways.pickNote})` : ''}.`,
+    note: tr(
+      `Había varios ${name} en esta carpeta: elige su conversación${ways.pickNote ? ` (${ways.pickNote})` : ''}.`,
+      `There were several ${name} in this folder: choose its conversation${ways.pickNote ? ` (${ways.pickNote})` : ''}.`,
+    ),
   };
 }
 
@@ -334,15 +354,28 @@ export function restoredText(restore: Restore): string {
     .slice(-MAX_SCREEN_LINES)
     .map((line) => line.replace(/\r$/, ''));
   const screen = restore.screen ? lines.map(dim).join('') : '';
-  const when = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  const day = String(now.getDate()).padStart(2, '0');
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const when = `${tr(`${day}/${month}`, `${month}/${day}`)} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   const said = restore.resume
     ? restore.resume.note
     : restore.running
       ? sshTarget(restore.running)
-        ? `Estaba conectada a ${sshTarget(restore.running)}: pulsa Enter para reconectar.`
-        : `Estaba ejecutando: ${restore.running}. Pulsa Enter para ejecutarlo otra vez.`
+        ? tr(
+            `Estaba conectada a ${sshTarget(restore.running)}: pulsa Enter para reconectar.`,
+            `It was connected to ${sshTarget(restore.running)}: press Enter to connect again.`,
+          )
+        : tr(
+            `Estaba ejecutando: ${restore.running}. Pulsa Enter para ejecutarlo otra vez.`,
+            `It was running: ${restore.running}. Press Enter to run it again.`,
+          )
       : null;
-  const rule = dim(`── Hasta aquí, la sesión anterior (${when}) ──`);
+  const rule = dim(
+    tr(
+      `── Hasta aquí, la sesión anterior (${when}) ──`,
+      `── Up to here, the previous session (${when}) ──`,
+    ),
+  );
   return screen + rule + (said ? dim(said) : '');
 }
 

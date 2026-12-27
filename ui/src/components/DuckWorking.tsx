@@ -13,6 +13,7 @@ import {
   prefersSlow,
   workingFrame,
 } from '../stores/working';
+import { tr } from '../i18n';
 
 /** Side of one dot, in pixels: whole pixels keep the dots sharp. */
 const DOT = 2;
@@ -69,7 +70,9 @@ export function DuckWorking({ since, installing = false, look, visible }: DuckWo
         {installing ? installVerbFor(since) : verbFor(since)}…
       </span>
       <span className="shrink-0 tabular-nums">{elapsedLabel(elapsed)}</span>
-      <span className="min-w-0 truncate text-fg/50">· Ctrl+C lo detiene</span>
+      <span className="min-w-0 truncate text-fg/50">
+        {tr('· Ctrl+C lo detiene', '· Ctrl+C stops it')}
+      </span>
     </>
   );
 }

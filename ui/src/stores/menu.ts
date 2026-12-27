@@ -1,5 +1,6 @@
 import type { AgentStatus, Config, ShellProfile } from '../ipc';
 import type { TabOptions } from './tabs';
+import { tr } from '../i18n';
 
 /** One choice in the new-tab menu. */
 export interface MenuItem {
@@ -37,7 +38,7 @@ export function buildNewTabMenu(
       items: shells.map((shell) => ({ key: `shell:${shell.id}`, label: shell.name, shell })),
     },
     {
-      label: 'Agentes de IA',
+      label: tr('Agentes de IA', 'AI agents'),
       items: [
         ...installed.map((agent) => ({
           key: `agent:${agent.id}`,
@@ -54,15 +55,15 @@ export function buildNewTabMenu(
       ],
     },
     {
-      label: 'Instalar agente',
+      label: tr('Instalar agente', 'Install agent'),
       items: agents.flatMap((agent) =>
         !agent.installed && agent.install_command
           ? [
               {
                 key: `install:${agent.id}`,
-                label: `Instalar ${agent.name}`,
+                label: tr(`Instalar ${agent.name}`, `Install ${agent.name}`),
                 options: {
-                  title: `Instalar ${agent.name}`,
+                  title: tr(`Instalar ${agent.name}`, `Install ${agent.name}`),
                   named: true,
                   initialCommand: agent.install_command,
                   // An install is done once; it does not belong to a project.

@@ -10,6 +10,7 @@ dirs = "6"
 notify = "8"
 serde.workspace = true
 serde_json = "1"
+term-lang = { path = "../lang" }
 thiserror.workspace = true
 toml = "0.9"
 

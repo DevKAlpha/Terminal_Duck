@@ -8,6 +8,8 @@ import {
   DONE_MS,
   doneFrame,
   elapsedLabel,
+  FAILED_MS,
+  failedFrame,
   FRAME_MS,
   INSTALL_MS,
   installingFrame,
@@ -18,6 +20,7 @@ import {
   workingFrame,
 } from '../stores/working';
 import { useClock } from './duckClock';
+import { tr } from '../i18n';
 
 /** Height of the duck, in the letter around it: it grows with the text. */
 const HEIGHT_EM = 1.25;
@@ -39,6 +42,7 @@ function paceOf(duck: Duck, slow: boolean): number {
   if (duck.kind === 'working') return slow ? FRAME_MS * 3 : FRAME_MS;
   if (duck.kind === 'asking') return slow ? ASKING_MS * 2.5 : ASKING_MS;
   if (duck.kind === 'done') return slow ? DONE_MS * 2.5 : DONE_MS;
+  if (duck.kind === 'failed') return slow ? FAILED_MS * 2.5 : FAILED_MS;
   return slow ? ASLEEP_MS * 2 : ASLEEP_MS;
 }
 
@@ -47,7 +51,8 @@ function paceOf(duck: Duck, slow: boolean): number {
  * it swims while the terminal works, hammers away in a hard hat while
  * something installs, looks up at a «?» while an agent waits for an answer,
  * hops among bits of light when an agent finished and the user has not
- * seen it yet, and sleeps when nothing happened for a while. The working ducks show
+ * seen it yet, sits under a storm cloud when its work ended in an error and
+ * the user has not seen it yet, and sleeps when nothing happened for a while. The working ducks show
  * nothing during the first second, like the duck under the terminal.
  */
 export function DuckMark({ duck, look }: DuckMarkProps) {
@@ -66,18 +71,25 @@ export function DuckMark({ duck, look }: DuckMarkProps) {
         ? askingFrame(tick)
         : duck.kind === 'done'
           ? doneFrame(tick)
-          : asleepFrame(tick);
+          : duck.kind === 'failed'
+            ? failedFrame(tick)
+            : asleepFrame(tick);
   const colours = duckColours(look);
   const since = elapsedLabel(elapsed);
   const label = installing
-    ? `Instalando desde hace ${since}`
+    ? tr(`Instalando desde hace ${since}`, `Installing for ${since}`)
     : duck.kind === 'working'
-      ? `Trabajando desde hace ${since}`
+      ? tr(`Trabajando desde hace ${since}`, `Working for ${since}`)
       : duck.kind === 'asking'
-        ? `Espera tu respuesta desde hace ${since}`
+        ? tr(`Espera tu respuesta desde hace ${since}`, `Waiting for your answer for ${since}`)
         : duck.kind === 'done'
-          ? `Terminó hace ${since}: te toca escribir`
-          : `Sin hacer nada desde hace ${since}`;
+          ? tr(
+              `Terminó hace ${since}: te toca escribir`,
+              `Finished ${since} ago: your turn to write`,
+            )
+          : duck.kind === 'failed'
+            ? tr(`Acabó en un error hace ${since}`, `Ended in an error ${since} ago`)
+            : tr(`Sin hacer nada desde hace ${since}`, `Idle for ${since}`);
   return (
     <svg
       role="img"

@@ -2,6 +2,8 @@ import type { IDecoration, IDisposable, IMarker, Terminal } from '@xterm/xterm';
 import type { Config } from '../ipc';
 import { completeCommand, hintFor, type GuideContext, type Hint } from '../stores/guide';
 import { TIPS } from '../stores/guideData';
+import { TIPS_EN } from '../stores/guideData.en';
+import { tr, useLang } from '../i18n';
 import {
   deleteKeys,
   enteredText,
@@ -32,8 +34,12 @@ export interface PromptAssistOptions {
   guide: () => GuideContext;
   /** Called when there is something new to say about the line, or nothing any more. */
   onHint: (hint: Hint | null) => void;
-  /** Called each time the shell shows a prompt: the last command has finished. */
-  onPrompt: () => void;
+  /**
+   * Called each time the shell shows a prompt: the last command has
+   * finished. `status` is the code it ended with, as the shell said it
+   * (`OSC 133 ; D`), or `null` when it did not say.
+   */
+  onPrompt: (status: number | null) => void;
   /** Installs the missing tool with id `id`, in a tab of its own. */
   install?: (id: string) => void;
 }
@@ -79,13 +85,16 @@ let nextTip = 0;
 export function attachPromptAssist(term: Terminal, options: PromptAssistOptions): PromptAssist {
   /** Where the prompt ended. `null` when no prompt is waiting for a command. */
   let start: { marker: IMarker; x: number } | null = null;
+  /** How the last command ended, said by the shell before its prompt. */
+  let status: number | null = null;
   /** The ends of a selection made with the keyboard, as indexes in the line. */
   let keyboardSelection: { anchor: number; focus: number } | null = null;
   let ghost: { decoration: IDecoration; marker: IMarker; rest: string; key: string } | null = null;
   /** What the view was last told about the line. */
   let hint: Hint | null = null;
   /** The tip of this terminal, shown at its prompt until a first command runs. */
-  const tip: Hint = { tone: 'info', text: TIPS[nextTip++ % TIPS.length]! };
+  const tipIndex = nextTip++ % TIPS.length;
+  const tip = (): Hint => ({ tone: 'info', text: tr(TIPS, TIPS_EN)[tipIndex]! });
   let ranCommand = false;
   let frame = 0;
 
@@ -111,7 +120,7 @@ export function attachPromptAssist(term: Terminal, options: PromptAssistOptions)
   /** What there is to say about `line`: its hint, or the tip while it is empty. */
   function hintOf(line: InputLine): Hint | null {
     if (line.text.trim()) return hintFor(line.text, options.guide());
-    return ranCommand ? null : tip;
+    return ranCommand ? null : tip();
   }
 
   /**
@@ -247,19 +256,25 @@ export function attachPromptAssist(term: Terminal, options: PromptAssistOptions)
   }
 
   const subscriptions: IDisposable[] = [
-    // OSC 133 are the prompt marks: A before the prompt, B after it.
+    // OSC 133 are the prompt marks: A before the prompt, B after it, and D
+    // before both with the code the last command ended with.
     term.parser.registerOscHandler(133, (data) => {
+      const ended = /^D;(-?\d+)$/.exec(data);
+      if (ended) status = Number(ended[1]);
       if (data.startsWith('B')) {
         leavePrompt();
         start = { marker: term.registerMarker(0), x: term.buffer.active.cursorX };
         scheduleRefresh();
-        options.onPrompt();
+        options.onPrompt(status);
+        status = null;
       }
       return true;
     }),
     term.onWriteParsed(scheduleRefresh),
     term.onCursorMove(scheduleRefresh),
     term.onSelectionChange(scheduleRefresh),
+    // The hint and the tip are said again in the language just chosen.
+    { dispose: useLang.subscribe(scheduleRefresh) },
   ];
 
   return {

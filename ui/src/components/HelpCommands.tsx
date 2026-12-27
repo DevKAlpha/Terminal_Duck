@@ -5,6 +5,7 @@ import { commandsByAgent, promptsHint, toolsOf, type AgentCommands } from '../st
 import { kindText, sameTarget, scopeText, useExtensions } from '../stores/extensions';
 import { useSessions } from '../stores/sessions';
 import { useTabs } from '../stores/tabs';
+import { tr } from '../i18n';
 
 const focusRing = 'outline-none focus-visible:ring-2 focus-visible:ring-accent';
 const button = `shrink-0 rounded border border-fg/20 px-2 py-0.5 text-xs hover:bg-fg/10 disabled:opacity-50 ${focusRing}`;
@@ -66,8 +67,14 @@ export function HelpCommands({ activeId, onOpenExtensions }: HelpCommandsProps) 
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Buscar un comando, una skill o un servidor"
-          aria-label="Buscar comandos, skills y servidores"
+          placeholder={tr(
+            'Buscar un comando, una skill o un servidor',
+            'Search a command, a skill or a server',
+          )}
+          aria-label={tr(
+            'Buscar comandos, skills y servidores',
+            'Search commands, skills and servers',
+          )}
           className={`min-w-0 flex-1 rounded border border-fg/20 bg-transparent px-2 py-1 ${focusRing}`}
         />
         <button
@@ -76,19 +83,28 @@ export function HelpCommands({ activeId, onOpenExtensions }: HelpCommandsProps) 
           onClick={() => void useExtensions.getState().scan({ projectId, session })}
           className={button}
         >
-          {scanning ? 'Leyendo…' : 'Volver a leer'}
+          {scanning ? tr('Leyendo…', 'Reading…') : tr('Volver a leer', 'Read again')}
         </button>
         <button type="button" onClick={onOpenExtensions} className={button}>
-          Abrir Extensiones
+          {tr('Abrir Extensiones', 'Open Extensions')}
         </button>
       </div>
       {report?.project && (
         <p className="text-xs text-fg/60">
-          Con los del proyecto <span className="font-mono">{report.project}</span>.
+          {tr('Con los del proyecto', 'With those of the project')}{' '}
+          <span className="font-mono">{report.project}</span>.
         </p>
       )}
-      {error && <p className="text-xs text-caution">No se pudieron leer: {error}</p>}
-      {groups.length === 0 && <p className="text-fg/60">Nada coincide con «{query.trim()}».</p>}
+      {error && (
+        <p className="text-xs text-caution">
+          {tr('No se pudieron leer:', 'Could not be read:')} {error}
+        </p>
+      )}
+      {groups.length === 0 && (
+        <p className="text-fg/60">
+          {tr(`Nada coincide con «${query.trim()}».`, `Nothing matches «${query.trim()}».`)}
+        </p>
+      )}
       {groups.map((group) => (
         <AgentSection
           key={group.agent}
@@ -123,7 +139,7 @@ function AgentSection(props: {
       </h4>
 
       {group.builtins.length > 0 && (
-        <Part title="Del agente">
+        <Part title={tr('Del agente', 'Of the agent')}>
           {group.builtins.map((one) => (
             <li key={one.command} className="flex items-baseline gap-3">
               <Code>{one.command}</Code>
@@ -134,7 +150,7 @@ function AgentSection(props: {
       )}
 
       {group.callable.length > 0 && (
-        <Part title="Tus skills y comandos">
+        <Part title={tr('Tus skills y comandos', 'Your skills and commands')}>
           {group.callable.map((item) => (
             <li key={item.id} className="flex items-baseline gap-3">
               <Code>{item.invoke}</Code>
@@ -143,7 +159,7 @@ function AgentSection(props: {
                 <About item={item} />
               </span>
               <button type="button" onClick={() => onCopy(item.invoke!)} className={button}>
-                {copied === item.invoke ? 'Copiado' : 'Copiar'}
+                {copied === item.invoke ? tr('Copiado', 'Copied') : tr('Copiar', 'Copy')}
               </button>
             </li>
           ))}
@@ -151,7 +167,12 @@ function AgentSection(props: {
       )}
 
       {group.bySelf.length > 0 && (
-        <Part title="Skills que el agente usa solo, cuando la tarea encaja">
+        <Part
+          title={tr(
+            'Skills que el agente usa solo, cuando la tarea encaja',
+            'Skills the agent uses by itself, when the task fits',
+          )}
+        >
           {group.bySelf.map((item) => (
             <li key={item.id} className="flex items-baseline gap-3">
               <span className="shrink-0 font-mono text-xs text-fg/90">{item.name}</span>
@@ -165,7 +186,7 @@ function AgentSection(props: {
       )}
 
       {group.servers.length > 0 && (
-        <Part title="Servidores MCP">
+        <Part title={tr('Servidores MCP', 'MCP servers')}>
           {group.servers.map((item) => {
             const hint = promptsHint(item);
             const tools = toolsOf(probes[item.id]);
@@ -175,18 +196,22 @@ function AgentSection(props: {
                 <span className="min-w-0 flex-1 text-fg/85">
                   {hint && (
                     <span className="block">
-                      Sus prompts, en el menú de /: <Code>{`${hint}prompt`}</Code>
+                      {tr('Sus prompts, en el menú de /:', 'Its prompts, in the / menu:')}{' '}
+                      <Code>{`${hint}prompt`}</Code>
                     </span>
                   )}
                   {tools ? (
                     <span className="block">
                       {tools.length === 0
-                        ? 'Respondió sin herramientas.'
-                        : `Herramientas: ${tools.join(', ')}.`}
+                        ? tr('Respondió sin herramientas.', 'It answered with no tools.')
+                        : tr(`Herramientas: ${tools.join(', ')}.`, `Tools: ${tools.join(', ')}.`)}
                     </span>
                   ) : (
                     <span className="block text-fg/60">
-                      El agente usa sus herramientas solo. «Probar», en Extensiones, las lista.
+                      {tr(
+                        'El agente usa sus herramientas solo. «Probar», en Extensiones, las lista.',
+                        'The agent uses its tools by itself. «Try», in Extensions, lists them.',
+                      )}
                     </span>
                   )}
                   <About item={item} />
@@ -199,7 +224,10 @@ function AgentSection(props: {
 
       {read && !searching && mine === 0 && (
         <p className="text-xs text-fg/60">
-          No hay skills, comandos ni servidores MCP tuyos para {group.name} en este equipo.
+          {tr(
+            `No hay skills, comandos ni servidores MCP tuyos para ${group.name} en este equipo.`,
+            `There are no skills, commands or MCP servers of yours for ${group.name} on this computer.`,
+          )}
         </p>
       )}
     </section>
@@ -228,8 +256,8 @@ function About({ item }: { item: Installed }) {
   const parts = [
     item.kind === 'mcp' ? null : kindText(item.kind),
     scopeText(item.scope),
-    item.via ? `con ${item.via}` : null,
-    item.enabled === false ? 'desactivado' : null,
+    item.via ? tr(`con ${item.via}`, `with ${item.via}`) : null,
+    item.enabled === false ? tr('desactivado', 'turned off') : null,
   ].filter(Boolean);
   return <span className="block text-xs text-fg/50">{parts.join(' · ')}</span>;
 }

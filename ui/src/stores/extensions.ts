@@ -22,6 +22,7 @@ import {
   type Vuln,
   type VulnReport,
 } from '../ipc';
+import { tr } from '../i18n';
 
 const AGENTS: Record<NonNullable<Installed['agent']>, string> = {
   claude: 'Claude Code',
@@ -46,9 +47,19 @@ const SCOPES: Record<Installed['scope'], string> = {
   app: 'Terminal_Duck',
 };
 
+const SCOPES_EN: Record<Installed['scope'], string> = {
+  user: 'All your projects',
+  project: 'Of the project',
+  local: 'This project, only you',
+  managed: 'Of your organisation',
+  plugin: 'Of the plugin',
+  extension: 'Of the extension',
+  app: 'Terminal_Duck',
+};
+
 /** Who something applies to, in words. */
 export function scopeText(scope: Installed['scope']): string {
-  return SCOPES[scope] ?? scope;
+  return tr(SCOPES, SCOPES_EN)[scope] ?? scope;
 }
 
 const KINDS: Record<Installed['kind'], string> = {
@@ -65,8 +76,22 @@ const KINDS: Record<Installed['kind'], string> = {
   rules: 'Reglas del piloto automático',
 };
 
+const KINDS_EN: Record<Installed['kind'], string> = {
+  mcp: 'MCP server',
+  plugin: 'Plugin',
+  marketplace: 'Plugin catalogue',
+  skill: 'Skill',
+  command: 'Command',
+  hook: 'Hook',
+  extension: 'Extension',
+  agent: 'Agent of the menu',
+  program: 'Program',
+  background: 'Background picture',
+  rules: 'Autopilot rules',
+};
+
 export function kindText(kind: Installed['kind']): string {
-  return KINDS[kind] ?? kind;
+  return tr(KINDS, KINDS_EN)[kind] ?? kind;
 }
 
 const EVENTS: Record<string, string> = {
@@ -80,6 +105,17 @@ const EVENTS: Record<string, string> = {
   Notification: 'con cada aviso del agente',
   PreCompact: 'antes de resumir la conversación',
 };
+const EVENTS_EN: Record<string, string> = {
+  PreToolUse: 'before each tool the agent uses',
+  PostToolUse: 'after each tool the agent uses',
+  UserPromptSubmit: 'with each message you send',
+  SessionStart: 'when each session starts',
+  SessionEnd: 'when each session closes',
+  Stop: 'when each answer ends',
+  SubagentStop: 'when each subagent ends',
+  Notification: 'with each notice of the agent',
+  PreCompact: 'before summing up the conversation',
+};
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
@@ -88,63 +124,137 @@ export function findingText(finding: Finding): string {
   const detail = finding.detail ?? '';
   switch (finding.code) {
     case 'secret_in_file':
-      if (detail === 'dirección') return 'La dirección lleva una clave escrita.';
-      if (detail === 'argumento') return 'Un argumento del comando parece una clave escrita.';
-      return `Hay una clave escrita en el archivo (${detail}). Quien lea el archivo la ve: mejor guárdala en una variable de entorno.`;
+      if (detail === 'dirección')
+        return tr('La dirección lleva una clave escrita.', 'The address carries a written key.');
+      if (detail === 'argumento')
+        return tr(
+          'Un argumento del comando parece una clave escrita.',
+          'An argument of the command looks like a written key.',
+        );
+      return tr(
+        `Hay una clave escrita en el archivo (${detail}). Quien lea el archivo la ve: mejor guárdala en una variable de entorno.`,
+        `There is a key written in the file (${detail}). Whoever reads the file sees it: better keep it in an environment variable.`,
+      );
     case 'downloads_and_runs':
-      return 'Descarga un script de internet y lo ejecuta tal cual.';
+      return tr(
+        'Descarga un script de internet y lo ejecuta tal cual.',
+        'It downloads a script from the internet and runs it as it is.',
+      );
     case 'runs_from_temp':
-      return 'Se ejecuta desde una carpeta temporal o de descargas.';
+      return tr(
+        'Se ejecuta desde una carpeta temporal o de descargas.',
+        'It runs from a temporary or downloads folder.',
+      );
     case 'program_missing':
-      return `No se encuentra «${detail}» en este equipo: no podrá iniciarse.`;
+      return tr(
+        `No se encuentra «${detail}» en este equipo: no podrá iniciarse.`,
+        `«${detail}» is not found on this computer: it will not be able to start.`,
+      );
     case 'unpinned_package':
-      return `Descarga «${detail}» sin una versión fija: cada inicio puede traer código distinto.`;
+      return tr(
+        `Descarga «${detail}» sin una versión fija: cada inicio puede traer código distinto.`,
+        `It downloads «${detail}» without a fixed version: each start may bring different code.`,
+      );
     case 'plain_http':
-      return 'Usa http sin cifrar con otro equipo.';
+      return tr(
+        'Usa http sin cifrar con otro equipo.',
+        'It uses unencrypted http with another computer.',
+      );
     case 'project_declared':
-      return 'Lo declara un archivo del proyecto: llega con el repositorio a quien lo clone.';
+      return tr(
+        'Lo declara un archivo del proyecto: llega con el repositorio a quien lo clone.',
+        'A file of the project declares it: it reaches whoever clones the repository.',
+      );
     case 'pending_approval':
-      return 'Claude Code te pedirá permiso antes de usarlo.';
+      return tr(
+        'Claude Code te pedirá permiso antes de usarlo.',
+        'Claude Code will ask your permission before using it.',
+      );
     case 'points_elsewhere':
-      return 'Es el navegador de Terminal_Duck, pero apunta a otra copia del programa.';
+      return tr(
+        'Es el navegador de Terminal_Duck, pero apunta a otra copia del programa.',
+        'It is the browser of Terminal_Duck, but it points to another copy of the program.',
+      );
     case 'runs_by_itself':
-      return `Se ejecuta solo, sin preguntarte, ${EVENTS[detail] ?? `en el evento ${detail}`}.`;
+      return tr(
+        `Se ejecuta solo, sin preguntarte, ${EVENTS[detail] ?? `en el evento ${detail}`}.`,
+        `It runs by itself, without asking you, ${EVENTS_EN[detail] ?? `on the event ${detail}`}.`,
+      );
     case 'has_hooks':
       return Number(detail) === 1
-        ? 'Trae 1 comando que se ejecuta solo (un hook).'
-        : `Trae ${Number(detail) || 0} comandos que se ejecutan solos (hooks).`;
+        ? tr(
+            'Trae 1 comando que se ejecuta solo (un hook).',
+            'It brings 1 command that runs by itself (a hook).',
+          )
+        : tr(
+            `Trae ${Number(detail) || 0} comandos que se ejecutan solos (hooks).`,
+            `It brings ${Number(detail) || 0} commands that run by themselves (hooks).`,
+          );
     case 'insecure_source':
-      return 'Se descarga por una conexión sin cifrar.';
+      return tr(
+        'Se descarga por una conexión sin cifrar.',
+        'It downloads over an unencrypted connection.',
+      );
     case 'skill_allows_commands':
-      return 'Deja que el agente ejecute comandos sin preguntarte.';
+      return tr(
+        'Deja que el agente ejecute comandos sin preguntarte.',
+        'It lets the agent run commands without asking you.',
+      );
     case 'skill_scripts':
-      return `Trae ${plural(Number(detail) || 0, 'script', 'scripts')} que el agente puede ejecutar.`;
+      return tr(
+        `Trae ${plural(Number(detail) || 0, 'script', 'scripts')} que el agente puede ejecutar.`,
+        `It brings ${plural(Number(detail) || 0, 'script', 'scripts')} the agent can run.`,
+      );
     case 'install_scripts':
-      return `Hay paquetes que ejecutan código al instalarse: ${detail}.`;
+      return tr(
+        `Hay paquetes que ejecutan código al instalarse: ${detail}.`,
+        `There are packages that run code when installed: ${detail}.`,
+      );
     case 'git_dependency':
-      return `Viene de un repositorio Git, no de un registro de paquetes: ${detail}.`;
+      return tr(
+        `Viene de un repositorio Git, no de un registro de paquetes: ${detail}.`,
+        `It comes from a Git repository, not from a package registry: ${detail}.`,
+      );
     case 'url_dependency':
-      return `Se descarga de una dirección: ${detail}.`;
+      return tr(
+        `Se descarga de una dirección: ${detail}.`,
+        `It downloads from an address: ${detail}.`,
+      );
     case 'path_dependency':
-      return 'Viene de una carpeta de este equipo.';
+      return tr('Viene de una carpeta de este equipo.', 'It comes from a folder of this computer.');
     case 'unpinned_dependency':
-      return 'No fija una versión: puede instalarse cualquiera.';
+      return tr(
+        'No fija una versión: puede instalarse cualquiera.',
+        'It does not fix a version: any one may be installed.',
+      );
     case 'no_lockfile':
-      return 'No hay archivo de bloqueo: las versiones exactas pueden cambiar en cada instalación.';
+      return tr(
+        'No hay archivo de bloqueo: las versiones exactas pueden cambiar en cada instalación.',
+        'There is no lock file: the exact versions may change with each install.',
+      );
     case 'lock_not_read':
-      return `Las versiones exactas están en ${detail}, que no se lee: no se buscan sus vulnerabilidades.`;
+      return tr(
+        `Las versiones exactas están en ${detail}, que no se lee: no se buscan sus vulnerabilidades.`,
+        `The exact versions are in ${detail}, which is not read: its vulnerabilities are not searched.`,
+      );
     case 'file_missing':
-      return 'Su archivo o carpeta ya no está.';
+      return tr('Su archivo o carpeta ya no está.', 'Its file or folder is no longer there.');
     case 'bad_manifest':
-      return 'Su archivo de descripción no se puede leer.';
+      return tr(
+        'Su archivo de descripción no se puede leer.',
+        'Its description file cannot be read.',
+      );
     case 'third_party_source':
-      return 'Lo publica un tercero: confía en él solo si conoces a quien lo publica.';
+      return tr(
+        'Lo publica un tercero: confía en él solo si conoces a quien lo publica.',
+        'A third party publishes it: trust it only if you know who publishes it.',
+      );
     case 'local_source':
-      return 'Viene de una carpeta de este equipo.';
+      return tr('Viene de una carpeta de este equipo.', 'It comes from a folder of this computer.');
     case 'unknown_source':
-      return 'No se sabe de dónde vino.';
+      return tr('No se sabe de dónde vino.', 'It is not known where it came from.');
     case 'disabled':
-      return 'Está desactivado.';
+      return tr('Está desactivado.', 'It is turned off.');
     default:
       return detail ? `${finding.code}: ${detail}` : finding.code;
   }
@@ -209,12 +319,18 @@ export function tally(report: InstalledReport, vulns: VulnReport | null) {
 
 /** What the user is told before an MCP server is tried. */
 export function probeWarning(item: Installed): string {
-  const agent = agentName(item.agent) ?? 'su agente';
+  const agent = agentName(item.agent) ?? tr('su agente', 'its agent');
   const what = item.detail ?? item.name;
   if (/^https?:\/\//i.test(what)) {
-    return `Esto conecta con ${what} y le envía lo que indica el archivo (sus encabezados también), como haría ${agent}.`;
+    return tr(
+      `Esto conecta con ${what} y le envía lo que indica el archivo (sus encabezados también), como haría ${agent}.`,
+      `This connects to ${what} and sends it what the file says (its headers too), as ${agent} would.`,
+    );
   }
-  return `Esto ejecuta «${what}» en tu equipo, como lo haría ${agent}. Se detiene en cuanto responde o en 45 segundos.`;
+  return tr(
+    `Esto ejecuta «${what}» en tu equipo, como lo haría ${agent}. Se detiene en cuanto responde o en 45 segundos.`,
+    `This runs «${what}» on your computer, as ${agent} would. It stops as soon as it answers or in 45 seconds.`,
+  );
 }
 
 /** What trying a server found, in words. */
@@ -225,26 +341,35 @@ export function probeText(probe: Probe): string {
       const who = probe.server ? ` (${probe.server})` : '';
       const tools =
         probe.tools.length === 0
-          ? 'No ofrece herramientas.'
-          : `${plural(probe.tools.length, 'herramienta', 'herramientas')}: ${probe.tools.slice(0, 12).join(', ')}${probe.tools.length > 12 ? '…' : '.'}`;
-      return `Funciona${who}. ${tools}${said}`;
+          ? tr('No ofrece herramientas.', 'It offers no tools.')
+          : `${tr(plural(probe.tools.length, 'herramienta', 'herramientas'), plural(probe.tools.length, 'tool', 'tools'))}: ${probe.tools.slice(0, 12).join(', ')}${probe.tools.length > 12 ? '…' : '.'}`;
+      return tr(`Funciona${who}. ${tools}${said}`, `It works${who}. ${tools}${said}`);
     }
     case 'streams':
-      return 'Responde (envía eventos). No se pidió su lista de herramientas.';
+      return tr(
+        'Responde (envía eventos). No se pidió su lista de herramientas.',
+        'It answers (it sends events). Its list of tools was not asked for.',
+      );
     case 'needs_login':
-      return 'Responde, pero pide iniciar sesión: el agente lo hace al usarlo.';
+      return tr(
+        'Responde, pero pide iniciar sesión: el agente lo hace al usarlo.',
+        'It answers, but asks to sign in: the agent does it when it uses it.',
+      );
     case 'no_answer':
-      return `No respondió a tiempo.${said}`;
+      return tr(`No respondió a tiempo.${said}`, `It did not answer in time.${said}`);
     case 'exited':
-      return `Se cerró sin responder.${said}`;
+      return tr(`Se cerró sin responder.${said}`, `It closed without answering.${said}`);
     case 'not_started':
-      return `No se pudo iniciar.${said}`;
+      return tr(`No se pudo iniciar.${said}`, `It could not start.${said}`);
     case 'refused':
-      return `Rechazó el saludo.${said}`;
+      return tr(`Rechazó el saludo.${said}`, `It rejected the greeting.${said}`);
     case 'http_error':
-      return `La dirección respondió con un error.${said}`;
+      return tr(
+        `La dirección respondió con un error.${said}`,
+        `The address answered with an error.${said}`,
+      );
     case 'unreachable':
-      return `No se pudo llegar.${said}`;
+      return tr(`No se pudo llegar.${said}`, `It could not be reached.${said}`);
     default:
       return probe.code;
   }
@@ -263,8 +388,17 @@ const SEVERITY: Record<NonNullable<Vuln['severity']>, string> = {
   low: 'baja',
 };
 
+const SEVERITY_EN: Record<NonNullable<Vuln['severity']>, string> = {
+  critical: 'critical',
+  high: 'high',
+  moderate: 'moderate',
+  low: 'low',
+};
+
 export function severityText(severity: Vuln['severity']): string {
-  return severity ? SEVERITY[severity] : 'sin gravedad indicada';
+  return severity
+    ? tr(SEVERITY, SEVERITY_EN)[severity]
+    : tr('sin gravedad indicada', 'no severity given');
 }
 
 /** The public page of a vulnerability. */

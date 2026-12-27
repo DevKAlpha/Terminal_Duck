@@ -1,0 +1,12 @@
+[package]
+name = "term-lang"
+description = "The language the app speaks, Spanish or English, and the tr! macro that picks the words of each message."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+
+[dev-dependencies]
+serde_json = "1"

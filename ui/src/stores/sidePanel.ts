@@ -9,6 +9,7 @@
  */
 import { create } from 'zustand';
 import type { BrowserTab, BrowserTabs, CodeChange } from '../ipc';
+import { tr } from '../i18n';
 
 const OPEN_KEY = 'terminal:side-panel-open';
 const WIDTH_KEY = 'terminal:side-panel-width';
@@ -76,7 +77,7 @@ export function changedLines(
 /** The title a tab of the browser shows. */
 export function tabTitle(tab: BrowserTab): string {
   if (tab.title.trim()) return tab.title.trim();
-  if (tab.url === 'about:blank') return 'Pestaña nueva';
+  if (tab.url === 'about:blank') return tr('Pestaña nueva', 'New tab');
   try {
     return new URL(tab.url).host || tab.url;
   } catch {

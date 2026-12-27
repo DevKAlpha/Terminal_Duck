@@ -11,6 +11,8 @@
  * takes a key a shell or an agent uses.
  */
 
+import { tr } from '../i18n';
+
 /** What a shortcut asks the app to do. */
 export type ShortcutId =
   | 'new-tab'
@@ -92,6 +94,16 @@ export const GROUPS = [
   'Aspecto, archivos y otros equipos',
   'Al escribir',
 ];
+const GROUPS_EN = [
+  'Terminals and projects',
+  'View',
+  'Look, files and other computers',
+  'While typing',
+];
+
+/** The name of a group of `GROUPS` in the language of the window. */
+export const groupText = (group: string): string =>
+  tr(group, GROUPS_EN[GROUPS.indexOf(group)] ?? group);
 
 const [TERMINALS, VIEW, OTHERS, TYPING] = GROUPS as [string, string, string, string];
 
@@ -99,213 +111,319 @@ const [TERMINALS, VIEW, OTHERS, TYPING] = GROUPS as [string, string, string, str
 export const ACTIONS: readonly ShortcutAction[] = [
   {
     id: 'new-tab',
-    what: 'Nueva terminal',
+    get what() {
+      return tr('Nueva terminal', 'New terminal');
+    },
     group: TERMINALS,
     defaults: ['Ctrl+Shift+T'],
     scope: 'app',
   },
   {
     id: 'new-tab-menu',
-    what: 'Menú de terminal nueva: elegir shell o agente de IA',
+    get what() {
+      return tr(
+        'Menú de terminal nueva: elegir shell o agente de IA',
+        'New terminal menu: choose a shell or an AI agent',
+      );
+    },
     group: TERMINALS,
     defaults: ['Ctrl+Shift+M'],
     scope: 'app',
   },
   {
     id: 'close-tab',
-    what: 'Cerrar la terminal',
+    get what() {
+      return tr('Cerrar la terminal', 'Close the terminal');
+    },
     group: TERMINALS,
     defaults: ['Ctrl+Shift+W'],
     scope: 'app',
   },
   {
     id: 'rename-tab',
-    what: 'Cambiar el nombre de la terminal',
+    get what() {
+      return tr('Cambiar el nombre de la terminal', 'Change the name of the terminal');
+    },
     group: TERMINALS,
     defaults: ['F2'],
     scope: 'app',
   },
   {
     id: 'next-tab',
-    what: 'Terminal siguiente',
+    get what() {
+      return tr('Terminal siguiente', 'Next terminal');
+    },
     group: TERMINALS,
     defaults: ['Ctrl+Tab'],
     scope: 'app',
   },
   {
     id: 'previous-tab',
-    what: 'Terminal anterior',
+    get what() {
+      return tr('Terminal anterior', 'Previous terminal');
+    },
     group: TERMINALS,
     defaults: ['Ctrl+Shift+Tab'],
     scope: 'app',
   },
   {
     id: 'go-to-tab',
-    what: 'Ir a la terminal 1 a 9 del proyecto',
+    get what() {
+      return tr('Ir a la terminal 1 a 9 del proyecto', 'Go to terminal 1 to 9 of the project');
+    },
     group: TERMINALS,
     defaults: ['Ctrl+1-9'],
     scope: 'app',
   },
   {
     id: 'next-project',
-    what: 'Proyecto siguiente',
+    get what() {
+      return tr('Proyecto siguiente', 'Next project');
+    },
     group: TERMINALS,
     defaults: ['Ctrl+Shift+↓'],
     scope: 'app',
   },
   {
     id: 'previous-project',
-    what: 'Proyecto anterior',
+    get what() {
+      return tr('Proyecto anterior', 'Previous project');
+    },
     group: TERMINALS,
     defaults: ['Ctrl+Shift+↑'],
     scope: 'app',
   },
   {
     id: 'new-project',
-    what: 'Nuevo proyecto',
+    get what() {
+      return tr('Nuevo proyecto', 'New project');
+    },
     group: TERMINALS,
     defaults: ['Ctrl+Shift+N'],
     scope: 'app',
   },
   {
     id: 'toggle-sidebar',
-    what: 'Mostrar u ocultar la barra de proyectos',
+    get what() {
+      return tr('Mostrar u ocultar la barra de proyectos', 'Show or hide the projects bar');
+    },
     group: VIEW,
     defaults: ['Ctrl+Shift+B'],
     scope: 'app',
   },
   {
     id: 'toggle-split',
-    what: 'Vista dividida: dos terminales lado a lado, o volver a una',
+    get what() {
+      return tr(
+        'Vista dividida: dos terminales lado a lado, o volver a una',
+        'Split view: two terminals side by side, or back to one',
+      );
+    },
     group: VIEW,
     defaults: ['Ctrl+Shift+D'],
     scope: 'app',
   },
   {
     id: 'toggle-side-panel',
-    what: 'Panel lateral: el código que escribe el agente y su navegador',
+    get what() {
+      return tr(
+        'Panel lateral: el código que escribe el agente y su navegador',
+        'Side panel: the code the agent writes and its browser',
+      );
+    },
     group: VIEW,
     defaults: ['Ctrl+Shift+K'],
     scope: 'app',
   },
   {
     id: 'other-half',
-    what: 'Pasar el teclado a la otra mitad',
+    get what() {
+      return tr('Pasar el teclado a la otra mitad', 'Give the keyboard to the other half');
+    },
     group: VIEW,
     defaults: ['Ctrl+Shift+E'],
     scope: 'app',
   },
   {
     id: 'grow-left',
-    what: 'Dar más sitio a la mitad izquierda',
+    get what() {
+      return tr('Dar más sitio a la mitad izquierda', 'Give more room to the left half');
+    },
     group: VIEW,
     defaults: ['Ctrl+Shift+→'],
     scope: 'app',
   },
   {
     id: 'grow-right',
-    what: 'Dar más sitio a la mitad derecha',
+    get what() {
+      return tr('Dar más sitio a la mitad derecha', 'Give more room to the right half');
+    },
     group: VIEW,
     defaults: ['Ctrl+Shift+←'],
     scope: 'app',
   },
-  { id: 'fullscreen', what: 'Pantalla completa', group: VIEW, defaults: ['F11'], scope: 'app' },
+  {
+    id: 'fullscreen',
+    get what() {
+      return tr('Pantalla completa', 'Full screen');
+    },
+    group: VIEW,
+    defaults: ['F11'],
+    scope: 'app',
+  },
   // "+" needs Shift on most layouts, and "=" is the same key.
   {
     id: 'zoom-in',
-    what: 'Texto más grande',
+    get what() {
+      return tr('Texto más grande', 'Larger text');
+    },
     group: VIEW,
     defaults: ['Ctrl++', 'Ctrl+Shift++', 'Ctrl+='],
     scope: 'app',
   },
-  { id: 'zoom-out', what: 'Texto más pequeño', group: VIEW, defaults: ['Ctrl+-'], scope: 'app' },
+  {
+    id: 'zoom-out',
+    get what() {
+      return tr('Texto más pequeño', 'Smaller text');
+    },
+    group: VIEW,
+    defaults: ['Ctrl+-'],
+    scope: 'app',
+  },
   {
     id: 'zoom-reset',
-    what: 'Texto del tamaño normal',
+    get what() {
+      return tr('Texto del tamaño normal', 'Text of normal size');
+    },
     group: VIEW,
     defaults: ['Ctrl+0'],
     scope: 'app',
   },
   {
     id: 'templates-menu',
-    what: 'Menú de plantillas de aspecto',
+    get what() {
+      return tr('Menú de plantillas de aspecto', 'Menu of look templates');
+    },
     group: OTHERS,
     defaults: ['Ctrl+Shift+P'],
     scope: 'app',
   },
   {
     id: 'open-config',
-    what: 'Abrir el archivo de configuración',
+    get what() {
+      return tr('Abrir el archivo de configuración', 'Open the settings file');
+    },
     group: OTHERS,
     defaults: ['Ctrl+Shift+S'],
     scope: 'app',
   },
   {
     id: 'open-folder',
-    what: 'Abrir la carpeta actual en el explorador de archivos',
+    get what() {
+      return tr(
+        'Abrir la carpeta actual en el explorador de archivos',
+        'Open the current folder in the file explorer',
+      );
+    },
     group: OTHERS,
     defaults: ['Ctrl+Shift+O'],
     scope: 'app',
   },
   {
     id: 'remote-menu',
-    what: 'Menú de Cinema Duck (SSH)',
+    get what() {
+      return tr('Menú de Cinema Duck (SSH)', 'Cinema Duck menu (SSH)');
+    },
     group: OTHERS,
     defaults: ['Ctrl+Shift+R'],
     scope: 'app',
   },
   {
     id: 'autopilot',
-    what: 'Piloto automático de la terminal: encender o apagar',
+    get what() {
+      return tr(
+        'Piloto automático de la terminal: encender o apagar',
+        'Autopilot of the terminal: turn on or off',
+      );
+    },
     group: OTHERS,
     defaults: ['Ctrl+Shift+A'],
     scope: 'app',
   },
   {
     id: 'show-folded',
-    what: 'Ver todo lo que el agente plegó o recortó',
+    get what() {
+      return tr(
+        'Ver todo lo que el agente plegó o recortó',
+        'See everything the agent folded or cut',
+      );
+    },
     group: OTHERS,
     defaults: ['Ctrl+Shift+L'],
     scope: 'app',
   },
   {
     id: 'help',
-    what: 'Mostrar u ocultar la lista de atajos',
+    get what() {
+      return tr('Mostrar u ocultar la lista de atajos', 'Show or hide the list of shortcuts');
+    },
     group: OTHERS,
     defaults: ['F1'],
     scope: 'app',
   },
   {
     id: 'accept-suggestion',
-    what: 'Aceptar el comando sugerido en gris (la flecha → también)',
+    get what() {
+      return tr(
+        'Aceptar el comando sugerido en gris (la flecha → también)',
+        'Accept the command suggested in grey (the → arrow too)',
+      );
+    },
     group: TYPING,
     defaults: ['Tab'],
     scope: 'edit',
   },
   {
     id: 'apply-fix',
-    what: 'Aplicar el cambio que propone la línea de ayuda',
+    get what() {
+      return tr(
+        'Aplicar el cambio que propone la línea de ayuda',
+        'Apply the change the help line offers',
+      );
+    },
     group: TYPING,
     defaults: ['Ctrl+.'],
     scope: 'edit',
   },
   {
     id: 'copy',
-    what: 'Copiar lo seleccionado',
+    get what() {
+      return tr('Copiar lo seleccionado', 'Copy the selection');
+    },
     group: TYPING,
     defaults: ['Ctrl+Shift+C'],
     scope: 'edit',
   },
   {
     id: 'paste',
-    what: 'Pegar texto, archivos o una imagen (también en los agentes)',
+    get what() {
+      return tr(
+        'Pegar texto, archivos o una imagen (también en los agentes)',
+        'Paste text, files or a picture (also in the agents)',
+      );
+    },
     group: TYPING,
     defaults: ['Ctrl+V', 'Ctrl+Shift+V'],
     scope: 'edit',
   },
   {
     id: 'newline',
-    what: 'Línea nueva sin enviar, en agentes de IA',
+    get what() {
+      return tr(
+        'Línea nueva sin enviar, en agentes de IA',
+        'New line without sending, in AI agents',
+      );
+    },
     group: TYPING,
     defaults: ['Shift+Enter'],
     scope: 'edit',
@@ -314,8 +432,24 @@ export const ACTIONS: readonly ShortcutAction[] = [
 
 /** Keys the list shows that are the terminal's own and do not change. */
 export const FIXED_KEYS: readonly { keys: string; what: string }[] = [
-  { keys: 'Ctrl+C', what: 'Copiar si hay texto seleccionado; si no, interrumpir el programa' },
-  { keys: 'Clic', what: 'Abrir un enlace o mostrar una ruta en el explorador' },
+  {
+    keys: 'Ctrl+C',
+    get what() {
+      return tr(
+        'Copiar si hay texto seleccionado; si no, interrumpir el programa',
+        'Copy if there is selected text; if not, interrupt the program',
+      );
+    },
+  },
+  {
+    keys: 'Clic',
+    get what() {
+      return tr(
+        'Abrir un enlace o mostrar una ruta en el explorador',
+        'Open a link or show a path in the file explorer',
+      );
+    },
+  },
 ];
 
 const ARROWS: Record<string, string> = {
@@ -341,6 +475,16 @@ const SHOWN: Record<string, string> = {
   pageup: 'RePág',
   pagedown: 'AvPág',
 };
+/** The keys whose name changes in English. */
+const SHOWN_EN: Record<string, string> = {
+  space: 'Space',
+  backspace: 'Backspace',
+  delete: 'Delete',
+  home: 'Home',
+  end: 'End',
+  pageup: 'PageUp',
+  pagedown: 'PageDown',
+};
 const NAMED = new Set([
   ...Object.keys(SHOWN),
   ...Array.from({ length: 12 }, (_, i) => `f${i + 1}`),
@@ -350,8 +494,16 @@ const ALIASES: Record<string, string> = {
   del: 'delete',
   supr: 'delete',
   espacio: 'space',
+  inicio: 'home',
+  fin: 'end',
+  retroceso: 'backspace',
+  repág: 'pageup',
+  avpág: 'pagedown',
   ' ': 'space',
 };
+
+/** Keys of `FIXED_KEYS` as the user reads them: `Clic` is `Click` in English. */
+export const keysText = (keys: string): string => (keys === 'Clic' ? tr('Clic', 'Click') : keys);
 
 /** A key name as this module keeps it, or `null` when it is not a key. */
 function normalKey(name: string): string | null {
@@ -391,7 +543,7 @@ export function formatCombo(combo: Combo): string {
     combo.meta && 'Meta',
   ];
   const key =
-    SHOWN[combo.key] ??
+    tr(SHOWN, { ...SHOWN, ...SHOWN_EN })[combo.key] ??
     (/^f\d+$/.test(combo.key)
       ? combo.key.toUpperCase()
       : combo.key.length === 1
@@ -496,7 +648,7 @@ export function matchShortcut(
 
 /** The keys of an action as the user reads them: «Ctrl+Shift+T», «Ctrl++ o Ctrl+=». */
 export function shortcutLabel(id: ShortcutId, bindings: Bindings = DEFAULT_BINDINGS): string {
-  return (bindings.get(id) ?? []).map(formatCombo).join(' o ');
+  return (bindings.get(id) ?? []).map(formatCombo).join(tr(' o ', ' or '));
 }
 
 /** Keys that are never a shortcut: typing them must reach the shell. */
@@ -530,19 +682,35 @@ export interface ComboCheck {
  */
 export function checkCombo(combo: Combo, id: ShortcutId, bindings: Bindings): ComboCheck {
   const action = KNOWN.get(id);
-  if (!action) return { error: 'Esa acción no existe.' };
+  if (!action) return { error: tr('Esa acción no existe.', 'That action does not exist.') };
   const held = combo.ctrl || combo.alt || combo.meta;
   const fKey = /^f\d+$/.test(combo.key);
   if (!held && !fKey) {
     const allowed =
       action.scope === 'edit' && (MOVING.has(combo.key) || (combo.shift && combo.key === 'enter'));
-    if (!allowed) return { error: 'Sola, esa tecla escribe: mantén Ctrl, Alt o usa una tecla F.' };
+    if (!allowed)
+      return {
+        error: tr(
+          'Sola, esa tecla escribe: mantén Ctrl, Alt o usa una tecla F.',
+          'On its own, that key types: hold Ctrl, Alt or use an F key.',
+        ),
+      };
   }
   if (combo.ctrl && !combo.shift && !combo.alt && !combo.meta && combo.key === 'c') {
-    return { error: 'Ctrl+C interrumpe el programa: no puede ser un atajo.' };
+    return {
+      error: tr(
+        'Ctrl+C interrumpe el programa: no puede ser un atajo.',
+        'Ctrl+C interrupts the program: it cannot be a shortcut.',
+      ),
+    };
   }
   if (combo.key === '1-9' && id !== 'go-to-tab')
-    return { error: 'Solo «Ir a la terminal 1 a 9» usa los números.' };
+    return {
+      error: tr(
+        'Solo «Ir a la terminal 1 a 9» usa los números.',
+        'Only «Go to terminal 1 to 9» uses the numbers.',
+      ),
+    };
   for (const other of ACTIONS) {
     if (other.id === id) continue;
     for (const taken of bindings.get(other.id) ?? []) {
@@ -551,14 +719,18 @@ export function checkCombo(combo: Combo, id: ShortcutId, bindings: Bindings): Co
         (taken.key === combo.key ||
           (taken.key === '1-9' && /^[1-9]$/.test(combo.key)) ||
           (combo.key === '1-9' && /^[1-9]$/.test(taken.key)));
-      if (clash) return { error: `Ya la usa «${other.what}».` };
+      if (clash)
+        return { error: tr(`Ya la usa «${other.what}».`, `«${other.what}» already uses it.`) };
     }
   }
   const typedWithCtrl = combo.ctrl && !combo.shift && !combo.alt && TYPED.test(combo.key);
   const typedWithAlt = combo.alt && !combo.ctrl && TYPED.test(combo.key);
   if (action.scope === 'app' && (typedWithCtrl || typedWithAlt)) {
     return {
-      warning: 'La shell o los agentes también usan esta combinación: dejará de llegarles.',
+      warning: tr(
+        'La shell o los agentes también usan esta combinación: dejará de llegarles.',
+        'The shell or the agents also use this combination: it will stop reaching them.',
+      ),
     };
   }
   return {};

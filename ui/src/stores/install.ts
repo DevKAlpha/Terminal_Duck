@@ -2,6 +2,7 @@ import type { ToolStatus } from '../ipc';
 import { pickDefaultShell, useSettings } from './settings';
 import { useTabs } from './tabs';
 import { useTools } from './tools';
+import { tr } from '../i18n';
 
 /**
  * Installs a missing tool in a tab of its own, with the default shell, so
@@ -16,7 +17,7 @@ export function installTool(tool: ToolStatus | string): void {
   const shell = config && pickDefaultShell(config, shells);
   if (!shell) return;
   useTabs.getState().open(shell, {
-    title: `Instalar ${found.name}`,
+    title: tr(`Instalar ${found.name}`, `Install ${found.name}`),
     named: true,
     initialCommand: found.install_command,
     // An install is done once; it does not belong to a project.

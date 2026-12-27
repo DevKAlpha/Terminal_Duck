@@ -1,6 +1,7 @@
 import type { Hint } from '../stores/guide';
 import type { DuckLook } from '../stores/banner';
 import { DuckWorking } from './DuckWorking';
+import { tr } from '../i18n';
 
 interface HintBarProps {
   /** What to say about the command being typed. `null` leaves the line blank. */
@@ -42,7 +43,7 @@ export function HintBar(props: HintBarProps) {
           <>
             {hint.tone === 'warning' && (
               <strong className="shrink-0" style={{ color: warningColor }}>
-                Cuidado
+                {tr('Cuidado', 'Careful')}
               </strong>
             )}
             {hint.subject && (
@@ -55,24 +56,30 @@ export function HintBar(props: HintBarProps) {
             {hint.fix && (
               <button
                 type="button"
-                title={`Cambia esa parte del comando por: ${hint.fix.text}`}
+                title={tr(
+                  `Cambia esa parte del comando por: ${hint.fix.text}`,
+                  `Changes that part of the command to: ${hint.fix.text}`,
+                )}
                 // Keeps the keyboard in the terminal: the user goes on typing.
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={onFix}
                 className="shrink-0 rounded border border-fg/25 px-1.5 text-fg outline-none hover:bg-fg/10 focus-visible:ring-2 focus-visible:ring-accent"
               >
-                Cambiar <span className="text-fg/60">Ctrl+.</span>
+                {tr('Cambiar', 'Change')} <span className="text-fg/60">Ctrl+.</span>
               </button>
             )}
             {hint.install && (
               <button
                 type="button"
-                title={`Abre una pestaña e instala ${hint.install.name}`}
+                title={tr(
+                  `Abre una pestaña e instala ${hint.install.name}`,
+                  `Opens a tab and installs ${hint.install.name}`,
+                )}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={onFix}
                 className="shrink-0 rounded border border-fg/25 px-1.5 text-fg outline-none hover:bg-fg/10 focus-visible:ring-2 focus-visible:ring-accent"
               >
-                Instalar <span className="text-fg/60">Ctrl+.</span>
+                {tr('Instalar', 'Install')} <span className="text-fg/60">Ctrl+.</span>
               </button>
             )}
           </>

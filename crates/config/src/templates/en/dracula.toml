@@ -1,0 +1,46 @@
+# ── Template «Vampire» ────────────────────────────────────────────────────────
+# Detailed: a dark purple background and very vivid colours, easy to tell
+# apart. The Victor Mono letter, with a handwritten italic, and a duck with
+# a purple hat and a red band. Colours of the Dracula palette
+# (draculatheme.com).
+
+[font]
+family = "Victor Mono, JetBrains Mono, Cascadia Code, Consolas, Menlo, DejaVu Sans Mono, monospace"
+size = 14
+line_height = 1.25
+
+[cursor]
+style = "block"
+blink = true
+
+[theme]
+preset = "dark"
+background = "#282a36"
+foreground = "#f8f8f2"
+cursor = "#ff79c6"
+selection = "#bd93f955"
+accent = "#bd93f9"
+
+# The duck of the banner: its hat, the band of the hat and the letters of the
+# name TERMINAL_DUCK.
+hat = "#bd93f9"
+hat_band = "#ff5555"
+title = "#ff79c6"
+
+[theme.ansi]
+black = "#21222c"
+red = "#ff5555"
+green = "#50fa7b"
+yellow = "#f1fa8c"
+blue = "#bd93f9"
+magenta = "#ff79c6"
+cyan = "#8be9fd"
+white = "#f8f8f2"
+bright_black = "#6272a4"
+bright_red = "#ff6e6e"
+bright_green = "#69ff94"
+bright_yellow = "#ffffa5"
+bright_blue = "#d6acff"
+bright_magenta = "#ff92df"
+bright_cyan = "#a4ffff"
+bright_white = "#ffffff"

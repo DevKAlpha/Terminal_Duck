@@ -2,7 +2,8 @@
 //!
 //! The autopilot answers an AI agent that asks for permission, following
 //! rules the user writes in a Markdown file: sections "Permitir",
-//! "Rechazar" and "Preguntar", one rule per line (`- acción: patrón`). The
+//! "Rechazar" and "Preguntar", one rule per line (`- acción: patrón`), or
+//! the same in English ("Allow", "Deny", "Ask", `- action: pattern`). The
 //! rules are read and applied by the window (`ui/src/stores/autopilot.ts`);
 //! this module keeps which file each project uses, writes the example file
 //! and adds a rule the user approved.
@@ -16,23 +17,58 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
+use term_lang::Lang;
 
 use crate::folders::config_dir;
 
 /// The example rules, written when the user asks for one.
 pub const AUTOPILOT_TEMPLATE: &str = include_str!("autopilot-template.md");
+/// The same, in English.
+pub const AUTOPILOT_TEMPLATE_EN: &str = include_str!("autopilot-template.en.md");
 
 /// The rules started while the user plans with an agent: empty sections,
 /// filled with the answers and, when the plan is approved, what it names.
 pub const AUTOPILOT_PLAN_TEMPLATE: &str = include_str!("autopilot-plan.md");
+/// The same, in English.
+pub const AUTOPILOT_PLAN_TEMPLATE_EN: &str = include_str!("autopilot-plan.en.md");
+
+/// The example rules in `lang`.
+pub fn autopilot_template(lang: Lang) -> &'static str {
+    match lang {
+        Lang::Es => AUTOPILOT_TEMPLATE,
+        Lang::En => AUTOPILOT_TEMPLATE_EN,
+    }
+}
+
+/// The rules started while planning, in `lang`.
+pub fn autopilot_plan_template(lang: Lang) -> &'static str {
+    match lang {
+        Lang::Es => AUTOPILOT_PLAN_TEMPLATE,
+        Lang::En => AUTOPILOT_PLAN_TEMPLATE_EN,
+    }
+}
 
 /// A rules file bigger than this is not a list of rules.
 pub const AUTOPILOT_FILE_MAX: u64 = 256 * 1024;
 
-/// The actions a rule can name.
-const ACTIONS: [&str; 7] = [
-    "editar", "crear", "borrar", "leer", "comando", "web", "duckbord",
+/// The actions a rule can name, in Spanish and in English.
+const ACTIONS: [(&str, &str); 7] = [
+    ("editar", "edit"),
+    ("crear", "create"),
+    ("borrar", "delete"),
+    ("leer", "read"),
+    ("comando", "command"),
+    ("web", "web"),
+    ("duckbord", "duckbord"),
 ];
+
+/// The action `word` names, by its Spanish and its English word.
+fn action(word: &str) -> Option<(&'static str, &'static str)> {
+    let word = plain(word);
+    ACTIONS
+        .into_iter()
+        .find(|(es, en)| word == *es || word == *en)
+}
 
 /// A section of the rules file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -53,14 +89,44 @@ impl RuleSection {
         }
     }
 
-    /// Its heading in the file, without the `## `.
-    pub fn heading(self) -> &'static str {
-        match self {
-            Self::Allow => "Permitir",
-            Self::Deny => "Rechazar",
-            Self::Ask => "Preguntar",
+    /// Its heading in the file, without the `## `, in `lang`.
+    pub fn heading(self, lang: Lang) -> &'static str {
+        match (self, lang) {
+            (Self::Allow, Lang::Es) => "Permitir",
+            (Self::Deny, Lang::Es) => "Rechazar",
+            (Self::Ask, Lang::Es) => "Preguntar",
+            (Self::Allow, Lang::En) => "Allow",
+            (Self::Deny, Lang::En) => "Deny",
+            (Self::Ask, Lang::En) => "Ask",
         }
     }
+
+    /// Whether `heading` names this section, in either language.
+    fn named(self, heading: &str) -> bool {
+        let heading = plain(heading);
+        [Lang::Es, Lang::En]
+            .into_iter()
+            .any(|lang| plain(self.heading(lang)) == heading)
+    }
+}
+
+/// The language a rules file is written in, by its section headings; with
+/// none, the language of the app.
+fn file_lang(text: &str) -> Lang {
+    let headings: Vec<&str> = text
+        .lines()
+        .filter_map(|l| l.trim_start().strip_prefix("## "))
+        .collect();
+    for lang in [Lang::En, Lang::Es] {
+        let sections = [RuleSection::Allow, RuleSection::Deny, RuleSection::Ask];
+        if headings
+            .iter()
+            .any(|h| sections.iter().any(|s| plain(h) == plain(s.heading(lang))))
+        {
+            return lang;
+        }
+    }
+    term_lang::current()
 }
 
 /// `text` lower-cased and without accents, for comparing headings.
@@ -74,30 +140,48 @@ fn plain(text: &str) -> String {
         .replace(['ú', 'ù', 'ü'], "u")
 }
 
-/// Whether `line` is a rule the window may write: one line, `acción: patrón`,
-/// with a known action and a pattern of at most 300 characters.
+/// Whether `line` is a rule the window may write: one line, `acción: patrón`
+/// or `action: pattern`, with a known action and a pattern of at most 300
+/// characters.
 pub fn valid_rule(line: &str) -> bool {
     if line.contains(['\n', '\r']) || line.chars().count() > 300 {
         return false;
     }
-    let Some((action, pattern)) = line.split_once(':') else {
+    let Some((word, pattern)) = line.split_once(':') else {
         return false;
     };
-    ACTIONS.contains(&plain(action).as_str()) && !pattern.trim().is_empty()
+    action(word).is_some() && !pattern.trim().is_empty()
+}
+
+/// The rule `line` with its action in `lang`: `editar: a.css` is
+/// `edit: a.css` in an English file.
+fn rule_in(line: &str, lang: Lang) -> String {
+    let line = line.trim();
+    let Some((word, pattern)) = line.split_once(':') else {
+        return line.to_string();
+    };
+    match action(word) {
+        Some((es, en)) => {
+            let word = if lang == Lang::En { en } else { es };
+            format!("{word}: {}", pattern.trim())
+        }
+        None => line.to_string(),
+    }
 }
 
 /// `text` with the rule `line` added at the end of `section`. A file
 /// without that section gets it at its end. The rest of the file, comments
-/// and line endings included, stays as it was.
+/// and line endings included, stays as it was. The rule and a new heading
+/// are written in the language of the file.
 pub fn add_rule(text: &str, section: RuleSection, line: &str) -> String {
     let ending = if text.contains("\r\n") { "\r\n" } else { "\n" };
-    let rule = format!("- {}", line.trim());
+    let lang = file_lang(text);
+    let rule = format!("- {}", rule_in(line, lang));
     let lines: Vec<&str> = text.lines().collect();
-    let wanted = plain(section.heading());
     let start = lines.iter().position(|l| {
         l.trim_start()
             .strip_prefix("## ")
-            .is_some_and(|h| plain(h) == wanted)
+            .is_some_and(|h| section.named(h))
     });
     let Some(start) = start else {
         let mut out = text.trim_end().to_string();
@@ -107,7 +191,7 @@ pub fn add_rule(text: &str, section: RuleSection, line: &str) -> String {
         }
         out.push_str(&format!(
             "## {}{ending}{ending}{rule}{ending}",
-            section.heading()
+            section.heading(lang)
         ));
         return out;
     };
@@ -253,6 +337,70 @@ mod tests {
         // Only the two rules are in the sections.
         let sections = &text[text.find("## Permitir").unwrap()..];
         assert_eq!(sections.matches("\n- ").count(), 2, "{text}");
+    }
+
+    #[test]
+    fn an_english_file_gets_its_rules_and_headings_in_english() {
+        let text = "# Rules\n\n## Allow\n\n- edit: a.css\n";
+
+        let updated = add_rule(text, RuleSection::Allow, "comando: npm test");
+        assert_eq!(
+            updated,
+            "# Rules\n\n## Allow\n\n- edit: a.css\n- command: npm test\n"
+        );
+
+        let updated = add_rule(text, RuleSection::Deny, "borrar: **");
+        assert!(updated.ends_with("## Allow\n\n- edit: a.css\n\n## Deny\n\n- delete: **\n"));
+    }
+
+    #[test]
+    fn a_spanish_file_gets_its_rules_in_spanish_whatever_the_window_sends() {
+        let updated = add_rule("## Permitir\n", RuleSection::Allow, "edit: a.css");
+
+        assert_eq!(updated, "## Permitir\n\n- editar: a.css\n");
+    }
+
+    #[test]
+    fn a_file_without_sections_follows_the_language_of_the_app() {
+        let updated = term_lang::with(Lang::En, || {
+            add_rule("# Mine\n", RuleSection::Ask, "web: a.com")
+        });
+
+        assert_eq!(updated, "# Mine\n\n## Ask\n\n- web: a.com\n");
+    }
+
+    #[test]
+    fn english_actions_are_rules_too() {
+        assert!(valid_rule("edit: src/**/*.css"));
+        assert!(valid_rule("Command: npm test"));
+        assert!(valid_rule("delete: tmp/**"));
+        assert!(!valid_rule("run: npm test"));
+    }
+
+    #[test]
+    fn the_english_files_read_as_rules_and_match_the_spanish_ones() {
+        for (es, en) in [
+            (AUTOPILOT_TEMPLATE, AUTOPILOT_TEMPLATE_EN),
+            (AUTOPILOT_PLAN_TEMPLATE, AUTOPILOT_PLAN_TEMPLATE_EN),
+        ] {
+            for section in [RuleSection::Allow, RuleSection::Deny, RuleSection::Ask] {
+                assert!(es.contains(&format!("## {}", section.heading(Lang::Es))));
+                assert!(en.contains(&format!("## {}", section.heading(Lang::En))));
+            }
+            let rules = |text: &str, lang: Lang| -> Vec<String> {
+                // The notes above the sections are not rules.
+                text.lines()
+                    .skip_while(|l| !l.starts_with("## "))
+                    .filter_map(|l| l.strip_prefix("- "))
+                    .filter(|l| valid_rule(l))
+                    .map(|l| rule_in(l, lang))
+                    .collect()
+            };
+            // The same rules, each in its language.
+            assert_eq!(rules(es, Lang::En), rules(en, Lang::En));
+            assert_eq!(file_lang(en), Lang::En);
+            assert_eq!(file_lang(es), Lang::Es);
+        }
     }
 
     #[test]

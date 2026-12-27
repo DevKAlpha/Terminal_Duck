@@ -7,6 +7,7 @@
 use std::collections::HashMap;
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use term_lang::tr;
 
 use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use serde::Serialize;
@@ -178,13 +179,18 @@ pub fn code_read(watch: State<'_, CodeWatch>, id: u32) -> Result<String, String>
         .map_err(|error| error.to_string())?
         .len();
     if size > MAX_FILE {
-        return Err("el archivo es demasiado grande para mostrarlo".to_owned());
+        return Err(tr!(
+            "el archivo es demasiado grande para mostrarlo",
+            "the file is too big to show"
+        )
+        .to_owned());
     }
     let bytes = std::fs::read(&path).map_err(|error| error.to_string())?;
     if bytes.iter().take(8000).any(|byte| *byte == 0) {
-        return Err("no es un archivo de texto".to_owned());
+        return Err(tr!("no es un archivo de texto", "not a text file").to_owned());
     }
-    String::from_utf8(bytes).map_err(|_| "no es un archivo de texto".to_owned())
+    String::from_utf8(bytes)
+        .map_err(|_| tr!("no es un archivo de texto", "not a text file").to_owned())
 }
 
 #[cfg(test)]

@@ -1,6 +1,7 @@
 import type { IDisposable, ILink, Terminal } from '@xterm/xterm';
 import { foldedLinks, type FoldedLink } from '../stores/folded';
 import { rowText } from './pathLinks';
+import { tr } from '../i18n';
 
 export interface FoldedLinksOptions {
   /** Whether the program on screen folds its output this way (Claude Code). */
@@ -14,8 +15,11 @@ export interface FoldedLinksOptions {
 }
 
 const TIPS: Record<FoldedLink['kind'], string> = {
-  expand: 'Clic: mostrar todo (Ctrl+O)',
-  above: 'Clic: ver lo de arriba (Re Pág). Ctrl+Fin vuelve a la pregunta',
+  expand: tr('Clic: mostrar todo (Ctrl+O)', 'Click: show everything (Ctrl+O)'),
+  above: tr(
+    'Clic: ver lo de arriba (Re Pág). Ctrl+Fin vuelve a la pregunta',
+    'Click: see what is above (Page Up). Ctrl+End goes back to the question',
+  ),
 };
 
 /**

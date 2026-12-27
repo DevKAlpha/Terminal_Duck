@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { imageType } from '../stores/theme';
+import { tr } from '../i18n';
 
 /** Reads the bytes of a picture named in the terminal (see `imagePreview`). */
 type Load = (path: string) => Promise<ArrayBuffer>;
@@ -83,7 +84,7 @@ export function PastedPictures({ paths, note, load, onClose }: PastedPicturesPro
         </span>
         <button
           type="button"
-          aria-label="Cerrar la vista previa"
+          aria-label={tr('Cerrar la vista previa', 'Close the preview')}
           // Keeps the keyboard in the terminal.
           onMouseDown={(event) => event.preventDefault()}
           onClick={onClose}

@@ -11,6 +11,7 @@ use term_browser::agents::{
     without_server, ConfigError, FileAgent, Server,
 };
 use term_shell::Probe;
+use term_lang::{tr, trf};
 
 /// What happened with one agent.
 #[derive(Debug, Serialize)]
@@ -29,7 +30,7 @@ pub fn duckbord(on: bool, exe: &str) -> Result<Vec<AgentReport>, String> {
         exe,
         arg: "mcp",
     };
-    let what = "tus tableros de DuckBord";
+    let what = tr!("tus tableros de DuckBord", "your DuckBord boards");
     let home = dirs::home_dir().ok_or_else(|| "no home folder".to_owned())?;
     let mut reports: Vec<AgentReport> = [claude(on, server, what), codex(on, server, what)]
         .into_iter()
@@ -63,7 +64,7 @@ pub fn agent_browser_set(
     let exe = exe.to_string_lossy();
     let home = dirs::home_dir().ok_or_else(|| "no home folder".to_owned())?;
     let server = Server::browser(&exe);
-    let what = "el navegador";
+    let what = tr!("el navegador", "the browser");
     let mut reports: Vec<AgentReport> = claude(on, server, what).into_iter().collect();
     for agent in FileAgent::ALL {
         reports.extend(file_agent(agent, on, &home, server, what));
@@ -78,7 +79,11 @@ pub fn agent_browser_set(
     _on: bool,
     _tell_agents: bool,
 ) -> Result<Vec<AgentReport>, String> {
-    Err("El navegador para agentes funciona solo en Windows por ahora.".to_owned())
+    Err(tr!(
+        "El navegador para agentes funciona solo en Windows por ahora.",
+        "The browser for agents works only on Windows for now."
+    )
+    .to_owned())
 }
 
 /// Claude Code is told with its own command, which knows where it keeps
@@ -115,9 +120,15 @@ fn by_command(
         agent: name.to_owned(),
         done: result.is_ok(),
         note: match result {
-            Ok(()) if on => format!("Puede usar {what} desde su próxima sesión."),
-            Ok(()) => format!("Ya no puede usar {what}."),
-            Err(error) => format!("No se pudo cambiar: {error}"),
+            Ok(()) if on => trf!(
+                "Puede usar {what} desde su próxima sesión.",
+                "It can use {what} from its next session."
+            ),
+            Ok(()) => trf!("Ya no puede usar {what}.", "It can no longer use {what}."),
+            Err(error) => trf!(
+                "No se pudo cambiar: {error}",
+                "Could not change it: {error}"
+            ),
         },
     })
 }
@@ -142,7 +153,7 @@ fn run(program: &std::path::Path, args: &[String]) -> Result<(), String> {
     let said = said
         .lines()
         .find(|line| !line.trim().is_empty())
-        .unwrap_or("falló");
+        .unwrap_or(tr!("falló", "failed"));
     Err(said.trim().chars().take(200).collect())
 }
 
@@ -169,7 +180,15 @@ fn file_agent(
     let text = match std::fs::read_to_string(&path) {
         Ok(text) => text,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
-        Err(error) => return report(false, format!("No se pudo leer su configuración: {error}")),
+        Err(error) => {
+            return report(
+                false,
+                trf!(
+                    "No se pudo leer su configuración: {error}",
+                    "Could not read its settings: {error}"
+                ),
+            )
+        }
     };
     let changed = if on {
         with_server(agent, &text, server)
@@ -178,26 +197,43 @@ fn file_agent(
     };
     match changed {
         Ok(Some(new)) => match write_whole(&path, &new) {
-            Ok(()) if on => report(true, format!("Puede usar {what} desde su próxima sesión.")),
-            Ok(()) => report(true, format!("Ya no puede usar {what}.")),
+            Ok(()) if on => report(
+                true,
+                trf!(
+                    "Puede usar {what} desde su próxima sesión.",
+                    "It can use {what} from its next session."
+                ),
+            ),
+            Ok(()) => report(
+                true,
+                trf!("Ya no puede usar {what}.", "It can no longer use {what}."),
+            ),
             Err(error) => report(
                 false,
-                format!("No se pudo guardar su configuración: {error}"),
+                trf!(
+                    "No se pudo guardar su configuración: {error}",
+                    "Could not save its settings: {error}"
+                ),
             ),
         },
-        Ok(None) if on => report(true, format!("Ya podía usar {what}.")),
+        Ok(None) if on => report(
+            true,
+            trf!("Ya podía usar {what}.", "It could already use {what}."),
+        ),
         Ok(None) => None,
         Err(ConfigError::NotJson) => report(
             false,
-            format!(
+            trf!(
                 "Su configuración tiene comentarios o un error, y no se tocó: {}",
+                "Its settings have comments or an error, and were not touched: {}",
                 path.display()
             ),
         ),
         Err(ConfigError::Unexpected) => report(
             false,
-            format!(
+            trf!(
                 "Su configuración tiene otra forma, y no se tocó: {}",
+                "Its settings have another shape, and were not touched: {}",
                 path.display()
             ),
         ),

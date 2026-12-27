@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { AgentAsk } from './asks';
+import { tr } from '../i18n';
 
 /** One decision about a request, for the autopilot's log. */
 export interface AutopilotEntry {
@@ -25,6 +26,10 @@ export interface AutopilotEntry {
  * - `done`: an AI agent finished its work, and the user has not seen it
  *   yet (its «:D», see `done`). It hops and quacks among bits of light,
  *   instead of falling asleep; `since` is when the agent finished.
+ * - `failed`: a command that took a while, or the work of an AI agent,
+ *   ended in an error, and the user has not seen it yet (its «:(», see
+ *   `failed`). It sits low in the water under a storm cloud; `since` is
+ *   when it failed.
  * - `asleep`: nothing runs, and nothing was typed or shown for a while
  *   (see `SLEEP_AFTER_MS`). It sleeps; `since` is the last thing that
  *   happened.
@@ -33,6 +38,7 @@ export type Duck =
   | { kind: 'working'; since: number; by: 'command' | 'install' | 'agent' }
   | { kind: 'asking'; since: number }
   | { kind: 'done'; since: number }
+  | { kind: 'failed'; since: number }
   | { kind: 'asleep'; since: number };
 
 /** How many decisions each terminal's log keeps. */
@@ -51,6 +57,12 @@ interface AttentionState {
    * it yet: a «:D» instead of a number.
    */
   done: Record<number, number>;
+  /**
+   * Terminals whose command that took a while, or whose agent's work, ended
+   * in an error, by tab id, with when it failed, and the user has not seen
+   * it yet: a «:(» instead of a number.
+   */
+  failed: Record<number, number>;
   /** The duck of each terminal that has one, by tab id (see `Duck`). */
   ducks: Record<number, Duck>;
   /**
@@ -65,9 +77,11 @@ interface AttentionState {
   setWaiting: (tabId: number, ask: AgentAsk | null) => void;
   /** The agent of the terminal finished at `at`, or `null`: it works or asks again. */
   setDone: (tabId: number, at: number | null) => void;
+  /** The work of the terminal failed at `at`, or `null`: it works or asks again. */
+  setFailed: (tabId: number, at: number | null) => void;
   /**
    * The user is looking at the terminal: its request, or the news that its
-   * agent finished, stops counting. The agent may still wait; a new request
+   * agent finished or that its work failed, stops counting. The agent may still wait; a new request
    * counts again.
    */
   markSeen: (tabId: number) => void;
@@ -97,6 +111,7 @@ const without = <T>(map: Record<number, T>, key: number): Record<number, T> => {
 export const useAttention = create<AttentionState>((set) => ({
   waiting: {},
   done: {},
+  failed: {},
   ducks: {},
   agents: {},
   autopilot: {},
@@ -104,17 +119,26 @@ export const useAttention = create<AttentionState>((set) => ({
   setWaiting: (tabId, ask) =>
     set((state) => ({
       waiting: ask ? { ...state.waiting, [tabId]: ask } : without(state.waiting, tabId),
-      // An agent that asks has not finished.
+      // An agent that asks has not finished, nor failed.
       done: ask ? without(state.done, tabId) : state.done,
+      failed: ask ? without(state.failed, tabId) : state.failed,
     })),
+  // Work that finished did not fail, and the other way round: the last word counts.
   setDone: (tabId, at) =>
     set((state) => ({
       done: at === null ? without(state.done, tabId) : { ...state.done, [tabId]: at },
+      failed: at === null ? state.failed : without(state.failed, tabId),
+    })),
+  setFailed: (tabId, at) =>
+    set((state) => ({
+      failed: at === null ? without(state.failed, tabId) : { ...state.failed, [tabId]: at },
+      done: at === null ? state.done : without(state.done, tabId),
     })),
   markSeen: (tabId) =>
     set((state) => ({
       waiting: without(state.waiting, tabId),
       done: without(state.done, tabId),
+      failed: without(state.failed, tabId),
     })),
   setDuck: (tabId, duck) =>
     set((state) => ({
@@ -146,6 +170,7 @@ export const useAttention = create<AttentionState>((set) => ({
     set((state) => ({
       waiting: without(state.waiting, tabId),
       done: without(state.done, tabId),
+      failed: without(state.failed, tabId),
       ducks: without(state.ducks, tabId),
       agents: without(state.agents, tabId),
       autopilot: without(state.autopilot, tabId),
@@ -155,9 +180,9 @@ export const useAttention = create<AttentionState>((set) => ({
 
 /**
  * One duck for all of `tabIds`, for a folded group: an agent that asks
- * comes first, then the work, from when the first began, then an agent
- * that finished. It sleeps only when none of them asks, works or finished,
- * from the last thing that happened. `null` when none has a duck.
+ * comes first, then the work, from when the first began, then work that
+ * failed, then an agent that finished. It sleeps only when none of them
+ * asks, works, failed or finished, from the last thing that happened. `null` when none has a duck.
  */
 export function groupDuck(ducks: Record<number, Duck>, tabIds: number[]): Duck | null {
   const own = tabIds.flatMap((id) => (ducks[id] ? [ducks[id]] : []));
@@ -171,6 +196,7 @@ export function groupDuck(ducks: Record<number, Duck>, tabIds: number[]): Duck |
   return (
     pick('asking', (a, b) => a < b) ??
     pick('working', (a, b) => a < b) ??
+    pick('failed', (a, b) => a < b) ??
     pick('done', (a, b) => a < b) ??
     pick('asleep', (a, b) => a > b)
   );
@@ -190,12 +216,23 @@ export function countWaiting(waiting: Record<number, unknown>, tabIds: number[])
 
 /** The number to show to the user, in words: «2 agentes esperan tu respuesta». */
 export function waitingLabel(count: number): string {
-  return count === 1 ? '1 agente espera tu respuesta' : `${count} agentes esperan tu respuesta`;
+  return count === 1
+    ? tr('1 agente espera tu respuesta', '1 agent waits for your answer')
+    : tr(`${count} agentes esperan tu respuesta`, `${count} agents wait for your answer`);
 }
 
 /** What the «:D» means, in words: «2 agentes terminaron». */
 export function doneLabel(count: number): string {
-  return count === 1 ? 'Un agente terminó: te toca escribir' : `${count} agentes terminaron`;
+  return count === 1
+    ? tr('Un agente terminó: te toca escribir', 'An agent finished: your turn to write')
+    : tr(`${count} agentes terminaron`, `${count} agents finished`);
+}
+
+/** What the «:(» means, in words: «2 terminales acabaron en un error». */
+export function failedLabel(count: number): string {
+  return count === 1
+    ? tr('Acabó en un error: míralo', 'It ended in an error: have a look')
+    : tr(`${count} terminales acabaron en un error`, `${count} terminals ended in an error`);
 }
 
 /**
