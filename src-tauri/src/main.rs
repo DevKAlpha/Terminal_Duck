@@ -24,6 +24,7 @@ mod lang;
 mod relay;
 mod session;
 mod state;
+mod team;
 mod updates;
 
 use tauri::RunEvent;
@@ -49,6 +50,13 @@ fn main() {
     {
         std::process::exit(relay::run());
     }
+    // The same, for the other terminals.
+    if std::env::args_os()
+        .nth(1)
+        .is_some_and(|arg| arg == term_team::RELAY_ARG)
+    {
+        std::process::exit(relay::run_team());
+    }
 
     // An installed build never takes them from its environment. This runs
     // before any other thread exists and before the web view is created.
@@ -73,6 +81,7 @@ fn main() {
         .manage(browser::Browser::default())
         .manage(code::CodeWatch::default())
         .manage(extensions::Extensions::default())
+        .manage(team::Team::default())
         .setup(|app| {
             use tauri::Manager;
             #[cfg(windows)]
@@ -141,6 +150,7 @@ fn main() {
             browser::browser_place,
             browser::browser_stop_agent,
             agent_setup::agent_browser_set,
+            team::team_answer,
             code::code_watch,
             code::code_unwatch,
             code::code_read,

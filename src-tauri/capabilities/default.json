@@ -74,6 +74,7 @@
     "allow-browser-place",
     "allow-browser-stop-agent",
     "allow-agent-browser-set",
+    "allow-team-answer",
     "allow-code-watch",
     "allow-code-unwatch",
     "allow-code-read",

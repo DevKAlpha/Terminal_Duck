@@ -4739,6 +4739,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "term-team"
+version = "0.3.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "term-tools"
 version = "0.3.0"
 dependencies = [
@@ -4776,6 +4784,7 @@ dependencies = [
  "term-paste",
  "term-pty",
  "term-shell",
+ "term-team",
  "term-tools",
  "webview2-com",
  "windows",
