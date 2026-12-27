@@ -1142,6 +1142,9 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
         window.setTimeout(() => {
           if (!disposed) send('\r');
         }, 100);
+        // The next one waits as if the user had typed: by then the agent
+        // shows it is at work, and the message is not followed by another.
+        typedAt = Date.now();
         return true;
       },
     });
