@@ -204,6 +204,9 @@ pub struct Notifications {
     /// The same squeak, notification and marks when an agent finishes its
     /// work and waits for the next message, with a «:D» instead of a number.
     pub done: bool,
+    /// The same when a command that took a while, or the work of an agent,
+    /// ends in an error: a duck under a storm cloud, and «:(».
+    pub failed: bool,
 }
 
 impl Default for Notifications {
@@ -214,6 +217,7 @@ impl Default for Notifications {
             badge: true,
             system: true,
             done: true,
+            failed: true,
         }
     }
 }
@@ -733,6 +737,10 @@ classic_view = false
         let config = Config::parse("[notifications]\ndone = false\n").unwrap();
         assert!(!config.notifications.done);
         assert!(config.notifications.sound);
+        assert!(config.notifications.failed);
+        let config = Config::parse("[notifications]\nfailed = false\n").unwrap();
+        assert!(!config.notifications.failed);
+        assert!(config.notifications.done);
     }
 
     #[test]
