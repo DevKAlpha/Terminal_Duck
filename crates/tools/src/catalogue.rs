@@ -18,10 +18,10 @@ pub enum Group {
 #[derive(Debug, Clone, Copy)]
 pub enum AgentNeed {
     No,
-    /// On every system, for this reason.
-    Everywhere(&'static str),
-    /// On Windows only, for this reason.
-    OnWindows(&'static str),
+    /// On every system, for this reason (in Spanish and in English).
+    Everywhere([&'static str; 2]),
+    /// On Windows only, for this reason (in Spanish and in English).
+    OnWindows([&'static str; 2]),
 }
 
 /// Stands for "WSL has a Linux distribution" in [`Tool::programs`]: on
@@ -33,8 +33,8 @@ pub struct Tool {
     pub name: &'static str,
     /// The commands the user gains, shown next to the name.
     pub provides: &'static str,
-    /// What it is for, in a few words.
-    pub about: &'static str,
+    /// What it is for, in a few words, in Spanish and in English.
+    pub about: [&'static str; 2],
     pub group: Group,
     /// Executables whose presence on PATH means the tool is installed: any one.
     pub programs: &'static [&'static str],
@@ -61,7 +61,10 @@ pub const TOOLS: &[Tool] = &[
         id: "git",
         name: "Git",
         provides: "git",
-        about: "guarda la historia de tus proyectos",
+        about: [
+            "guarda la historia de tus proyectos",
+            "keeps the history of your projects",
+        ],
         group: Group::Basic,
         programs: &["git"],
         commands: &["git"],
@@ -74,14 +77,20 @@ pub const TOOLS: &[Tool] = &[
             ("brew", "brew install git"),
         ],
         markers: &[".git"],
-        agents: AgentNeed::OnWindows("Claude Code lo necesita en Windows"),
+        agents: AgentNeed::OnWindows([
+            "Claude Code lo necesita en Windows",
+            "Claude Code needs it on Windows",
+        ]),
         windows_only: false,
     },
     Tool {
         id: "node",
         name: "Node.js",
         provides: "node, npm, npx",
-        about: "ejecuta JavaScript y trae npm",
+        about: [
+            "ejecuta JavaScript y trae npm",
+            "runs JavaScript and brings npm",
+        ],
         group: Group::Basic,
         programs: &["node"],
         commands: &["node", "npm", "npx"],
@@ -94,14 +103,17 @@ pub const TOOLS: &[Tool] = &[
             ("brew", "brew install node"),
         ],
         markers: &["package.json"],
-        agents: AgentNeed::Everywhere("los agentes de IA se instalan con npm"),
+        agents: AgentNeed::Everywhere([
+            "los agentes de IA se instalan con npm",
+            "the AI agents install with npm",
+        ]),
         windows_only: false,
     },
     Tool {
         id: "python",
         name: "Python",
         provides: "python, pip",
-        about: "ejecuta Python y trae pip",
+        about: ["ejecuta Python y trae pip", "runs Python and brings pip"],
         group: Group::Basic,
         programs: &["python", "python3", "py"],
         commands: &["python", "python3", "pip", "pip3", "py"],
@@ -124,7 +136,10 @@ pub const TOOLS: &[Tool] = &[
         id: "docker",
         name: "Docker",
         provides: "docker, docker compose",
-        about: "ejecuta programas en contenedores",
+        about: [
+            "ejecuta programas en contenedores",
+            "runs programs in containers",
+        ],
         group: Group::Basic,
         programs: &["docker"],
         commands: &["docker"],
@@ -153,7 +168,10 @@ pub const TOOLS: &[Tool] = &[
         id: "gh",
         name: "GitHub CLI",
         provides: "gh",
-        about: "pull requests, issues y releases de GitHub desde la terminal",
+        about: [
+            "pull requests, issues y releases de GitHub desde la terminal",
+            "GitHub pull requests, issues and releases from the terminal",
+        ],
         group: Group::Basic,
         programs: &["gh"],
         commands: &["gh"],
@@ -173,7 +191,10 @@ pub const TOOLS: &[Tool] = &[
         id: "rust",
         name: "Rust",
         provides: "cargo, rustc",
-        about: "compila y gestiona proyectos de Rust",
+        about: [
+            "compila y gestiona proyectos de Rust",
+            "builds and manages Rust projects",
+        ],
         group: Group::Language,
         programs: &["cargo"],
         commands: &["cargo", "rustc", "rustup"],
@@ -193,7 +214,10 @@ pub const TOOLS: &[Tool] = &[
         id: "go",
         name: "Go",
         provides: "go",
-        about: "compila y gestiona proyectos de Go",
+        about: [
+            "compila y gestiona proyectos de Go",
+            "builds and manages Go projects",
+        ],
         group: Group::Language,
         programs: &["go"],
         commands: &["go"],
@@ -213,7 +237,7 @@ pub const TOOLS: &[Tool] = &[
         id: "java",
         name: "Java (JDK)",
         provides: "java, javac",
-        about: "compila y ejecuta Java",
+        about: ["compila y ejecuta Java", "builds and runs Java"],
         group: Group::Language,
         programs: &["javac"],
         commands: &["java", "javac"],
@@ -236,7 +260,10 @@ pub const TOOLS: &[Tool] = &[
         id: "dotnet",
         name: ".NET SDK",
         provides: "dotnet",
-        about: "compila y ejecuta C#, F# y Visual Basic",
+        about: [
+            "compila y ejecuta C#, F# y Visual Basic",
+            "builds and runs C#, F# and Visual Basic",
+        ],
         group: Group::Language,
         programs: &["dotnet"],
         commands: &["dotnet"],
@@ -265,7 +292,10 @@ pub const TOOLS: &[Tool] = &[
         id: "pwsh",
         name: "PowerShell 7",
         provides: "pwsh",
-        about: "la PowerShell actual, más rápida que la de Windows",
+        about: [
+            "la PowerShell actual, más rápida que la de Windows",
+            "the current PowerShell, faster than the one in Windows",
+        ],
         group: Group::Utility,
         programs: &["pwsh"],
         commands: &["pwsh"],
@@ -279,7 +309,10 @@ pub const TOOLS: &[Tool] = &[
         id: "wsl",
         name: "WSL",
         provides: "wsl",
-        about: "un Linux dentro de Windows, como una terminal más",
+        about: [
+            "un Linux dentro de Windows, como una terminal más",
+            "a Linux inside Windows, as one more terminal",
+        ],
         group: Group::Utility,
         programs: &[WSL_DISTRO],
         commands: &[],
@@ -293,7 +326,10 @@ pub const TOOLS: &[Tool] = &[
         id: "ripgrep",
         name: "ripgrep",
         provides: "rg",
-        about: "busca texto en los archivos de una carpeta, muy rápido",
+        about: [
+            "busca texto en los archivos de una carpeta, muy rápido",
+            "searches text in the files of a folder, very fast",
+        ],
         group: Group::Utility,
         programs: &["rg"],
         commands: &["rg"],
@@ -316,7 +352,10 @@ pub const TOOLS: &[Tool] = &[
         id: "fzf",
         name: "fzf",
         provides: "fzf",
-        about: "elige archivos o comandos anteriores escribiendo parte del nombre",
+        about: [
+            "elige archivos o comandos anteriores escribiendo parte del nombre",
+            "picks files or earlier commands by typing part of the name",
+        ],
         group: Group::Utility,
         programs: &["fzf"],
         commands: &["fzf"],
@@ -336,7 +375,7 @@ pub const TOOLS: &[Tool] = &[
         id: "jq",
         name: "jq",
         provides: "jq",
-        about: "lee y transforma JSON",
+        about: ["lee y transforma JSON", "reads and transforms JSON"],
         group: Group::Utility,
         programs: &["jq"],
         commands: &["jq"],
