@@ -57,7 +57,13 @@ export const HELP_TOPICS_EN: HelpTopic[] = [
         text: 'The first time, the terminal asks which shell to open by default. «Default shell», in the sidebar, changes it any time.',
       },
       {
+        text: 'A project can have as many sets as you want. The new set button, in the row of the project, makes one at once with a terminal and lets you type its name. Rename any set with a double click or F2 on its row.',
+      },
+      {
         text: 'To create a set, choose several terminals of a project with Ctrl+click (one more) or Shift+click (all the ones in between), in the sidebar or in the tabs, and press «Create set». Its terminals start in the folder of the project.',
+      },
+      {
+        text: 'A new set turns «Agents» on if it was off: its agents have the browser and the other terminals from their next session, and a notice says which agent got them. agent_tools = false, in [sets] of the settings file, prevents it.',
       },
       {
         text: 'The button of each terminal in the sidebar moves it to another set of its project, or takes it out of its own, without restarting it.',
@@ -284,7 +290,7 @@ export const HELP_TOPICS_EN: HelpTopic[] = [
         text: 'The + opens a browser tab. Type an address or what you want to search (DuckDuckGo).',
       },
       {
-        text: 'With «Agents» on, Claude Code, Gemini CLI, OpenCode and GitHub Copilot CLI get the browser as a tool (MCP) from their next session. When an agent opens a page, the panel shows it and you see its pointer, with its colour and its name.',
+        text: 'With «Agents» on, Claude Code, Gemini CLI, OpenCode and GitHub Copilot CLI get the browser as a tool (MCP) from their next session, and all five agents, Codex included, the other terminals (see «Terminals that work together»). When an agent opens a page, the panel shows it and you see its pointer, with its colour and its name.',
       },
       {
         text: '«Stop» takes the tab away from the agent: whatever it tries in the browser afterwards is rejected. «Let it go on» gives it back.',
@@ -335,6 +341,41 @@ export const HELP_TOPICS_EN: HelpTopic[] = [
       },
       {
         text: 'The changes of an agent are undone with «duckbord undo» and the name of the board, or by asking it.',
+      },
+    ],
+  },
+  {
+    id: 'team',
+    title: 'Terminals that work together',
+    summary:
+      'The AI agents of your terminals can see each other, read each other, talk and open another terminal to share the work, whatever their set or their agent.',
+    items: [
+      {
+        text: 'With «Agents» on (in the side panel), Claude Code, Codex, Gemini CLI, OpenCode and GitHub Copilot CLI get the tools of Terminal_Duck (MCP) from their next session.',
+      },
+      {
+        text: 'terminals_list shows every terminal: its name, project, set, folder, agent and whether it works, asks or is free.',
+      },
+      {
+        text: 'terminal_send sends a message to the agent of another terminal. It is typed in its box when it is free: not while it works, nor while it asks you something, nor while you type in it. Until then it waits in its queue. Its answer comes back the same way.',
+      },
+      {
+        text: 'terminal_read reads what another terminal shows, for example the log of a server or the result of its tests.',
+      },
+      {
+        text: 'terminal_open opens a new terminal in the same set, with an installed agent and a task, which it gets as soon as it is ready.',
+      },
+      {
+        text: 'Each message comes with a duck carrying a letter, which flies from one tab to the other, or from one card of the sidebar to the other. While they work together, their tabs show two ducks in the colour of the partner and a line joins their cards.',
+      },
+      {
+        text: 'Press the two ducks of a tab to stop the messages between those two terminals; another press lets them through. What was waiting between them is dropped.',
+      },
+      {
+        text: 'Only an agent running in a terminal of this app can use them. Nothing is ever typed into a shell without an agent. The text goes without control characters, 4000 at most, and a terminal sends 20 messages a minute at most, to stop two agents that answer each other without end.',
+      },
+      {
+        text: 'With less movement asked by the system, the duck does not fly: the marks stay. It works only on Windows for now, like the browser for agents.',
       },
     ],
   },

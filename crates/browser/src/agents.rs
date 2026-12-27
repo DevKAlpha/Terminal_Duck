@@ -1,5 +1,6 @@
 //! Telling each AI agent about a server of this app (the browser, or the
-//! boards of DuckBord), and taking it back.
+//! boards of DuckBord, or the tools to work with the other terminals), and
+//! taking it back.
 //!
 //! An agent learns about an MCP server from its own configuration. Claude
 //! Code has a command for that (`claude mcp add`); Gemini CLI, OpenCode and

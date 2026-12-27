@@ -129,6 +129,8 @@ interface TabsState {
   split: Split | null;
   /** The tab whose name is being edited in the tab bar, or `null`. Not saved. */
   renaming: number | null;
+  /** A set just made, whose name the sidebar puts up for editing, or `null`. Not saved. */
+  renamingSet: string | null;
   /**
    * Terminals the user picked with Ctrl+click or Shift+click, all of one
    * project (or all outside projects), to group them in a set. Not saved.
@@ -139,6 +141,12 @@ interface TabsState {
 
   /** Opens a terminal for `shell` in the active group and shows it. */
   open: (shell: ShellProfile, options?: TabOptions) => void;
+  /**
+   * Opens a terminal for `shell` in the group `groupId` (a project or a
+   * set), started but not shown: the user stays where they are. Its id, or
+   * `null` when there is no such group.
+   */
+  openBeside: (groupId: string | null, shell: ShellProfile, options?: TabOptions) => number | null;
   /** Closes a terminal. If it was on screen, its neighbour takes its place. */
   close: (id: number) => void;
   /** Shows a terminal, switching to its group if needed. The picked terminals are let go. */
@@ -189,6 +197,14 @@ interface TabsState {
    * changes nothing, when fewer than two of one project are picked.
    */
   addSet: (name: string) => string | null;
+  /**
+   * Makes a set `name` in the project `projectId` with one new terminal
+   * of `shell`, shows it and puts its name up for editing. Its id, or
+   * `null` when there is no such project.
+   */
+  addEmptySet: (projectId: string, name: string, shell: ShellProfile) => string | null;
+  /** The sidebar took the set to rename (see `renamingSet`). */
+  clearRenamingSet: () => void;
   renameSet: (id: string, name: string) => void;
   /** Removes a set. Its terminals go back to its project, still running. */
   removeSet: (id: string) => void;
@@ -358,6 +374,7 @@ export const useTabs = create<TabsState>((set) => ({
   lastActive: {},
   split: null,
   renaming: null,
+  renamingSet: null,
   picked: [],
   pickAnchor: null,
 
@@ -382,6 +399,26 @@ export const useTabs = create<TabsState>((set) => ({
         split: splitAfter(state.split, state.activeId, tab.id),
       };
     }),
+
+  openBeside: (groupId, shell, options) => {
+    const state = useTabs.getState();
+    const inSet = state.sets.find((candidate) => candidate.id === groupId);
+    if (groupId !== null && !inSet && !state.projects.some((item) => item.id === groupId)) {
+      return null;
+    }
+    const tab: Tab = {
+      id: nextId++,
+      title: shell.name,
+      named: false,
+      shellId: shell.id,
+      projectId: inSet ? inSet.projectId : groupId,
+      ...(inSet ? { setId: inSet.id } : {}),
+      started: true,
+      ...options,
+    };
+    set({ tabs: [...state.tabs, tab] });
+    return tab.id;
+  },
 
   close: (id) =>
     set((state) => {
@@ -603,6 +640,34 @@ export const useTabs = create<TabsState>((set) => ({
     });
     return id;
   },
+
+  addEmptySet: (projectId, name, shell) => {
+    const state = useTabs.getState();
+    if (!state.projects.some((item) => item.id === projectId)) return null;
+    const id = crypto.randomUUID();
+    const tab: Tab = {
+      id: nextId++,
+      title: shell.name,
+      named: false,
+      shellId: shell.id,
+      projectId,
+      setId: id,
+      started: true,
+    };
+    set({
+      sets: [...state.sets, { id, name, projectId }],
+      tabs: [...state.tabs, tab],
+      activeProjectId: id,
+      activeId: tab.id,
+      lastActive: { ...state.lastActive, [id]: tab.id },
+      split: null,
+      picked: [],
+      renamingSet: id,
+    });
+    return id;
+  },
+
+  clearRenamingSet: () => set({ renamingSet: null }),
 
   renameSet: (id, name) =>
     set((state) => ({

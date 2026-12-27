@@ -1,8 +1,10 @@
-//! Giving the installed agents the servers of this app: the browser, with
-//! the pipe they reach it through, and the boards of DuckBord.
+//! Giving the installed agents the servers of this app: the browser and the
+//! other terminals, with the pipe they reach them through, and the boards of
+//! DuckBord.
 //!
-//! Agents are told only when the user flips the switch, never at start, so
-//! their files change only when the user asks.
+//! Agents are told only when the user asks (the switch, or a new set), never
+//! at start, so their files change only then.
+#![cfg_attr(not(windows), allow(dead_code, unused_imports))]
 
 use serde::Serialize;
 use tauri::AppHandle;
@@ -42,9 +44,10 @@ pub fn duckbord(on: bool, exe: &str) -> Result<Vec<AgentReport>, String> {
     Ok(reports)
 }
 
-/// Turns the browser for agents on or off. With `tell_agents`, every
-/// installed agent (but Codex, which has a browser of its own) gets the
-/// browser among its MCP servers, or loses it.
+/// Turns the browser and the other terminals for agents on or off. With
+/// `tell_agents`, every installed agent gets the terminals among its MCP
+/// servers, and the browser too (but Codex, which has a browser of its
+/// own); or loses them.
 #[cfg(windows)]
 #[tauri::command(async)]
 pub fn agent_browser_set(
@@ -63,11 +66,29 @@ pub fn agent_browser_set(
     let exe = std::env::current_exe().map_err(|error| error.to_string())?;
     let exe = exe.to_string_lossy();
     let home = dirs::home_dir().ok_or_else(|| "no home folder".to_owned())?;
-    let server = Server::browser(&exe);
-    let what = tr!("el navegador", "the browser");
-    let mut reports: Vec<AgentReport> = claude(on, server, what).into_iter().collect();
+    let browser = Server::browser(&exe);
+    let team = Server {
+        name: term_team::SERVER_NAME,
+        exe: &exe,
+        arg: term_team::RELAY_ARG,
+    };
+    let both = tr!(
+        "el navegador y las demás terminales",
+        "the browser and the other terminals"
+    );
+    let terminals = tr!("las demás terminales", "the other terminals");
+    let mut reports = Vec::new();
+    // One line per agent: what the second server says is what counts.
+    match claude(on, browser, both) {
+        Some(failed) if !failed.done => reports.push(failed),
+        _ => reports.extend(claude(on, team, both)),
+    }
+    reports.extend(codex(on, team, terminals));
     for agent in FileAgent::ALL {
-        reports.extend(file_agent(agent, on, &home, server, what));
+        match file_agent(agent, on, &home, browser, both) {
+            Some(failed) if !failed.done => reports.push(failed),
+            _ => reports.extend(file_agent(agent, on, &home, team, both)),
+        }
     }
     Ok(reports)
 }

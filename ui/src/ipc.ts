@@ -10,6 +10,7 @@ import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import type { Lang } from './i18n';
+import type { TeamAsk } from './stores/team';
 import { callNote, type DiagEvent } from './ipcWatch';
 import { tr } from './i18n';
 
@@ -112,6 +113,8 @@ export interface Config {
   /** The folder each terminal works in, after the name of its tab. */
   /** `title`: the name of the tabs not named by the user, with gaps (see stores/tabNames). */
   tabs: { show_folder: boolean; title: string };
+  /** A new set turns on the tools of the agents (see `useSidePanel.readyForSet`). */
+  sets?: { agent_tools: boolean };
   /**
    * Claude Code in its classic view, which leaves the conversation in the
    * history of the terminal (read when a terminal starts, on the other side).
@@ -689,6 +692,14 @@ export interface AgentReport {
  */
 export const agentBrowserSet = (on: boolean, tellAgents: boolean) =>
   invoke<AgentReport[]>('agent_browser_set', { on, tellAgents });
+
+/** What the agent of a terminal asks about the others (see stores/team). */
+export const onTeamAsk = (handler: (ask: TeamAsk) => void): Promise<UnlistenFn> =>
+  listen<TeamAsk>('team-ask', (event) => handler(event.payload));
+
+/** The window's answer to the request `ask`: a value, or why it cannot be done. */
+export const teamAnswer = (ask: number, ok: boolean, value: unknown) =>
+  invoke<void>('team_answer', { ask, ok, value });
 
 /** A file that changed in the folder of the terminal in front. */
 export interface CodeChange {

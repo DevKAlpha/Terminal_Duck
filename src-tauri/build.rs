@@ -56,6 +56,7 @@ const COMMANDS: &[&str] = &[
     "browser_place",
     "browser_stop_agent",
     "agent_browser_set",
+    "team_answer",
     "code_watch",
     "code_unwatch",
     "code_read",

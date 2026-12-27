@@ -138,6 +138,19 @@ export const RELEASES_EN: Release[] = [
           },
           {
             kind: 'added',
+            title: 'A new set in one click, with the name you want',
+            text: 'A project can have as many sets as you want. The new set button, in the row of the project, makes one at once with a terminal and lets you type its name. A double click or F2 on the row of a set renames it.',
+            topic: 'projects',
+          },
+          {
+            kind: 'added',
+            title: 'A new set, ready for its agents',
+            text: 'When you make a set, «Agents» turns on if it was off: its agents have the browser and the other terminals from their next session, and a notice says which agent got them. agent_tools = false, in [sets], prevents it.',
+            config: 'agent_tools = false',
+            topic: 'projects',
+          },
+          {
+            kind: 'added',
             title: 'Each terminal starts right in its folder',
             text: 'Those of General, in the default folder, which you choose in the sidebar («Default folder») or with start_folder. Those of a project, in its folder or in another one you choose for it with the folder button of its row. A terminal of a project never starts in your user folder: if the folder of the project no longer exists, it says so.',
             config: "start_folder = 'C:\\projects'",
@@ -266,6 +279,12 @@ export const RELEASES_EN: Release[] = [
             title: 'The browser, as a tool of your agents',
             text: 'With the «Agents» switch of the panel, the terminal adds the browser as an MCP server (terminal-duck-browser) to Claude Code, Gemini CLI, OpenCode and GitHub Copilot CLI, if they are installed. When an agent opens a page, you see its tab with its colour, what it does and its pointer moving to each click. «Stop» takes the tab away from it. When it is turned off, it is taken out of each agent.',
             topic: 'panel',
+          },
+          {
+            kind: 'added',
+            title: 'Terminals that work together',
+            text: 'With «Agents» on, all five agents, Codex included, get the terminal-duck MCP server: they see the other terminals (terminals_list), read what they show (terminal_read), send messages to their agents (terminal_send) and open another terminal with a task (terminal_open), whatever their set or their agent. A message is typed in the box of the other agent when it is free and nobody types in it. A duck with a letter flies from one tab to the other, and while they work together, their tabs show it; pressing that mark stops their messages.',
+            topic: 'team',
           },
           {
             kind: 'added',

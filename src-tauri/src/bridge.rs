@@ -8,6 +8,10 @@
 //! finds the pipe of the app it runs under. On this side, the process that
 //! connects is traced up to the shell of a terminal: that is the agent's
 //! terminal. A process that is in none of them is refused.
+//!
+//! Two kinds of link use it: the browser's, and the one about the other
+//! terminals (`terminal-duck --team-mcp`, see `team.rs`), which says so
+//! in its first line.
 
 use std::collections::HashMap;
 use std::ffi::c_void;
@@ -252,27 +256,80 @@ fn talk(app: AppHandle, pipe: File, conversation: u64) {
     };
     let mut reader = BufReader::new(reader);
     let mut writer = pipe;
+    let Some(first) = read_line(&mut reader) else {
+        return;
+    };
+    if first == term_team::HELLO {
+        // Said back, so the link knows this app speaks about the terminals:
+        // an older one would answer with an error.
+        if send(
+            &mut writer,
+            Some(Value::String(term_team::HELLO.to_owned())),
+        ) {
+            team_talk(app, reader, writer, session);
+        }
+        return;
+    }
     let mut talk = Conversation::default();
     let mut hands = Hands::new(app.clone(), conversation, session);
     let mut refuse =
         relay::Refuse("Only agents started in a terminal of Terminal_Duck can use its browser.");
-    while let Some(line) = read_line(&mut reader) {
-        let answer = match serde_json::from_str::<Value>(&line) {
-            _ if line.trim().is_empty() => None,
+    let mut line = Some(first);
+    while let Some(text) = line {
+        let answer = match serde_json::from_str::<Value>(&text) {
+            _ if text.trim().is_empty() => None,
             Ok(message) if session.is_some() => talk.answer(&message, &mut hands),
             Ok(message) => talk.answer(&message, &mut refuse),
             Err(_) => Some(mcp::parse_error()),
         };
-        let mut out = answer.map(|answer| answer.to_string()).unwrap_or_default();
-        out.push('\n');
-        if writer
-            .write_all(out.as_bytes())
-            .and_then(|()| writer.flush())
-            .is_err()
-        {
+        if !send(&mut writer, answer) {
+            break;
+        }
+        line = read_line(&mut reader);
+    }
+}
+
+/// The conversation of an agent about the other terminals.
+fn team_talk(app: AppHandle, mut reader: BufReader<File>, mut writer: File, session: Option<u32>) {
+    let mut talk = term_team::Conversation::default();
+    let mut hands = session.map(|session| crate::team::Hands::new(app, session));
+    let mut refuse = TeamRefuse;
+    while let Some(line) = read_line(&mut reader) {
+        let answer = match serde_json::from_str::<Value>(&line) {
+            _ if line.trim().is_empty() => None,
+            Ok(message) => match hands.as_mut() {
+                Some(hands) => talk.answer(&message, hands),
+                None => talk.answer(&message, &mut refuse),
+            },
+            Err(_) => Some(term_team::parse_error()),
+        };
+        if !send(&mut writer, answer) {
             break;
         }
     }
+}
+
+/// The terminals for a process that is in none of them.
+struct TeamRefuse;
+
+impl term_team::Team for TeamRefuse {
+    fn act(&mut self, _: term_team::Action) -> term_team::Reply {
+        term_team::Reply::Failed(
+            "Only agents started in a terminal of Terminal_Duck can work with its other terminals."
+                .to_owned(),
+        )
+    }
+}
+
+/// Writes `answer` as one line, an empty one when there is none. `false`
+/// when the other side is gone.
+fn send(writer: &mut File, answer: Option<Value>) -> bool {
+    let mut out = answer.map(|answer| answer.to_string()).unwrap_or_default();
+    out.push('\n');
+    writer
+        .write_all(out.as_bytes())
+        .and_then(|()| writer.flush())
+        .is_ok()
 }
 
 /// The next line, without its end. `None` when the other side hung up or

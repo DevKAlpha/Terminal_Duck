@@ -52,6 +52,12 @@ interface SidebarProps {
   onRemoveProject: (id: string) => void;
   onRenameSet: (id: string, name: string) => void;
   onRemoveSet: (id: string) => void;
+  /** Makes a new set in a project, with one terminal, straight away. */
+  onAddSet: (projectId: string) => void;
+  /** A set just made, whose name goes up for editing, or `null`. */
+  renamingSet: string | null;
+  /** The sidebar took `renamingSet`. */
+  onRenamingSetTaken: () => void;
   /** Puts a terminal in a set of its project, or back with the rest of its project with `null`. */
   onMoveToSet: (tabId: number, setId: string | null) => void;
   /** Folder the terminals of General start in; `null` is the home folder. */
@@ -218,6 +224,13 @@ export function Sidebar(props: SidebarProps) {
   const keysOf = useShortcutKeys();
   const { projects, sets, tabs, activeProjectId, activeId } = props;
   const [editing, setEditing] = useState<Editing>(null);
+  // A set made with «+ Set» has its name up for editing, as with F2: the
+  // store keeps it until the sidebar takes it, while it renders.
+  const { renamingSet, onRenamingSetTaken } = props;
+  if (renamingSet !== null && editing !== `set:${renamingSet}`) setEditing(`set:${renamingSet}`);
+  useEffect(() => {
+    if (renamingSet !== null) onRenamingSetTaken();
+  }, [renamingSet, onRenamingSetTaken]);
   const [removing, setRemoving] = useState<string | null>(null);
   // Groups whose terminals are folded away. `general` is the group without project.
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
@@ -558,6 +571,20 @@ export function Sidebar(props: SidebarProps) {
           </button>
         )}
         {group.kind === 'project' && startMenu(group.project)}
+        {group.kind === 'project' && (
+          <button
+            type="button"
+            aria-label={tr(`Nuevo conjunto en ${name}`, `New set in ${name}`)}
+            title={tr(
+              'Nuevo conjunto: un grupo de terminales de este proyecto, con su nombre',
+              'New set: a group of terminals of this project, with its own name',
+            )}
+            onClick={() => props.onAddSet(group.project.id)}
+            className={`${smallButton} ${onHover}`}
+          >
+            <SidebarIcon name="newSet" size={0.9} />
+          </button>
+        )}
         <NewTabMenu
           menu={props.menu}
           onPick={(item) => props.onPickIn(id, item)}

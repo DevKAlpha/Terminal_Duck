@@ -163,6 +163,13 @@ show_folder = true
 # before.
 title = "{task}"
 
+[sets]
+# A new set turns on the tools of the agents if they were off: the browser
+# and the other terminals (and, with DuckBord, its boards), so its agents
+# start to work with them. Agents have them from their next session.
+# false = a set turns nothing on.
+agent_tools = true
+
 [claude_code]
 # Claude Code opens its classic view: the conversation stays in the history
 # of the terminal and the scroll bar goes through it. false = Claude Code

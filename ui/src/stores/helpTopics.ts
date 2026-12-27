@@ -82,7 +82,13 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'La primera vez, la terminal pregunta qué shell abrir por defecto. «Shell por defecto», en la barra lateral, lo cambia cuando quieras.',
       },
       {
+        text: 'Un proyecto puede tener tantos conjuntos como quieras. El botón de conjunto nuevo, en la fila del proyecto, crea uno al momento con una terminal y te deja escribir su nombre. Cambia el nombre de cualquier conjunto con doble clic o F2 en su fila.',
+      },
+      {
         text: 'Para crear un conjunto, elige varias terminales de un proyecto con Ctrl+clic (una más) o Mayús+clic (todas las de en medio), en la barra lateral o en las pestañas, y pulsa «Crear conjunto». Sus terminales arrancan en la carpeta del proyecto.',
+      },
+      {
+        text: 'Un conjunto nuevo enciende «Agentes» si estaba apagado: sus agentes tienen el navegador y las demás terminales desde su próxima sesión, y un aviso dice qué agente lo recibió. agent_tools = false, en [sets] del archivo de configuración, lo evita.',
       },
       {
         text: 'El botón de cada terminal en la barra lateral la lleva a otro conjunto de su proyecto, o la saca del suyo, sin reiniciarla.',
@@ -312,7 +318,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'El + abre una pestaña del navegador. Escribe una dirección o lo que quieras buscar (DuckDuckGo).',
       },
       {
-        text: 'Con «Agentes» encendido, Claude Code, Gemini CLI, OpenCode y GitHub Copilot CLI reciben el navegador como herramienta (MCP) desde su próxima sesión. Cuando un agente abre una página, el panel la muestra y ves su puntero, con su color y su nombre.',
+        text: 'Con «Agentes» encendido, Claude Code, Gemini CLI, OpenCode y GitHub Copilot CLI reciben el navegador como herramienta (MCP) desde su próxima sesión, y los cinco agentes, Codex incluido, las demás terminales (ver «Terminales que trabajan juntas»). Cuando un agente abre una página, el panel la muestra y ves su puntero, con su color y su nombre.',
       },
       {
         text: '«Detener» quita la pestaña al agente: lo que intente después en el navegador se le rechaza. «Dejar que siga» se la devuelve.',
@@ -365,6 +371,41 @@ export const HELP_TOPICS: HelpTopic[] = [
       },
       {
         text: 'Los cambios de un agente se deshacen con «duckbord undo» y el nombre del tablero, o pidiéndoselo.',
+      },
+    ],
+  },
+  {
+    id: 'team',
+    title: 'Terminales que trabajan juntas',
+    summary:
+      'Los agentes de IA de tus terminales pueden verse, leerse, hablar entre sí y abrir otra terminal para repartirse el trabajo, sea cual sea su conjunto o su agente.',
+    items: [
+      {
+        text: 'Con «Agentes» encendido (en el panel lateral), Claude Code, Codex, Gemini CLI, OpenCode y GitHub Copilot CLI reciben las herramientas de Terminal_Duck (MCP) desde su próxima sesión.',
+      },
+      {
+        text: 'terminals_list muestra todas las terminales: su nombre, proyecto, conjunto, carpeta, agente y si trabaja, pregunta o está libre.',
+      },
+      {
+        text: 'terminal_send envía un mensaje al agente de otra terminal. Se escribe en su caja cuando está libre: no mientras trabaja, ni mientras te pregunta algo, ni mientras escribes tú en ella. Hasta entonces espera en su cola. Su respuesta vuelve igual.',
+      },
+      {
+        text: 'terminal_read lee lo que muestra otra terminal, por ejemplo el registro de un servidor o el resultado de sus pruebas.',
+      },
+      {
+        text: 'terminal_open abre una terminal nueva en el mismo conjunto, con un agente instalado y una tarea, que recibe en cuanto está listo.',
+      },
+      {
+        text: 'Cada mensaje lleva un patito con una carta, que vuela de una pestaña a otra, o de una tarjeta a otra de la barra lateral. Mientras trabajan juntas, sus pestañas muestran dos patitos con el color del compañero y una línea une sus tarjetas.',
+      },
+      {
+        text: 'Pulsa los dos patitos de una pestaña para detener los mensajes entre esas dos terminales; otra pulsación los deja pasar. Lo que esperaba entre ellas se descarta.',
+      },
+      {
+        text: 'Solo un agente que corre en una terminal de esta app puede usarlas. Nunca se escribe en un shell sin agente. El texto va sin caracteres de control, con 4000 como mucho, y una terminal envía 20 mensajes por minuto como mucho, para cortar dos agentes que se responden sin fin.',
+      },
+      {
+        text: 'Con menos movimiento pedido por el sistema, el patito no vuela: quedan las marcas. Funciona solo en Windows por ahora, como el navegador para agentes.',
       },
     ],
   },

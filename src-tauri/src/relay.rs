@@ -1,4 +1,5 @@
-//! The app as an agent's MCP server: `terminal-duck --browser-mcp`.
+//! The app as an agent's MCP server: `terminal-duck --browser-mcp`, and
+//! `terminal-duck --team-mcp` for the other terminals.
 //!
 //! This copy opens no window. It passes the agent's messages to the app it
 //! runs under, through its pipe (see `bridge.rs`), and the answers back.
@@ -9,6 +10,9 @@ use std::io::{self, BufRead, Write};
 
 use serde_json::Value;
 use term_browser::mcp::{self, Action, Conversation, Reply};
+
+/// Why the other terminals cannot be reached from where the agent runs.
+const NO_TEAM: &str = "The other terminals of Terminal_Duck cannot be reached from here. Start this agent in a terminal of Terminal_Duck, with «Agents» turned on in its side panel; if it runs in one, that Terminal_Duck is older than this tool and needs an update.";
 
 /// Why the browser cannot be reached from where the agent runs.
 const NOT_HERE: &str = "The browser of Terminal_Duck cannot be reached from here. Start this agent in a terminal of Terminal_Duck, with the browser for agents turned on in its side panel.";
@@ -26,15 +30,68 @@ impl mcp::Browser for Refuse {
 pub fn run() -> i32 {
     #[cfg(windows)]
     if let Some(pipe) = crate::bridge::connect() {
-        return pass_through(pipe);
+        return pass_through(pipe, answer_alone);
     }
     answer_alone()
 }
 
+/// The link about the other terminals. Runs until the agent closes its
+/// side. Returns the exit code.
+pub fn run_team() -> i32 {
+    #[cfg(windows)]
+    if let Some(mut pipe) = crate::bridge::connect() {
+        // The app learns what this link is about, and says the same back.
+        // An older app, which only knows the browser, answers with an error:
+        // the terminals cannot be reached through it.
+        let hello = Value::String(term_team::HELLO.to_owned()).to_string();
+        let heard = say(&mut pipe, term_team::HELLO).is_ok()
+            && pipe
+                .try_clone()
+                .ok()
+                .and_then(|from_app| crate::bridge::read_line(&mut io::BufReader::new(from_app)))
+                .is_some_and(|answer| answer.trim() == hello);
+        if heard {
+            return pass_through(pipe, team_alone);
+        }
+    }
+    team_alone()
+}
+
+/// The terminals, answered by this copy: each tool says why it cannot work.
+fn team_alone() -> i32 {
+    struct Away;
+    impl term_team::Team for Away {
+        fn act(&mut self, _: term_team::Action) -> term_team::Reply {
+            term_team::Reply::Failed(NO_TEAM.to_owned())
+        }
+    }
+    let mut talk = term_team::Conversation::default();
+    let stdin = io::stdin();
+    let mut to_agent = io::stdout().lock();
+    for line in stdin.lock().lines() {
+        let Ok(line) = line else {
+            return 1;
+        };
+        if line.trim().is_empty() {
+            continue;
+        }
+        let answer = match serde_json::from_str::<Value>(&line) {
+            Ok(message) => talk.answer(&message, &mut Away),
+            Err(_) => Some(term_team::parse_error()),
+        };
+        if let Some(answer) = answer {
+            if say(&mut to_agent, &answer.to_string()).is_err() {
+                return 1;
+            }
+        }
+    }
+    0
+}
+
 #[cfg(windows)]
-fn pass_through(pipe: std::fs::File) -> i32 {
+fn pass_through(pipe: std::fs::File, alone: fn() -> i32) -> i32 {
     let Ok(from_app) = pipe.try_clone() else {
-        return answer_alone();
+        return alone();
     };
     let mut from_app = io::BufReader::new(from_app);
     let mut to_app = pipe;

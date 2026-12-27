@@ -103,6 +103,7 @@ pub struct Config {
     pub autopilot: Autopilot,
     pub session: SessionOptions,
     pub tabs: TabOptions,
+    pub sets: SetOptions,
     pub claude_code: ClaudeCode,
     pub log: LogOptions,
     /// Shortcuts the user changed: action (`new-tab`, `paste`…) to its keys
@@ -279,6 +280,22 @@ impl Default for TabOptions {
     }
 }
 
+/// What a new set of terminals brings.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SetOptions {
+    /// A new set turns on the tools of the agents, if they are off: the
+    /// browser and the other terminals (and, with DuckBord, its boards), so
+    /// the agents of the set are ready to work with them.
+    pub agent_tools: bool,
+}
+
+impl Default for SetOptions {
+    fn default() -> Self {
+        Self { agent_tools: true }
+    }
+}
+
 /// How Claude Code runs in the terminals of the app.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -343,6 +360,7 @@ impl Default for Config {
             autopilot: Autopilot::default(),
             session: SessionOptions::default(),
             tabs: TabOptions::default(),
+            sets: SetOptions::default(),
             claude_code: ClaudeCode::default(),
             log: LogOptions::default(),
             shortcuts: std::collections::BTreeMap::new(),
@@ -741,6 +759,13 @@ classic_view = false
         let config = Config::parse("[notifications]\nfailed = false\n").unwrap();
         assert!(!config.notifications.failed);
         assert!(config.notifications.done);
+    }
+
+    #[test]
+    fn a_new_set_may_leave_the_agents_alone() {
+        assert!(Config::default().sets.agent_tools);
+        let config = Config::parse("[sets]\nagent_tools = false\n").unwrap();
+        assert!(!config.sets.agent_tools);
     }
 
     #[test]

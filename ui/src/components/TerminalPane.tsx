@@ -110,6 +110,8 @@ import {
 } from '../stores/session';
 import type { SessionAgent } from '../ipc';
 import { usePlaces } from '../stores/places';
+import { canDeliver, registerTeamPane, useTeam } from '../stores/team';
+import { inputBox } from '../stores/agentInput';
 import { tr } from '../i18n';
 
 /**
@@ -414,6 +416,9 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     // What the AI agent in the foreground is at, by its screen, and since
     // when. `null` with no agent.
     let agent: { state: 'working' | 'asking' | 'resting'; since: number } | null = null;
+    // When the user last typed here: a message of another terminal waits
+    // until they stop (see stores/team).
+    let typedAt = 0;
     // The last thing typed, line shown by the shell or change of the above.
     let stirredAt = Date.now();
     // Nothing happened for `SLEEP_AFTER_MS` while at rest.
@@ -1108,6 +1113,38 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       host,
     });
     const actions = registerPaneActions(tab.id, { 'show-folded': () => showFolded('any') });
+    // What the agents of the other terminals ask of this one: what it
+    // shows, and to type their messages for its agent when it is free.
+    const teamPane = registerTeamPane(tab.id, {
+      read: (lines) => recentRows(term, lines),
+      deliver: (text) => {
+        const program = useAttention.getState().agents[tab.id] ?? null;
+        // Claude Code's box must be empty: its caret at the start of one row.
+        const { cursorX, cursorY } = term.buffer.active;
+        const box =
+          program === 'claude' ? inputBox(screenRows(term), { x: cursorX, y: cursorY }) : null;
+        const boxEmpty =
+          program === 'claude'
+            ? box !== null && box.top === box.bottom && cursorX === box.left
+            : null;
+        const ready = {
+          agent: program,
+          state: agent?.state ?? null,
+          typedAgo: Date.now() - typedAt,
+          boxEmpty,
+        };
+        if (sessionId === null || !canDeliver(ready)) return false;
+        // As a paste: its lines do not send it before the end. A program
+        // that takes no pastes gets one line.
+        send(
+          term.modes.bracketedPasteMode ? `\x1b[200~${text}\x1b[201~` : text.replace(/\n/g, ' '),
+        );
+        window.setTimeout(() => {
+          if (!disposed) send('\r');
+        }, 100);
+        return true;
+      },
+    });
     const dropped = onFilesDropped((paths) => {
       if (!activeRef.current) return;
       insertFiles(paths);
@@ -1197,6 +1234,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       // What the user types wakes the duck up and says the terminal is
       // seen; what xterm.js answers on its own (focus, mouse) does not.
       if (typedByUser(data)) {
+        typedAt = Date.now();
         stir();
         seen();
       }
@@ -1254,6 +1292,8 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       scrollbar.dispose();
       hole.dispose();
       actions();
+      teamPane();
+      useTeam.getState().forget(tab.id);
       assist.dispose();
       assistRef.current = null;
       sessionRef.current = null;
