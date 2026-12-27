@@ -1,0 +1,49 @@
+# ── Template «Original» ───────────────────────────────────────────────────────
+# The look the terminal comes with: white text on black, like the console
+# of a router, with colour only where something must stand out. Come back
+# here whenever you want to start again.
+
+[font]
+# The first font of the list that is available is used. Unifont (the pixel
+# letter of old consoles, with nearly every character) and JetBrains Mono
+# come with the terminal; the others must be installed.
+family = "Unifont, JetBrains Mono, Cascadia Code, Consolas, Menlo, DejaVu Sans Mono, monospace"
+# Unifont looks sharp at 16 and at 32. For a modern letter, change the line
+# of family to this one, with size = 14 and line_height = 1.2:
+# family = "JetBrains Mono, Cascadia Code, Consolas, Menlo, DejaVu Sans Mono, monospace"
+# Base size. Ctrl + and Ctrl - change it while you work; Ctrl 0 goes back to this value.
+size = 16
+# Height of each line, as a multiple of the size of the font.
+line_height = 1.0
+
+[cursor]
+# Shape: "block", "bar" or "underline".
+style = "block"
+# Blinking.
+blink = true
+
+[theme]
+# Starting theme: "console" (white on black, like the console of a router),
+# "dark", "light" or "high-contrast".
+preset = "console"
+# Any colour below replaces the one of the theme. Remove the "#" at the start
+# of the line and change the value. Format: #RRGGBB, or #RRGGBBAA with
+# transparency.
+# background = "#000000"
+# foreground = "#ffffff"
+# cursor = "#ffffff"
+# selection = "#4d8dff66"
+# Colour of the active tab and of the focus.
+# accent = "#4d8dff"
+# The duck of the banner: its hat, the band of the hat and the letters of the
+# name TERMINAL_DUCK.
+# hat = "#77706b"
+# hat_band = "#1f1c1b"
+# title = "#ffffff"
+
+# The 16 colours programs use (errors in red, folders in blue...).
+# Names: black, red, green, yellow, blue, magenta, cyan, white, and the same
+# with "bright_" in front. Write only the ones you want to change.
+# [theme.ansi]
+# red = "#ff5f56"
+# bright_blue = "#7aa9ff"

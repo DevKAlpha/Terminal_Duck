@@ -4,6 +4,11 @@
 # Versión del formato de este archivo. No la cambies a mano.
 version = 1
 
+# Idioma de la terminal: "es" (español) o "en" (inglés). La terminal lo
+# pregunta la primera vez que se abre. También se cambia en la barra
+# lateral, en «Idioma».
+# language = "es"
+
 # Shell de las pestañas nuevas: "pwsh", "powershell", "cmd", "git-bash", "wsl",
 # "bash", "zsh" o "fish". Sin valor se usa el primero que se encuentre.
 # default_shell = "pwsh"

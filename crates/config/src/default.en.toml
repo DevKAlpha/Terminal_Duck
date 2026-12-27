@@ -1,0 +1,194 @@
+# Terminal_Duck: settings.
+# Changes apply when you save, without restarting the app.
+
+# Version of the format of this file. Do not change it by hand.
+version = 1
+
+# Language of the terminal: "es" (Spanish) or "en" (English). The terminal
+# asks the first time it opens. The sidebar changes it too, in «Language».
+# language = "en"
+
+# Shell of new tabs: "pwsh", "powershell", "cmd", "git-bash", "wsl",
+# "bash", "zsh" or "fish". Without a value, the first one found is used.
+# default_shell = "pwsh"
+
+# Folder where the terminals outside a project start. Without a value, or if
+# the folder is gone, your home folder. The sidebar picks it too, in
+# «Default folder».
+# start_folder = 'C:\Users\your-name\projects'
+
+# Lines of history each tab keeps.
+scrollback = 5000
+
+# Space between the text and the edge of the window, in pixels.
+padding = 4
+
+# Windows only: Linux commands (grep, ls, cat, touch, sed, head, tail...)
+# in PowerShell and cmd too. It uses the ones that come with Git for Windows.
+# Their folder goes at the end of the PATH of each tab, so it replaces no
+# Windows program, and the PATH of the system does not change.
+linux_commands = true
+
+[font]
+# The first font of the list that is available is used. Unifont (the pixel
+# letter of old consoles, with nearly every character) and JetBrains Mono
+# come with the terminal; the others must be installed.
+family = "Unifont, JetBrains Mono, Cascadia Code, Consolas, Menlo, DejaVu Sans Mono, monospace"
+# Unifont looks sharp at 16 and at 32. For a modern letter, change the line
+# of family to this one, with size = 14 and line_height = 1.2:
+# family = "JetBrains Mono, Cascadia Code, Consolas, Menlo, DejaVu Sans Mono, monospace"
+# Base size. Ctrl + and Ctrl - change it while you work; Ctrl 0 goes back to this value.
+size = 16
+# Height of each line, as a multiple of the size of the font.
+line_height = 1.0
+
+[cursor]
+# Shape: "block", "bar" or "underline".
+style = "block"
+# Blinking.
+blink = true
+
+[theme]
+# Starting theme: "console" (white on black, like the console of a router),
+# "dark", "light" or "high-contrast".
+preset = "console"
+# Any colour below replaces the one of the theme. Remove the "#" at the start
+# of the line and change the value. Format: #RRGGBB, or #RRGGBBAA with
+# transparency.
+# background = "#000000"
+# foreground = "#ffffff"
+# cursor = "#ffffff"
+# selection = "#4d8dff66"
+# Colour of the active tab and of the focus.
+# accent = "#4d8dff"
+# The duck of the banner: its hat, the band of the hat and the letters of the
+# name TERMINAL_DUCK.
+# hat = "#77706b"
+# hat_band = "#1f1c1b"
+# title = "#ffffff"
+
+# The 16 colours programs use (errors in red, folders in blue...).
+# Names: black, red, green, yellow, blue, magenta, cyan, white, and the same
+# with "bright_" in front. Write only the ones you want to change.
+# [theme.ansi]
+# red = "#ff5f56"
+# bright_blue = "#7aa9ff"
+
+[background]
+# Background picture: full path to a PNG, JPG, WebP or GIF file. Empty = no
+# picture. On Windows use single quotes: 'C:\Users\you\Pictures\back.png'.
+# It shows in the tabs you open after changing it.
+image = ""
+# How much the background colour covers the picture: 0 = whole picture,
+# 1 = not seen.
+dim = 0.75
+
+[input]
+# While you type a command, suggests in grey an earlier one that starts the
+# same or, if there is none, a common command. The right arrow accepts it.
+suggestions = true
+# Help line under the terminal: explains the command you type, warns if it
+# belongs to another system (for example "cls" on Linux) and offers the
+# equivalent. Ctrl + . applies the change it offers.
+hints = true
+# How many commands are remembered. 0 = remember none.
+# Commands that seem to carry a password or a token are not remembered, nor
+# the ones that start with a space.
+history_size = 1000
+# Key that, held, selects text of the command with the arrows: "shift" or
+# "ctrl". Delete or Backspace remove what is selected, and typing over it
+# replaces it, as in a chat. With "shift", Ctrl+Shift selects by words. With
+# "ctrl", Ctrl + arrow no longer jumps by words while you type.
+select_with = "shift"
+
+[updates]
+# Looks for new versions on GitHub when the terminal opens and every 6
+# hours. The new one downloads by itself and is accepted only if it carries
+# the signature of Terminal_Duck. An icon with a blue dot, at the top right,
+# says it is ready: it installs when you close the terminal, or earlier if
+# you ask from that icon.
+# false = the terminal never connects to GitHub on its own.
+check = true
+
+[notifications]
+# When an AI agent (Claude Code, Codex…) waits for your permission, a rubber
+# duck squeaks and its tab shows a number. It does not squeak if you are
+# looking at that terminal.
+sound = true
+# Volume of the duck: from 0 (nothing) to 1.
+volume = 0.5
+# The number of agents that wait, on the tabs, on the projects and on the
+# taskbar.
+badge = true
+# A notification of the system with what the agent asks, when the window is
+# not the one you are using (covered, minimized or on another screen).
+system = true
+# Also when an agent finishes its work and waits for your next message: the
+# same duck, and «:D» instead of the number.
+done = true
+
+[autopilot]
+# When you plan with Claude Code and the project has no rules yet, the
+# terminal offers to prepare them: they fill with the permissions you answer
+# and with what the plan names. When you approve the plan you choose whether
+# to use them.
+suggest_on_plan = true
+
+[session]
+# When you close with the X and open again, each tab comes back where it
+# was. The text each shell had on screen shows dimmed above the new shell.
+# It may hold secrets: it is kept only on this machine and erased when you
+# close that terminal with its ×. false = the text is not kept.
+restore_screen = true
+
+[tabs]
+# Each tab shows, after its name, the folder it works in: inside its
+# project, from the project («PowerShell · ui/src»); with an agent, the
+# folder of the agent. false = only the name.
+show_folder = true
+# The name of each tab you did not name yourself, with gaps the app fills
+# while it works:
+#   {task}     what it does: the task of the agent (Claude Code sums it up
+#              in a few words), else the command running, and at the
+#              prompt, the name of the shell
+#   {agent}    the agent open, for example «Claude Code»
+#   {command}  the command running
+#   {shell}    the name of the shell, or the one its template gives it
+# An empty gap takes the separator next to it away: «{agent}: {task}» is
+# «npm run dev» without an agent. The name you give it with F2 or a double
+# click wins; if you leave it empty, this one comes back. "{shell}" = as
+# before.
+title = "{task}"
+
+[claude_code]
+# Claude Code opens its classic view: the conversation stays in the history
+# of the terminal and the scroll bar goes through it. false = Claude Code
+# picks its view; the full-screen one leaves no history in the terminal.
+classic_view = true
+
+[log]
+# The terminal writes in a log what happens when it opens, its faults and
+# what is slow, to check that it works well. It is on your machine, in the
+# data folder (logs), and does not leave it unless you share it from the
+# help (?), in «Log and faults». It never keeps the commands you type, what
+# the terminals show or the clipboard.
+# The least that is written: "info" (everything), "warn" (warnings and
+# faults) or "error" (faults only). The history of faults is always kept.
+level = "info"
+
+[shortcuts]
+# Any shortcut can change: here, or in the list of shortcuts (F1) with
+# «Change». Write the action and its new keys; the ones you do not write
+# stay as they came. Examples:
+# toggle-sidebar = "Ctrl+Alt+B"
+# paste = "Ctrl+Shift+V"
+# go-to-tab = "Alt+1-9"
+
+# Your own AI agents and tools. They show in the new-tab menu (the arrow
+# next to the +). The known agents (Claude Code, Codex, Gemini CLI,
+# OpenCode, GitHub Copilot CLI) are found by themselves; the others go here.
+# Remove the "#" and repeat the block for each one:
+#
+# [[agents]]
+# name = "Aider"
+# command = "aider"

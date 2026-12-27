@@ -19,15 +19,18 @@ mod theme;
 mod workspace;
 
 pub use autopilot::{
-    add_rule, autopilot_example_path, autopilot_files_path, valid_autopilot_key, valid_rule,
-    AutopilotFiles, RuleSection, AUTOPILOT_FILE_MAX, AUTOPILOT_PLAN_TEMPLATE, AUTOPILOT_TEMPLATE,
+    add_rule, autopilot_example_path, autopilot_files_path, autopilot_plan_template,
+    autopilot_template, valid_autopilot_key, valid_rule, AutopilotFiles, RuleSection,
+    AUTOPILOT_FILE_MAX, AUTOPILOT_PLAN_TEMPLATE, AUTOPILOT_PLAN_TEMPLATE_EN, AUTOPILOT_TEMPLATE,
+    AUTOPILOT_TEMPLATE_EN,
 };
-pub use edit::{set_table_value, set_top_value, toml_string};
+pub use edit::{set_language, set_table_value, set_top_value, toml_string};
 pub use folders::{config_dir, data_dir, local_dir, tidy_data};
 pub use session::{session_path, Session, SessionAgent, SessionTab, MAX_SCREEN_LINES};
 pub use templates::{
     apply_template, offered_templates, templates, OfferedTemplate, Template, TemplateLook,
 };
+pub use term_lang::Lang;
 pub use theme::{Theme, ANSI_NAMES};
 pub use workspace::{workspace_path, Project, SavedTerminal, TerminalSet, Workspace};
 
@@ -36,6 +39,17 @@ pub const CURRENT_VERSION: u32 = 1;
 
 /// The commented file written on first run. It must parse to [`Config::default`].
 pub const DEFAULT_TOML: &str = include_str!("default.toml");
+/// The same file with its comments in English. The same values, but for the
+/// template of the tabs, written with the English gaps (`{task}`).
+pub const DEFAULT_TOML_EN: &str = include_str!("default.en.toml");
+
+/// The commented file of `lang`.
+pub fn default_toml(lang: Lang) -> &'static str {
+    match lang {
+        Lang::Es => DEFAULT_TOML,
+        Lang::En => DEFAULT_TOML_EN,
+    }
+}
 
 /// Folder name under the system configuration directory.
 pub(crate) const APP_DIR: &str = "terminal";
@@ -64,6 +78,9 @@ pub enum ConfigError {
 #[serde(default)]
 pub struct Config {
     pub version: u32,
+    /// The language of the app. `None` until the user picks one: the app
+    /// asks the first time it opens, and speaks the system's meanwhile.
+    pub language: Option<Lang>,
     /// Id of the shell for new tabs. `None` means the first one detected.
     pub default_shell: Option<String>,
     /// Folder the terminals outside projects start in. `None`, or a folder
@@ -306,6 +323,7 @@ impl Default for Config {
     fn default() -> Self {
         Self {
             version: CURRENT_VERSION,
+            language: None,
             default_shell: None,
             start_folder: None,
             scrollback: 5000,
@@ -392,12 +410,12 @@ pub fn default_path() -> Option<PathBuf> {
 
 /// Loads the file at `path`. On first run it writes the commented default
 /// file, so the user has something to edit.
-pub fn load_or_create(path: &Path) -> Result<Config, ConfigError> {
+pub fn load_or_create(path: &Path, lang: Lang) -> Result<Config, ConfigError> {
     if !path.exists() {
         if let Some(dir) = path.parent() {
             fs::create_dir_all(dir)?;
         }
-        fs::write(path, DEFAULT_TOML)?;
+        fs::write(path, default_toml(lang))?;
     }
     let mut text = fs::read_to_string(path)?;
     if let Some(updated) = adopt_defaults(&text) {
@@ -616,6 +634,33 @@ mod tests {
     }
 
     #[test]
+    fn the_english_file_has_the_same_values_and_the_english_gaps() {
+        let mut english = Config::parse(DEFAULT_TOML_EN).unwrap();
+        assert_eq!(english.tabs.title, "{task}");
+        english.tabs.title = Config::default().tabs.title;
+        assert_eq!(english, Config::default());
+        // The same settings, in the same order, each with its comment.
+        let keys = |text: &str| -> Vec<String> {
+            text.lines()
+                .filter(|l| !l.trim_start().starts_with('#') && !l.trim().is_empty())
+                .map(|l| l.split('=').next().unwrap().trim().to_string())
+                .collect()
+        };
+        assert_eq!(keys(DEFAULT_TOML), keys(DEFAULT_TOML_EN));
+        assert!(!DEFAULT_TOML_EN.contains(['á', 'é', 'í', 'ó', 'ú', 'ñ']));
+    }
+
+    #[test]
+    fn the_language_is_read_and_anything_else_is_an_error() {
+        assert_eq!(
+            Config::parse("language = \"en\"").unwrap().language,
+            Some(Lang::En)
+        );
+        assert_eq!(Config::parse("").unwrap().language, None);
+        assert!(Config::parse("language = \"fr\"").is_err());
+    }
+
+    #[test]
     fn missing_keys_take_their_default() {
         let config = Config::parse("[theme]\nbackground = \"#000000\"\n").unwrap();
 
@@ -787,10 +832,14 @@ preset = 'neon'
         let folder = tempfile::tempdir().unwrap();
         let path = folder.path().join("nested").join("config.toml");
 
-        let config = load_or_create(&path).unwrap();
+        let config = load_or_create(&path, Lang::Es).unwrap();
 
         assert_eq!(config, Config::default());
         assert_eq!(fs::read_to_string(&path).unwrap(), DEFAULT_TOML);
+
+        let english = folder.path().join("en").join("config.toml");
+        load_or_create(&english, Lang::En).unwrap();
+        assert_eq!(fs::read_to_string(&english).unwrap(), DEFAULT_TOML_EN);
     }
 
     #[test]
@@ -911,7 +960,7 @@ preset = 'neon'
         )
         .unwrap();
 
-        let config = load_or_create(&path).unwrap();
+        let config = load_or_create(&path, Lang::Es).unwrap();
 
         assert_eq!(config.theme, Theme::default());
         assert!(fs::read_to_string(&path)
@@ -923,7 +972,7 @@ preset = 'neon'
     fn watch_reports_an_edit() {
         let folder = tempfile::tempdir().unwrap();
         let path = folder.path().join("config.toml");
-        load_or_create(&path).unwrap();
+        load_or_create(&path, Lang::Es).unwrap();
         let (tx, rx) = mpsc::channel();
         let _watcher = watch(&path, move |change| {
             let _ = tx.send(change);

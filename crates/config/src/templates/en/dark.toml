@@ -1,0 +1,19 @@
+# ── Template «Midnight» ───────────────────────────────────────────────────────
+# Simple: a few lines are enough to change it all. `preset` sets a whole
+# theme; the rest only touches it up. Midnight blue, the IBM Plex Mono letter
+# and a duck with a blue hat and a golden band.
+
+[font]
+family = "IBM Plex Mono, JetBrains Mono, Cascadia Code, Consolas, Menlo, DejaVu Sans Mono, monospace"
+size = 14
+line_height = 1.25
+
+[theme]
+# Starting theme: "console", "dark", "light" or "high-contrast".
+preset = "dark"
+background = "#0e1424"
+# The duck of the banner: its hat, the band of the hat and the letters of the
+# name TERMINAL_DUCK.
+hat = "#2f4b8f"
+hat_band = "#f2c744"
+title = "#8ab4f8"

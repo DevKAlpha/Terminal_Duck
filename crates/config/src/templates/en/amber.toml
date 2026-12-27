@@ -1,0 +1,24 @@
+# ── Template «Amber» ──────────────────────────────────────────────────────────
+# Simple: it starts from the dark theme and changes a few colours. That is
+# how a theme is touched up without writing all of it. An amber phosphor
+# monitor, with the VT323 pixel letter.
+
+[font]
+family = "VT323, JetBrains Mono, Cascadia Code, Consolas, Menlo, DejaVu Sans Mono, monospace"
+size = 20
+line_height = 1.1
+
+[theme]
+preset = "dark"
+background = "#120c02"
+foreground = "#ffcf80"
+# The cursor and the colour of the active tab, in amber.
+cursor = "#ffb454"
+accent = "#ffb454"
+# The selected text. The last two digits are the transparency.
+selection = "#ffb45440"
+# The duck of the banner: its hat, the band of the hat and the letters of the
+# name TERMINAL_DUCK.
+hat = "#ffb454"
+hat_band = "#7a4a10"
+title = "#ffb454"
