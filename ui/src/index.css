@@ -310,3 +310,10 @@ body {
 .term-scroll[data-after] {
   --fade-after: 1.25em;
 }
+
+/* The line between two terminals that work together: its dots run along it. */
+@keyframes team-thread {
+  to {
+    stroke-dashoffset: -14;
+  }
+}

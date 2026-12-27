@@ -6,7 +6,9 @@ import { HelpPanel } from './components/HelpPanel';
 import { LanguagePicker } from './components/LanguagePicker';
 import { NewsPanel } from './components/NewsPanel';
 import { ShortcutsPanel } from './components/ShortcutsPanel';
-import { SidePanel } from './components/SidePanel';
+import { AgentReports, SidePanel } from './components/SidePanel';
+import { TeamFlight } from './components/TeamFlight';
+import { useClock } from './components/duckClock';
 import { Sidebar } from './components/Sidebar';
 import { PickedBar } from './components/PickedBar';
 import { TabBar } from './components/TabBar';
@@ -17,6 +19,8 @@ import { UpdateButton } from './components/UpdateButton';
 import {
   loadSession,
   loadWorkspace,
+  onTeamAsk,
+  onWindows,
   openConfigFile,
   pickFolder,
   saveSession,
@@ -25,6 +29,7 @@ import {
   setDefaultShell,
   setLanguage,
   setStartFolder,
+  teamAnswer,
   toggleFullscreen,
   type Config,
   type Place,
@@ -50,6 +55,7 @@ import { SAVE_EVERY_MS, fromSession, snapshots, toSessionIn } from './stores/ses
 import { tabFolder, usePlaces } from './stores/places';
 import { chosenName, DEFAULT_TITLE, tabName, useActivity } from './stores/tabNames';
 import {
+  groupOf,
   newTabId,
   nextSetName,
   persistWorkspace,
@@ -69,7 +75,9 @@ import { releases } from './stores/releaseNotes';
 import { useLang, useLangNow, type Lang, tr } from './i18n';
 import { useAttention } from './stores/attention';
 import { setAttention } from './ipc';
-import { PANEL_STEP, PANEL_WIDTH, useSidePanel } from './stores/sidePanel';
+import { PANEL_STEP, PANEL_WIDTH, readyForSet, useSidePanel } from './stores/sidePanel';
+import { agentName, answerAsk, partnersOf, rosterOf, useTeam, type TeamWorld } from './stores/team';
+import type { Folder } from './stores/places';
 import { closingChoices, useClosing } from './stores/closing';
 import { useSessions } from './stores/sessions';
 
@@ -87,6 +95,79 @@ function openTab(shell?: ShellProfile, options?: TabOptions) {
 function openTabIn(groupId: string | null, item: MenuItem) {
   useTabs.getState().selectProject(groupId);
   openTab(item.shell, item.options);
+}
+
+/**
+ * A set was made: its agents get their tools, if the configuration lets a
+ * set turn them on (see `readyForSet`).
+ */
+function setMade() {
+  const allowed = useSettings.getState().config?.sets?.agent_tools ?? true;
+  readyForSet(allowed, onWindows());
+}
+
+/** A new set in the project `projectId`, with one terminal of the default shell. */
+function addEmptySet(projectId: string) {
+  const { config, shells } = useSettings.getState();
+  const shell = config && pickDefaultShell(config, shells);
+  if (!shell) return;
+  const tabs = useTabs.getState();
+  if (tabs.addEmptySet(projectId, nextSetName(tabs.sets, projectId), shell)) setMade();
+}
+
+/**
+ * Opens a terminal next to `caller`, in its project and set, with the AI
+ * agent `program` (its own when `null`), for `terminal_open`. The
+ * command is the one of the installed agent, never one from the request.
+ * Its id, or why not, for the agent.
+ */
+function openForAgent(
+  caller: number,
+  program: string | null,
+  name: string | null,
+): number | string {
+  const tabs = useTabs.getState();
+  const from = tabs.tabs.find((tab) => tab.id === caller);
+  if (!from) return 'Your terminal is gone.';
+  const installed = useTools.getState().agents.filter((agent) => agent.installed);
+  const wanted = program ?? 'claude';
+  const agent = installed.find((each) => each.id === wanted);
+  if (!agent) {
+    const others = installed.map((each) => each.id).join(', ') || 'none';
+    return `${agentName(wanted)} is not installed on this machine. Installed: ${others}.`;
+  }
+  const { config, shells } = useSettings.getState();
+  const shell = config && pickDefaultShell(config, shells);
+  if (!shell) return 'The window cannot open a terminal yet. Try again in a moment.';
+  const id = tabs.openBeside(groupOf(from), shell, {
+    title: name ?? agent.name,
+    named: name !== null,
+    initialCommand: agent.command,
+  });
+  return id ?? 'The set of your terminal is gone.';
+}
+
+/** The window as the requests of the agents see it (see `stores/team`). */
+function teamWorld(view: {
+  names: Record<number, string>;
+  places: Record<number, Folder>;
+}): TeamWorld {
+  return {
+    tabOfSession: (session) => {
+      const hit = Object.entries(useSessions.getState().byTab).find(([, id]) => id === session);
+      return hit ? Number(hit[0]) : null;
+    },
+    roster: (caller) => {
+      const { tabs, projects, sets } = useTabs.getState();
+      const { agents, ducks } = useAttention.getState();
+      const folders = Object.fromEntries(
+        Object.entries(view.places).map(([id, folder]) => [id, folder.path]),
+      );
+      return rosterOf({ tabs, projects, sets, names: view.names, agents, ducks, folders }, caller);
+    },
+    open: openForAgent,
+    now: () => Date.now(),
+  };
 }
 
 /**
@@ -607,6 +688,7 @@ export function App() {
   const ducks = useAttention((state) => state.ducks);
   const agentsOpen = useAttention((state) => state.agents);
   const renaming = useTabs((state) => state.renaming);
+  const renamingSet = useTabs((state) => state.renamingSet);
   const badges = config?.notifications.badge ?? true;
   const waitingCount = badges ? Object.keys(waiting).length : 0;
   const doneCount = badges ? Object.keys(done).length : 0;
@@ -669,6 +751,34 @@ export function App() {
   }, [tabs, titleTemplate, shellNames, agentsOpen, activity]);
   // A name typed by the user wins. The same name the tab already showed by
   // itself changes nothing, and an empty one gives it back what it does.
+  // What the agents of the terminals ask about the others: the window
+  // answers with what it knows now.
+  const teamView = useRef({ names, places });
+  useEffect(() => {
+    teamView.current = { names, places };
+  }, [names, places]);
+  useEffect(() => {
+    const stop = onTeamAsk((ask) => {
+      const reply = answerAsk(ask, teamWorld(teamView.current));
+      void teamAnswer(ask.ask, reply.ok, reply.value).catch(() => {});
+    });
+    return () => void stop.then((unlisten) => unlisten()).catch(() => {});
+  }, []);
+  // The terminals that work together, for the marks of their tabs.
+  const teamPairs = useTeam((state) => state.pairs);
+  const teamPaused = useTeam((state) => state.paused);
+  const teamClock = useClock(15_000);
+  const partners = useMemo(() => {
+    const busy = (id: number) => ducks[id]?.kind === 'working';
+    const byTab: Record<number, number[]> = {};
+    for (const tab of visibleTabs) {
+      const found = partnersOf(teamPairs, teamPaused, tab.id, teamClock, busy);
+      if (found.length > 0) byTab[tab.id] = found;
+    }
+    return byTab;
+  }, [visibleTabs, teamPairs, teamPaused, teamClock, ducks]);
+  const setReady = useSidePanel((state) => state.setReady);
+  const agentReports = useSidePanel((state) => state.agentReports);
   const renameTab = (id: number, name: string) => {
     const tab = tabs.find((item) => item.id === id);
     if (!tab) return;
@@ -807,6 +917,9 @@ export function App() {
             onRenameProject={store.renameProject}
             onRemoveProject={store.removeProject}
             onRenameSet={store.renameSet}
+            onAddSet={addEmptySet}
+            renamingSet={renamingSet}
+            onRenamingSetTaken={store.clearRenamingSet}
             onRemoveSet={store.removeSet}
             onMoveToSet={store.moveToSet}
             startFolder={config.start_folder}
@@ -893,6 +1006,9 @@ export function App() {
           renaming={renaming}
           onRenaming={store.setRenaming}
           onRename={renameTab}
+          partners={partners}
+          paused={teamPaused}
+          onTogglePair={useTeam.getState().togglePause}
           notice={
             update && (
               <UpdateButton
@@ -911,7 +1027,7 @@ export function App() {
             project={pickedProject?.name ?? null}
             defaultName={pickedProject ? nextSetName(sets, pickedProject.id) : ''}
             onCreate={(name) => {
-              store.addSet(name);
+              if (store.addSet(name)) setMade();
               focusTerminalAfterKey();
             }}
             onCancel={() => {
@@ -920,6 +1036,21 @@ export function App() {
             }}
             fontFamily={config?.font.family}
             fontSize={config?.font.size}
+          />
+        )}
+
+        {setReady && agentReports && (
+          <AgentReports
+            headline={tr(
+              'Conjunto listo: sus agentes tienen el navegador y las demás terminales desde su próxima sesión.',
+              'Set ready: its agents have the browser and the other terminals from their next session.',
+            )}
+            reports={agentReports}
+            onDone={() => {
+              useSidePanel.getState().clearAgentReports();
+              focusTerminal();
+            }}
+            className="border-b border-fg/10 bg-fg/[0.04] px-3 py-2 text-xs"
           />
         )}
 
@@ -1069,6 +1200,7 @@ export function App() {
         fontFamily={config?.font.family}
         fontSize={config?.font.size}
       />
+      <TeamFlight look={config?.theme} />
     </div>
   );
 }

@@ -13,6 +13,7 @@ import {
   INSTALL_VERBS,
   installingFrame,
   installsSomething,
+  messengerFrame,
   installVerbFor,
   showsWorking,
   typedByUser,
@@ -540,5 +541,28 @@ describe('typedByUser', () => {
     ]) {
       expect(typedByUser(data)).toBe(false);
     }
+  });
+});
+
+describe('messengerFrame', () => {
+  const frames = [0, 1, 2, 3, 4, 5].map(messengerFrame);
+
+  it('is the size of the swimming duck, in the air: no water under it', () => {
+    for (const frame of frames) {
+      expect(frame).toHaveLength(WORKING_HEIGHT);
+      expect(frame.every((row) => row.length === WORKING_WIDTH)).toBe(true);
+      expect(frame.at(-1)).not.toContain('A');
+    }
+  });
+
+  it('carries a letter in its beak and flaps its wing', () => {
+    for (const frame of frames) {
+      const dots = frame.join('');
+      expect(dots).toContain('G');
+      expect(dots).toContain('K');
+      expect(dots).toContain('O');
+    }
+    expect(frames[0]).not.toEqual(frames[1]);
+    expect(messengerFrame(6)).toEqual(frames[0]);
   });
 });

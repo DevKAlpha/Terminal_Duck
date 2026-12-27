@@ -65,8 +65,6 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize }: SidePanel
   );
   const windows = onWindows();
   const [folder, setFolder] = useState<string | null>(null);
-  const [reports, setReports] = useState<AgentReport[] | null>(null);
-  const [busy, setBusy] = useState(false);
   const [room, setRoom] = useState(() => window.innerWidth);
 
   useEffect(() => {
@@ -135,26 +133,7 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize }: SidePanel
     fontFamily && fontSize ? { fontFamily, fontSize: panelTextSize(fontSize) } : {};
   const tab = panel.tabs.find((each) => each.id === shownTab) ?? null;
 
-  const toggleAgents = () => {
-    const on = !panel.agentBrowser;
-    setBusy(true);
-    agentBrowserSet(on, true)
-      .then((done) => {
-        panel.setAgentBrowser(on);
-        setReports(done.length > 0 ? done : null);
-      })
-      .catch((error: unknown) => {
-        panel.setAgentBrowser(false);
-        setReports([
-          {
-            agent: tr('Navegador para agentes', 'Browser for agents'),
-            done: false,
-            note: String(error),
-          },
-        ]);
-      })
-      .finally(() => setBusy(false));
-  };
+  const toggleAgents = () => void panel.setAgents(!panel.agentBrowser);
 
   return (
     <aside
@@ -211,17 +190,17 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize }: SidePanel
             type="button"
             role="switch"
             aria-checked={panel.agentBrowser}
-            disabled={busy}
+            disabled={panel.agentsBusy}
             onClick={toggleAgents}
             title={
               panel.agentBrowser
                 ? tr(
-                    'Los agentes de las terminales pueden usar este navegador. Pulsa para apagarlo.',
-                    'The agents of the terminals can use this browser. Press to turn it off.',
+                    'Los agentes de las terminales pueden usar este navegador y hablar con las demás terminales. Pulsa para apagarlo.',
+                    'The agents of the terminals can use this browser and talk with the other terminals. Press to turn it off.',
                   )
                 : tr(
-                    'Deja que Claude Code, Gemini CLI, OpenCode y Copilot CLI usen este navegador.',
-                    'Lets Claude Code, Gemini CLI, OpenCode and Copilot CLI use this browser.',
+                    'Deja que los agentes de las terminales (Claude Code, Codex, Gemini CLI, OpenCode, Copilot CLI) usen este navegador y hablen con las demás terminales.',
+                    'Lets the agents of the terminals (Claude Code, Codex, Gemini CLI, OpenCode, Copilot CLI) use this browser and talk with the other terminals.',
                   )
             }
             className={`flex shrink-0 items-center gap-2 border-l border-fg/10 px-2 text-xs hover:bg-fg/10 ${focusRing}`}
@@ -252,24 +231,12 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize }: SidePanel
         </button>
       </div>
 
-      {reports && (
-        <div role="status" className="shrink-0 border-b border-fg/10 px-3 py-2 text-xs select-text">
-          <ul className="space-y-1">
-            {reports.map((report, index) => (
-              <li key={index} className={report.done ? 'text-fg/80' : 'text-fg'}>
-                {report.done ? '✓' : '!'} <b className="font-semibold">{report.agent}</b>:{' '}
-                {report.note}
-              </li>
-            ))}
-          </ul>
-          <button
-            type="button"
-            onClick={() => setReports(null)}
-            className={`mt-1 underline ${focusRing}`}
-          >
-            {tr('Entendido', 'Got it')}
-          </button>
-        </div>
+      {panel.agentReports && !panel.setReady && (
+        <AgentReports
+          reports={panel.agentReports}
+          onDone={panel.clearAgentReports}
+          className="shrink-0 border-b border-fg/10 px-3 py-2 text-xs"
+        />
       )}
 
       {tab ? (
@@ -616,6 +583,33 @@ function CodeFileView({ file, following }: { file: CodeFile; following: boolean 
           );
         })}
       </pre>
+    </div>
+  );
+}
+
+/**
+ * What each agent said when «Agents» changed. With `headline`, what it
+ * means first (a new set turned it on).
+ */
+export function AgentReports(props: {
+  reports: AgentReport[];
+  headline?: string;
+  onDone: () => void;
+  className?: string;
+}) {
+  return (
+    <div role="status" className={`select-text ${props.className ?? ''}`}>
+      {props.headline && <p className="mb-1 font-semibold">{props.headline}</p>}
+      <ul className="space-y-1">
+        {props.reports.map((report, index) => (
+          <li key={index} className={report.done ? 'text-fg/80' : 'text-fg'}>
+            {report.done ? '✓' : '!'} <b className="font-semibold">{report.agent}</b>: {report.note}
+          </li>
+        ))}
+      </ul>
+      <button type="button" onClick={props.onDone} className={`mt-1 underline ${focusRing}`}>
+        {tr('Entendido', 'Got it')}
+      </button>
     </div>
   );
 }

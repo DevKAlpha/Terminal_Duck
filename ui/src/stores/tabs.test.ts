@@ -32,6 +32,7 @@ beforeEach(() =>
     split: null,
     picked: [],
     pickAnchor: null,
+    renamingSet: null,
   }),
 );
 
@@ -542,6 +543,45 @@ describe('sets', () => {
     expect(store().picked).toEqual([]);
     // Listed in the sidebar under the project, before its other terminals.
     expect(projectOrder(store(), web).map((tab) => tab.id)).toEqual([a, c, b]);
+  });
+
+  it('makes a set straight away, with one new terminal, and puts its name up for editing', () => {
+    const web = addProject('web');
+    const [a] = openTabs('a');
+
+    const set = store().addEmptySet(web, 'Conjunto 1', shell('pwsh'))!;
+
+    const own = tabsOf(store().tabs, set);
+    expect(store().sets).toEqual([{ id: set, name: 'Conjunto 1', projectId: web }]);
+    expect(own.map((tab) => [tab.title, tab.projectId, tab.started])).toEqual([
+      ['PWSH', web, true],
+    ]);
+    expect([store().activeProjectId, store().activeId]).toEqual([set, own[0]!.id]);
+    expect(store().renamingSet).toBe(set);
+    // The other terminals of the project stay where they were.
+    expect(tabsOf(store().tabs, web).map((tab) => tab.id)).toEqual([a]);
+    store().clearRenamingSet();
+    expect(store().renamingSet).toBeNull();
+    // A second one of the same project, next to it.
+    expect(store().addEmptySet(web, 'Conjunto 2', shell('bash'))).not.toBeNull();
+    expect(store().sets).toHaveLength(2);
+    // Only in a project that exists.
+    expect(store().addEmptySet('nope', 'X', shell('bash'))).toBeNull();
+  });
+
+  it('opens a terminal in another group without moving the user', () => {
+    const web = addProject('web');
+    const [a, b] = openTabs('a', 'b');
+    const set = group([a!, b!])!;
+    store().selectProject(web);
+    const before = [store().activeProjectId, store().activeId];
+
+    const id = store().openBeside(set, shell('codex'))!;
+
+    expect(tabsOf(store().tabs, set).map((tab) => tab.id)).toEqual([a, b, id]);
+    expect(store().tabs.find((tab) => tab.id === id)?.started).toBe(true);
+    expect([store().activeProjectId, store().activeId]).toEqual(before);
+    expect(store().openBeside('nope', shell('codex'))).toBeNull();
   });
 
   it('needs two terminals of one project', () => {

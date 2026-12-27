@@ -8,7 +8,13 @@
  * view preferences, kept in the web view's storage like the sidebar's.
  */
 import { create } from 'zustand';
-import type { BrowserTab, BrowserTabs, CodeChange } from '../ipc';
+import {
+  agentBrowserSet,
+  type AgentReport,
+  type BrowserTab,
+  type BrowserTabs,
+  type CodeChange,
+} from '../ipc';
 import { tr } from '../i18n';
 
 const OPEN_KEY = 'terminal:side-panel-open';
@@ -121,8 +127,14 @@ interface SidePanelState {
   files: CodeFile[];
   /** The file the code tab shows, or `null` to follow the newest change. */
   picked: number | null;
-  /** Agents may use the browser. */
+  /** Agents may use the browser and the other terminals. */
   agentBrowser: boolean;
+  /** «Agents» is being turned on or off. */
+  agentsBusy: boolean;
+  /** What each agent said when «Agents» last changed, until the user reads it. */
+  agentReports: AgentReport[] | null;
+  /** A new set turned «Agents» on: the window says so, with `agentReports`. */
+  setReady: boolean;
   setOpen: (open: boolean) => void;
   toggle: () => void;
   setWidth: (width: number) => void;
@@ -134,6 +146,13 @@ interface SidePanelState {
   /** The folder watched changed: its list starts again. */
   clearFiles: () => void;
   setAgentBrowser: (on: boolean) => void;
+  /**
+   * Turns «Agents» on or off, and tells the installed agents. `forSet`: a
+   * new set asked for it.
+   */
+  setAgents: (on: boolean, forSet?: boolean) => Promise<void>;
+  /** The user read what the agents said. */
+  clearAgentReports: () => void;
 }
 
 export const useSidePanel = create<SidePanelState>()((set, get) => ({
@@ -144,6 +163,9 @@ export const useSidePanel = create<SidePanelState>()((set, get) => ({
   files: [],
   picked: null,
   agentBrowser: readFlag(AGENTS_KEY, false),
+  agentsBusy: false,
+  agentReports: null,
+  setReady: false,
   setOpen: (open) => {
     save(OPEN_KEY, open ? '1' : '0');
     set({ open });
@@ -171,4 +193,39 @@ export const useSidePanel = create<SidePanelState>()((set, get) => ({
     save(AGENTS_KEY, agentBrowser ? '1' : '0');
     set({ agentBrowser });
   },
+  setAgents: async (on, forSet = false) => {
+    set({ agentsBusy: true });
+    try {
+      const done = await agentBrowserSet(on, true);
+      get().setAgentBrowser(on);
+      set({ agentReports: done.length > 0 || forSet ? done : null, setReady: forSet });
+    } catch (error) {
+      get().setAgentBrowser(false);
+      set({
+        agentReports: [
+          {
+            agent: tr('Herramientas para agentes', 'Tools for agents'),
+            done: false,
+            note: String(error),
+          },
+        ],
+        setReady: false,
+      });
+    } finally {
+      set({ agentsBusy: false });
+    }
+  },
+  clearAgentReports: () => set({ agentReports: null, setReady: false }),
 }));
+
+/**
+ * A new set is ready to work: «Agents» goes on if it was off, so its agents
+ * have the browser and the other terminals from their next session. Only on
+ * Windows, and unless the configuration says no (`[sets] agent_tools`).
+ */
+export function readyForSet(allowed: boolean, windows: boolean): boolean {
+  const panel = useSidePanel.getState();
+  if (!allowed || !windows || panel.agentBrowser || panel.agentsBusy) return false;
+  void panel.setAgents(true, true);
+  return true;
+}
