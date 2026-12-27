@@ -244,12 +244,17 @@ export const useSettings = create<SettingsState>((set, get) => {
       await applyBackground(config);
       set({ config, shells });
       // Looks are an extra: without the list the terminal works the same.
-      void listTemplates()
-        .then((templates) => set({ templates }))
-        .catch(() => {});
+      const loadTemplates = () =>
+        void listTemplates()
+          .then((templates) => set({ templates }))
+          .catch(() => {});
+      loadTemplates();
       // These listeners live as long as the window, so they are never removed.
       await onConfigChanged((next) => {
         useLang.getState().follow(next.language);
+        // The names of the templates come in the language of the app. By
+        // now the native side speaks the new one: it changes before it tells.
+        if (next.language !== get().config?.language) loadTemplates();
         set({ config: next, configError: null });
         void applyBackground(next);
       });
