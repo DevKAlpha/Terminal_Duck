@@ -2,6 +2,8 @@ import type { IDecoration, IDisposable, IMarker, Terminal } from '@xterm/xterm';
 import type { Config } from '../ipc';
 import { completeCommand, hintFor, type GuideContext, type Hint } from '../stores/guide';
 import { TIPS } from '../stores/guideData';
+import { TIPS_EN } from '../stores/guideData.en';
+import { tr, useLang } from '../i18n';
 import {
   deleteKeys,
   enteredText,
@@ -85,7 +87,8 @@ export function attachPromptAssist(term: Terminal, options: PromptAssistOptions)
   /** What the view was last told about the line. */
   let hint: Hint | null = null;
   /** The tip of this terminal, shown at its prompt until a first command runs. */
-  const tip: Hint = { tone: 'info', text: TIPS[nextTip++ % TIPS.length]! };
+  const tipIndex = nextTip++ % TIPS.length;
+  const tip = (): Hint => ({ tone: 'info', text: tr(TIPS, TIPS_EN)[tipIndex]! });
   let ranCommand = false;
   let frame = 0;
 
@@ -111,7 +114,7 @@ export function attachPromptAssist(term: Terminal, options: PromptAssistOptions)
   /** What there is to say about `line`: its hint, or the tip while it is empty. */
   function hintOf(line: InputLine): Hint | null {
     if (line.text.trim()) return hintFor(line.text, options.guide());
-    return ranCommand ? null : tip;
+    return ranCommand ? null : tip();
   }
 
   /**
@@ -260,6 +263,8 @@ export function attachPromptAssist(term: Terminal, options: PromptAssistOptions)
     term.onWriteParsed(scheduleRefresh),
     term.onCursorMove(scheduleRefresh),
     term.onSelectionChange(scheduleRefresh),
+    // The hint and the tip are said again in the language just chosen.
+    { dispose: useLang.subscribe(scheduleRefresh) },
   ];
 
   return {
