@@ -4,7 +4,8 @@
  *
  * The rules are a Markdown file (see `crates/config/src/autopilot-template.md`):
  * sections "Permitir", "Rechazar" and "Preguntar", one rule per line,
- * `- acción: patrón`. Reading them is exact and the same every time: no
+ * `- acción: patrón`; or the same in English (`autopilot-template.en.md`):
+ * "Allow", "Deny", "Ask", `- action: pattern`. Reading them is exact and the same every time: no
  * model guesses what a rule means, and nothing leaves the machine.
  *
  * How a request is decided:
@@ -17,6 +18,7 @@
  *
  * Pure functions: the terminal pane reads the file and sends the keys.
  */
+import { tr } from '../i18n';
 import type { PermissionAction, PermissionRequest } from './permissions';
 
 export type RuleSection = 'allow' | 'deny' | 'ask';
@@ -28,7 +30,11 @@ export interface Rule {
   pattern: string;
   /** Its line in the file, from 1. */
   line: number;
-  /** The rule as written, for the log and for messages. */
+  /**
+   * The rule with the Spanish word of its action (`comando: npm test`),
+   * whatever the language of the file: the same rule reads the same.
+   * `shownRule` gives it in the language of the window.
+   */
   text: string;
 }
 
@@ -52,7 +58,38 @@ const SECTIONS: Record<string, RuleSection> = {
   preguntar: 'ask',
   ask: 'ask',
 };
-const ACTIONS: RuleAction[] = ['editar', 'crear', 'borrar', 'leer', 'comando', 'web'];
+/** The actions by their word, in Spanish or in English. */
+const ACTION_OF: Record<string, RuleAction> = {
+  editar: 'editar',
+  edit: 'editar',
+  crear: 'crear',
+  create: 'crear',
+  borrar: 'borrar',
+  delete: 'borrar',
+  leer: 'leer',
+  read: 'leer',
+  comando: 'comando',
+  command: 'comando',
+  web: 'web',
+};
+const ENGLISH: Record<RuleAction, string> = {
+  editar: 'edit',
+  crear: 'create',
+  borrar: 'delete',
+  leer: 'read',
+  comando: 'command',
+  web: 'web',
+};
+
+/** The word of `action` in the language of the window. */
+export const actionWord = (action: RuleAction): string => tr(action, ENGLISH[action]);
+
+/** A rule (`comando: npm test`) with its action in the language of the window. */
+export function shownRule(text: string): string {
+  const colon = text.indexOf(':');
+  const action = colon > 0 ? ACTION_OF[plain(text.slice(0, colon))] : undefined;
+  return action ? `${actionWord(action)}: ${text.slice(colon + 1).trim()}` : text;
+}
 
 const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase();
 
@@ -73,16 +110,23 @@ export function parseRules(markdown: string): Rules {
     if (!item || section === null) return;
     const body = item[1]!.replace(/`/g, '').trim();
     const colon = body.indexOf(':');
-    const action = plain(colon > 0 ? body.slice(0, colon) : '') as RuleAction;
+    const action = ACTION_OF[plain(colon > 0 ? body.slice(0, colon) : '')];
     const pattern = colon > 0 ? body.slice(colon + 1).trim() : '';
-    if (!ACTIONS.includes(action)) {
+    if (!action) {
       errors.push({
         line,
         text: raw.trim(),
-        reason: 'empieza por una acción: editar, crear, borrar, leer, comando o web',
+        reason: tr(
+          'empieza por una acción: editar, crear, borrar, leer, comando o web',
+          'start with an action: edit, create, delete, read, command or web',
+        ),
       });
     } else if (!pattern) {
-      errors.push({ line, text: raw.trim(), reason: 'falta el patrón después de «:»' });
+      errors.push({
+        line,
+        text: raw.trim(),
+        reason: tr('falta el patrón después de «:»', 'the pattern after «:» is missing'),
+      });
     } else {
       rules.push({ section, action, pattern, line, text: `${action}: ${pattern}` });
     }
@@ -213,17 +257,23 @@ export function guardOf(
   from: string | null = cwd,
 ): string | null {
   const target = request.target;
-  if (SECRETS.test(target)) return 'toca credenciales';
+  if (SECRETS.test(target)) return tr('toca credenciales', 'it touches credentials');
   if (request.action === 'comando') {
-    if (DESTRUCTIVE.some((pattern) => pattern.test(target))) return 'es un comando destructivo';
+    if (DESTRUCTIVE.some((pattern) => pattern.test(target)))
+      return tr('es un comando destructivo', 'it is a destructive command');
     for (const match of target.matchAll(ABSOLUTE_IN_COMMAND)) {
       if (insideProject(match[1]!, cwd, from) === null)
-        return 'toca algo fuera de la carpeta del proyecto';
+        return tr(
+          'toca algo fuera de la carpeta del proyecto',
+          'it touches something outside the folder of the project',
+        );
     }
     return null;
   }
   if (request.action === 'web' || request.action === 'otro') return null;
-  return insideProject(target, cwd, from) === null ? 'está fuera de la carpeta del proyecto' : null;
+  return insideProject(target, cwd, from) === null
+    ? tr('está fuera de la carpeta del proyecto', 'it is outside the folder of the project')
+    : null;
 }
 
 export interface Decision {
@@ -232,7 +282,16 @@ export interface Decision {
   rule: Rule | null;
   /** Why, in a few words, for the log and the panel. */
   reason: string;
+  /** Asked by a safety limit, whatever the rules say (`guardOf`). */
+  guarded?: boolean;
 }
+
+/** Why `rule` decided, in words. */
+const byRule = (rule: Rule) =>
+  tr(
+    `regla «${shownRule(rule.text)}» (línea ${rule.line})`,
+    `rule «${shownRule(rule.text)}» (line ${rule.line})`,
+  );
 
 /**
  * What the autopilot does with `request`, given `rules`, the project's
@@ -248,23 +307,37 @@ export function decide(
     return {
       verdict: 'ask',
       rule: null,
-      reason: 'el piloto aún no sabe leer este tipo de petición',
+      reason: tr(
+        'el piloto aún no sabe leer este tipo de petición',
+        'the pilot cannot read this kind of request yet',
+      ),
     };
   }
   const guard = guardOf(request, cwd, from);
-  if (guard) return { verdict: 'ask', rule: null, reason: `límite de seguridad: ${guard}` };
+  if (guard)
+    return {
+      verdict: 'ask',
+      rule: null,
+      reason: tr(`límite de seguridad: ${guard}`, `safety limit: ${guard}`),
+      guarded: true,
+    };
   const matching = rules.filter((rule) => covers(rule, request, cwd, from));
   const deny = matching.filter((rule) => rule.section === 'deny');
   if (deny.length) {
     const rule = deny.reduce((a, b) => (concreteness(b.pattern) > concreteness(a.pattern) ? b : a));
-    return { verdict: 'deny', rule, reason: `regla «${rule.text}» (línea ${rule.line})` };
+    return { verdict: 'deny', rule, reason: byRule(rule) };
   }
   const others = matching.filter((rule) => rule.section !== 'deny');
-  if (!others.length) return { verdict: 'ask', rule: null, reason: 'ninguna regla lo cubre' };
+  if (!others.length)
+    return {
+      verdict: 'ask',
+      rule: null,
+      reason: tr('ninguna regla lo cubre', 'no rule covers it'),
+    };
   const best = Math.max(...others.map((rule) => concreteness(rule.pattern)));
   const top = others.filter((rule) => concreteness(rule.pattern) === best);
   const rule = top.find((candidate) => candidate.section === 'ask') ?? top[0]!;
-  return { verdict: rule.section, rule, reason: `regla «${rule.text}» (línea ${rule.line})` };
+  return { verdict: rule.section, rule, reason: byRule(rule) };
 }
 
 /**
@@ -277,17 +350,23 @@ export function proposeRule(
   from: string | null = cwd,
 ): string | null {
   if (request.action === 'otro' || !request.target) return null;
-  if (request.action === 'comando') return `comando: ${request.target.trim()}`;
+  if (request.action === 'comando') return `${actionWord('comando')}: ${request.target.trim()}`;
   if (request.action === 'web') {
     const host = /^[a-z]+:\/\/([^/:?#]+)/i.exec(request.target)?.[1];
     return host ? `web: ${host}` : null;
   }
   const path = insideProject(request.target, cwd, from);
-  return path ? `${request.action}: ${path}` : null;
+  return path ? `${actionWord(request.action)}: ${path}` : null;
 }
 
 /** What the agent is told when the autopilot says no, so it can go on another way. */
 export function rejectionMessage(decision: Decision): string {
-  const rule = decision.rule ? `la regla «${decision.rule.text}» de mis reglas` : 'mis reglas';
-  return `El piloto automático de Terminal_Duck lo rechazó por ${rule}. Busca otra forma de hacerlo, o pídemelo explicando por qué.`;
+  const shown = decision.rule ? shownRule(decision.rule.text) : null;
+  const rule = shown
+    ? tr(`la regla «${shown}» de mis reglas`, `the rule «${shown}» of my rules`)
+    : tr('mis reglas', 'my rules');
+  return tr(
+    `El piloto automático de Terminal_Duck lo rechazó por ${rule}. Busca otra forma de hacerlo, o pídemelo explicando por qué.`,
+    `The autopilot of Terminal_Duck rejected it by ${rule}. Look for another way to do it, or ask me for it explaining why.`,
+  );
 }

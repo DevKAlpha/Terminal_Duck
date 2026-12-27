@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { diagIssue, diagReport, diagReveal, type Check, type Fault } from '../ipc';
 import { faultKey, faultText, timesText, useDiagnostics, whenText } from '../stores/diagnostics';
 import { displayVersion } from '../stores/update';
+import { tr } from '../i18n';
 
 const focusRing = 'outline-none focus-visible:ring-2 focus-visible:ring-accent';
 const button = `shrink-0 rounded border border-fg/20 px-2 py-0.5 text-xs hover:bg-fg/10 disabled:opacity-50 ${focusRing}`;
@@ -60,7 +61,12 @@ export function HelpLog() {
     try {
       setReport(await diagReport());
     } catch (error) {
-      setNotice(`No se pudo preparar el informe: ${String(error)}`);
+      setNotice(
+        tr(
+          `No se pudo preparar el informe: ${String(error)}`,
+          `Could not prepare the report: ${String(error)}`,
+        ),
+      );
     }
   };
 
@@ -70,7 +76,7 @@ export function HelpLog() {
       await writeText(text);
       return true;
     } catch {
-      setNotice('No se pudo copiar el informe.');
+      setNotice(tr('No se pudo copiar el informe.', 'Could not copy the report.'));
       return false;
     }
   };
@@ -82,10 +88,15 @@ export function HelpLog() {
       if (!(await copyReport())) return;
       await diagIssue(fault);
       setNotice(
-        'Informe copiado y GitHub abierto. Pega el informe en el issue, revísalo y envíalo tú.',
+        tr(
+          'Informe copiado y GitHub abierto. Pega el informe en el issue, revísalo y envíalo tú.',
+          'Report copied and GitHub open. Paste the report in the issue, check it and send it yourself.',
+        ),
       );
     } catch (error) {
-      setNotice(`No se pudo abrir GitHub: ${String(error)}`);
+      setNotice(
+        tr(`No se pudo abrir GitHub: ${String(error)}`, `Could not open GitHub: ${String(error)}`),
+      );
     } finally {
       setBusy(false);
     }
@@ -98,12 +109,18 @@ export function HelpLog() {
     <div className="mt-5 space-y-4">
       <p className="text-fg/85" role="status">
         {faults.length === 0
-          ? 'Sin fallos registrados.'
-          : `${errors} ${errors === 1 ? 'fallo' : 'fallos'} y ${warnings} ${
-              warnings === 1 ? 'aviso' : 'avisos'
-            } registrados.`}
-        {startupMs !== null && ` La ventana se abrió en ${startupMs} ms.`}
-        {!kept && ' No hay carpeta de datos: esta vez no se guarda nada en disco.'}
+          ? tr('Sin fallos registrados.', 'No faults recorded.')
+          : tr(
+              `${errors} ${errors === 1 ? 'fallo' : 'fallos'} y ${warnings} ${warnings === 1 ? 'aviso' : 'avisos'} registrados.`,
+              `${errors} ${errors === 1 ? 'fault' : 'faults'} and ${warnings} ${warnings === 1 ? 'warning' : 'warnings'} recorded.`,
+            )}
+        {startupMs !== null &&
+          tr(` La ventana se abrió en ${startupMs} ms.`, ` The window opened in ${startupMs} ms.`)}
+        {!kept &&
+          tr(
+            ' No hay carpeta de datos: esta vez no se guarda nada en disco.',
+            ' There is no folder for data: this time nothing is saved on disk.',
+          )}
       </p>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -113,31 +130,40 @@ export function HelpLog() {
           onClick={() => void useDiagnostics.getState().check()}
           className={button}
         >
-          {checking ? 'Comprobando…' : 'Comprobar ahora'}
+          {checking ? tr('Comprobando…', 'Checking…') : tr('Comprobar ahora', 'Check now')}
         </button>
         <button type="button" onClick={() => void showReport()} className={button}>
-          {report === null ? 'Ver informe' : 'Ocultar informe'}
+          {report === null ? tr('Ver informe', 'See report') : tr('Ocultar informe', 'Hide report')}
         </button>
         <button
           type="button"
-          onClick={() => void copyReport().then((done) => done && setNotice('Informe copiado.'))}
+          onClick={() =>
+            void copyReport().then(
+              (done) => done && setNotice(tr('Informe copiado.', 'Report copied.')),
+            )
+          }
           className={button}
         >
-          Copiar informe
+          {tr('Copiar informe', 'Copy report')}
         </button>
         <button type="button" disabled={busy} onClick={() => void issue(null)} className={button}>
-          Preparar issue en GitHub
+          {tr('Preparar issue en GitHub', 'Prepare issue on GitHub')}
         </button>
         <button
           type="button"
           onClick={() =>
             void diagReveal().catch((error) =>
-              setNotice(`No se pudo abrir la carpeta: ${String(error)}`),
+              setNotice(
+                tr(
+                  `No se pudo abrir la carpeta: ${String(error)}`,
+                  `Could not open the folder: ${String(error)}`,
+                ),
+              ),
             )
           }
           className={button}
         >
-          Abrir carpeta del registro
+          {tr('Abrir carpeta del registro', 'Open folder of the log')}
         </button>
         <button
           type="button"
@@ -151,11 +177,15 @@ export function HelpLog() {
             void useDiagnostics
               .getState()
               .clear()
-              .then(() => setNotice('Registro e historial borrados.'));
+              .then(() =>
+                setNotice(tr('Registro e historial borrados.', 'Log and history cleared.')),
+              );
           }}
           className={`${button} ${confirmClear ? 'border-danger text-danger' : ''}`}
         >
-          {confirmClear ? '¿Borrar? Pulsa otra vez' : 'Borrar registro'}
+          {confirmClear
+            ? tr('¿Borrar? Pulsa otra vez', 'Clear? Press again')
+            : tr('Borrar registro', 'Clear log')}
         </button>
       </div>
 
@@ -168,7 +198,7 @@ export function HelpLog() {
       {checks && (
         <section aria-labelledby="log-checks" className="space-y-1.5">
           <h4 id="log-checks" className="border-b border-fg/10 pb-1 font-semibold">
-            Comprobación
+            {tr('Comprobación', 'Check')}
           </h4>
           <ul className="space-y-1">
             {checks.map((check) => (
@@ -188,7 +218,7 @@ export function HelpLog() {
       {faults.length > 0 && (
         <section aria-labelledby="log-faults" className="space-y-1.5">
           <h4 id="log-faults" className="border-b border-fg/10 pb-1 font-semibold">
-            Fallos y avisos
+            {tr('Fallos y avisos', 'Faults and warnings')}
           </h4>
           <ul className="space-y-2.5">
             {faults.map((fault) => (
@@ -207,7 +237,7 @@ export function HelpLog() {
       {report !== null && (
         <section aria-labelledby="log-report" className="space-y-1.5">
           <h4 id="log-report" className="border-b border-fg/10 pb-1 font-semibold">
-            Informe (lo que se comparte)
+            {tr('Informe (lo que se comparte)', 'Report (what is shared)')}
           </h4>
           <pre className="max-h-72 overflow-auto rounded border border-fg/10 bg-fg/5 p-2 font-mono text-xs whitespace-pre-wrap">
             {report}
@@ -233,19 +263,23 @@ function FaultRow(props: { fault: Fault; fresh: boolean; busy: boolean; onReport
         <p className="text-fg/90">
           {faultText(fault)}
           {fresh && (
-            <span className="ml-2 rounded bg-danger/20 px-1 text-xs text-danger">nuevo</span>
+            <span className="ml-2 rounded bg-danger/20 px-1 text-xs text-danger">
+              {tr('nuevo', 'new')}
+            </span>
           )}
         </p>
         <p className="line-clamp-3 break-words font-mono text-xs text-fg/60" title={fault.message}>
           {fault.message}
         </p>
         <p className="text-xs text-fg/50">
-          {timesText(fault.count)} · última {whenText(fault.last_seen)} ·{' '}
-          {since === version ? `versión ${version}` : `desde ${since}, última en ${version}`}
+          {timesText(fault.count)} · {tr('última', 'last')} {whenText(fault.last_seen)} ·{' '}
+          {since === version
+            ? tr(`versión ${version}`, `version ${version}`)
+            : tr(`desde ${since}, última en ${version}`, `since ${since}, last in ${version}`)}
         </p>
       </div>
       <button type="button" disabled={busy} onClick={onReport} className={button}>
-        Reportar
+        {tr('Reportar', 'Report')}
       </button>
     </li>
   );

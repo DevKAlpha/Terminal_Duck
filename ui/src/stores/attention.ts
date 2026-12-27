@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { AgentAsk } from './asks';
+import { tr } from '../i18n';
 
 /** One decision about a request, for the autopilot's log. */
 export interface AutopilotEntry {
@@ -190,12 +191,16 @@ export function countWaiting(waiting: Record<number, unknown>, tabIds: number[])
 
 /** The number to show to the user, in words: «2 agentes esperan tu respuesta». */
 export function waitingLabel(count: number): string {
-  return count === 1 ? '1 agente espera tu respuesta' : `${count} agentes esperan tu respuesta`;
+  return count === 1
+    ? tr('1 agente espera tu respuesta', '1 agent waits for your answer')
+    : tr(`${count} agentes esperan tu respuesta`, `${count} agents wait for your answer`);
 }
 
 /** What the «:D» means, in words: «2 agentes terminaron». */
 export function doneLabel(count: number): string {
-  return count === 1 ? 'Un agente terminó: te toca escribir' : `${count} agentes terminaron`;
+  return count === 1
+    ? tr('Un agente terminó: te toca escribir', 'An agent finished: your turn to write')
+    : tr(`${count} agentes terminaron`, `${count} agents finished`);
 }
 
 /**

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Need, ToolStatus } from '../ipc';
 import { barTextSize } from '../stores/settings';
 import { missingByGroup, missingTools, recommendations } from '../stores/tools';
+import { tr } from '../i18n';
 
 interface ToolsBarProps {
   /** Every known tool, installed or not. The bar renders nothing when none is missing. */
@@ -34,14 +35,19 @@ function Install({ tool, onInstall }: { tool: ToolStatus; onInstall: (tool: Tool
     <button
       type="button"
       // The exact command, before anything runs.
-      title={`Abre una pestaña y ejecuta: ${tool.install_command}`}
+      title={tr(
+        `Abre una pestaña y ejecuta: ${tool.install_command}`,
+        `Opens a tab and runs: ${tool.install_command}`,
+      )}
       onClick={() => onInstall(tool)}
       className={action}
     >
-      Instalar
+      {tr('Instalar', 'Install')}
     </button>
   ) : (
-    <span className="text-fg/60 select-text">Descarga: {tool.website}</span>
+    <span className="text-fg/60 select-text">
+      {tr('Descarga:', 'Download:')} {tool.website}
+    </span>
   );
 }
 
@@ -68,7 +74,7 @@ export function ToolsBar(props: ToolsBarProps) {
 
   return (
     <section
-      aria-label="Herramientas que faltan"
+      aria-label={tr('Herramientas que faltan', 'Missing tools')}
       style={
         props.fontFamily && props.fontSize
           ? { fontFamily: props.fontFamily, fontSize: barTextSize(props.fontSize) }
@@ -80,8 +86,10 @@ export function ToolsBar(props: ToolsBarProps) {
         {offered.length > 0 && (
           <>
             <span className="text-fg/70">
-              <span className="@max-[40rem]:hidden">Te conviene instalar:</span>
-              <span className="@min-[40rem]:hidden">Instala:</span>
+              <span className="@max-[40rem]:hidden">
+                {tr('Te conviene instalar:', 'Worth installing:')}
+              </span>
+              <span className="@min-[40rem]:hidden">{tr('Instala:', 'Install:')}</span>
             </span>
             {offered.map(({ tool, reasons }) => (
               <span key={tool.id} className="flex min-w-0 items-center gap-1.5">
@@ -94,11 +102,14 @@ export function ToolsBar(props: ToolsBarProps) {
             ))}
             <button
               type="button"
-              title="No las vuelve a proponer hasta que cierres la terminal"
+              title={tr(
+                'No las vuelve a proponer hasta que cierres la terminal',
+                'It does not offer them again until you close the terminal',
+              )}
               onClick={() => onSkip(offered.map(({ tool }) => tool.id))}
               className={quiet}
             >
-              Ahora no
+              {tr('Ahora no', 'Not now')}
             </button>
           </>
         )}
@@ -107,11 +118,14 @@ export function ToolsBar(props: ToolsBarProps) {
           <span className="ml-auto flex min-w-0 items-center gap-x-2">
             <span className="min-w-0 truncate text-fg/70">
               {offered.length > 0 ? (
-                `Faltan ${others} más`
+                tr(`Faltan ${others} más`, `${others} more missing`)
               ) : (
                 <>
-                  Faltan {others} <span className="@max-[24rem]:hidden">herramientas</span>
-                  <span className="@max-[40rem]:hidden"> en este equipo</span>
+                  {tr(`Faltan ${others}`, `Missing ${others}`)}{' '}
+                  <span className="@max-[24rem]:hidden">{tr('herramientas', 'tools')}</span>
+                  <span className="@max-[40rem]:hidden">
+                    {tr(' en este equipo', ' on this computer')}
+                  </span>
                 </>
               )}
             </span>
@@ -124,23 +138,28 @@ export function ToolsBar(props: ToolsBarProps) {
             >
               {open ? (
                 <>
-                  Ocultar<span className="@max-[40rem]:hidden"> la lista</span>
+                  {tr('Ocultar', 'Hide')}
+                  <span className="@max-[40rem]:hidden">{tr(' la lista', ' the list')}</span>
                 </>
               ) : (
                 <>
-                  Ver<span className="@max-[40rem]:hidden"> todas</span>
+                  {tr('Ver', 'See')}
+                  <span className="@max-[40rem]:hidden">{tr(' todas', ' all')}</span>
                 </>
               )}
             </button>
             <button
               type="button"
-              aria-label="No volver a mostrar"
-              title="No volver a mostrar la lista de herramientas que faltan"
+              aria-label={tr('No volver a mostrar', 'Do not show again')}
+              title={tr(
+                'No volver a mostrar la lista de herramientas que faltan',
+                'Do not show the list of missing tools again',
+              )}
               onClick={onHide}
               className={quiet}
             >
               <span aria-hidden className="@max-[40rem]:hidden">
-                No volver a mostrar
+                {tr('No volver a mostrar', 'Do not show again')}
               </span>
               <span
                 aria-hidden

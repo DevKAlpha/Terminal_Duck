@@ -8,6 +8,7 @@ import {
   type Check,
   type Fault,
 } from '../ipc';
+import { locale, tr } from '../i18n';
 
 /**
  * The log of the app and its history of faults, as «Registro y fallos»
@@ -90,7 +91,14 @@ export const useDiagnostics = create<DiagnosticsState>((set, get) => ({
       set({ checks: await diagCheck() });
     } catch (error) {
       set({
-        checks: [{ id: 'check', label: 'Comprobación', verdict: 'error', detail: String(error) }],
+        checks: [
+          {
+            id: 'check',
+            label: tr('Comprobación', 'Check'),
+            verdict: 'error',
+            detail: String(error),
+          },
+        ],
       });
     } finally {
       set({ checking: false });
@@ -140,18 +148,46 @@ const TEXTS: Record<string, string> = {
   'ui/unhandled_rejection': 'Un error en la ventana',
   'ui/render_crash': 'La ventana dejó de dibujarse',
 };
+const TEXTS_EN: Record<string, string> = {
+  'panic/crash': 'The app closed suddenly',
+  'pty/spawn_failed': 'A shell could not open',
+  'pty/exited_early': 'A shell closed by itself right after opening',
+  'perf/slow_spawn': 'A shell took long to open',
+  'perf/slow_start': 'The window took long to open',
+  'perf/slow_ipc': 'An operation was slow',
+  'config/unreadable': 'The settings could not be read',
+  'config/invalid': 'The settings had an error',
+  'config/no_reload': 'The settings do not reload when saved',
+  'workspace/unreadable': 'The saved projects could not be read',
+  'history/unreadable': 'The history of commands could not be read',
+  'history/not_saved': 'The history of commands was not saved',
+  'session/unreadable': 'The last session could not be read',
+  'shell/none_found': 'No shell was found',
+  'shell/no_prompt_marks': 'The prompt marks of some shells are missing',
+  'data/not_tidied': 'The data of an earlier version was not moved',
+  'update/not_installed': 'A new version was not installed',
+  'browser/pipe_stopped': 'The browser for agents stopped listening',
+  'ui/error': 'An error in the window',
+  'ui/unhandled_rejection': 'An error in the window',
+  'ui/render_crash': 'The window stopped drawing',
+};
 
 export function faultText(fault: Pick<Fault, 'area' | 'code'>): string {
-  const known = TEXTS[`${fault.area}/${fault.code}`];
+  const known = tr(TEXTS, TEXTS_EN)[`${fault.area}/${fault.code}`];
   if (known) return known;
-  if (fault.area === 'ipc') return `Falló una orden de la ventana (${fault.code})`;
+  if (fault.area === 'ipc')
+    return tr(
+      `Falló una orden de la ventana (${fault.code})`,
+      `An order of the window failed (${fault.code})`,
+    );
   return `${fault.area}/${fault.code}`;
 }
 
 /** «1 vez», «3 veces». */
-export const timesText = (count: number) => (count === 1 ? '1 vez' : `${count} veces`);
+export const timesText = (count: number) =>
+  count === 1 ? tr('1 vez', 'once') : tr(`${count} veces`, `${count} times`);
 
 /** A moment of the history in the user's own time: «24/12/26, 23:40». */
-export function whenText(ms: number, locale = 'es'): string {
-  return new Date(ms).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' });
+export function whenText(ms: number, inLocale = locale()): string {
+  return new Date(ms).toLocaleString(inLocale, { dateStyle: 'short', timeStyle: 'short' });
 }

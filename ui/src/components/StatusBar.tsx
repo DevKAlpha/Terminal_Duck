@@ -4,6 +4,7 @@ import { sshCommand } from '../stores/remote';
 import { AutopilotMark } from './AttentionMarks';
 import { PopupMenu } from './PopupMenu';
 import { useShortcutKeys } from '../stores/keys';
+import { tr } from '../i18n';
 
 interface StatusBarProps {
   /** The letter of the look and its size, like the sidebar. */
@@ -127,7 +128,10 @@ function RemoteControl({ available, hosts, onConnect, onCancel }: RemoteControlP
       <button
         type="button"
         disabled
-        title="No se encontró el programa ssh en este equipo"
+        title={tr(
+          'No se encontró el programa ssh en este equipo',
+          'The ssh program was not found on this computer',
+        )}
         className={action}
       >
         <CinemaIcon />
@@ -151,10 +155,13 @@ function RemoteControl({ available, hosts, onConnect, onCancel }: RemoteControlP
         <CinemaIcon />
         <input
           autoFocus
-          aria-label="Equipo al que conectar por SSH"
+          aria-label={tr('Equipo al que conectar por SSH', 'Computer to connect to by SSH')}
           aria-invalid={typed.trim() !== '' && !valid}
           placeholder="usuario@equipo"
-          title="Nombre o dirección del equipo, con el usuario delante si hace falta. Enter conecta, Esc cancela."
+          title={tr(
+            'Nombre o dirección del equipo, con el usuario delante si hace falta. Enter conecta, Esc cancela.',
+            'Name or address of the computer, with the user in front if needed. Enter connects, Esc cancels.',
+          )}
           spellCheck={false}
           value={typed}
           onChange={(event) => setTyped(event.target.value)}
@@ -173,7 +180,7 @@ function RemoteControl({ available, hosts, onConnect, onCancel }: RemoteControlP
           onMouseDown={(event) => event.preventDefault()}
           className={action}
         >
-          Conectar
+          {tr('Conectar', 'Connect')}
         </button>
       </form>
     );
@@ -184,21 +191,27 @@ function RemoteControl({ available, hosts, onConnect, onCancel }: RemoteControlP
     <PopupMenu
       groups={[
         {
-          label: 'Tus equipos (configuración de SSH)',
+          label: tr('Tus equipos (configuración de SSH)', 'Your computers (SSH settings)'),
           items: hosts.map((host) => ({
             key: host.name,
             label: host.address ? `${host.name} (${host.address})` : host.name,
           })),
         },
-        { items: [{ key: OTHER, label: 'Otro equipo…' }] },
+        { items: [{ key: OTHER, label: tr('Otro equipo…', 'Another computer…') }] },
       ]}
       onPick={(key) => {
         if (key === OTHER) setTyped('');
         else onConnect(key);
       }}
       onDone={onCancel}
-      label="Cinema Duck: conectar a otro equipo por SSH"
-      title={`Abre una terminal en otro equipo por SSH (${keysOf('remote-menu')})`}
+      label={tr(
+        'Cinema Duck: conectar a otro equipo por SSH',
+        'Cinema Duck: connect to another computer by SSH',
+      )}
+      title={tr(
+        `Abre una terminal en otro equipo por SSH (${keysOf('remote-menu')})`,
+        `Opens a terminal on another computer by SSH (${keysOf('remote-menu')})`,
+      )}
       name="remote"
       side="above"
       align="end"
@@ -224,14 +237,17 @@ export function StatusBar(props: StatusBarProps) {
 
   return (
     <footer
-      aria-label="Carpeta, rama y acciones de esta terminal"
+      aria-label={tr(
+        'Carpeta, rama y acciones de esta terminal',
+        'Folder, branch and actions of this terminal',
+      )}
       style={props.font}
       className="@container flex h-6 shrink-0 items-center gap-2 border-t border-fg/10 text-xs text-fg/70"
     >
       {place && (
         <span
           className="flex max-w-[40%] min-w-0 items-center gap-1"
-          title={`Carpeta: ${place.path}`}
+          title={tr(`Carpeta: ${place.path}`, `Folder: ${place.path}`)}
         >
           <FolderIcon />
           {/* Right to left only to cut a long path at its start: the end,
@@ -247,8 +263,11 @@ export function StatusBar(props: StatusBarProps) {
           className="flex max-w-[30%] min-w-0 shrink-0 items-center gap-1"
           title={
             branch.detached
-              ? `Sin rama: la carpeta está en el commit ${branch.name}`
-              : `Rama de Git: ${branch.name}`
+              ? tr(
+                  `Sin rama: la carpeta está en el commit ${branch.name}`,
+                  `No branch: the folder is at commit ${branch.name}`,
+                )
+              : tr(`Rama de Git: ${branch.name}`, `Git branch: ${branch.name}`)
           }
         >
           <BranchIcon />
@@ -270,25 +289,37 @@ export function StatusBar(props: StatusBarProps) {
           aria-pressed={props.autopilot.on}
           title={
             props.autopilot.on
-              ? `Piloto automático encendido: responde a los agentes de IA según tus reglas. Clic para apagarlo (${keysOf('autopilot')})`
-              : `Piloto automático: responde por ti a los agentes de IA según tus reglas de un archivo .md (${keysOf('autopilot')})`
+              ? tr(
+                  `Piloto automático encendido: responde a los agentes de IA según tus reglas. Clic para apagarlo (${keysOf('autopilot')})`,
+                  `Autopilot on: it answers the AI agents by your rules. Click to turn it off (${keysOf('autopilot')})`,
+                )
+              : tr(
+                  `Piloto automático: responde por ti a los agentes de IA según tus reglas de un archivo .md (${keysOf('autopilot')})`,
+                  `Autopilot: it answers the AI agents for you by your rules in a .md file (${keysOf('autopilot')})`,
+                )
           }
           onMouseDown={(event) => event.preventDefault()}
           onClick={props.autopilot.onToggle}
           className={`${action} ${props.autopilot.on ? 'text-accent' : ''}`}
         >
           <AutopilotMark on={props.autopilot.on} className="size-3.5" />
-          <Label full={`Piloto automático${rules}`} short={`Piloto${rules}`} />
+          <Label
+            full={tr(`Piloto automático${rules}`, `Autopilot${rules}`)}
+            short={tr(`Piloto${rules}`, `Pilot${rules}`)}
+          />
         </button>
         {props.autopilot.on && (
           <button
             type="button"
-            title="Lo que el piloto automático decidió en esta terminal"
+            title={tr(
+              'Lo que el piloto automático decidió en esta terminal',
+              'What the autopilot decided in this terminal',
+            )}
             onMouseDown={(event) => event.preventDefault()}
             onClick={props.autopilot.onShowLog}
             className={action}
           >
-            <Label full="Registro" />
+            <Label full={tr('Registro', 'Log')} />
             <span aria-hidden className="@min-[40rem]:hidden">
               ≡
             </span>
@@ -306,8 +337,14 @@ export function StatusBar(props: StatusBarProps) {
           disabled={!place?.can_open}
           title={
             place?.can_open
-              ? `Abre esta carpeta en el explorador de archivos del sistema (${keysOf('open-folder')})`
-              : 'Esta carpeta no se puede abrir desde aquí'
+              ? tr(
+                  `Abre esta carpeta en el explorador de archivos del sistema (${keysOf('open-folder')})`,
+                  `Opens this folder in the file explorer of the system (${keysOf('open-folder')})`,
+                )
+              : tr(
+                  'Esta carpeta no se puede abrir desde aquí',
+                  'This folder cannot be opened from here',
+                )
           }
           // Keeps the keyboard in the terminal: the user goes on typing.
           onMouseDown={(event) => event.preventDefault()}
@@ -315,7 +352,10 @@ export function StatusBar(props: StatusBarProps) {
           className={action}
         >
           <OpenIcon />
-          <Label full="Explorador de archivos" short="Explorador" />
+          <Label
+            full={tr('Explorador de archivos', 'File explorer')}
+            short={tr('Explorador', 'Explorer')}
+          />
         </button>
       </div>
     </footer>

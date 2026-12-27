@@ -1,5 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type KeyboardEvent } from 'react';
 import type { ShellProfile } from '../ipc';
+import { tr } from '../i18n';
 
 interface ShellPickerProps {
   shells: ShellProfile[];
@@ -54,11 +55,16 @@ export function ShellPicker({ shells, onPick, onSkip, font }: ShellPickerProps) 
       className="w-full max-w-md rounded-xl border border-fg/15 bg-bg p-5 text-fg shadow-lg"
     >
       <h2 id="shell-picker-title" className="text-[1.15em] font-semibold">
-        ¿Qué terminal quieres abrir por defecto?
+        {tr(
+          '¿Qué terminal quieres abrir por defecto?',
+          'Which terminal do you want to open by default?',
+        )}
       </h2>
       <p id="shell-picker-note" className="mt-1 text-[0.9em] text-fg/65">
-        Es la que se abre en cada pestaña nueva. La cambias cuando quieras en «Shell por defecto»,
-        en la barra lateral.
+        {tr(
+          'Es la que se abre en cada pestaña nueva. La cambias cuando quieras en «Shell por defecto», en la barra lateral.',
+          'It is the one each new tab opens. You change it any time in «Default shell», in the sidebar.',
+        )}
       </p>
       <div ref={listRef} className="mt-4 space-y-2">
         {shells.map((shell) => (
@@ -73,7 +79,7 @@ export function ShellPicker({ shells, onPick, onSkip, font }: ShellPickerProps) 
           onClick={onSkip}
           className="rounded px-2 py-1 text-[0.9em] text-fg/60 outline-none hover:bg-fg/10 hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
         >
-          Ahora no
+          {tr('Ahora no', 'Not now')}
         </button>
       </div>
     </section>

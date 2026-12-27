@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { openExternal } from '../ipc';
-import { HELP_TOPICS } from '../stores/helpTopics';
+import { helpTopics } from '../stores/helpTopics';
+import { keysText } from '../stores/shortcuts';
 import { useShortcutKeys } from '../stores/keys';
 import { HelpCommands } from './HelpCommands';
 import { HelpLog } from './HelpLog';
 import { useDiagnostics } from '../stores/diagnostics';
+import { tr } from '../i18n';
 
 /** The full guide, for what does not fit here. */
 const README = 'https://github.com/DevKAlpha/Terminal_Duck#readme';
+const README_EN = 'https://github.com/DevKAlpha/Terminal_Duck/blob/main/README.en.md';
 
 interface HelpPanelProps {
   /** The version as people say it, for the title. */
@@ -41,16 +44,17 @@ export function HelpPanel({
   onShowNews,
   initialTopic,
 }: HelpPanelProps) {
+  const topics = helpTopics();
   const [current, setCurrent] = useState(() =>
     Math.max(
       0,
-      HELP_TOPICS.findIndex((item) => item.id === initialTopic),
+      topics.findIndex((item) => item.id === initialTopic),
     ),
   );
   const unseenFaults = useDiagnostics((state) => state.unseen);
   const keysOf = useShortcutKeys();
   const listRef = useRef<HTMLDivElement>(null);
-  const topic = HELP_TOPICS[current]!;
+  const topic = topics[current]!;
 
   // The keyboard goes into the panel, on the topic shown.
   useEffect(() => {
@@ -58,7 +62,7 @@ export function HelpPanel({
   }, [current]);
 
   const onListKey = (event: KeyboardEvent) => {
-    const last = HELP_TOPICS.length - 1;
+    const last = topics.length - 1;
     const next =
       event.key === 'ArrowDown'
         ? Math.min(current + 1, last)
@@ -95,14 +99,15 @@ export function HelpPanel({
       >
         <header className="flex shrink-0 items-center justify-between gap-2 border-b border-fg/10 py-2 pr-2 pl-4">
           <h2 id="help-title" className="font-semibold">
-            Ayuda de Terminal_Duck <span className="font-normal text-fg/60">v{version}</span>
+            {tr('Ayuda de Terminal_Duck', 'Terminal_Duck help')}{' '}
+            <span className="font-normal text-fg/60">v{version}</span>
           </h2>
           <button
             type="button"
             onClick={onClose}
             className="rounded px-2 py-1 text-fg/70 outline-none hover:bg-fg/10 hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
           >
-            Cerrar (Esc)
+            {tr('Cerrar (Esc)', 'Close (Esc)')}
           </button>
         </header>
 
@@ -111,11 +116,11 @@ export function HelpPanel({
             ref={listRef}
             role="tablist"
             aria-orientation="vertical"
-            aria-label="Temas de la ayuda"
+            aria-label={tr('Temas de la ayuda', 'Help topics')}
             onKeyDown={onListKey}
             className="w-56 shrink-0 space-y-0.5 overflow-y-auto border-r border-fg/10 p-2"
           >
-            {HELP_TOPICS.map((item, index) => (
+            {topics.map((item, index) => (
               <button
                 key={item.id}
                 type="button"
@@ -133,7 +138,9 @@ export function HelpPanel({
                 {item.title}
                 {item.id === 'log' && unseenFaults > 0 && (
                   <span className="ml-1.5 inline-block size-2 rounded-full bg-danger align-middle">
-                    <span className="sr-only">, con fallos nuevos</span>
+                    <span className="sr-only">
+                      {tr(', con fallos nuevos', ', with new faults')}
+                    </span>
                   </span>
                 )}
               </button>
@@ -157,7 +164,8 @@ export function HelpPanel({
                   <span className="min-w-0 flex-1 text-fg/90">{item.text}</span>
                   {(item.shortcuts || item.keys) && (
                     <kbd className="shrink-0 rounded border border-fg/20 bg-fg/5 px-1.5 py-0.5 font-mono text-xs whitespace-nowrap">
-                      {item.shortcuts?.map((id) => keysOf(id, true)).join(' / ') ?? item.keys}
+                      {item.shortcuts?.map((id) => keysOf(id, true)).join(' / ') ??
+                        (item.keys ? keysText(item.keys) : undefined)}
                     </kbd>
                   )}
                   {item.command && (
@@ -181,21 +189,22 @@ export function HelpPanel({
             onClick={onShowShortcuts}
             className="rounded px-2 py-1 text-fg/80 outline-none hover:bg-fg/10 hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
           >
-            Atajos de teclado ({keysOf('help', true)})
+            {tr('Atajos de teclado (', 'Keyboard shortcuts (')}
+            {keysOf('help', true)})
           </button>
           <button
             type="button"
             onClick={onShowNews}
             className="rounded px-2 py-1 text-fg/80 outline-none hover:bg-fg/10 hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
           >
-            Novedades
+            {tr('Novedades', "What's new")}
           </button>
           <button
             type="button"
-            onClick={() => void openExternal(README)}
+            onClick={() => void openExternal(tr(README, README_EN))}
             className="rounded px-2 py-1 text-fg/80 outline-none hover:bg-fg/10 hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
           >
-            Guía completa en GitHub
+            {tr('Guía completa en GitHub', 'Full guide on GitHub')}
           </button>
         </footer>
       </section>

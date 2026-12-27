@@ -18,6 +18,7 @@ import {
   workingFrame,
 } from '../stores/working';
 import { useClock } from './duckClock';
+import { tr } from '../i18n';
 
 /** Height of the duck, in the letter around it: it grows with the text. */
 const HEIGHT_EM = 1.25;
@@ -70,14 +71,17 @@ export function DuckMark({ duck, look }: DuckMarkProps) {
   const colours = duckColours(look);
   const since = elapsedLabel(elapsed);
   const label = installing
-    ? `Instalando desde hace ${since}`
+    ? tr(`Instalando desde hace ${since}`, `Installing for ${since}`)
     : duck.kind === 'working'
-      ? `Trabajando desde hace ${since}`
+      ? tr(`Trabajando desde hace ${since}`, `Working for ${since}`)
       : duck.kind === 'asking'
-        ? `Espera tu respuesta desde hace ${since}`
+        ? tr(`Espera tu respuesta desde hace ${since}`, `Waiting for your answer for ${since}`)
         : duck.kind === 'done'
-          ? `Terminó hace ${since}: te toca escribir`
-          : `Sin hacer nada desde hace ${since}`;
+          ? tr(
+              `Terminó hace ${since}: te toca escribir`,
+              `Finished ${since} ago: your turn to write`,
+            )
+          : tr(`Sin hacer nada desde hace ${since}`, `Idle for ${since}`);
   return (
     <svg
       role="img"

@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 /**
  * Which calls to the Rust side deserve a line in the log of the app: one
  * that failed when failing is not a normal answer, and one that was slow
@@ -86,7 +87,7 @@ export function callNote(command: string, ms: number, error?: unknown): DiagEven
     level: 'warn',
     area: 'perf',
     code: 'slow_ipc',
-    message: `${command} tardó ${Math.round(ms)} ms.`,
+    message: tr(`${command} tardó ${Math.round(ms)} ms.`, `${command} took ${Math.round(ms)} ms.`),
   };
 }
 

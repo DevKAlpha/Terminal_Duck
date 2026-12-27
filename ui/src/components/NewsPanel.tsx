@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
-import { HELP_TOPICS } from '../stores/helpTopics';
+import { helpTopics } from '../stores/helpTopics';
 import { useShortcutKeys } from '../stores/keys';
 import { countKinds, countText, kindText, type Change, type Release } from '../stores/releaseNotes';
 import { panelTextSize } from '../stores/settings';
 import { displayVersion } from '../stores/update';
+import { tr } from '../i18n';
 
 interface NewsPanelProps {
   /** The versions to tell about, newest first. */
@@ -67,7 +68,7 @@ export function NewsPanel({
     changed: all.changed + one.changed,
     fixed: all.fixed + one.fixed,
   }));
-  const topicTitle = (id: string) => HELP_TOPICS.find((topic) => topic.id === id)?.title;
+  const topicTitle = (id: string) => helpTopics().find((topic) => topic.id === id)?.title;
 
   return (
     <div
@@ -95,7 +96,7 @@ export function NewsPanel({
         <header className="flex shrink-0 items-start justify-between gap-3 border-b border-fg/10 py-2 pr-2 pl-4">
           <div className="min-w-0">
             <h2 id="news-title" className="font-semibold">
-              Novedades de Terminal_Duck{' '}
+              {tr('Novedades de Terminal_Duck', "What's new in Terminal_Duck")}{' '}
               <span className="font-normal text-fg/60">v{displayVersion(newest.version)}</span>
             </h2>
             <p className="text-fg/60">{countText(counts)}</p>
@@ -106,7 +107,7 @@ export function NewsPanel({
             onClick={onClose}
             className="shrink-0 rounded px-2 py-1 text-fg/70 outline-none hover:bg-fg/10 hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
           >
-            Cerrar (Esc)
+            {tr('Cerrar (Esc)', 'Close (Esc)')}
           </button>
         </header>
 
@@ -114,12 +115,15 @@ export function NewsPanel({
           {releases.map((release, index) => (
             <article
               key={release.version}
-              aria-label={`Versión ${displayVersion(release.version)}`}
+              aria-label={tr(
+                `Versión ${displayVersion(release.version)}`,
+                `Version ${displayVersion(release.version)}`,
+              )}
               className={index > 0 ? 'mt-2 border-t-2 border-fg/15 pt-2' : undefined}
             >
               {releases.length > 1 && (
                 <h3 className="px-2.5 pt-1 text-base font-semibold">
-                  Versión {displayVersion(release.version)}
+                  {tr('Versión', 'Version')} {displayVersion(release.version)}
                 </h3>
               )}
               <p
@@ -139,7 +143,10 @@ export function NewsPanel({
                     id={`news-upgrade-${release.version}`}
                     className="px-2.5 pt-1 pb-0.5 text-xs font-semibold tracking-wide text-fg/55"
                   >
-                    Si vienes de la versión anterior
+                    {tr(
+                      'Si vienes de la versión anterior',
+                      'If you come from the previous version',
+                    )}
                   </h4>
                   <ul>
                     {release.upgrade.map((line) => (
@@ -199,7 +206,10 @@ export function NewsPanel({
                               <p className="mt-0.5 leading-relaxed text-fg/75">{change.text}</p>
                               {change.config && (
                                 <pre
-                                  aria-label="En el archivo de configuración"
+                                  aria-label={tr(
+                                    'En el archivo de configuración',
+                                    'In the settings file',
+                                  )}
                                   className="mt-1 w-fit max-w-full overflow-x-auto rounded border border-fg/15 bg-fg/5 px-2 py-1 font-mono text-xs text-fg/80"
                                 >
                                   {change.config}
@@ -211,7 +221,8 @@ export function NewsPanel({
                                   onClick={() => onOpenTopic(change.topic!)}
                                   className="mt-1 rounded text-accent outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent"
                                 >
-                                  Más en la ayuda: «{topic}»
+                                  {tr('Más en la ayuda: «', 'More in the help: «')}
+                                  {topic}»
                                 </button>
                               )}
                             </div>
@@ -227,13 +238,18 @@ export function NewsPanel({
         </div>
 
         <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-fg/10 py-2 pr-2 pl-4">
-          <p className="text-fg/60">Para volver a verlas: ayuda (?), «Novedades».</p>
+          <p className="text-fg/60">
+            {tr(
+              'Para volver a verlas: ayuda (?), «Novedades».',
+              "To see them again: help (?), «What's new».",
+            )}
+          </p>
           <button
             type="button"
             onClick={onClose}
             className="rounded-md bg-accent/15 px-3 py-1 font-semibold text-fg outline-none hover:bg-accent/25 focus-visible:ring-2 focus-visible:ring-accent"
           >
-            Entendido
+            {tr('Entendido', 'Got it')}
           </button>
         </footer>
       </section>

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { SavedTerminal, SessionAgent, ShellProfile, Workspace } from '../ipc';
 import type { Resumption } from './session';
+import { tr } from '../i18n';
 
 /** A named folder that groups terminals, like a folder of chats. */
 export interface Project {
@@ -729,6 +730,7 @@ export function isSet(sets: TerminalSet[], groupId: string | null): boolean {
 export function nextSetName(sets: TerminalSet[], projectId: string): string {
   const taken = new Set(setsOf(sets, projectId).map((item) => item.name));
   let number = 1;
-  while (taken.has(`Conjunto ${number}`)) number++;
-  return `Conjunto ${number}`;
+  const word = tr('Conjunto', 'Set');
+  while (taken.has(`${word} ${number}`)) number++;
+  return `${word} ${number}`;
 }

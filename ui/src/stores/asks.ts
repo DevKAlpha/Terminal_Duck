@@ -16,6 +16,7 @@ import {
   type PermissionRequest,
 } from './permissions';
 import type { PlanningState } from './planning';
+import { tr } from '../i18n';
 
 export type AskKind = 'permiso' | 'plan' | 'pregunta';
 
@@ -79,7 +80,9 @@ function claudeQuestion(rows: string[]): string | null {
   const above = near.slice(Math.max(0, first - 6), first).map((row) => row.trim());
   const asked = [...above].reverse().find((row) => row.endsWith('?'));
   const text = asked ?? [...above].reverse().find((row) => !RULE.test(row));
-  return text ? text.slice(0, 240) : 'Espera que elijas una respuesta';
+  return text
+    ? text.slice(0, 240)
+    : tr('Espera que elijas una respuesta', 'It waits for you to choose an answer');
 }
 
 /**
@@ -101,7 +104,7 @@ export function detectAsk(
       id: `${program}|plan`,
       agent,
       kind: 'plan',
-      text: 'Su plan espera que lo apruebes',
+      text: tr('Su plan espera que lo apruebes', 'Its plan waits for your approval'),
       request: null,
     };
   }
@@ -118,7 +121,12 @@ export function detectAsk(
 
 /** The title of the notification of the system: who waits, and for what. */
 export function askTitle(ask: AgentAsk): string {
-  if (ask.kind === 'permiso') return `${ask.agent} espera tu permiso`;
-  if (ask.kind === 'plan') return `${ask.agent} espera que apruebes su plan`;
-  return `${ask.agent} te pregunta algo`;
+  if (ask.kind === 'permiso')
+    return tr(`${ask.agent} espera tu permiso`, `${ask.agent} waits for your permission`);
+  if (ask.kind === 'plan')
+    return tr(
+      `${ask.agent} espera que apruebes su plan`,
+      `${ask.agent} waits for you to approve its plan`,
+    );
+  return tr(`${ask.agent} te pregunta algo`, `${ask.agent} asks you something`);
 }

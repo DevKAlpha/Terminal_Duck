@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * The duck that swims while a command runs.
  *
@@ -244,6 +245,16 @@ export function agentStirred(before: string | null, now: string): boolean {
 }
 
 /** What the duck is doing: one word per command, picked by when it started. */
+export const VERBS_EN = [
+  'Paddling',
+  'Splashing',
+  'Swimming',
+  'Quacking',
+  'Flapping',
+  'Diving',
+  'Floating',
+  'Waddling',
+];
 export const VERBS = [
   'Remando',
   'Chapoteando',
@@ -256,14 +267,17 @@ export const VERBS = [
 ];
 
 export function verbFor(since: number): string {
-  return VERBS[Math.floor(since / 1000) % VERBS.length]!;
+  const verbs = tr(VERBS, VERBS_EN);
+  return verbs[Math.floor(since / 1000) % verbs.length]!;
 }
 
 /** What the engineer duck is doing while something installs. */
 export const INSTALL_VERBS = ['Instalando', 'Atornillando', 'Apretando tuercas', 'Montando piezas'];
+export const INSTALL_VERBS_EN = ['Installing', 'Screwing', 'Tightening nuts', 'Fitting parts'];
 
 export function installVerbFor(since: number): string {
-  return INSTALL_VERBS[Math.floor(since / 1000) % INSTALL_VERBS.length]!;
+  const verbs = tr(INSTALL_VERBS, INSTALL_VERBS_EN);
+  return verbs[Math.floor(since / 1000) % verbs.length]!;
 }
 
 /** Time gone by, the way people say it: `12 s`, `1 min 05 s`, `1 h 02 min`. */

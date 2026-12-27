@@ -2,10 +2,14 @@
  * What each version brings, as the «Novedades» window tells it the first
  * time the user opens that version. Plain data, the newest version first:
  * every version that reaches `main` adds its entry here, and a test checks
- * that the version of the app has one.
+ * that the version of the app has one. `releaseNotes.en.ts` has the same in
+ * English, and `releaseBody` turns both into the text of the GitHub release.
  */
 
+import { tr, type Lang } from '../i18n';
+import { RELEASES_EN } from './releaseNotes.en';
 import type { ShortcutId } from './shortcuts';
+import { displayVersion } from './update';
 
 /** What kind of change: something new, something that works differently, or a fix. */
 export type ChangeKind = 'added' | 'changed' | 'fixed';
@@ -40,6 +44,9 @@ export interface Release {
   sections: ReleaseSection[];
 }
 
+/** What each version brings, in the language of the window. */
+export const releases = (): Release[] => tr(RELEASES, RELEASES_EN);
+
 export const RELEASES: Release[] = [
   {
     version: '0.3.0',
@@ -47,6 +54,7 @@ export const RELEASES: Release[] = [
       'La 0.3A convierte Terminal_Duck en un buen sitio para trabajar con agentes de IA: te avisa cuando uno te pregunta algo o termina, puede responder por ti según tus reglas, ordena el trabajo en proyectos y conjuntos que vuelven tal como los dejaste, y añade un panel con el código que escribe el agente y un navegador que él mismo puede usar. Aquí está cada cambio, explicado.',
     upgrade: [
       'Tu configuración, tus proyectos y tu historial de comandos se conservan.',
+      'La primera vez que abras la 0.3A, la terminal te pregunta el idioma: español o inglés. «Idioma», en la barra lateral, lo cambia cuando quieras.',
       'La 0.2A escribió select_with = "ctrl" en tu config.toml, así que sigues seleccionando el comando con Ctrl y las flechas. Para seleccionar como en un chat, con Shift, cambia esa línea a select_with = "shift" (en [input]).',
       'El menú «Carpetas» (Ctrl+Shift+F) ya no existe. Las rutas de las carpetas de la app están en la ayuda (?), en «Dónde guarda sus archivos».',
       '«Control remoto» se llama ahora Cinema Duck: es el mismo menú de SSH, con la pantalla de un cine como icono.',
@@ -355,6 +363,13 @@ export const RELEASES: Release[] = [
           },
           {
             kind: 'added',
+            title: 'Terminal_Duck en español y en inglés',
+            text: 'Toda la app habla los dos idiomas: la ventana, la ayuda, estas novedades, los avisos, la línea de ayuda y los mensajes. La primera vez pregunta cuál, y «Idioma», en la barra lateral, lo cambia al momento, sin reiniciar. Los comentarios de config.toml, las plantillas de aspecto y los archivos de reglas nuevos salen en el idioma elegido, y el piloto automático lee reglas en los dos.',
+            config: 'language = "es"',
+            topic: 'what',
+          },
+          {
+            kind: 'added',
             title: 'La primera vez, eliges el shell',
             text: 'Con más de un shell instalado, la terminal pregunta cuál abrir por defecto y escribe tu respuesta en el archivo de configuración. «Shell por defecto», en la barra lateral, lo cambia cuando quieras.',
             topic: 'what',
@@ -410,21 +425,31 @@ export const RELEASES: Release[] = [
   },
 ];
 
-const KIND_TEXT: Record<ChangeKind, [one: string, many: string]> = {
-  added: ['Añadido', 'añadidos'],
-  changed: ['Cambio', 'cambios'],
-  fixed: ['Corrección', 'correcciones'],
+const KIND_TEXT: Record<Lang, Record<ChangeKind, [one: string, many: string]>> = {
+  es: {
+    added: ['Añadido', 'añadidos'],
+    changed: ['Cambio', 'cambios'],
+    fixed: ['Corrección', 'correcciones'],
+  },
+  en: {
+    added: ['Added', 'added'],
+    changed: ['Change', 'changes'],
+    fixed: ['Fix', 'fixes'],
+  },
 };
 
-/** «Añadido», «Cambio» o «Corrección». */
-export const kindText = (kind: ChangeKind) => KIND_TEXT[kind][0];
+const kindsIn = (lang: Lang) => KIND_TEXT[lang];
+
+/** «Añadido», «Cambio» o «Corrección» (`Added`, `Change`, `Fix`). */
+export const kindText = (kind: ChangeKind, lang: Lang = tr('es', 'en')) => kindsIn(lang)[kind][0];
 
 /** «31 añadidos · 9 cambios · 1 corrección»: the kinds with at least one change. */
-export function countText(counts: Record<ChangeKind, number>): string {
-  return (Object.keys(KIND_TEXT) as ChangeKind[])
+export function countText(counts: Record<ChangeKind, number>, lang: Lang = tr('es', 'en')): string {
+  const kinds = kindsIn(lang);
+  return (Object.keys(kinds) as ChangeKind[])
     .filter((kind) => counts[kind] > 0)
     .map((kind) => {
-      const [one, many] = KIND_TEXT[kind];
+      const [one, many] = kinds[kind];
       return `${counts[kind]} ${counts[kind] === 1 ? one.toLowerCase() : many}`;
     })
     .join(' · ');
@@ -475,4 +500,44 @@ export function countKinds(release: Release): Record<ChangeKind, number> {
     counts[change.kind] += 1;
   }
   return counts;
+}
+
+const UPGRADE_HEADING: Record<Lang, string> = {
+  es: '### Si vienes de la versión anterior',
+  en: '### If you come from the previous version',
+};
+
+/**
+ * The notes of `release` as Markdown, in `lang`: the text of a GitHub
+ * release, with the same words as the «Novedades» window.
+ */
+export function releaseMarkdown(release: Release, lang: Lang): string {
+  const lines = [
+    `## Terminal_Duck ${displayVersion(release.version)}`,
+    '',
+    release.summary,
+    '',
+    `**${countText(countKinds(release), lang)}**`,
+  ];
+  if (release.upgrade.length > 0) {
+    lines.push('', UPGRADE_HEADING[lang], '');
+    lines.push(...release.upgrade.map((note) => `- ${note}`));
+  }
+  for (const section of release.sections) {
+    lines.push('', `### ${section.title}`, '');
+    for (const change of section.changes) {
+      lines.push(`- **${kindText(change.kind, lang)}: ${change.title}.** ${change.text}`);
+      if (change.config)
+        lines.push('', '  ```toml', ...change.config.split('\n').map((l) => `  ${l}`), '  ```');
+    }
+  }
+  return lines.join('\n');
+}
+
+/** The text of the GitHub release of `version`: Spanish first, then English. */
+export function releaseBody(version: string): string | null {
+  const es = RELEASES.find((release) => release.version === version);
+  const en = RELEASES_EN.find((release) => release.version === version);
+  if (!es || !en) return null;
+  return `${releaseMarkdown(es, 'es')}\n\n---\n\n${releaseMarkdown(en, 'en')}\n`;
 }
