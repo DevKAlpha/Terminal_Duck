@@ -28,6 +28,7 @@ import {
   type ScanTarget,
 } from '../stores/extensions';
 import { ScrollArea } from './ScrollArea';
+import { tr } from '../i18n';
 
 const focusRing =
   'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent';
@@ -39,7 +40,12 @@ const TONE: Record<Level, string> = {
   info: 'text-fg/60',
 };
 const MARK: Record<Level, string> = { danger: '!', warning: '▲', info: 'i' };
-const SAY: Record<Level, string> = { danger: 'Riesgo', warning: 'Revisar', info: 'Nota' };
+const say = (level: Level): string =>
+  ({
+    danger: tr('Riesgo', 'Risk'),
+    warning: tr('Revisar', 'Check'),
+    info: tr('Nota', 'Note'),
+  })[level];
 
 /**
  * What the user added from third parties to their agents and to the app,
@@ -75,15 +81,15 @@ export function ExtensionsView({ projectId, session }: ScanTarget) {
       <div className="shrink-0 space-y-2 border-b border-fg/10 px-3 py-2 text-xs text-fg/70">
         <div className="flex items-center gap-2">
           <p className="min-w-0 flex-1">
-            Lo que instalaste de terceros
+            {tr('Lo que instalaste de terceros', 'What you installed from third parties')}
             {report?.project ? (
               <>
                 {' '}
-                para <span className="text-fg/90 select-text">{report.project}</span> y para todos
-                tus proyectos
+                {tr('para', 'for')} <span className="text-fg/90 select-text">{report.project}</span>{' '}
+                {tr('y para todos tus proyectos', 'and for all your projects')}
               </>
             ) : (
-              ' para todos tus proyectos'
+              tr(' para todos tus proyectos', ' for all your projects')
             )}
             .
           </p>
@@ -93,23 +99,29 @@ export function ExtensionsView({ projectId, session }: ScanTarget) {
             onClick={() => void useExtensions.getState().scan({ projectId, session })}
             className={button}
           >
-            {scanning ? 'Revisando…' : 'Revisar de nuevo'}
+            {scanning ? tr('Revisando…', 'Checking…') : tr('Revisar de nuevo', 'Check again')}
           </button>
         </div>
         {counts && (
           <p role="status" className="text-sm">
             {counts.danger > 0 && (
               <span className="mr-3 text-danger">
-                {counts.danger} {counts.danger === 1 ? 'riesgo' : 'riesgos'}
+                {counts.danger}{' '}
+                {counts.danger === 1 ? tr('riesgo', 'risk') : tr('riesgos', 'risks')}
               </span>
             )}
             {counts.warning > 0 && (
-              <span className="mr-3 text-caution">{counts.warning} para revisar</span>
+              <span className="mr-3 text-caution">
+                {counts.warning} {tr('para revisar', 'to check')}
+              </span>
             )}
             <span className="text-fg/60">
               {counts.danger + counts.warning === 0 && counts.total > 0
-                ? `Nada pide atención en ${counts.total} elementos.`
-                : `${counts.total} elementos.`}
+                ? tr(
+                    `Nada pide atención en ${counts.total} elementos.`,
+                    `Nothing asks for attention in ${counts.total} items.`,
+                  )
+                : tr(`${counts.total} elementos.`, `${counts.total} items.`)}
             </span>
           </p>
         )}
@@ -120,16 +132,20 @@ export function ExtensionsView({ projectId, session }: ScanTarget) {
             onClick={() => void useExtensions.getState().findVulns()}
             className={button}
           >
-            {vulnsRunning ? 'Buscando…' : 'Buscar vulnerabilidades'}
+            {vulnsRunning
+              ? tr('Buscando…', 'Searching…')
+              : tr('Buscar vulnerabilidades', 'Search vulnerabilities')}
           </button>
           <span className="min-w-0 flex-1">
             {vulns
-              ? `${vulns.checked} paquetes revisados en OSV.dev: ${
-                  vulnTotal === 0
-                    ? 'ninguna vulnerabilidad conocida.'
-                    : `${vulnTotal} ${vulnTotal === 1 ? 'vulnerabilidad conocida' : 'vulnerabilidades conocidas'}.`
-                }`
-              : 'Envía a OSV.dev (de Google) el nombre y la versión de cada paquete. Nada más.'}
+              ? tr(
+                  `${vulns.checked} paquetes revisados en OSV.dev: ${vulnTotal === 0 ? 'ninguna vulnerabilidad conocida.' : `${vulnTotal} ${vulnTotal === 1 ? 'vulnerabilidad conocida' : 'vulnerabilidades conocidas'}.`}`,
+                  `${vulns.checked} packages checked on OSV.dev: ${vulnTotal === 0 ? 'no known vulnerability.' : `${vulnTotal} known ${vulnTotal === 1 ? 'vulnerability' : 'vulnerabilities'}.`}`,
+                )
+              : tr(
+                  'Envía a OSV.dev (de Google) el nombre y la versión de cada paquete. Nada más.',
+                  'It sends OSV.dev (by Google) the name and the version of each package. Nothing else.',
+                )}
           </span>
         </div>
         {vulnsError && <p className="text-danger select-text">{vulnsError}</p>}
@@ -140,32 +156,49 @@ export function ExtensionsView({ projectId, session }: ScanTarget) {
             onChange={(event) => setOnlyLook(event.target.checked)}
             className="accent-[var(--term-accent)]"
           />
-          Solo lo que pide atención
+          {tr('Solo lo que pide atención', 'Only what asks for attention')}
         </label>
       </div>
 
       <ScrollArea axis="y" frameClassName="min-h-0 flex-1" className="px-3 py-2 text-sm">
-        {error && <p className="text-danger select-text">No se pudo revisar: {error}</p>}
-        {!report && !error && <p className="text-fg/60">Revisando lo instalado…</p>}
+        {error && (
+          <p className="text-danger select-text">
+            {tr('No se pudo revisar:', 'Could not check:')} {error}
+          </p>
+        )}
+        {!report && !error && (
+          <p className="text-fg/60">
+            {tr('Revisando lo instalado…', 'Checking what is installed…')}
+          </p>
+        )}
         {report && (
           <div className="space-y-4">
             <Section
-              title="Servidores MCP"
-              about="Programas o direcciones que tus agentes usan como herramientas."
+              title={tr('Servidores MCP', 'MCP servers')}
+              about={tr(
+                'Programas o direcciones que tus agentes usan como herramientas.',
+                'Programs or addresses your agents use as tools.',
+              )}
               items={report.mcp}
               vulns={vulns}
               onlyLook={onlyLook}
             />
             <Section
-              title="Plugins, skills, comandos y hooks"
-              about="Lo que añade instrucciones, comandos o servidores a tus agentes."
+              title={tr('Plugins, skills, comandos y hooks', 'Plugins, skills, commands and hooks')}
+              about={tr(
+                'Lo que añade instrucciones, comandos o servidores a tus agentes.',
+                'What adds instructions, commands or servers to your agents.',
+              )}
               items={report.plugins}
               vulns={vulns}
               onlyLook={onlyLook}
             />
             <Section
-              title="En Terminal_Duck"
-              about="Agentes del menú, programas que la app encontró, fondo y reglas."
+              title={tr('En Terminal_Duck', 'In Terminal_Duck')}
+              about={tr(
+                'Agentes del menú, programas que la app encontró, fondo y reglas.',
+                'Agents of the menu, programs the app found, background and rules.',
+              )}
               items={report.app}
               vulns={vulns}
               onlyLook={onlyLook}
@@ -179,7 +212,7 @@ export function ExtensionsView({ projectId, session }: ScanTarget) {
             {report.unreadable.length > 0 && (
               <section>
                 <h3 className="mb-1 text-xs font-semibold tracking-wide text-fg/60 uppercase">
-                  No se pudieron leer
+                  {tr('No se pudieron leer', 'Could not be read')}
                 </h3>
                 <ul className="space-y-1 text-xs">
                   {report.unreadable.map((file) => (
@@ -215,7 +248,9 @@ function Section(props: {
       <p className="mb-1 text-xs text-fg/50">{props.about}</p>
       {shown.length === 0 ? (
         <p className="text-xs text-fg/50">
-          {props.items.length === 0 ? 'Nada instalado.' : 'Nada pide atención.'}
+          {props.items.length === 0
+            ? tr('Nada instalado.', 'Nothing installed.')
+            : tr('Nada pide atención.', 'Nothing asks for attention.')}
         </p>
       ) : (
         <ul className="space-y-1.5">
@@ -245,7 +280,7 @@ function Findings({ warnings }: { warnings: Finding[] }) {
           <span aria-hidden="true" className="w-3 shrink-0 text-center">
             {MARK[finding.level]}
           </span>
-          <span className="sr-only">{SAY[finding.level]}:</span>
+          <span className="sr-only">{say(finding.level)}:</span>
           <span className="min-w-0 select-text">{findingText(finding)}</span>
         </li>
       ))}
@@ -277,7 +312,10 @@ function Vulns({ ownerId, vulns }: { ownerId: string; vulns: VulnReport | null }
                       <button
                         type="button"
                         onClick={() => void openExternal(page)}
-                        title="Abrir en el navegador del sistema"
+                        title={tr(
+                          'Abrir en el navegador del sistema',
+                          'Open in the browser of the system',
+                        )}
                         className={`underline ${focusRing}`}
                       >
                         {vuln.id}
@@ -287,7 +325,10 @@ function Vulns({ ownerId, vulns }: { ownerId: string; vulns: VulnReport | null }
                     )}{' '}
                     ({severityText(vuln.severity)}){vuln.summary && <> · {vuln.summary}</>}
                     {vuln.fixed.length > 0 && (
-                      <span className="text-fg/70"> · Corregida en {vuln.fixed.join(', ')}</span>
+                      <span className="text-fg/70">
+                        {tr(' · Corregida en ', ' · Fixed in ')}
+                        {vuln.fixed.join(', ')}
+                      </span>
                     )}
                   </span>
                 </li>
@@ -325,7 +366,7 @@ function ItemRow({ item, vulns }: { item: Installed; vulns: VulnReport | null })
         <Chip>{kindText(item.kind)}</Chip>
         {agent && <Chip>{agent}</Chip>}
         {item.scope !== 'app' && <Chip>{scopeText(item.scope)}</Chip>}
-        {item.enabled === false && <Chip>Desactivado</Chip>}
+        {item.enabled === false && <Chip>{tr('Desactivado', 'Turned off')}</Chip>}
       </div>
       {item.detail && (
         <p
@@ -339,14 +380,15 @@ function ItemRow({ item, vulns }: { item: Installed; vulns: VulnReport | null })
       )}
       {item.invoke && (
         <p className="mt-0.5 truncate text-xs text-fg/70 select-text">
-          Se usa con <code className="font-mono text-fg/90">{item.invoke}</code>
+          {tr('Se usa con', 'Used with')}{' '}
+          <code className="font-mono text-fg/90">{item.invoke}</code>
         </p>
       )}
       {(item.via || item.source) && (
         <p className="mt-0.5 truncate text-xs text-fg/50 select-text">
-          {item.via && <>Con {item.via}</>}
+          {item.via && <>{tr(`Con ${item.via}`, `With ${item.via}`)}</>}
           {item.via && item.source && ' · '}
-          {item.source && <>Origen: {item.source}</>}
+          {item.source && <>{tr(`Origen: ${item.source}`, `Source: ${item.source}`)}</>}
         </p>
       )}
       <Findings warnings={item.warnings} />
@@ -364,10 +406,10 @@ function ItemRow({ item, vulns }: { item: Installed; vulns: VulnReport | null })
               }}
               className={button}
             >
-              Probar
+              {tr('Probar', 'Try')}
             </button>
             <button type="button" onClick={() => setAsking(false)} className={button}>
-              Cancelar
+              {tr('Cancelar', 'Cancel')}
             </button>
           </div>
         </div>
@@ -379,7 +421,7 @@ function ItemRow({ item, vulns }: { item: Installed; vulns: VulnReport | null })
             probe === 'running' ? 'text-fg/60' : probe.ok ? 'text-fg/80' : TONE[probeLevel(probe)]
           }`}
         >
-          {probe === 'running' ? 'Probando…' : probeText(probe)}
+          {probe === 'running' ? tr('Probando…', 'Trying…') : probeText(probe)}
         </p>
       )}
       {revealError && <p className="mt-1 text-xs text-caution">{revealError}</p>}
@@ -387,7 +429,7 @@ function ItemRow({ item, vulns }: { item: Installed; vulns: VulnReport | null })
       <div className="mt-1 flex gap-2">
         {item.can_probe && !asking && probe !== 'running' && (
           <button type="button" onClick={() => setAsking(true)} className={button}>
-            {probe ? 'Probar otra vez' : 'Probar'}
+            {probe ? tr('Probar otra vez', 'Try again') : tr('Probar', 'Try')}
           </button>
         )}
         {(item.file || item.kind === 'program') && (
@@ -402,7 +444,9 @@ function ItemRow({ item, vulns }: { item: Installed; vulns: VulnReport | null })
             title={item.file ?? item.detail ?? undefined}
             className={button}
           >
-            {item.kind === 'program' ? 'Mostrar dónde está' : 'Mostrar archivo'}
+            {item.kind === 'program'
+              ? tr('Mostrar dónde está', 'Show where it is')
+              : tr('Mostrar archivo', 'Show file')}
           </button>
         )}
       </div>
@@ -426,22 +470,29 @@ function LibrariesSection(props: {
     ? props.libraries.filter((library) => needsLook(levelOfLibrary(library)))
     : props.libraries;
   return (
-    <section aria-label="Bibliotecas del proyecto">
+    <section aria-label={tr('Bibliotecas del proyecto', 'Libraries of the project')}>
       <h3 className="text-xs font-semibold tracking-wide text-fg/60 uppercase">
-        Bibliotecas del proyecto <span className="font-normal">({props.libraries.length})</span>
+        {tr('Bibliotecas del proyecto', 'Libraries of the project')}{' '}
+        <span className="font-normal">({props.libraries.length})</span>
       </h3>
       <p className="mb-1 text-xs text-fg/50">
-        Lo que piden los archivos del proyecto (package.json, Cargo.toml, composer.json…).
+        {tr(
+          'Lo que piden los archivos del proyecto (package.json, Cargo.toml, composer.json…).',
+          'What the files of the project ask for (package.json, Cargo.toml, composer.json…).',
+        )}
       </p>
       {props.project === null ? (
         <p className="text-xs text-fg/50">
-          Abre una terminal en la carpeta de un proyecto para ver sus bibliotecas.
+          {tr(
+            'Abre una terminal en la carpeta de un proyecto para ver sus bibliotecas.',
+            'Open a terminal in the folder of a project to see its libraries.',
+          )}
         </p>
       ) : shown.length === 0 ? (
         <p className="text-xs text-fg/50">
           {props.libraries.length === 0
-            ? 'Este proyecto no declara bibliotecas.'
-            : 'Nada pide atención.'}
+            ? tr('Este proyecto no declara bibliotecas.', 'This project declares no libraries.')
+            : tr('Nada pide atención.', 'Nothing asks for attention.')}
         </p>
       ) : (
         <ul className="space-y-1.5">
@@ -486,8 +537,9 @@ function LibraryRow({
         <span className="min-w-0 truncate font-medium select-text">{library.file}</span>
         <Chip>{library.ecosystem}</Chip>
         <span className="text-xs text-fg/60">
-          {library.direct.length} {library.direct.length === 1 ? 'directa' : 'directas'}
-          {library.total > 0 && ` · ${library.total} en total`}
+          {library.direct.length}{' '}
+          {tr(library.direct.length === 1 ? 'directa' : 'directas', 'direct')}
+          {library.total > 0 && tr(` · ${library.total} en total`, ` · ${library.total} in all`)}
         </span>
       </div>
       <Findings warnings={library.warnings} />
@@ -500,7 +552,7 @@ function LibraryRow({
               <span className="text-fg/50 select-text">
                 {' '}
                 {dep.version ?? dep.declared ?? ''}
-                {dep.dev && ' · solo para desarrollar'}
+                {dep.dev && tr(' · solo para desarrollar', ' · only for development')}
               </span>
               <Findings warnings={dep.warnings} />
             </li>
@@ -511,7 +563,9 @@ function LibraryRow({
       <div className="mt-1 flex gap-2">
         {library.direct.length > flagged.length && (
           <button type="button" onClick={() => setAll(!all)} className={button}>
-            {all ? 'Ver solo las que piden atención' : `Ver las ${library.direct.length}`}
+            {all
+              ? tr('Ver solo las que piden atención', 'See only those that ask for attention')
+              : tr(`Ver las ${library.direct.length}`, `See the ${library.direct.length}`)}
           </button>
         )}
         <button
@@ -524,7 +578,7 @@ function LibraryRow({
           }
           className={button}
         >
-          Mostrar archivo
+          {tr('Mostrar archivo', 'Show file')}
         </button>
       </div>
     </li>

@@ -70,6 +70,13 @@ const ICONS = {
       <path d="M5.5 14v-3l1.5 1.8L8.5 11v3M15.5 12.5h3M17 11v3" />
     </>
   ),
+  /** Two speech bubbles, one over the other: the language of the app. */
+  language: (
+    <>
+      <path d="M4 5.5A2 2 0 0 1 6 3.5h7a2 2 0 0 1 2 2v4.5a2 2 0 0 1-2 2H9l-3 2.5V12a2 2 0 0 1-2-2z" />
+      <path d="M15 8.5h3a2 2 0 0 1 2 2V15a2 2 0 0 1-2 2v2.5L15 17h-3a2 2 0 0 1-2-2v-.5" />
+    </>
+  ),
   /** A pencil: change a name. */
   rename: (
     <>

@@ -20,6 +20,7 @@ import { NameInput } from './NameInput';
 import { TINT, tintStyle } from '../stores/agentTint';
 import { NewTabMenu } from './NewTabMenu';
 import { PopupMenu, type PopupItem } from './PopupMenu';
+import { LANG_NAMES, LANGS, tr, type Lang } from '../i18n';
 import { ScrollArea } from './ScrollArea';
 import { reveal } from './scrollbar';
 import { SidebarIcon, type SidebarIconName } from './SidebarIcon';
@@ -86,6 +87,9 @@ interface SidebarProps {
   shells: ShellProfile[];
   defaultShell: string | null;
   onSetDefaultShell: (id: string) => void;
+  /** The language the app speaks, and the one the user picks. */
+  language: Lang;
+  onSetLanguage: (lang: Lang) => void;
   /** A menu of the sidebar closed: the keyboard goes back to the terminal. */
   onMenuDone: () => void;
   /** Terminals whose AI agent finished and waits for the next message (shown when `badges`). */
@@ -125,7 +129,7 @@ const groupId = (group: Group) =>
   group.kind === 'general' ? null : group.kind === 'project' ? group.project.id : group.set.id;
 const groupName = (group: Group) =>
   group.kind === 'general'
-    ? 'General'
+    ? tr('General', 'General')
     : group.kind === 'project'
       ? group.project.name
       : group.set.name;
@@ -232,8 +236,11 @@ export function Sidebar(props: SidebarProps) {
   const setChoices = (tab: Tab): PopupItem[] => [
     ...setsOf(sets, tab.projectId)
       .filter((item) => item.id !== tab.setId)
-      .map((item) => ({ key: `to:${item.id}`, label: `Llevar a «${item.name}»` })),
-    ...(tab.setId ? [{ key: 'out', label: 'Sacar del conjunto' }] : []),
+      .map((item) => ({
+        key: `to:${item.id}`,
+        label: tr(`Llevar a «${item.name}»`, `Move to «${item.name}»`),
+      })),
+    ...(tab.setId ? [{ key: 'out', label: tr('Sacar del conjunto', 'Take out of the set') }] : []),
   ];
   const pickSet = (tab: Tab, key: string) =>
     props.onMoveToSet(tab.id, key === 'out' ? null : key.slice('to:'.length));
@@ -294,7 +301,7 @@ export function Sidebar(props: SidebarProps) {
               {editing === `tab:${tab.id}` ? (
                 <NameInput
                   initial={name}
-                  label={`Nombre de la terminal ${name}`}
+                  label={tr(`Nombre de la terminal ${name}`, `Name of the terminal ${name}`)}
                   allowEmpty
                   onDone={(title) => {
                     if (title !== null) props.onRenameTab(tab.id, title);
@@ -306,7 +313,10 @@ export function Sidebar(props: SidebarProps) {
                   type="button"
                   aria-current={current ? 'true' : undefined}
                   data-renames
-                  title={`${picked ? 'Elegida. ' : ''}${agent ? `${AGENT_NAMES[agent] ?? agent} abierto. ` : ''}Doble clic o F2 para cambiar el nombre. Ctrl+clic o Mayús+clic para elegir varias y juntarlas en un conjunto.`}
+                  title={tr(
+                    `${picked ? 'Elegida. ' : ''}${agent ? `${AGENT_NAMES[agent] ?? agent} abierto. ` : ''}Doble clic o F2 para cambiar el nombre. Ctrl+clic o Mayús+clic para elegir varias y juntarlas en un conjunto.`,
+                    `${picked ? 'Chosen. ' : ''}${agent ? `${AGENT_NAMES[agent] ?? agent} open. ` : ''}Double click or F2 to change the name. Ctrl+click or Shift+click to choose several and put them together in a set.`,
+                  )}
                   // Ctrl or Shift pick terminals, as in a file manager, to group them.
                   onMouseDown={(event) => {
                     if (event.shiftKey) event.preventDefault();
@@ -329,7 +339,10 @@ export function Sidebar(props: SidebarProps) {
               {duck && <DuckMark duck={duck} look={props.look} />}
               {props.badges &&
                 (tab.id in props.waiting ? (
-                  <WaitingBadge count={1} label="Un agente espera tu respuesta" />
+                  <WaitingBadge
+                    count={1}
+                    label={tr('Un agente espera tu respuesta', 'An agent waits for your answer')}
+                  />
                 ) : (
                   tab.id in props.done && <DoneBadge label={doneLabel(1)} />
                 ))}
@@ -340,8 +353,11 @@ export function Sidebar(props: SidebarProps) {
               )}
               <button
                 type="button"
-                aria-label={`Cambiar el nombre de ${name}`}
-                title={`Cambiar el nombre (${keysOf('rename-tab')} en la terminal en uso)`}
+                aria-label={tr(`Cambiar el nombre de ${name}`, `Change the name of ${name}`)}
+                title={tr(
+                  `Cambiar el nombre (${keysOf('rename-tab')} en la terminal en uso)`,
+                  `Change the name (${keysOf('rename-tab')} in the terminal in use)`,
+                )}
                 onClick={() => setEditing(`tab:${tab.id}`)}
                 className={`${smallButton} ${onHover}`}
               >
@@ -355,11 +371,14 @@ export function Sidebar(props: SidebarProps) {
                     props.onMenuDone();
                   }}
                   onDone={props.onMenuDone}
-                  label={`Conjunto de ${name}`}
+                  label={tr(`Conjunto de ${name}`, `Set of ${name}`)}
                   title={
                     tab.setId
-                      ? 'Llevar a otro conjunto o sacar del conjunto'
-                      : 'Llevar a un conjunto'
+                      ? tr(
+                          'Llevar a otro conjunto o sacar del conjunto',
+                          'Move to another set or take out of the set',
+                        )
+                      : tr('Llevar a un conjunto', 'Move to a set')
                   }
                   className={`${smallButton} ${onHover}`}
                 >
@@ -368,7 +387,7 @@ export function Sidebar(props: SidebarProps) {
               )}
               <button
                 type="button"
-                aria-label={`Cerrar ${name}`}
+                aria-label={tr(`Cerrar ${name}`, `Close ${name}`)}
                 onClick={() => props.onCloseTab(tab.id)}
                 className={`${smallButton} ${onHover}`}
               >
@@ -389,17 +408,20 @@ export function Sidebar(props: SidebarProps) {
     <PopupMenu
       groups={[
         {
-          label: 'Las terminales nuevas arrancan en',
+          label: tr('Las terminales nuevas arrancan en', 'New terminals start in'),
           items: [
             {
               key: 'own',
-              label: `La carpeta del proyecto (${folderName(project.path)})`,
+              label: tr(
+                `La carpeta del proyecto (${folderName(project.path)})`,
+                `The folder of the project (${folderName(project.path)})`,
+              ),
               checked: !project.start,
             },
             ...(project.start
               ? [{ key: 'start', label: folderName(project.start), checked: true }]
               : []),
-            { key: 'pick', label: 'Otra carpeta…' },
+            { key: 'pick', label: tr('Otra carpeta…', 'Another folder…') },
           ],
         },
       ]}
@@ -409,8 +431,11 @@ export function Sidebar(props: SidebarProps) {
         props.onMenuDone();
       }}
       onDone={props.onMenuDone}
-      label={`Ruta de inicio de ${project.name}`}
-      title={`Ruta de inicio: ${project.start ?? project.path}`}
+      label={tr(`Ruta de inicio de ${project.name}`, `Start folder of ${project.name}`)}
+      title={tr(
+        `Ruta de inicio: ${project.start ?? project.path}`,
+        `Start folder: ${project.start ?? project.path}`,
+      )}
       className={`${smallButton} ${onHover}`}
     >
       <SidebarIcon name="start" size={0.9} />
@@ -453,16 +478,29 @@ export function Sidebar(props: SidebarProps) {
     const title =
       group.kind === 'project'
         ? group.project.start
-          ? `${group.project.path}\nSus terminales nuevas arrancan en ${group.project.start}`
+          ? tr(
+              `${group.project.path}\nSus terminales nuevas arrancan en ${group.project.start}`,
+              `${group.project.path}\nIts new terminals start in ${group.project.start}`,
+            )
           : group.project.path
         : group.kind === 'set'
-          ? `Conjunto de terminales de ${projects.find((p) => p.id === group.set.projectId)?.name ?? 'un proyecto'}`
-          : 'Terminales fuera de un proyecto';
+          ? tr(
+              `Conjunto de terminales de ${projects.find((p) => p.id === group.set.projectId)?.name ?? 'un proyecto'}`,
+              `Set of terminals of ${projects.find((p) => p.id === group.set.projectId)?.name ?? 'a project'}`,
+            )
+          : tr('Terminales fuera de un proyecto', 'Terminals outside a project');
     const remove = id !== null && (
       <button
         type="button"
-        aria-label={`Quitar ${group.kind === 'set' ? 'el conjunto' : 'el proyecto'} ${name}`}
-        title={group.kind === 'set' ? 'Quitar conjunto' : 'Quitar proyecto'}
+        aria-label={tr(
+          `Quitar ${group.kind === 'set' ? 'el conjunto' : 'el proyecto'} ${name}`,
+          `Remove ${group.kind === 'set' ? 'the set' : 'the project'} ${name}`,
+        )}
+        title={
+          group.kind === 'set'
+            ? tr('Quitar conjunto', 'Remove set')
+            : tr('Quitar proyecto', 'Remove project')
+        }
         onClick={() => setRemoving(id)}
         className={`${smallButton} ${onHover}`}
       >
@@ -477,7 +515,10 @@ export function Sidebar(props: SidebarProps) {
         {editKey && editing === editKey ? (
           <NameInput
             initial={name}
-            label={`Nombre ${group.kind === 'set' ? 'del conjunto' : 'del proyecto'} ${name}`}
+            label={tr(
+              `Nombre ${group.kind === 'set' ? 'del conjunto' : 'del proyecto'} ${name}`,
+              `Name of the ${group.kind === 'set' ? 'set' : 'project'} ${name}`,
+            )}
             onDone={(next) => {
               if (next && group.kind === 'project') props.onRenameProject(group.project.id, next);
               if (next && group.kind === 'set') props.onRenameSet(group.set.id, next);
@@ -503,8 +544,11 @@ export function Sidebar(props: SidebarProps) {
           menu={props.menu}
           onPick={(item) => props.onPickIn(id, item)}
           onDone={props.onMenuDone}
-          label={`Nueva terminal en ${name}`}
-          title="Nueva terminal aquí: elige un shell o un agente de IA"
+          label={tr(`Nueva terminal en ${name}`, `New terminal in ${name}`)}
+          title={tr(
+            'Nueva terminal aquí: elige un shell o un agente de IA',
+            'New terminal here: choose a shell or an AI agent',
+          )}
           className={`${smallButton} border border-fg/20 ${onHover}`}
         >
           <SidebarIcon name="plus" size={0.9} />
@@ -518,7 +562,7 @@ export function Sidebar(props: SidebarProps) {
         )}
         {count > 0 && (
           <span
-            title={count === 1 ? '1 terminal' : `${count} terminales`}
+            title={count === 1 ? '1 terminal' : tr(`${count} terminales`, `${count} terminals`)}
             className="grid min-w-[1.6em] place-items-center rounded-md bg-accent px-[0.35em] text-[0.85em] font-bold text-bg"
           >
             {count}
@@ -528,7 +572,11 @@ export function Sidebar(props: SidebarProps) {
           <button
             type="button"
             aria-expanded={!folded.has(key)}
-            aria-label={`${folded.has(key) ? 'Mostrar' : 'Ocultar'} las terminales de ${name}`}
+            aria-label={
+              folded.has(key)
+                ? tr(`Mostrar las terminales de ${name}`, `Show the terminals of ${name}`)
+                : tr(`Ocultar las terminales de ${name}`, `Hide the terminals of ${name}`)
+            }
             onClick={() => toggleFold(key)}
             className={smallButton}
           >
@@ -544,13 +592,23 @@ export function Sidebar(props: SidebarProps) {
     removing === id && (
       <div
         role="alertdialog"
-        aria-label={kind === 'set' ? 'Quitar conjunto' : 'Quitar proyecto'}
+        aria-label={
+          kind === 'set'
+            ? tr('Quitar conjunto', 'Remove set')
+            : tr('Quitar proyecto', 'Remove project')
+        }
         className="my-1 rounded-xl bg-fg/10 p-[0.7em] text-[0.85em]"
       >
         <p>
           {kind === 'set'
-            ? `¿Quitar «${name}»? Sus terminales siguen abiertas y vuelven a su proyecto.`
-            : `¿Quitar «${name}»? Se cierran sus terminales, también las de sus conjuntos. La carpeta no se borra.`}
+            ? tr(
+                `¿Quitar «${name}»? Sus terminales siguen abiertas y vuelven a su proyecto.`,
+                `Remove «${name}»? Its terminals stay open and go back to their project.`,
+              )
+            : tr(
+                `¿Quitar «${name}»? Se cierran sus terminales, también las de sus conjuntos. La carpeta no se borra.`,
+                `Remove «${name}»? Its terminals close, also those of its sets. The folder is not deleted.`,
+              )}
         </p>
         <div className="mt-2 flex gap-2">
           <button
@@ -563,14 +621,14 @@ export function Sidebar(props: SidebarProps) {
             }}
             className={`rounded-lg border border-fg/25 px-2 py-0.5 hover:bg-fg/10 ${focusRing}`}
           >
-            Quitar
+            {tr('Quitar', 'Remove')}
           </button>
           <button
             type="button"
             onClick={() => setRemoving(null)}
             className={`rounded-lg px-2 py-0.5 hover:bg-fg/10 ${focusRing}`}
           >
-            Cancelar
+            {tr('Cancelar', 'Cancel')}
           </button>
         </div>
       </div>
@@ -578,7 +636,7 @@ export function Sidebar(props: SidebarProps) {
 
   return (
     <nav
-      aria-label="Proyectos"
+      aria-label={tr('Proyectos', 'Projects')}
       style={{
         width: props.width,
         fontFamily: props.fontFamily,
@@ -598,9 +656,9 @@ export function Sidebar(props: SidebarProps) {
         </section>
 
         <SectionTitle
-          title="Proyectos"
-          add="Nuevo proyecto"
-          addTitle="Nuevo proyecto: elige su carpeta"
+          title={tr('Proyectos', 'Projects')}
+          add={tr('Nuevo proyecto', 'New project')}
+          addTitle={tr('Nuevo proyecto: elige su carpeta', 'New project: choose its folder')}
           onAdd={props.onAddProject}
         />
         {projects.map((project) => (
@@ -623,15 +681,20 @@ export function Sidebar(props: SidebarProps) {
         {/* How a set is made, until the user makes the first one. */}
         {sets.length === 0 && projects.some((project) => tabsOf(tabs, project.id).length > 1) && (
           <p className={note}>
-            Para juntar terminales de un proyecto en un conjunto, elígelas con Ctrl+clic o
-            Mayús+clic y pulsa «Crear conjunto».
+            {tr(
+              'Para juntar terminales de un proyecto en un conjunto, elígelas con Ctrl+clic o Mayús+clic y pulsa «Crear conjunto».',
+              'To put terminals of a project together in a set, choose them with Ctrl+click or Shift+click and press «Create set».',
+            )}
           </p>
         )}
 
         {/* A hint for the start: gone with the first project, or a second terminal. */}
         {projects.length === 0 && tabs.length <= 1 && (
           <p className={note}>
-            Un proyecto es una carpeta con sus terminales. Créalo con el botón + de arriba.
+            {tr(
+              'Un proyecto es una carpeta con sus terminales. Créalo con el botón + de arriba.',
+              'A project is a folder with its terminals. Create one with the + button above.',
+            )}
           </p>
         )}
       </ScrollArea>
@@ -649,9 +712,12 @@ export function Sidebar(props: SidebarProps) {
         {props.shells.length > 1 && (
           <Menu
             icon="terminal"
-            label="Shell por defecto"
+            label={tr('Shell por defecto', 'Default shell')}
             menu="default-shell"
-            title={`Shell por defecto: ${props.shells.find((shell) => shell.id === props.defaultShell)?.name ?? 'ninguno'}. Es el que abren las pestañas nuevas.`}
+            title={tr(
+              `Shell por defecto: ${props.shells.find((shell) => shell.id === props.defaultShell)?.name ?? 'ninguno'}. Es el que abren las pestañas nuevas.`,
+              `Default shell: ${props.shells.find((shell) => shell.id === props.defaultShell)?.name ?? 'none'}. It is the one new tabs open.`,
+            )}
             items={props.shells.map((shell) => ({
               key: shell.id,
               label: shell.name,
@@ -662,19 +728,48 @@ export function Sidebar(props: SidebarProps) {
           />
         )}
         <Menu
+          icon="language"
+          label={tr(
+            `Idioma: ${LANG_NAMES[props.language]}`,
+            `Language: ${LANG_NAMES[props.language]}`,
+          )}
+          menu="language"
+          title={tr(
+            'Idioma de la terminal: la ventana, la ayuda, los avisos y los comentarios de la configuración.',
+            'Language of the terminal: the window, the help, the notices and the comments of the settings.',
+          )}
+          items={LANGS.map((lang) => ({
+            key: lang,
+            label: LANG_NAMES[lang],
+            checked: lang === props.language,
+          }))}
+          onPick={(key) => props.onSetLanguage(key as Lang)}
+          onDone={props.onMenuDone}
+        />
+        <Menu
           icon="start"
-          label="Ruta por defecto"
+          label={tr('Ruta por defecto', 'Default folder')}
           menu="start-folder"
-          title={`Ruta por defecto: ${props.startFolder ?? 'tu carpeta de usuario'}. Es donde arrancan las terminales de General; las de un proyecto arrancan en su ruta.`}
+          title={tr(
+            `Ruta por defecto: ${props.startFolder ?? 'tu carpeta de usuario'}. Es donde arrancan las terminales de General; las de un proyecto arrancan en su ruta.`,
+            `Default folder: ${props.startFolder ?? 'your user folder'}. It is where the terminals of General start; those of a project start in its folder.`,
+          )}
           items={[
-            { key: 'home', label: 'Carpeta de usuario', checked: !props.startFolder },
+            {
+              key: 'home',
+              label: tr('Carpeta de usuario', 'User folder'),
+              checked: !props.startFolder,
+            },
             ...(props.startFolder
               ? [{ key: 'current', label: folderName(props.startFolder), checked: true }]
               : []),
-            { key: 'pick', label: 'Elegir carpeta…' },
+            { key: 'pick', label: tr('Elegir carpeta…', 'Choose folder…') },
             {
               key: 'ask',
-              label: 'Al cerrar, preguntar si guardar las rutas',
+              label: tr(
+                'Al cerrar, preguntar si guardar las rutas',
+                'On closing, ask whether to save the folders',
+              ),
               checked: props.askOnClose,
             },
           ]}
@@ -687,21 +782,29 @@ export function Sidebar(props: SidebarProps) {
         />
         <button
           type="button"
-          title={`Abre el archivo de configuración: colores, fuente, fondo, agentes (${keysOf('open-config')})`}
+          title={tr(
+            `Abre el archivo de configuración: colores, fuente, fondo, agentes (${keysOf('open-config')})`,
+            `Opens the settings file: colours, font, background, agents (${keysOf('open-config')})`,
+          )}
           onClick={props.onOpenConfig}
           className={`${quietRow} ${focusRing}`}
         >
           <SidebarIcon name="customise" />
-          <span className="min-w-0 flex-1 truncate">Personalizar</span>
+          <span className="min-w-0 flex-1 truncate">{tr('Personalizar', 'Customise')}</span>
         </button>
         <button
           type="button"
-          title={`Muestra todos los atajos de teclado y los cambia (${keysOf('help')})`}
+          title={tr(
+            `Muestra todos los atajos de teclado y los cambia (${keysOf('help')})`,
+            `Shows all the keyboard shortcuts and changes them (${keysOf('help')})`,
+          )}
           onClick={props.onShowShortcuts}
           className={`${quietRow} ${focusRing}`}
         >
           <SidebarIcon name="shortcuts" />
-          <span className="min-w-0 flex-1 truncate">Atajos de teclado</span>
+          <span className="min-w-0 flex-1 truncate">
+            {tr('Atajos de teclado', 'Keyboard shortcuts')}
+          </span>
           <kbd className="rounded-md border border-fg/20 px-[0.4em] text-[0.8em] text-fg/55">
             {keysOf('help', true)}
           </kbd>

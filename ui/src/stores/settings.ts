@@ -7,10 +7,12 @@ import {
   onConfigChanged,
   onConfigError,
   readBackground,
+  systemLanguage,
   type Config,
   type ShellProfile,
   type Template,
 } from '../ipc';
+import { useLang, type Lang } from '../i18n';
 import { imageType } from './theme';
 
 /** Where the sizes of the parts of the window are kept. View preferences, not configuration. */
@@ -96,6 +98,9 @@ interface SettingsState {
   shortcutCapture: boolean;
   /** The first start asks which shell new terminals open with. */
   shellChoice: boolean;
+  /** The first start asks the language (see `LanguagePicker`). */
+  languageChoice: boolean;
+  setLanguageChoice: (on: boolean) => void;
   setShellChoice: (on: boolean) => void;
   setShortcutCapture: (on: boolean) => void;
   toggleHelp: () => void;
@@ -226,7 +231,13 @@ export const useSettings = create<SettingsState>((set, get) => {
       }),
 
     load: async () => {
-      const [config, shells] = await Promise.all([getConfig(), listShells()]);
+      const [config, shells, system] = await Promise.all([
+        getConfig(),
+        listShells(),
+        systemLanguage().catch((): Lang => useLang.getState().system),
+      ]);
+      // The window speaks the language picked, or the system's meanwhile.
+      useLang.getState().follow(config.language, system);
       await loadFonts(config.font.family);
       // The picture goes first: a screen decides once, when it opens,
       // whether it can show a picture behind it.
@@ -238,6 +249,7 @@ export const useSettings = create<SettingsState>((set, get) => {
         .catch(() => {});
       // These listeners live as long as the window, so they are never removed.
       await onConfigChanged((next) => {
+        useLang.getState().follow(next.language);
         set({ config: next, configError: null });
         void applyBackground(next);
       });
@@ -251,6 +263,8 @@ export const useSettings = create<SettingsState>((set, get) => {
 
     shellChoice: false,
     setShellChoice: (on) => set({ shellChoice: on }),
+    languageChoice: false,
+    setLanguageChoice: (on) => set({ languageChoice: on }),
     shortcutCapture: false,
     setShortcutCapture: (on) => set({ shortcutCapture: on }),
 

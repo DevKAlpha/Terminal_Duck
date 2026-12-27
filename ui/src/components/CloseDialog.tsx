@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ClosingChoices } from '../stores/closing';
 import { panelTextSize } from '../stores/settings';
+import { tr } from '../i18n';
 
 interface CloseDialogProps {
   choices: ClosingChoices;
@@ -65,11 +66,13 @@ export function CloseDialog({ choices, onKeep, onDiscard, onCancel, ...look }: C
       >
         <header className="border-b border-fg/10 px-4 py-3">
           <h2 id="close-title" className="font-semibold">
-            ¿Guardar las rutas para la próxima vez?
+            {tr('¿Guardar las rutas para la próxima vez?', 'Save the folders for next time?')}
           </h2>
           <p id="close-text" className="mt-1 text-fg/70">
-            Estas terminales están en otra carpeta que donde arrancarían. Las que marques arrancarán
-            ahí al abrir la app.
+            {tr(
+              'Estas terminales están en otra carpeta que donde arrancarían. Las que marques arrancarán ahí al abrir la app.',
+              'These terminals are in another folder than the one they would start in. The ones you tick will start there when the app opens.',
+            )}
           </p>
         </header>
 
@@ -108,7 +111,10 @@ export function CloseDialog({ choices, onKeep, onDiscard, onCancel, ...look }: C
                 />
                 <span className="min-w-0">
                   <span className="block">
-                    Usar como ruta por defecto de General{' '}
+                    {tr(
+                      'Usar como ruta por defecto de General',
+                      'Use as the default folder of General',
+                    )}{' '}
                     <span className="text-fg/55">· {choices.general.title}</span>
                   </span>
                   <span
@@ -131,13 +137,13 @@ export function CloseDialog({ choices, onKeep, onDiscard, onCancel, ...look }: C
               onChange={() => setAskAgain(!askAgain)}
               className="accent-[var(--term-accent)]"
             />
-            No volver a preguntar
+            {tr('No volver a preguntar', 'Do not ask again')}
           </label>
           <button type="button" onClick={onCancel} className={button}>
-            Cancelar
+            {tr('Cancelar', 'Cancel')}
           </button>
           <button type="button" onClick={() => onDiscard(askAgain)} className={button}>
-            Cerrar sin guardar
+            {tr('Cerrar sin guardar', 'Close without saving')}
           </button>
           <button
             type="button"
@@ -146,7 +152,7 @@ export function CloseDialog({ choices, onKeep, onDiscard, onCancel, ...look }: C
             onClick={() => onKeep([...kept], general, askAgain)}
             className={`${button} border-accent bg-accent/15 disabled:opacity-50`}
           >
-            Guardar y cerrar
+            {tr('Guardar y cerrar', 'Save and close')}
           </button>
         </footer>
       </section>

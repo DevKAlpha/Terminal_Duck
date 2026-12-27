@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { listAgents, listTools, type AgentStatus, type Need, type ToolStatus } from '../ipc';
+import { tr } from '../i18n';
 
 /**
  * Where the "do not show again" choice for the list of every missing tool
@@ -117,7 +118,7 @@ export function recommendations(
   const byProject = needs.flatMap((need) => {
     const tool = offered.find((item) => item.id === need.tool);
     if (!tool) return [];
-    const reasons = [`lo pide ${need.because}`];
+    const reasons = [tr(`lo pide ${need.because}`, `${need.because} asks for it`)];
     if (tool.for_agents && !hidden) reasons.push(tool.for_agents);
     return [{ tool, reasons }];
   });
@@ -131,9 +132,24 @@ export function recommendations(
 
 /** How the groups of tools are named, in the order they are shown. */
 export const TOOL_GROUPS: { id: ToolStatus['group']; label: string }[] = [
-  { id: 'basic', label: 'Lo básico' },
-  { id: 'language', label: 'Lenguajes' },
-  { id: 'utility', label: 'Shell y utilidades' },
+  {
+    id: 'basic',
+    get label() {
+      return tr('Lo básico', 'The basics');
+    },
+  },
+  {
+    id: 'language',
+    get label() {
+      return tr('Lenguajes', 'Languages');
+    },
+  },
+  {
+    id: 'utility',
+    get label() {
+      return tr('Shell y utilidades', 'Shell and utilities');
+    },
+  },
 ];
 
 /** The missing tools of each group, groups with none left out. */

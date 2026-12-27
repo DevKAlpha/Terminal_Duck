@@ -3,6 +3,7 @@ import type { Template } from '../ipc';
 import { DuckPicture } from './DuckPicture';
 import { SidebarIcon } from './SidebarIcon';
 import { useShortcutKeys } from '../stores/keys';
+import { tr } from '../i18n';
 
 interface TemplateMenuProps {
   templates: Template[];
@@ -76,12 +77,15 @@ export function TemplateMenu({ templates, current, onPick, onDone, rowClass }: T
         data-menu="templates"
         aria-haspopup="menu"
         aria-expanded={open}
-        title={`Plantillas de aspecto (${keysOf('templates-menu')}). Cambian colores, letra y patito; lo demás de tu configuración se queda, y se guarda una copia de la anterior.`}
+        title={tr(
+          `Plantillas de aspecto (${keysOf('templates-menu')}). Cambian colores, letra y patito; lo demás de tu configuración se queda, y se guarda una copia de la anterior.`,
+          `Look templates (${keysOf('templates-menu')}). They change colours, letter and duck; the rest of your settings stays, and a copy of the previous one is kept.`,
+        )}
         onClick={() => setOpen((was) => !was)}
         className={rowClass}
       >
         <SidebarIcon name="templates" />
-        <span className="min-w-0 flex-1 truncate">Plantillas</span>
+        <span className="min-w-0 flex-1 truncate">{tr('Plantillas', 'Templates')}</span>
         <SidebarIcon name={open ? 'up' : 'down'} size={1} />
       </button>
 
@@ -89,7 +93,7 @@ export function TemplateMenu({ templates, current, onPick, onDone, rowClass }: T
         <div
           ref={listRef}
           role="menu"
-          aria-label="Plantillas de aspecto"
+          aria-label={tr('Plantillas de aspecto', 'Look templates')}
           onKeyDown={onKeyDown}
           className="absolute inset-x-0 bottom-full z-20 mb-[0.4em] grid gap-[0.3em] rounded-xl border border-fg/15 bg-bg p-[0.4em] shadow-xl"
         >

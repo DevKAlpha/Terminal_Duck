@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { tr } from '../i18n';
 
 interface DividerProps {
   /** What the divider resizes, for screen readers. */
@@ -30,7 +31,7 @@ export function Divider({ label, now, min, max, onDrag, onStep, className, style
       aria-valuemin={min}
       aria-valuemax={max}
       tabIndex={0}
-      title={`${label}: arrastra o usa las flechas`}
+      title={tr(`${label}: arrastra o usa las flechas`, `${label}: drag or use the arrows`)}
       onPointerDown={(event) => {
         // Capturing the pointer keeps the drag alive over the terminals,
         // which would otherwise take the movement as a text selection.

@@ -4,6 +4,8 @@
  * draws it, and a test checks that every key named here is a real shortcut.
  */
 
+import { tr } from '../i18n';
+import { HELP_TOPICS_EN } from './helpTopics.en';
 import type { ShortcutId } from './shortcuts';
 
 /** One thing the user can do, with the keys that do it when there are some. */
@@ -25,6 +27,9 @@ export interface HelpTopic {
   items: HelpItem[];
 }
 
+/** The help in the language of the window (`helpTopics.en.ts` has the English). */
+export const helpTopics = (): HelpTopic[] => tr(HELP_TOPICS, HELP_TOPICS_EN);
+
 export const HELP_TOPICS: HelpTopic[] = [
   {
     id: 'what',
@@ -41,6 +46,9 @@ export const HELP_TOPICS: HelpTopic[] = [
       },
       {
         text: 'Funciona en Windows y en Linux. Su configuración es un archivo de texto que puedes leer y editar.',
+      },
+      {
+        text: 'Habla español e inglés. La primera vez pregunta cuál, y «Idioma», en la barra lateral, lo cambia al momento, sin reiniciar. Los comentarios del archivo de configuración, las plantillas y las reglas nuevas siguen el idioma elegido; language, arriba del archivo, lo guarda.',
       },
     ],
   },
@@ -382,7 +390,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         shortcuts: ['autopilot'],
       },
       {
-        text: 'Reglas en tres secciones: «Permitir», «Rechazar» y «Preguntar», una por línea, como «- editar: src/**/*.css» o «- comando: git push*».',
+        text: 'Reglas en tres secciones: «Permitir», «Rechazar» y «Preguntar», una por línea, como «- editar: src/**/*.css» o «- comando: git push*». Un archivo en inglés («Allow», «- edit: …») funciona igual.',
       },
       {
         text: 'Una regla de «Rechazar» gana siempre; entre las demás, la más concreta. Al rechazar, el agente recibe el motivo.',
@@ -531,7 +539,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'Datos: los comandos recordados, las imágenes pegadas, la última sesión y el registro de la app (logs). En Windows, %LOCALAPPDATA%\\terminal\\data; en Linux, ~/.local/share/terminal/data.',
       },
       {
-        text: 'Programa: la aplicación, el desinstalador y LEEME.txt, que explica archivo por archivo qué es cada cosa, cómo comprobar un instalador y cómo desinstalar.',
+        text: 'Programa: la aplicación, el desinstalador, y LEEME.txt y README.txt (el mismo en inglés), que explican archivo por archivo qué es cada cosa, cómo comprobar un instalador y cómo desinstalar.',
       },
       {
         text: 'Borrar la carpeta de datos no rompe nada: solo se pierden los comandos recordados, las imágenes pegadas, la última sesión y el registro. Borrar la de configuración devuelve el aspecto de fábrica.',

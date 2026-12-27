@@ -9,6 +9,7 @@
  */
 import type { Installed, InstalledReport, Probe } from '../ipc';
 import { agentName } from './extensions';
+import { locale, tr } from '../i18n';
 
 export type Agent = NonNullable<Installed['agent']>;
 
@@ -80,6 +81,65 @@ export const BUILTINS: Record<Agent, readonly Builtin[]> = {
   ],
 };
 
+/** The same in English: the same commands, with English names in the examples. */
+export const BUILTINS_EN: Record<Agent, readonly Builtin[]> = {
+  claude: [
+    { command: '/', text: 'Opens the menu with your skills, your commands and the MCP prompts.' },
+    { command: '/skills', text: 'Lists your skills.' },
+    {
+      command: '/mcp',
+      text: 'The MCP servers: their state and their tools. Sign in, turn on, turn off or reconnect.',
+    },
+    { command: '/plugin', text: 'Installs and manages plugins and their catalogues.' },
+    {
+      command: '/mcp__server__prompt',
+      text: 'Runs a prompt of an MCP server. In the / menu it shows as /server:prompt.',
+    },
+  ],
+  codex: [
+    { command: '/skills', text: 'Lists your skills and lets you use one.' },
+    { command: '$', text: 'Opens the list of skills. $name uses one in your message.' },
+    { command: '/mcp', text: 'Lists the tools of your MCP servers.' },
+  ],
+  gemini: [
+    {
+      command: '/mcp',
+      text: 'The MCP servers and their tools. /mcp auth signs in and /mcp reload starts them again.',
+    },
+    {
+      command: '/skills',
+      text: 'Lists your skills; /skills reload reads them again. Gemini CLI uses them by itself, when the task fits.',
+    },
+    {
+      command: '/commands',
+      text: 'Lists your commands; /commands reload reads them again.',
+    },
+    { command: '/extensions', text: 'Lists your extensions.' },
+    {
+      command: '/prompt-name',
+      text: 'A prompt of an MCP server is used by its name, like a command.',
+    },
+  ],
+  opencode: [
+    {
+      command: 'opencode mcp list',
+      text: 'In the shell, outside the agent: lists the MCP servers and whether they are connected.',
+    },
+    {
+      command: '/command-name',
+      text: 'Your commands, from ~/.config/opencode/commands or .opencode/commands, by their file. OpenCode uses the skills by itself.',
+    },
+  ],
+  copilot: [
+    { command: '/skills', text: 'Lists and manages your skills.' },
+    {
+      command: '/mcp',
+      text: 'The MCP servers: /mcp list, /mcp show server, /mcp auth and /mcp reload.',
+    },
+    { command: '/plugin', text: 'Installs and manages plugins.' },
+  ],
+};
+
 /** What one agent has: its own commands and what the user added to it. */
 export interface AgentCommands {
   agent: Agent;
@@ -99,7 +159,7 @@ const fold = (text: string) =>
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase();
 
-const byText = (a: string, b: string) => a.localeCompare(b, 'es', { sensitivity: 'base' });
+const byText = (a: string, b: string) => a.localeCompare(b, locale(), { sensitivity: 'base' });
 
 /**
  * The commands of every agent, with what the scan found of each, filtered
@@ -126,7 +186,9 @@ export function commandsByAgent(report: InstalledReport | null, query = ''): Age
     const servers = mine
       .filter((item) => item.kind === 'mcp')
       .sort((a, b) => byText(a.name, b.name));
-    const builtins = BUILTINS[agent].filter((one) => matches(one.command, one.text));
+    const builtins = tr(BUILTINS, BUILTINS_EN)[agent].filter((one) =>
+      matches(one.command, one.text),
+    );
     return {
       agent,
       name: agentName(agent) ?? agent,

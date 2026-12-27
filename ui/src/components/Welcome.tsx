@@ -2,6 +2,7 @@ import { DUCK, dotsPath, textDots, type DuckLook } from '../stores/banner';
 import { useShortcutKeys } from '../stores/keys';
 import { displayVersion } from '../stores/update';
 import { DuckPicture } from './DuckPicture';
+import { tr } from '../i18n';
 
 /**
  * The version as people say it (0.1A). Installers, package managers and the
@@ -82,7 +83,8 @@ export function Welcome({ fontFamily, fontSize, look, padding }: WelcomeProps) {
             <path d={TITLE_PATH} fill="url(#banner-ink)" />
           </svg>
           <p className="mt-[0.2em] leading-none whitespace-pre text-fg/70">
-            <span style={{ color: ink }}>v{VERSION}</span> · {keysOf('help', true)} atajos
+            <span style={{ color: ink }}>v{VERSION}</span> · {keysOf('help', true)}{' '}
+            {tr('atajos', 'shortcuts')}
           </p>
         </div>
       </div>

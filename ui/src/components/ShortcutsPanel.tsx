@@ -10,9 +10,12 @@ import {
   forAction,
   formatCombo,
   GROUPS,
+  groupText,
+  keysText,
   type Combo,
   type ShortcutId,
 } from '../stores/shortcuts';
+import { tr } from '../i18n';
 
 interface ShortcutsPanelProps {
   onClose: () => void;
@@ -60,7 +63,11 @@ export function ShortcutsPanel({ onClose }: ShortcutsPanelProps) {
       if (keys === null)
         listRef.current?.querySelector<HTMLElement>(`[data-change="${id}"]`)?.focus();
     } catch (error) {
-      setNote({ id, kind: 'error', text: `No se pudo guardar: ${String(error)}` });
+      setNote({
+        id,
+        kind: 'error',
+        text: tr(`No se pudo guardar: ${String(error)}`, `Could not save: ${String(error)}`),
+      });
     }
   }
 
@@ -94,7 +101,11 @@ export function ShortcutsPanel({ onClose }: ShortcutsPanelProps) {
         });
         return;
       }
-      void save(editing, formatCombo(combo), `Ahora es ${formatCombo(combo)}.`);
+      void save(
+        editing,
+        formatCombo(combo),
+        tr(`Ahora es ${formatCombo(combo)}.`, `Now it is ${formatCombo(combo)}.`),
+      );
     };
     window.addEventListener('keydown', onKey, true);
     return () => {
@@ -130,15 +141,17 @@ export function ShortcutsPanel({ onClose }: ShortcutsPanelProps) {
       >
         <header className="flex shrink-0 items-center gap-3 border-b border-fg/10 py-2 pr-2 pl-4">
           <h2 id="shortcuts-title" className="font-semibold">
-            Atajos de teclado
+            {tr('Atajos de teclado', 'Keyboard shortcuts')}
           </h2>
           <p className="min-w-0 flex-1 truncate text-xs text-fg/60">
-            «Cambiar» y pulsa la combinación nueva. Se guarda en [shortcuts] del archivo de
-            configuración.
+            {tr(
+              '«Cambiar» y pulsa la combinación nueva. Se guarda en [shortcuts] del archivo de configuración.',
+              '«Change» and press the new combination. It is saved in [shortcuts] of the settings file.',
+            )}
           </p>
           {changed.length > 0 && (
             <button type="button" onClick={() => void resetAll()} className={button}>
-              Restablecer todos
+              {tr('Restablecer todos', 'Reset all')}
             </button>
           )}
           <button
@@ -147,13 +160,17 @@ export function ShortcutsPanel({ onClose }: ShortcutsPanelProps) {
             onClick={onClose}
             className="rounded px-2 py-1 text-fg/70 outline-none hover:bg-fg/10 hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
           >
-            Cerrar (Esc)
+            {tr('Cerrar (Esc)', 'Close (Esc)')}
           </button>
         </header>
 
         {ignored.length > 0 && (
           <p role="status" className="border-b border-fg/10 px-4 py-2 text-xs text-yellow-300">
-            En [shortcuts] hay líneas que no se entienden y no se usan: {ignored.join(', ')}.
+            {tr(
+              'En [shortcuts] hay líneas que no se entienden y no se usan:',
+              'In [shortcuts] there are lines that are not understood and not used:',
+            )}{' '}
+            {ignored.join(', ')}.
           </p>
         )}
 
@@ -163,7 +180,9 @@ export function ShortcutsPanel({ onClose }: ShortcutsPanelProps) {
         >
           {GROUPS.map((group) => (
             <div key={group}>
-              <h3 className="mb-1.5 text-xs tracking-wide text-fg/60 uppercase">{group}</h3>
+              <h3 className="mb-1.5 text-xs tracking-wide text-fg/60 uppercase">
+                {groupText(group)}
+              </h3>
               <ul className="space-y-1">
                 {ACTIONS.filter((action) => action.group === group).map((action) => {
                   const isChanged = action.id in custom;
@@ -175,7 +194,7 @@ export function ShortcutsPanel({ onClose }: ShortcutsPanelProps) {
                         {/* One mark per combination: a shortcut can have several. */}
                         <span className="flex w-44 shrink-0 flex-wrap gap-1">
                           {(waiting
-                            ? ['Pulsa la combinación…']
+                            ? [tr('Pulsa la combinación…', 'Press the combination…')]
                             : (bindings.get(action.id) ?? []).map(formatCombo)
                           ).map((keys) => (
                             <kbd
@@ -196,36 +215,45 @@ export function ShortcutsPanel({ onClose }: ShortcutsPanelProps) {
                               setNote(null);
                             }}
                           >
-                            Cancelar (Esc)
+                            {tr('Cancelar (Esc)', 'Cancel (Esc)')}
                           </button>
                         ) : (
                           <button
                             type="button"
                             className={button}
-                            aria-label={`Cambiar el atajo de «${action.what}»`}
+                            aria-label={tr(
+                              `Cambiar el atajo de «${action.what}»`,
+                              `Change the shortcut of «${action.what}»`,
+                            )}
                             data-change={action.id}
                             onClick={() => {
                               setNote(null);
                               setEditing(action.id);
                             }}
                           >
-                            Cambiar
+                            {tr('Cambiar', 'Change')}
                           </button>
                         )}
                         {isChanged && !waiting && (
                           <button
                             type="button"
                             className={button}
-                            aria-label={`Restablecer el atajo de «${action.what}»`}
+                            aria-label={tr(
+                              `Restablecer el atajo de «${action.what}»`,
+                              `Reset the shortcut of «${action.what}»`,
+                            )}
                             onClick={() =>
                               void save(
                                 action.id,
                                 null,
-                                `Vuelve a ser ${action.defaults.join(' o ')}.`,
+                                tr(
+                                  `Vuelve a ser ${action.defaults.join(' o ')}.`,
+                                  `It is ${action.defaults.join(' or ')} again.`,
+                                ),
                               )
                             }
                           >
-                            Restablecer
+                            {tr('Restablecer', 'Reset')}
                           </button>
                         )}
                       </div>
@@ -244,18 +272,21 @@ export function ShortcutsPanel({ onClose }: ShortcutsPanelProps) {
                                   void save(
                                     action.id,
                                     formatCombo(said.combo!),
-                                    `Ahora es ${formatCombo(said.combo!)}.`,
+                                    tr(
+                                      `Ahora es ${formatCombo(said.combo!)}.`,
+                                      `Now it is ${formatCombo(said.combo!)}.`,
+                                    ),
                                   )
                                 }
                               >
-                                Usar igualmente
+                                {tr('Usar igualmente', 'Use it anyway')}
                               </button>
                               <button
                                 type="button"
                                 className={button}
                                 onClick={() => setEditing(action.id)}
                               >
-                                Elegir otra
+                                {tr('Elegir otra', 'Choose another')}
                               </button>
                             </>
                           )}
@@ -268,7 +299,7 @@ export function ShortcutsPanel({ onClose }: ShortcutsPanelProps) {
                   FIXED_KEYS.map((fixed) => (
                     <li key={fixed.keys} className="flex items-center gap-2">
                       <span className="w-44 shrink-0">
-                        <kbd className={`${kbd} border-fg/20`}>{fixed.keys}</kbd>
+                        <kbd className={`${kbd} border-fg/20`}>{keysText(fixed.keys)}</kbd>
                       </span>
                       <span className="min-w-0 flex-1 text-fg/80">{fixed.what}</span>
                     </li>

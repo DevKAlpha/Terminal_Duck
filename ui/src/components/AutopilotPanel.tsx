@@ -4,6 +4,7 @@ import type { RuleError } from '../stores/autopilot';
 import { describeRequest, type PermissionRequest } from '../stores/permissions';
 import { PLANNING_AGENT } from '../stores/planning';
 import { AutopilotMark } from './AttentionMarks';
+import { locale, tr } from '../i18n';
 
 /** What the autopilot needs to say above a terminal. */
 export type PanelState =
@@ -54,10 +55,19 @@ interface AutopilotPanelProps {
 
 const button =
   'shrink-0 rounded border border-fg/30 px-2 py-0.5 outline-none hover:bg-fg/10 focus-visible:ring-2 focus-visible:ring-accent';
-const VERDICTS = { allow: 'Aceptada', deny: 'Rechazada', ask: 'Preguntada' } as const;
+const verdictText = (verdict: 'allow' | 'deny' | 'ask') =>
+  ({
+    allow: tr('Aceptada', 'Accepted'),
+    deny: tr('Rechazada', 'Rejected'),
+    ask: tr('Preguntada', 'Asked'),
+  })[verdict];
 
 const time = (at: number) =>
-  new Date(at).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  new Date(at).toLocaleTimeString(locale(), {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
 
 /**
  * The autopilot's bar above a terminal: asks for the rules file, says what
@@ -81,11 +91,12 @@ export function AutopilotPanel({
   const proposal = state.kind === 'ask' ? state.proposal : null;
   const [rule, setRule] = useState(proposal ?? '');
   const [keep, setKeep] = useState(state.kind === 'ask' && state.learning === true);
-  const rules = (count: number) => (count === 1 ? '1 regla' : `${count} reglas`);
+  const rules = (count: number) =>
+    count === 1 ? tr('1 regla', '1 rule') : tr(`${count} reglas`, `${count} rules`);
 
   return (
     <section
-      aria-label="Piloto automático"
+      aria-label={tr('Piloto automático', 'Autopilot')}
       style={font}
       className="flex shrink-0 flex-col gap-1.5 border-t border-fg/10 bg-fg/[0.07] px-3 py-2 text-sm"
       onKeyDown={(event) => {
@@ -97,23 +108,27 @@ export function AutopilotPanel({
         <div className="min-w-0 flex-1 space-y-1.5">
           {state.kind === 'setup' && (
             <p>
-              El piloto automático responde por ti a los agentes de IA según tus reglas, escritas en
-              un archivo .md: qué permitir, qué rechazar y qué preguntarte.
+              {tr(
+                'El piloto automático responde por ti a los agentes de IA según tus reglas, escritas en un archivo .md: qué permitir, qué rechazar y qué preguntarte.',
+                'The autopilot answers the AI agents for you by your rules, written in a .md file: what to allow, what to reject and what to ask you.',
+              )}
             </p>
           )}
 
           {state.kind === 'loaded' && (
             <>
               <p>
-                Piloto automático encendido:{' '}
-                {state.count === 1 ? '1 regla' : `${state.count} reglas`} de{' '}
-                <span className="select-text text-fg/70">{state.path}</span>.
+                {tr('Piloto automático encendido:', 'Autopilot on:')} {rules(state.count)}{' '}
+                {tr('de', 'from')} <span className="select-text text-fg/70">{state.path}</span>.
               </p>
               {state.errors.length > 0 && (
                 <ul className="space-y-0.5 text-fg/80" role="alert">
                   {state.errors.map((error) => (
                     <li key={error.line}>
-                      Línea {error.line}: «{error.text}» no se aplica: {error.reason}.
+                      {tr(
+                        `Línea ${error.line}: «${error.text}» no se aplica: ${error.reason}.`,
+                        `Line ${error.line}: «${error.text}» does not apply: ${error.reason}.`,
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -124,7 +139,7 @@ export function AutopilotPanel({
           {state.kind === 'ask' && (
             <>
               <p>
-                <strong>{state.request.agent}</strong> pide permiso:{' '}
+                <strong>{state.request.agent}</strong> {tr('pide permiso:', 'asks for permission:')}{' '}
                 <code className="rounded bg-fg/10 px-1 select-text">
                   {describeRequest(state.request)}
                 </code>{' '}
@@ -138,9 +153,9 @@ export function AutopilotPanel({
                     onChange={(event) => setKeep(event.target.checked)}
                     className="accent-accent"
                   />
-                  Añadir la regla a tus reglas:
+                  {tr('Añadir la regla a tus reglas:', 'Add the rule to your rules:')}
                   <input
-                    aria-label="Regla que se añade"
+                    aria-label={tr('Regla que se añade', 'Rule that is added')}
                     value={rule}
                     spellCheck={false}
                     onChange={(event) => {
@@ -156,55 +171,75 @@ export function AutopilotPanel({
 
           {state.kind === 'suggest' && (
             <p>
-              Estás planeando con {PLANNING_AGENT}. ¿Preparo un archivo de reglas para el piloto
-              automático de este proyecto? Se llenará con los permisos que respondas en esta barra
-              y, al aprobar el plan, con los archivos y comandos que nombre. Al final eliges si
-              usarlo.
+              {tr(
+                `Estás planeando con ${PLANNING_AGENT}. ¿Preparo un archivo de reglas para el piloto automático de este proyecto? Se llenará con los permisos que respondas en esta barra y, al aprobar el plan, con los archivos y comandos que nombre. Al final eliges si usarlo.`,
+                `You are planning with ${PLANNING_AGENT}. Shall I prepare a rules file for the autopilot of this project? It fills with the permissions you answer in this bar and, when the plan is approved, with the files and commands it names. At the end you choose whether to use it.`,
+              )}
             </p>
           )}
 
           {state.kind === 'learning' && (
             <p>
-              Preparando las reglas mientras planeas, en{' '}
-              <span className="select-text text-fg/70">{state.path}</span>. Se apuntan los permisos
-              que respondas en esta barra; lo que respondas en el propio agente, no.
+              {tr(
+                'Preparando las reglas mientras planeas, en',
+                'Preparing the rules while you plan, in',
+              )}{' '}
+              <span className="select-text text-fg/70">{state.path}</span>.{' '}
+              {tr(
+                'Se apuntan los permisos que respondas en esta barra; lo que respondas en el propio agente, no.',
+                'The permissions you answer in this bar are written down; what you answer in the agent itself, not.',
+              )}
             </p>
           )}
 
           {state.kind === 'review' && (
             <>
               <p>
-                Plan listo para aprobar. Las reglas tienen {rules(state.total)}: {state.fromPlan}{' '}
-                del plan y {state.fromAnswers} de tus respuestas, en{' '}
+                {tr(
+                  `Plan listo para aprobar. Las reglas tienen ${rules(state.total)}: ${state.fromPlan} del plan y ${state.fromAnswers} de tus respuestas, en`,
+                  `Plan ready to approve. The rules have ${rules(state.total)}: ${state.fromPlan} from the plan and ${state.fromAnswers} from your answers, in`,
+                )}{' '}
                 <span className="select-text text-fg/70">{state.path}</span>.
               </p>
               <p>
-                ¿Cómo sigue el piloto automático cuando el agente se ponga a trabajar? El plan lo
-                apruebas tú en el agente.
+                {tr(
+                  '¿Cómo sigue el piloto automático cuando el agente se ponga a trabajar? El plan lo apruebas tú en el agente.',
+                  'How does the autopilot go on when the agent starts working? You approve the plan in the agent.',
+                )}
               </p>
             </>
           )}
 
           {state.kind === 'manual' && (
             <p>
-              <strong>{state.request.agent}</strong> pide permiso:{' '}
+              <strong>{state.request.agent}</strong> {tr('pide permiso:', 'asks for permission:')}{' '}
               <code className="rounded bg-fg/10 px-1 select-text">
                 {describeRequest(state.request)}
               </code>
-              . El piloto automático aún no sabe responder a {state.request.agent}: responde tú en
-              el agente.
+              .{' '}
+              {tr(
+                `El piloto automático aún no sabe responder a ${state.request.agent}: responde tú en el agente.`,
+                `The autopilot cannot answer ${state.request.agent} yet: answer it yourself in the agent.`,
+              )}
             </p>
           )}
 
           {state.kind === 'log' &&
             (log.length === 0 ? (
-              <p>El piloto automático aún no ha decidido nada en esta terminal.</p>
+              <p>
+                {tr(
+                  'El piloto automático aún no ha decidido nada en esta terminal.',
+                  'The autopilot has not decided anything in this terminal yet.',
+                )}
+              </p>
             ) : (
               <ol className="max-h-40 space-y-0.5 overflow-y-auto pr-1 select-text">
                 {[...log].reverse().map((entry) => (
                   <li key={`${entry.at}-${entry.request}`} className="text-fg/85">
-                    <span className="text-fg/55">{time(entry.at)}</span> · {VERDICTS[entry.verdict]}{' '}
-                    ({entry.by}): <code className="rounded bg-fg/10 px-1">{entry.request}</code>{' '}
+                    <span className="text-fg/55">{time(entry.at)}</span> ·{' '}
+                    {verdictText(entry.verdict)} (
+                    {entry.by === 'tú' ? tr('tú', 'you') : tr('piloto', 'pilot')}):{' '}
+                    <code className="rounded bg-fg/10 px-1">{entry.request}</code>{' '}
                     <span className="text-fg/55">· {entry.reason}</span>
                   </li>
                 ))}
@@ -217,45 +252,45 @@ export function AutopilotPanel({
         {state.kind === 'setup' && (
           <>
             <button type="button" onClick={onChoose} className={button}>
-              Elegir archivo .md
+              {tr('Elegir archivo .md', 'Choose .md file')}
             </button>
             <button type="button" onClick={onCreate} className={button}>
-              Crear uno de ejemplo
+              {tr('Crear uno de ejemplo', 'Create an example one')}
             </button>
           </>
         )}
         {(state.kind === 'loaded' || state.kind === 'log') && (
           <button type="button" onClick={onOpenRules} className={button}>
-            Editar reglas
+            {tr('Editar reglas', 'Edit rules')}
           </button>
         )}
         {(state.kind === 'learning' || state.kind === 'review') && (
           <button type="button" onClick={onOpenRules} className={button}>
-            Ver archivo
+            {tr('Ver archivo', 'See file')}
           </button>
         )}
         {state.kind === 'suggest' ? (
           <>
             <button type="button" onClick={() => onSuggestion('yes')} className={button}>
-              Sí, prepáralo
+              {tr('Sí, prepáralo', 'Yes, prepare it')}
             </button>
             <button type="button" onClick={() => onSuggestion('later')} className={button}>
-              Ahora no
+              {tr('Ahora no', 'Not now')}
             </button>
             <button type="button" onClick={() => onSuggestion('never')} className={button}>
-              No volver a proponerlo
+              {tr('No volver a proponerlo', 'Do not offer it again')}
             </button>
           </>
         ) : state.kind === 'review' ? (
           <>
             <button type="button" onClick={() => onReview('use')} className={button}>
-              Usar estas reglas
+              {tr('Usar estas reglas', 'Use these rules')}
             </button>
             <button type="button" onClick={() => onReview('choose')} className={button}>
-              Usar un archivo mío…
+              {tr('Usar un archivo mío…', 'Use a file of mine…')}
             </button>
             <button type="button" onClick={() => onReview('none')} className={button}>
-              Sin piloto
+              {tr('Sin piloto', 'No pilot')}
             </button>
           </>
         ) : state.kind === 'ask' ? (
@@ -265,19 +300,19 @@ export function AutopilotPanel({
               onClick={() => onAnswer(true, keep && rule.trim() ? rule.trim() : null)}
               className={button}
             >
-              Aceptar
+              {tr('Aceptar', 'Accept')}
             </button>
             <button
               type="button"
               onClick={() => onAnswer(false, keep && rule.trim() ? rule.trim() : null)}
               className={button}
             >
-              Rechazar
+              {tr('Rechazar', 'Reject')}
             </button>
           </>
         ) : (
           <button type="button" onClick={onClose} className={button}>
-            {state.kind === 'setup' ? 'Cancelar' : 'Cerrar'}
+            {state.kind === 'setup' ? tr('Cancelar', 'Cancel') : tr('Cerrar', 'Close')}
           </button>
         )}
       </div>

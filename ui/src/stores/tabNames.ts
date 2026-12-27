@@ -107,14 +107,19 @@ const EMPTY = '\u0000';
  * name; without an agent, the command at work, else the shell),
  * `{agente}`, `{comando}` and `{shell}`. An empty gap takes one separator
  * next to it away: «{agente}: {tarea}» without an agent is «npm run dev».
+ * The English names work too: `{task}`, `{agent}`, `{command}`.
  * Unknown gaps stay as they are. Never empty: the shell's name at worst.
  */
 export function fillTitle(template: string, parts: NameParts): string {
   const command = parts.command ? cut(parts.command.trim(), COMMAND_MAX) : null;
+  const task = parts.agent ? (parts.task ?? parts.agent) : (command ?? parts.shell);
   const values: Record<string, string | null> = {
-    tarea: parts.agent ? (parts.task ?? parts.agent) : (command ?? parts.shell),
+    tarea: task,
+    task,
     agente: parts.agent,
+    agent: parts.agent,
     comando: command,
+    command,
     shell: parts.shell,
   };
   const filled = template
