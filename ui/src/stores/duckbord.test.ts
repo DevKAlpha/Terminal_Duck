@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { useLang } from '../i18n';
 import type { AgentStatus } from '../ipc';
 import {
   agentOfProject,
@@ -21,6 +22,17 @@ describe('taskCommand', () => {
     expect(taskCommand('gemini', '12')).toMatch(/^gemini -i "/);
     expect(taskCommand('codex', '3f2a-9b')).toContain('tarjeta 3f2a-9b del');
     expect(taskCommand('vim', '12')).toBeNull();
+  });
+
+  it('asks in the language of the window', () => {
+    useLang.getState().follow('en', 'es');
+    try {
+      expect(taskCommand('claude', '12')).toBe(
+        'claude "Work on card #12 of the board of this project in DuckBord"',
+      );
+    } finally {
+      useLang.getState().follow('es', 'es');
+    }
   });
 
   it('never carries anything a shell could run', () => {

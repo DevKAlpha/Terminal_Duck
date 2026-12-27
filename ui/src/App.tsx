@@ -286,17 +286,26 @@ async function workOnCard(board: string, card: string, web: boolean) {
   const project = await projectOfBoard(board, web);
   if (!project)
     return show(
-      `Ningún proyecto está enlazado al tablero de esa tarjeta${web ? ' en la web' : ''}. Abre el suyo y enlázalo aquí.`,
+      tr(
+        `Ningún proyecto está enlazado al tablero de esa tarjeta${web ? ' en la web' : ''}. Abre el suyo y enlázalo aquí.`,
+        `No project is linked to the board of that card${web ? ' on the web' : ''}. Open its project and link it here.`,
+      ),
     );
   const { tabs, selectProject } = useTabs.getState();
   const agent = agentOfProject(tabs, useTools.getState().agents, project.id);
   const typed = agent && taskCommand(programOf(agent.command), card);
-  if (!agent || !typed) return show('No hay ningún agente de IA instalado para esa tarjeta.');
+  if (!agent || !typed)
+    return show(
+      tr(
+        'No hay ningún agente de IA instalado para esa tarjeta.',
+        'There is no AI agent installed for that card.',
+      ),
+    );
   tell(null);
   selectProject(project.id);
   openTab(undefined, {
     // The number first: a narrow tab cuts the end.
-    title: `${/^\d+$/.test(card) ? `#${card}` : 'Tarjeta'} · ${agent.name}`,
+    title: `${/^\d+$/.test(card) ? `#${card}` : tr('Tarjeta', 'Card')} · ${agent.name}`,
     // The card says more than what the agent calls its task.
     named: true,
     typed,

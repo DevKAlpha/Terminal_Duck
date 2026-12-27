@@ -280,7 +280,10 @@ export function guardOf(
   }
   if (request.action === 'duckbord')
     return DUCKBORD_ASKED.test(target)
-      ? 'en DuckBord, lo que ven otras personas o quita un tablero lo decides tú'
+      ? tr(
+          'en DuckBord, lo que ven otras personas o quita un tablero lo decides tú',
+          'in DuckBord, what other people see or what takes a board away is up to you',
+        )
       : null;
   if (request.action === 'web' || request.action === 'otro') return null;
   return insideProject(target, cwd, from) === null

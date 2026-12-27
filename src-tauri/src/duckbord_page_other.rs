@@ -9,7 +9,11 @@ pub struct Page;
 
 #[tauri::command]
 pub fn duckbord_page_show(_board: Option<String>, _area: Area) -> Result<(), String> {
-    Err("DuckBord se ve entero en el panel solo en Windows por ahora".to_owned())
+    Err(term_lang::tr!(
+        "DuckBord se ve entero en el panel solo en Windows por ahora",
+        "The whole of DuckBord shows in the panel only on Windows for now"
+    )
+    .to_owned())
 }
 
 #[tauri::command]

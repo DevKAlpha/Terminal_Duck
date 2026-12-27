@@ -130,7 +130,8 @@ pub async fn duckbord_agents_set(on: bool) -> Result<Vec<AgentReport>, String> {
     apart(move || {
         let program = duckbord_mcp::system::own_program().map_err(|error| error.to_string())?;
         if on && !program.is_file() {
-            return Err(format!("falta {}", program.display()));
+            let program = program.display();
+            return Err(term_lang::trf!("falta {program}", "{program} is missing"));
         }
         let mut reports = agent_setup::duckbord(on, &program.to_string_lossy())?;
         reports.extend(command_everywhere(on, &program));
@@ -150,15 +151,24 @@ fn command_everywhere(on: bool, program: &std::path::Path) -> Option<AgentReport
         Ok(true) => {
             tell_new_path();
             Ok(if on {
-                "Funciona en cualquier terminal que abras desde ahora."
+                term_lang::tr!(
+                    "Funciona en cualquier terminal que abras desde ahora.",
+                    "It works in any terminal you open from now on."
+                )
             } else {
-                "Ya no está en las demás terminales."
+                term_lang::tr!(
+                    "Ya no está en las demás terminales.",
+                    "It is no longer in the other terminals."
+                )
             })
         }
-        Err(error) => Err(format!("No se pudo cambiar el PATH: {error}")),
+        Err(error) => Err(term_lang::trf!(
+            "No se pudo cambiar el PATH: {error}",
+            "Could not change the PATH: {error}"
+        )),
     };
     Some(AgentReport {
-        agent: "Comando duckbord".to_owned(),
+        agent: term_lang::tr!("Comando duckbord", "The command duckbord").to_owned(),
         done: note.is_ok(),
         note: note.map_or_else(|error| error, str::to_owned),
     })
@@ -172,12 +182,21 @@ fn links_here(on: bool) -> Option<AgentReport> {
         .and_then(|own| term_tools::set_link_program(SCHEME.trim_end_matches(':'), &own, on));
     let note = match set {
         Ok(false) => return None,
-        Ok(true) if on => Ok("«Abrir en Terminal_Duck» ya funciona en las tarjetas."),
-        Ok(true) => Ok("«Abrir en Terminal_Duck» ya no abre esta terminal."),
-        Err(error) => Err(format!("No se pudo activar su botón: {error}")),
+        Ok(true) if on => Ok(term_lang::tr!(
+            "«Abrir en Terminal_Duck» ya funciona en las tarjetas.",
+            "«Open in Terminal_Duck» now works on the cards."
+        )),
+        Ok(true) => Ok(term_lang::tr!(
+            "«Abrir en Terminal_Duck» ya no abre esta terminal.",
+            "«Open in Terminal_Duck» no longer opens this terminal."
+        )),
+        Err(error) => Err(term_lang::trf!(
+            "No se pudo activar su botón: {error}",
+            "Could not turn its button on: {error}"
+        )),
     };
     Some(AgentReport {
-        agent: "Tarjetas de DuckBord".to_owned(),
+        agent: term_lang::tr!("Tarjetas de DuckBord", "Cards of DuckBord").to_owned(),
         done: note.is_ok(),
         note: note.map_or_else(|error| error, str::to_owned),
     })

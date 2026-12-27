@@ -6,6 +6,7 @@
  * the `duckbord` program reads it too.
  */
 import { create } from 'zustand';
+import { tr } from '../i18n';
 import type { AgentStatus, CardLink } from '../ipc';
 import { programOf } from './working';
 import type { Tab } from './tabs';
@@ -117,7 +118,12 @@ export function taskCommand(program: string, card: string): string | null {
   const build = WITH_TASK[program];
   if (!build || !ID.test(card)) return null;
   const name = /^\d+$/.test(card) ? `#${card}` : card;
-  return build(`"Trabaja en la tarjeta ${name} del tablero de este proyecto en DuckBord"`);
+  return build(
+    tr(
+      `"Trabaja en la tarjeta ${name} del tablero de este proyecto en DuckBord"`,
+      `"Work on card ${name} of the board of this project in DuckBord"`,
+    ),
+  );
 }
 
 /**
@@ -150,22 +156,57 @@ export const isGone = (error: string) => /^No board called/.test(error);
 /** Why DuckBord could not be used, for the user: the original is for agents. */
 export function duckbordProblem(error: string): string {
   if (/does not know about AI agents/.test(error))
-    return 'Este DuckBord es anterior a los agentes. Actualízalo y vuelve a intentarlo.';
+    return tr(
+      'Este DuckBord es anterior a los agentes. Actualízalo y vuelve a intentarlo.',
+      'This DuckBord is older than agents. Update it and try again.',
+    );
   if (/does not understand its MCP server/.test(error))
-    return 'Este DuckBord es anterior a esta función. Actualízalo para ver el tablero entero aquí.';
-  if (/is not installed/.test(error)) return 'DuckBord no está instalado en este equipo.';
+    return tr(
+      'Este DuckBord es anterior a esta función. Actualízalo para ver el tablero entero aquí.',
+      'This DuckBord is older than this feature. Update it to see the whole board here.',
+    );
+  if (/is not installed/.test(error))
+    return tr(
+      'DuckBord no está instalado en este equipo.',
+      'DuckBord is not installed on this computer.',
+    );
   if (/does not let AI agents use DuckBord/.test(error))
-    return 'En DuckBord dijiste que no. Se cambia en su menú Archivo (pulsa Alt para verlo).';
+    return tr(
+      'En DuckBord dijiste que no. Se cambia en su menú Archivo (pulsa Alt para verlo).',
+      'You said no in DuckBord. It changes in its File menu (press Alt to see it).',
+    );
   if (/is asking the person, in a dialog/.test(error))
-    return 'DuckBord te pregunta si lo permites, en una ventana suya.';
+    return tr(
+      'DuckBord te pregunta si lo permites, en una ventana suya.',
+      'DuckBord asks you whether you allow it, in a window of its own.',
+    );
   if (/takes too long to open/.test(error))
-    return 'DuckBord tarda más de lo normal en abrirse. Prueba otra vez en unos segundos.';
+    return tr(
+      'DuckBord tarda más de lo normal en abrirse. Prueba otra vez en unos segundos.',
+      'DuckBord takes longer than usual to open. Try again in a few seconds.',
+    );
   if (/cannot use DuckBord on the web yet/.test(error))
-    return 'Falta permitir los tableros de la web.';
+    return tr(
+      'Falta permitir los tableros de la web.',
+      'The boards of the web are not allowed yet.',
+    );
   if (/not open in the browser that was paired/.test(error))
-    return 'DuckBord no está abierto en el navegador que enlazaste.';
+    return tr(
+      'DuckBord no está abierto en el navegador que enlazaste.',
+      'DuckBord is not open in the browser you paired.',
+    );
   if (/trial page of DuckBord is not running/.test(error))
-    return 'La web de prueba no está en marcha. Ejecuta «npm run dev» en la carpeta de DuckBord.';
-  if (isGone(error)) return 'El tablero enlazado ya no está. Elige otro.';
-  return `DuckBord no respondió como se esperaba: ${error}`;
+    return tr(
+      'La web de prueba no está en marcha. Ejecuta «npm run dev» en la carpeta de DuckBord.',
+      'The trial page is not running. Run «npm run dev» in the folder of DuckBord.',
+    );
+  if (isGone(error))
+    return tr(
+      'El tablero enlazado ya no está. Elige otro.',
+      'The linked board is gone. Pick another.',
+    );
+  return tr(
+    `DuckBord no respondió como se esperaba: ${error}`,
+    `DuckBord did not answer as expected: ${error}`,
+  );
 }

@@ -358,7 +358,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: '«Abrir DuckBord en» abre la app o su página en tu navegador, en el tablero del proyecto. Si un tablero está vinculado al repositorio de GitHub de la carpeta, el proyecto queda enlazado a él. Sin tablero, se abre la pantalla principal.',
       },
       {
-        text: 'El comando «duckbord» funciona en cualquier terminal, sin IA: «duckbord board» muestra el tablero del proyecto y «duckbord add . Pendiente Revisar el login» crea una tarjeta. «duckbord help» los lista todos.',
+        text: 'El comando «duckbord» funciona en cualquier terminal, sin IA: «duckbord board» muestra el tablero del proyecto y «duckbord add . Pendiente Revisar el login» crea una tarjeta. «duckbord help» los lista todos. Habla el idioma de la terminal.',
       },
       {
         text: 'Un agente no puede eliminar ni archivar un tablero: solo pedirlo. Antes se guarda una copia completa en la carpeta .duckbord del proyecto y otra en los datos de DuckBord, y DuckBord te pregunta. Lo que verán otras personas (GitHub, Slack, calendarios) también te lo pregunta.',

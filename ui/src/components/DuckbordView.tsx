@@ -11,6 +11,7 @@ import {
   type BoardColumn,
   type DuckbordState,
 } from '../ipc';
+import { tr } from '../i18n';
 import { duckbordProblem, isGone, isUnlinked, setUnlinked, useDuckbord } from '../stores/duckbord';
 import { placeDuckbordPage } from '../stores/duckbordPage';
 import { useTabs } from '../stores/tabs';
@@ -94,7 +95,10 @@ export function DuckbordView({ projectId, windows, covered, onWork }: DuckbordVi
       if (project && folder && ours && !isUnlinked(project.id)) {
         linkTo(ours);
         setNotice(
-          `${project.name} quedó enlazado a «${ours.name}»: tienen el mismo repositorio de GitHub.`,
+          tr(
+            `${project.name} quedó enlazado a «${ours.name}»: tienen el mismo repositorio de GitHub.`,
+            `${project.name} is now linked to «${ours.name}»: they have the same GitHub repository.`,
+          ),
         );
       }
       // The same as before draws nothing again.
@@ -172,17 +176,27 @@ export function DuckbordView({ projectId, windows, covered, onWork }: DuckbordVi
       <div className="flex shrink-0 items-center gap-2 border-b border-fg/10 px-3 py-1.5">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <select
-            aria-label={project ? `Tablero de ${project.name}` : 'Tablero'}
-            title={project ? `Tablero de ${project.name}` : undefined}
+            aria-label={
+              project
+                ? tr(`Tablero de ${project.name}`, `Board of ${project.name}`)
+                : tr('Tablero', 'Board')
+            }
+            title={
+              project ? tr(`Tablero de ${project.name}`, `Board of ${project.name}`) : undefined
+            }
             value={board ?? ''}
             disabled={!state}
             onChange={(event) => choose(event.target.value)}
             className="h-7 min-w-0 flex-1 rounded border border-fg/15 bg-bg px-2 text-sm text-fg outline-none focus:border-accent disabled:opacity-60"
           >
-            <option value="">{project ? 'Sin enlazar' : 'Elige un tablero'}</option>
+            <option value="">
+              {project ? tr('Sin enlazar', 'Not linked') : tr('Elige un tablero', 'Pick a board')}
+            </option>
             {/* Its name while DuckBord is closed, or when it is not there any more. */}
             {link && !state?.boards.some((item) => item.id === link.board) && (
-              <option value={link.board}>{link.name || 'Tablero enlazado'}</option>
+              <option value={link.board}>
+                {link.name || tr('Tablero enlazado', 'Linked board')}
+              </option>
             )}
             {state?.boards.map((item) => (
               <option key={item.id} value={item.id}>
@@ -192,7 +206,7 @@ export function DuckbordView({ projectId, windows, covered, onWork }: DuckbordVi
           </select>
         </div>
         {canShowPage && (
-          <div role="group" aria-label="Cómo se ve" className="flex shrink-0">
+          <div role="group" aria-label={tr('Cómo se ve', 'How it looks')} className="flex shrink-0">
             {(['page', 'list'] as const).map((each) => {
               const on = (each === 'page') === showsPage;
               return (
@@ -208,7 +222,7 @@ export function DuckbordView({ projectId, windows, covered, onWork }: DuckbordVi
                     on ? 'bg-fg/15 text-fg' : 'text-fg/60 hover:bg-fg/10'
                   } ${focusRing}`}
                 >
-                  {each === 'page' ? 'Tablero' : 'Lista'}
+                  {each === 'page' ? tr('Tablero', 'Board') : tr('Lista', 'List')}
                 </button>
               );
             })}
@@ -222,7 +236,7 @@ export function DuckbordView({ projectId, windows, covered, onWork }: DuckbordVi
             settings ? 'bg-fg/15 text-fg' : 'text-fg/60 hover:bg-fg/10'
           } ${focusRing}`}
         >
-          Ajustes
+          {tr('Ajustes', 'Settings')}
         </button>
       </div>
 
@@ -239,31 +253,52 @@ export function DuckbordView({ projectId, windows, covered, onWork }: DuckbordVi
         />
         {webAllowed && !link && (
           <button type="button" className={button} onClick={() => setWeb(!web)}>
-            {web ? 'Ver los de la app' : 'Ver los de la web'}
+            {web
+              ? tr('Ver los de la app', 'See those of the app')
+              : tr('Ver los de la web', 'See those of the web')}
           </button>
         )}
-        <div role="group" aria-label="Abrir DuckBord" className="flex w-full items-center gap-2">
-          <span className="min-w-0 flex-1 text-xs text-fg/60">Abrir DuckBord en</span>
+        <div
+          role="group"
+          aria-label={tr('Abrir DuckBord', 'Open DuckBord')}
+          className="flex w-full items-center gap-2"
+        >
+          <span className="min-w-0 flex-1 text-xs text-fg/60">
+            {tr('Abrir DuckBord en', 'Open DuckBord in')}
+          </span>
           {(['app', 'web'] as const).map((where) => (
             <button
               key={where}
               type="button"
               className={button}
               disabled={opening !== null}
-              title="Se abre en el tablero de este proyecto. Si no tiene, en la pantalla principal."
+              title={tr(
+                'Se abre en el tablero de este proyecto. Si no tiene, en la pantalla principal.',
+                'It opens at the board of this project. Without one, at the main screen.',
+              )}
               onClick={() => open(where)}
             >
-              {opening === where ? 'Abriendo…' : where === 'app' ? 'Escritorio' : 'Web'}
+              {opening === where
+                ? tr('Abriendo…', 'Opening…')
+                : where === 'app'
+                  ? tr('Escritorio', 'Desktop')
+                  : 'Web'}
             </button>
           ))}
         </div>
         {project && link && (
           <Switch
-            label="Mantener el tablero al día"
+            label={tr('Mantener el tablero al día', 'Keep the board up to date')}
             about={
               agents
-                ? 'Desde su próxima sesión, los agentes de este proyecto ponen en curso la tarjeta de su tarea y, al terminar, la comentan y la pasan a revisión.'
-                : 'Lo hacen los agentes de este proyecto. Enciende antes «Agentes y otras terminales».'
+                ? tr(
+                    'Desde su próxima sesión, los agentes de este proyecto ponen en curso la tarjeta de su tarea y, al terminar, la comentan y la pasan a revisión.',
+                    'From their next session, the agents of this project put the card of their task in progress and, when they finish, comment on it and move it to review.',
+                  )
+                : tr(
+                    'Lo hacen los agentes de este proyecto. Enciende antes «Agentes y otras terminales».',
+                    'The agents of this project do it. Turn on «Agents and other terminals» first.',
+                  )
             }
             on={link.track ?? false}
             disabled={!agents && !link.track}
@@ -273,7 +308,12 @@ export function DuckbordView({ projectId, windows, covered, onWork }: DuckbordVi
       </div>
 
       {notice && <Notice text={notice} onClose={() => setNotice(null)} />}
-      {saved && <Notice text={`Guardado en ${saved}`} onClose={() => setSaved(null)} />}
+      {saved && (
+        <Notice
+          text={tr(`Guardado en ${saved}`, `Saved in ${saved}`)}
+          onClose={() => setSaved(null)}
+        />
+      )}
       {(problem ?? refused) && (
         <p role="alert" className="shrink-0 border-b border-fg/10 px-3 py-2 text-xs select-text">
           {problem ?? refused}
@@ -283,16 +323,30 @@ export function DuckbordView({ projectId, windows, covered, onWork }: DuckbordVi
       {!state ? (
         <div className="grid flex-1 place-items-center p-6 text-center text-fg/60">
           <div className="max-w-[44ch] space-y-3">
-            <p>{onWeb ? 'DuckBord no está abierto en tu navegador.' : 'DuckBord está cerrado.'}</p>
+            <p>
+              {onWeb
+                ? tr(
+                    'DuckBord no está abierto en tu navegador.',
+                    'DuckBord is not open in your browser.',
+                  )
+                : tr('DuckBord está cerrado.', 'DuckBord is closed.')}
+            </p>
             <button
               type="button"
               disabled={connecting}
               onClick={() => void connect()}
               className={`rounded border border-fg/20 px-4 py-2 hover:bg-fg/10 hover:text-fg disabled:opacity-50 ${focusRing}`}
             >
-              {connecting ? 'Conectando…' : 'Conectar'}
+              {connecting ? tr('Conectando…', 'Connecting…') : tr('Conectar', 'Connect')}
             </button>
-            {!onWeb && <p className="text-xs">Se inicia sin ventana y se cierra solo.</p>}
+            {!onWeb && (
+              <p className="text-xs">
+                {tr(
+                  'Se inicia sin ventana y se cierra solo.',
+                  'It starts without a window and closes by itself.',
+                )}
+              </p>
+            )}
           </div>
         </div>
       ) : showsPage ? (
@@ -314,8 +368,14 @@ export function DuckbordView({ projectId, windows, covered, onWork }: DuckbordVi
       ) : (
         <p className="p-6 text-center text-fg/60">
           {project
-            ? 'Enlaza un tablero: los agentes de este proyecto sabrán que es el suyo, en esta terminal y en cualquier otra.'
-            : 'Elige un tablero para verlo aquí. Para enlazarlo, abre antes un proyecto.'}
+            ? tr(
+                'Enlaza un tablero: los agentes de este proyecto sabrán que es el suyo, en esta terminal y en cualquier otra.',
+                'Link a board: the agents of this project will know it is theirs, in this terminal and in any other.',
+              )
+            : tr(
+                'Elige un tablero para verlo aquí. Para enlazarlo, abre antes un proyecto.',
+                'Pick a board to see it here. To link it, open a project first.',
+              )}
         </p>
       )}
     </div>
@@ -353,7 +413,7 @@ function Page(props: { board: string | null; covered: boolean; onFail: (error: s
 
   return (
     <div ref={room} className="grid min-h-0 flex-1 place-items-center text-xs text-fg/50">
-      Abriendo DuckBord…
+      {tr('Abriendo DuckBord…', 'Opening DuckBord…')}
     </div>
   );
 }
@@ -363,7 +423,7 @@ function Notice({ text, onClose }: { text: string; onClose: () => void }) {
     <div role="status" className="shrink-0 border-b border-fg/10 px-3 py-2 text-xs select-text">
       {text}{' '}
       <button type="button" onClick={onClose} className={`underline ${focusRing}`}>
-        Entendido
+        {tr('Entendido', 'Got it')}
       </button>
     </div>
   );
@@ -394,8 +454,11 @@ function Switches({
   return (
     <div className="space-y-2">
       <Switch
-        label="Agentes y otras terminales"
-        about="Claude Code, Codex, Gemini CLI, OpenCode y Copilot CLI usan tus tableros, y el comando «duckbord» funciona en cualquier terminal. Eliminar un tablero siempre te lo pregunta DuckBord, con una copia hecha antes."
+        label={tr('Agentes y otras terminales', 'Agents and other terminals')}
+        about={tr(
+          'Claude Code, Codex, Gemini CLI, OpenCode y Copilot CLI usan tus tableros, y el comando «duckbord» funciona en cualquier terminal. Eliminar un tablero siempre te lo pregunta DuckBord, con una copia hecha antes.',
+          'Claude Code, Codex, Gemini CLI, OpenCode and Copilot CLI use your boards, and the command «duckbord» works in any terminal. DuckBord always asks you before a board is deleted, with a copy made first.',
+        )}
         on={agents}
         disabled={busy !== null}
         onChange={() =>
@@ -407,11 +470,17 @@ function Switches({
         }
       />
       <Switch
-        label="También los tableros de la web"
+        label={tr('También los tableros de la web', 'Also the boards of the web')}
         about={
           busy === 'web' && !webAllowed
-            ? 'Acepta en la página de DuckBord que se abrió en tu navegador.'
-            : 'Los que guarda DuckBord en tu navegador. Tiene que estar abierto.'
+            ? tr(
+                'Acepta en la página de DuckBord que se abrió en tu navegador.',
+                'Accept on the page of DuckBord that opened in your browser.',
+              )
+            : tr(
+                'Los que guarda DuckBord en tu navegador. Tiene que estar abierto.',
+                'The ones DuckBord keeps in your browser. It has to be open.',
+              )
         }
         on={webAllowed}
         disabled={busy !== null}
@@ -488,7 +557,7 @@ function Column({
         <span className="min-w-0 flex-1 truncate">{column.title}</span>
         <span className={full ? 'text-accent' : 'text-fg/50'}>
           {column.count}
-          {column.limit !== null && ` de ${column.limit}`}
+          {column.limit !== null && tr(` de ${column.limit}`, ` of ${column.limit}`)}
         </span>
       </h3>
       <ul>
@@ -496,7 +565,9 @@ function Column({
           <Card key={card.id} card={card} onWork={onWork} />
         ))}
       </ul>
-      {more > 0 && <p className="px-3 py-1 text-xs text-fg/50">y {more} más</p>}
+      {more > 0 && (
+        <p className="px-3 py-1 text-xs text-fg/50">{tr(`y ${more} más`, `and ${more} more`)}</p>
+      )}
     </section>
   );
 }
@@ -504,7 +575,7 @@ function Column({
 function Card({ card, onWork }: { card: BoardCard; onWork: ((card: string) => void) | null }) {
   const about = [
     card.labels.map((label) => label.name).join(', '),
-    card.due && `${card.late ? 'venció el' : 'para el'} ${card.due}`,
+    card.due && `${card.late ? tr('venció el', 'was due') : tr('para el', 'due')} ${card.due}`,
   ].filter(Boolean);
   return (
     <li className="group flex items-start gap-2 px-3 py-1 hover:bg-fg/5">
@@ -522,12 +593,15 @@ function Card({ card, onWork }: { card: BoardCard; onWork: ((card: string) => vo
       {onWork && (
         <button
           type="button"
-          title="Abre una terminal con tu agente y esta tarjeta. Tú pulsas Enter."
-          aria-label={`Trabajar en ${card.title}`}
+          title={tr(
+            'Abre una terminal con tu agente y esta tarjeta. Tú pulsas Enter.',
+            'Opens a terminal with your agent and this card. You press Enter.',
+          )}
+          aria-label={tr(`Trabajar en ${card.title}`, `Work on ${card.title}`)}
           onClick={() => onWork(card.number !== null ? String(card.number) : card.id)}
           className={`${button} opacity-0 group-hover:opacity-100 focus-visible:opacity-100`}
         >
-          Trabajar
+          {tr('Trabajar', 'Work')}
         </button>
       )}
     </li>

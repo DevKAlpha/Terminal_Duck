@@ -10,8 +10,8 @@ use term_browser::agents::{
     claude_add_args, claude_remove_args, codex_add_args, codex_remove_args, with_server,
     without_server, ConfigError, FileAgent, Server,
 };
-use term_shell::Probe;
 use term_lang::{tr, trf};
+use term_shell::Probe;
 
 /// What happened with one agent.
 #[derive(Debug, Serialize)]
