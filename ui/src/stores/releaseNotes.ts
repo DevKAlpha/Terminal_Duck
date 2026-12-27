@@ -179,6 +179,19 @@ export const RELEASES: Release[] = [
           },
           {
             kind: 'added',
+            title: 'Un conjunto nuevo con un clic, con el nombre que quieras',
+            text: 'Un proyecto puede tener tantos conjuntos como quieras. El botón de conjunto nuevo, en la fila del proyecto, crea uno al momento con una terminal y te deja escribir su nombre. Doble clic o F2 en la fila de un conjunto le cambia el nombre.',
+            topic: 'projects',
+          },
+          {
+            kind: 'added',
+            title: 'Un conjunto nuevo, listo para sus agentes',
+            text: 'Al crear un conjunto, «Agentes» se enciende si estaba apagado: sus agentes tienen el navegador y las demás terminales desde su próxima sesión, y un aviso dice qué agente las recibió. agent_tools = false, en [sets], lo evita.',
+            config: 'agent_tools = false',
+            topic: 'projects',
+          },
+          {
+            kind: 'added',
             title: 'Cada terminal arranca ya en su carpeta',
             text: 'Las de General, en la ruta por defecto, que eliges en la barra lateral («Ruta por defecto») o con start_folder. Las de un proyecto, en su carpeta o en otra que elijas para él con el botón de carpeta de su fila. Una terminal de un proyecto nunca arranca en tu carpeta de usuario: si la carpeta del proyecto ya no existe, lo dice.',
             config: "start_folder = 'C:\\proyectos'",
@@ -307,6 +320,12 @@ export const RELEASES: Release[] = [
             title: 'El navegador, como herramienta de tus agentes',
             text: 'Con el interruptor «Agentes» del panel, la terminal añade el navegador como servidor MCP (terminal-duck-browser) a Claude Code, Gemini CLI, OpenCode y GitHub Copilot CLI, si están instalados. Cuando un agente abre una página, ves su pestaña con su color, qué hace y su puntero moviéndose hasta cada clic. «Detener» le quita la pestaña. Al apagarlo, se quita de cada agente.',
             topic: 'panel',
+          },
+          {
+            kind: 'added',
+            title: 'Terminales que trabajan juntas',
+            text: 'Con «Agentes» encendido, los cinco agentes, Codex incluido, reciben el servidor MCP terminal-duck: ven las demás terminales (terminals_list), leen lo que muestran (terminal_read), envían mensajes a sus agentes (terminal_send) y abren otra terminal con una tarea (terminal_open), sea cual sea su conjunto o su agente. Un mensaje se escribe en la caja del otro agente cuando está libre y nadie escribe en ella. Un patito con una carta vuela de una pestaña a otra, y mientras trabajan juntas, sus pestañas lo muestran; pulsar esa marca detiene sus mensajes.',
+            topic: 'team',
           },
           {
             kind: 'added',

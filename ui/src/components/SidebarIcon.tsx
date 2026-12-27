@@ -36,6 +36,14 @@ const ICONS = {
       <path d="M6.5 12.2l2.2 1.8-2.2 1.8M11 16h3" />
     </>
   ),
+  /** The set, with a «+» in the terminal in front: a new set. */
+  newSet: (
+    <>
+      <path d="M7 4.5h11.5A2.5 2.5 0 0 1 21 7v8" />
+      <rect x="3" y="8" width="14.5" height="11.5" rx="2.5" />
+      <path d="M10.25 11v5.5M7.5 13.75h5.5" />
+    </>
+  ),
   /** Three colour cards fanned out: ready-made looks. */
   templates: (
     <>

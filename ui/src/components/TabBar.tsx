@@ -10,7 +10,9 @@ import { NewTabMenu } from './NewTabMenu';
 import { NameInput } from './NameInput';
 import { ScrollArea } from './ScrollArea';
 import { reveal } from './scrollbar';
-import { TINT, tintStyle } from '../stores/agentTint';
+import { agentColour, TINT, tintStyle } from '../stores/agentTint';
+import { pairKey } from '../stores/team';
+import { PairMark } from './TeamFlight';
 import { AGENT_NAMES } from '../stores/permissions';
 import { useShortcutKeys } from '../stores/keys';
 import { doneLabel, failedLabel } from '../stores/attention';
@@ -77,6 +79,12 @@ interface TabBarProps {
   onRename: (id: number, title: string) => void;
   /** The name each tab shows, by tab id (see stores/tabNames). */
   names: Record<number, string>;
+  /** The terminals each tab works with now, newest first (see stores/team). */
+  partners?: Record<number, number[]>;
+  /** Pairs of terminals whose messages the user stopped (see `pairKey`). */
+  paused?: string[];
+  /** Stops the messages between two terminals, or lets them go again. */
+  onTogglePair?: (a: number, b: number) => void;
   /** Font of the look in use, as in the sidebar; `undefined` before the configuration is read. */
   fontFamily?: string;
   fontSize?: number;
@@ -146,6 +154,7 @@ export function TabBar(props: TabBarProps) {
           return (
             <div
               key={tab.id}
+              data-tab={tab.id}
               style={tint}
               className={`flex ${folder ? 'max-w-[24em]' : 'max-w-[16em]'} min-w-[7em] items-center rounded-t-lg ${
                 picked ? 'outline-2 -outline-offset-2 outline-accent' : ''
@@ -240,6 +249,21 @@ export function TabBar(props: TabBarProps) {
                     ))}
                 </button>
               )}
+              {(props.partners?.[tab.id] ?? []).slice(0, 2).map((other) => {
+                const partnerAgent = props.agents[other];
+                const partnerName = [props.names[other] ?? `#${other}`]
+                  .concat(partnerAgent ? [AGENT_NAMES[partnerAgent] ?? partnerAgent] : [])
+                  .join(' · ');
+                return (
+                  <PairMark
+                    key={other}
+                    colour={agentColour(partnerAgent) ?? 'var(--term-accent)'}
+                    name={partnerName}
+                    paused={props.paused?.includes(pairKey(tab.id, other)) ?? false}
+                    onToggle={() => props.onTogglePair?.(tab.id, other)}
+                  />
+                );
+              })}
               <button
                 type="button"
                 aria-label={tr(`Cerrar ${name}`, `Close ${name}`)}

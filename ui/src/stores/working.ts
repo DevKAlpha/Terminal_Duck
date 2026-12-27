@@ -669,3 +669,35 @@ export function prefersSlow(): boolean {
     return false;
   }
 }
+
+/** Time between two frames of the messenger duck: a flap of its wing takes two. */
+export const MESSENGER_MS = 110;
+
+/**
+ * The letter the messenger duck carries in its beak: white (`G`), its flap
+ * drawn in grey (`N`).
+ */
+const LETTER = ['GGGG', 'GNNG', 'GGGG'];
+
+/**
+ * Frame `tick` of the messenger duck, the same size as the swimming one:
+ * the duck that takes a message from one terminal to another (see
+ * `TeamFlight`). It flies with a letter in its beak, flapping its wing, and
+ * bobs up and down; a trail of air goes behind it.
+ */
+export function messengerFrame(tick: number): string[] {
+  const up = tick % 2 === 0;
+  const rows = Array.from({ length: WORKING_HEIGHT }, () => '.'.repeat(WORKING_WIDTH).split(''));
+  const lift = up ? 0 : 1;
+  SWIMMER.forEach((line, y) => {
+    [...line].forEach((mark, x) => {
+      if (mark !== '.') rows[y + lift]![x] = mark;
+    });
+  });
+  for (const [x, y] of up ? WING_UP : WING_DOWN) rows[y + lift]![x] = 'D';
+  stamp(rows, LETTER, 10, 3 + lift);
+  // The air it leaves behind, under its tail.
+  const trail = WORKING_HEIGHT - 2;
+  for (let x = 0; x < 3; x++) if ((x + tick) % 3 !== 0) rows[trail]![x + 1] = 'A';
+  return rows.map((row) => row.join(''));
+}
