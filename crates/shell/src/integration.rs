@@ -6,7 +6,9 @@
 //! mark right after each prompt (`OSC 133 ; B`, the mark other terminals
 //! use too). Everything from that mark to the next Enter is the user's
 //! command line, which is what suggestions and editing by selection need.
-//! With each prompt the shell also says which folder it is in (see `cwd`).
+//! With each prompt the shell also says which folder it is in (see `cwd`)
+//! and how the last command ended (`OSC 133 ; D ; code`, 0 when it went
+//! well), so a command that fails can say so. cmd cannot tell that.
 //!
 //! Nothing is written to the user's shell configuration: the marks come from
 //! arguments and environment variables of the one process being started.
@@ -30,33 +32,47 @@ pub struct Integration {
 /// Text every mark of ours contains, used to avoid adding it twice.
 const MARK: &str = "133;B";
 
-/// Wraps the prompt function the user's profile defined. The original is
-/// called first, as the very first statement, so that prompts which show
-/// whether the last command failed still see that status. No double quotes:
+/// Wraps the prompt function the user's profile defined. No double quotes:
 /// the script travels as one command-line argument.
 ///
-/// The folder comes first (`OSC 9 ; 9`). It is asked of the file system on
-/// purpose: PowerShell can also "be" in the registry or in a certificate
-/// store, which are not folders.
+/// How the last command ended is read first, as the very first statement:
+/// `$?` says whether it failed, and `$LASTEXITCODE` the code of a program
+/// that failed, when it changed since the last prompt: it stays from the
+/// last program run, and a command of PowerShell that fails leaves it as it
+/// was (its code is then 1). Reading it all leaves `$?` true, so a failure
+/// is set again (an error nobody sees, the way VS Code does it) before the
+/// original prompt runs: prompts which show whether the last command failed
+/// still see that status.
+///
+/// The end of the last command comes first (`OSC 133 ; D`), then the folder
+/// (`OSC 9 ; 9`). The folder is asked of the file system on purpose:
+/// PowerShell can also "be" in the registry or in a certificate store, which
+/// are not folders.
 const POWERSHELL: &str = "$Global:__termPrompt = $function:prompt; \
-function Global:prompt { $p = & $Global:__termPrompt; \
--join ([char]27, ']9;9;', (Get-Location -PSProvider FileSystem).ProviderPath, [char]7, \
+function Global:prompt { $f = !$global:?; $l = $Global:__termLast; \
+$Global:__termLast = $global:LASTEXITCODE; $c = 0; if ($f) { $c = 1; \
+if ($global:LASTEXITCODE -and $global:LASTEXITCODE -ne $l) { $c = $global:LASTEXITCODE }; \
+Write-Error 'failed' -ErrorAction Ignore }; $p = & $Global:__termPrompt; \
+-join ([char]27, ']133;D;', $c, [char]7, \
+[char]27, ']9;9;', (Get-Location -PSProvider FileSystem).ProviderPath, [char]7, \
 [char]27, ']133;A', [char]7, $p, [char]27, ']133;B', [char]7) }";
 
-/// Run by bash before each prompt: says which folder the shell is in
-/// (`OSC 7`) and makes sure the prompt ends with the mark, whatever the
-/// user's files set it to. `\[ \]` tells bash the mark takes no room on
-/// screen.
-const BASH: &str = r#"printf '\e]7;file://%s%s\a' "$HOSTNAME" "$PWD"; case "$PS1" in *'133;B'*) ;; *) PS1="$PS1"'\[\e]133;B\a\]' ;; esac"#;
+/// Run by bash before each prompt: says how the last command ended (its
+/// status, read first: anything else would change it) and which folder the
+/// shell is in (`OSC 7`), and makes sure the prompt ends with the mark,
+/// whatever the user's files set it to. `\[ \]` tells bash the mark takes
+/// no room on screen.
+const BASH: &str = r#"__term_status=$?; printf '\e]133;D;%s\a\e]7;file://%s%s\a' "$__term_status" "$HOSTNAME" "$PWD"; case "$PS1" in *'133;B'*) ;; *) PS1="$PS1"'\[\e]133;B\a\]' ;; esac"#;
 
 /// Run by fish after the user's configuration. Wraps the prompt function,
 /// calling the original first so it still sees the status of the last
-/// command, and adds the folder and the mark after it. fish draws its own
-/// suggestion after the cursor; drawing it dim lets the terminal tell it
-/// from what the user typed.
+/// command (`set` leaves it as it was), and adds how that command ended,
+/// the folder and the mark after it. fish draws its own suggestion after
+/// the cursor; drawing it dim lets the terminal tell it from what the user
+/// typed.
 const FISH: &str = "functions -c fish_prompt __term_prompt; \
-function fish_prompt; __term_prompt; \
-printf '\\e]7;file://%s%s\\a\\e]133;B\\a' $hostname $PWD; end; \
+function fish_prompt; set -l __term_status $status; __term_prompt; \
+printf '\\e]133;D;%s\\a\\e]7;file://%s%s\\a\\e]133;B\\a' $__term_status $hostname $PWD; end; \
 set -g fish_color_autosuggestion $fish_color_autosuggestion --dim";
 
 /// Folder, inside the app's support folder, that zsh reads its first
@@ -65,9 +81,10 @@ const ZSH_FOLDER: &str = "zsh";
 
 /// The first file zsh reads. It hands zsh its real folder back at once, so
 /// every other start-up file is the user's own, read from where they keep
-/// it. Then it asks zsh to say which folder it is in before each prompt and
-/// to end the prompt with the mark. `%{ %}` tells zsh the mark takes no
-/// room on screen.
+/// it. Then it asks zsh to say how the last command ended and which folder
+/// it is in before each prompt (zsh gives each hook the status of that
+/// command), and to end the prompt with the mark. `%{ %}` tells zsh the
+/// mark takes no room on screen.
 ///
 /// The hook moves itself to the end of the list: a theme that rebuilds the
 /// prompt before each command would otherwise wipe the mark.
@@ -82,7 +99,8 @@ unset TERM_APP_ZDOTDIR
 
 if [[ -o interactive ]]; then
   __term_mark() {
-    printf '\e]7;file://%s%s\a' "$HOST" "$PWD"
+    local __term_status=$?
+    printf '\e]133;D;%s\a\e]7;file://%s%s\a' "$__term_status" "$HOST" "$PWD"
     [[ "$PS1" == *'133;B'* ]] || PS1="$PS1"$'%{\e]133;B\a%}'
     [[ "${precmd_functions[-1]}" == __term_mark ]] ||
       precmd_functions=(${precmd_functions:#__term_mark} __term_mark)
@@ -210,6 +228,7 @@ mod tests {
 
             assert_eq!(marks.args[..2], ["-NoExit", "-Command"]);
             assert!(marks.args[2].contains("']133;B'"));
+            assert!(marks.args[2].contains("']133;D;', $c"));
             assert!(!marks.args[2].contains('"'));
             assert!(marks.env.is_empty());
         }
@@ -222,6 +241,9 @@ mod tests {
         assert!(marks.args.is_empty());
         assert_eq!(marks.env[0].0, "PROMPT_COMMAND");
         assert_eq!(marks.env[0].1, BASH);
+        // The status is read before anything changes it.
+        assert!(BASH.starts_with("__term_status=$?;"));
+        assert!(BASH.contains("133;D;%s"));
     }
 
     #[test]
@@ -272,6 +294,7 @@ mod tests {
         assert_eq!(marks.env[0].0, "ZDOTDIR");
         let file = Path::new(&marks.env[0].1).join(".zshenv");
         assert_eq!(fs::read_to_string(file).unwrap(), ZSH_ENV);
+        assert!(ZSH_ENV.contains("local __term_status=$?\n    printf '\\e]133;D;%s"));
     }
 
     #[test]
@@ -313,6 +336,8 @@ mod tests {
 
         assert_eq!(marks.args[0], "--init-command");
         assert!(marks.args[1].contains("133;B"));
+        assert!(marks.args[1].contains("set -l __term_status $status; __term_prompt;"));
+        assert!(marks.args[1].contains("133;D;%s"));
         assert!(marks.env.is_empty());
     }
 
