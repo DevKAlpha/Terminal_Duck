@@ -33,7 +33,8 @@ export function readFrame(bytes: Uint8Array<ArrayBuffer>): Frame | null {
 
 /**
  * The tab to show. The one the user picked stays while it exists; without
- * one, the view stays with an agent and goes with it from tab to tab.
+ * one, the view stays with an agent and goes with it from tab to tab, and
+ * once that agent ended, to one still at work.
  */
 export function nextShown(
   tabs: SkynnetTab[],
@@ -41,10 +42,17 @@ export function nextShown(
   picked: boolean,
 ): number | null {
   const now = tabs.find((tab) => tab.id === shown);
-  if (!now) return tabs.at(-1)?.id ?? null;
+  if (!now) return (atWork(tabs) ?? tabs.at(-1))?.id ?? null;
   if (picked) return now.id;
+  if (now.agent.left) return (atWork(tabs) ?? now).id;
   const same = tabs.filter((tab) => tab.agent.process === now.agent.process);
   return (same.find((tab) => tab.busy) ?? now).id;
+}
+
+/** The agent at work in the background to point the user to, if any. */
+export function atWork(tabs: SkynnetTab[]): SkynnetTab | undefined {
+  const working = tabs.filter((tab) => !tab.agent.left && !tab.stopped);
+  return working.find((tab) => tab.busy) ?? working.at(-1);
 }
 
 /** What the agent does, in a few words. */
@@ -94,9 +102,14 @@ interface SkynnetState {
   picked: boolean;
   /** By tab. */
   pointers: Record<number, PointerAt>;
+  /** The user put the page away, to leave the code more room. */
+  folded: boolean;
+  fold: (folded: boolean) => void;
   setTabs: (tabs: SkynnetTab[]) => void;
   movePointer: (pointer: SkynnetPointer) => void;
   pick: (id: number) => void;
+  /** The user comes to look: the agent at work is shown, unless they picked a tab. */
+  showWork: () => void;
 }
 
 export const useSkynnet = create<SkynnetState>()((set) => ({
@@ -104,6 +117,8 @@ export const useSkynnet = create<SkynnetState>()((set) => ({
   shown: null,
   picked: false,
   pointers: {},
+  folded: false,
+  fold: (folded) => set({ folded }),
   setTabs: (tabs) =>
     set((state) => {
       const shown = nextShown(tabs, state.shown, state.picked);
@@ -123,4 +138,6 @@ export const useSkynnet = create<SkynnetState>()((set) => ({
       },
     })),
   pick: (id) => set({ shown: id, picked: true }),
+  showWork: () =>
+    set((state) => (state.picked ? state : { shown: atWork(state.tabs)?.id ?? state.shown })),
 }));

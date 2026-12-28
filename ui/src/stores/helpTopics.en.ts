@@ -302,7 +302,10 @@ export const HELP_TOPICS_EN: HelpTopic[] = [
         text: 'The agents reach it through a Windows pipe only your user can open, and only from a terminal of this app: there is no network port. When «Agents» is turned off, it is taken out of their settings.',
       },
       {
-        text: 'With BrowserSkynnet installed (a separate program), «Agents» also gives all five agents a browser in the background. They work in it without opening windows or moving your mouse, and the panel does not open on its own. The grey «Background» tab appears while they use it: there you see the page and their pointer, and you can stop them.',
+        text: '«Code» also lists the activity: what each agent does in the browser, the task it says it works on and the commands of every terminal, the last one on top. The commands an agent runs inside itself are not there: only the agent knows them, and you see them in its terminal.',
+      },
+      {
+        text: 'With BrowserSkynnet installed (a separate program), «Agents» also gives all five agents a browser in the background. They work in it without opening windows or moving your mouse, and the panel does not open on its own: a dot in the colour of the agent on the button of the panel tells you. In «Code» you see the page and its pointer while it browses, and you can stop it.',
       },
       {
         text: 'The browser in the background remembers the sites you sign in to in it, with browser-skynnet login. Any agent that uses it can act with those accounts: sign in only to the ones you want to lend it.',

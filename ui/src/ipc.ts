@@ -697,6 +697,16 @@ export interface SkynnetTab {
   pointer: { x: number; y: number } | null;
 }
 
+/** Something an agent did in the background. */
+export interface SkynnetStep {
+  number: number;
+  /** When, in milliseconds since 1970. */
+  at: number;
+  tab: number;
+  agent: { name: string; colour: string; process: number; session: number | null };
+  doing: SkynnetDoing;
+}
+
 /** The pointer of an agent moved, in pixels of the page. */
 export interface SkynnetPointer {
   tab: number;
@@ -726,6 +736,10 @@ export const skynnetCloseTab = (id: number) => invoke<void>('skynnet_close_tab',
 
 export const onSkynnetTabs = (handler: (tabs: SkynnetTab[]) => void): Promise<UnlistenFn> =>
   listen<SkynnetTab[]>('skynnet-tabs', (event) => handler(event.payload));
+
+/** What the agents did: the last steps when that browser is found, then each new one. */
+export const onSkynnetSteps = (handler: (steps: SkynnetStep[]) => void): Promise<UnlistenFn> =>
+  listen<SkynnetStep[]>('skynnet-steps', (event) => handler(event.payload));
 
 export const onSkynnetPointer = (handler: (pointer: SkynnetPointer) => void): Promise<UnlistenFn> =>
   listen<SkynnetPointer>('skynnet-pointer', (event) => handler(event.payload));
