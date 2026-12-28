@@ -712,7 +712,10 @@ export interface SkynnetPointer {
   tab: number;
   x: number;
   y: number;
+  /** It presses there now. */
   click: boolean;
+  /** How long it takes to get there. Earlier versions do not say. */
+  ms?: number;
 }
 
 /** Asks for the pages open in the background: they come through `onSkynnetTabs`. */
