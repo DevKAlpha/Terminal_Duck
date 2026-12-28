@@ -44,6 +44,9 @@ term-tools = { path = "../crates/tools" }
 # the pipe agents reach the browser through (see bridge.rs). The same
 # versions Tauri uses, so its window and web view handles are the same types.
 [target.'cfg(windows)'.dependencies]
+# The live view of BrowserSkynnet is read and answered at once (see
+# skynnet.rs). The same tokio Tauri runs on.
+tokio = { version = "1", features = ["io-util", "net", "sync", "time"] }
 webview2-com = "0.39"
 windows = { version = "0.62", features = [
   "Win32_Foundation",

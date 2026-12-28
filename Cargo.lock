@@ -4786,6 +4786,7 @@ dependencies = [
  "term-shell",
  "term-team",
  "term-tools",
+ "tokio",
  "webview2-com",
  "windows",
 ]
