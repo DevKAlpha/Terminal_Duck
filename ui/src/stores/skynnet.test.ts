@@ -83,10 +83,10 @@ describe('the pointers', () => {
   it('are where the agent left them, and count their clicks', () => {
     const { setTabs, movePointer } = useSkynnet.getState();
     setTabs([tab(1, 10, { pointer: { x: 5, y: 6 } })]);
-    expect(useSkynnet.getState().pointers[1]).toEqual({ x: 5, y: 6, clicks: 0 });
+    expect(useSkynnet.getState().pointers[1]).toEqual({ x: 5, y: 6, clicks: 0, ms: 0 });
     movePointer({ tab: 1, x: 40, y: 50, click: true });
-    movePointer({ tab: 1, x: 60, y: 50, click: false });
-    expect(useSkynnet.getState().pointers[1]).toEqual({ x: 60, y: 50, clicks: 1 });
+    movePointer({ tab: 1, x: 60, y: 50, click: false, ms: 340 });
+    expect(useSkynnet.getState().pointers[1]).toEqual({ x: 60, y: 50, clicks: 1, ms: 340 });
   });
 
   it('go away with their tab, and a pick with the tab picked', () => {

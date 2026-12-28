@@ -88,11 +88,16 @@ export function doingText(doing: SkynnetDoing | null): string {
   }
 }
 
+/** How long a pointer moves when the program does not say. */
+const USUAL_MOVE_MS = 200;
+
 /** Where a pointer is, and how many clicks it has made: each one is drawn. */
 export interface PointerAt {
   x: number;
   y: number;
   clicks: number;
+  /** How long it takes to get there from where it was. */
+  ms: number;
 }
 
 interface SkynnetState {
@@ -121,17 +126,15 @@ export const useSkynnet = create<SkynnetState>()((set) => ({
       for (const { id, pointer } of tabs) {
         const known = state.pointers[id];
         if (known) pointers[id] = known;
-        else if (pointer) pointers[id] = { ...pointer, clicks: 0 };
+        else if (pointer) pointers[id] = { ...pointer, clicks: 0, ms: 0 };
       }
       return { tabs, shown, pointers, picked: state.picked && shown === state.shown };
     }),
-  movePointer: ({ tab, x, y, click }) =>
-    set((state) => ({
-      pointers: {
-        ...state.pointers,
-        [tab]: { x, y, clicks: (state.pointers[tab]?.clicks ?? 0) + (click ? 1 : 0) },
-      },
-    })),
+  movePointer: ({ tab, x, y, click, ms = USUAL_MOVE_MS }) =>
+    set((state) => {
+      const clicks = (state.pointers[tab]?.clicks ?? 0) + (click ? 1 : 0);
+      return { pointers: { ...state.pointers, [tab]: { x, y, clicks, ms } } };
+    }),
   pick: (id) => set({ shown: id, picked: true }),
   showWork: () =>
     set((state) => (state.picked ? state : { shown: atWork(state.tabs)?.id ?? state.shown })),

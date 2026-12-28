@@ -79,7 +79,11 @@ export function SkynnetView({ covered }: { covered: boolean }) {
           ) : (
             <>
               <b className="font-semibold">{tab.agent.name}</b>
-              {doing && <> · {doing}</>}
+              {/* Still because the agent thinks or waits, not because the view stopped. */}
+              {!tab.busy && <> · {tr('en espera', 'idle')}</>}
+              {doing && (
+                <> · {tab.busy ? doing : tr(`último paso: ${doing}`, `last step: ${doing}`)}</>
+              )}
             </>
           )}
         </span>
@@ -119,7 +123,7 @@ function AgentDot({ tab }: { tab: SkynnetTab }) {
   return (
     <span
       aria-hidden="true"
-      className="size-2 shrink-0 rounded-full border"
+      className={`size-2 shrink-0 rounded-full border ${tab.busy ? 'motion-safe:animate-pulse' : ''}`}
       style={{
         borderColor: tab.agent.colour,
         backgroundColor: tab.stopped || tab.agent.left ? 'transparent' : tab.agent.colour,
@@ -204,6 +208,7 @@ function Screen(props: { tab: SkynnetTab; pointer: PointerAt | undefined; covere
             left={(pointer.x / width) * 100}
             top={(pointer.y / height) * 100}
             clicks={pointer.clicks}
+            ms={pointer.ms}
           />
         )}
       </div>
@@ -230,26 +235,37 @@ function AgentPointer(props: {
   left: number;
   top: number;
   clicks: number;
+  /** How long it takes to get there. */
+  ms: number;
 }) {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute transition-[left,top] duration-200 ease-out motion-reduce:transition-none"
-      style={{ left: `${props.left}%`, top: `${props.top}%` }}
+      // As large as the page, so that hundredths of it are hundredths of the
+      // page: moved by its transform, it glides however busy the panel is.
+      className="pointer-events-none absolute inset-0 transition-transform ease-[cubic-bezier(0.65,0,0.35,1)] will-change-transform motion-reduce:transition-none"
+      style={{
+        transform: `translate(${props.left}%, ${props.top}%)`,
+        transitionDuration: `${props.ms}ms`,
+      }}
     >
       {props.clicks > 0 && (
         <span
           // Another click, another ring.
           key={props.clicks}
-          className="absolute -top-3.5 -left-3.5 size-7 animate-[skynnet-click_450ms_ease-out_150ms_both] rounded-full border-3"
+          className="absolute -top-3.5 -left-3.5 size-7 animate-[skynnet-click_450ms_ease-out_both] rounded-full border-3"
           style={{ borderColor: props.colour }}
         />
       )}
       <svg
+        // It goes in as it presses, around its tip.
+        key={`press ${props.clicks}`}
         width="22"
         height="26"
         viewBox="0 0 22 26"
-        className="absolute -top-0.5 -left-0.5 drop-shadow"
+        className={`absolute -top-0.5 -left-0.5 origin-[2px_2px] drop-shadow ${
+          props.clicks > 0 ? 'motion-safe:animate-[skynnet-press_180ms_ease-out]' : ''
+        }`}
       >
         <path
           d="M2 2 L2 21 L7 16.5 L10.5 24 L14 22.5 L10.6 15.2 L17.5 15.2 Z"
