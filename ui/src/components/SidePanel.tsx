@@ -37,7 +37,6 @@ import { useAttention } from '../stores/attention';
 import { atWork, useSkynnet } from '../stores/skynnet';
 import { backgroundSteps, panelSteps, terminalSteps, useSteps } from '../stores/steps';
 import { useActivity } from '../stores/tabNames';
-import { ActivityList } from './ActivityList';
 import { DuckbordView } from './DuckbordView';
 import { ExtensionsView } from './ExtensionsView';
 import { SkynnetView } from './SkynnetView';
@@ -80,7 +79,7 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize, onWork }: S
     const group = state.sets.find((item) => item.id === state.activeProjectId);
     return group ? group.projectId : state.activeProjectId;
   });
-  // An agent browses in the background: the code tab, where it shows, says so.
+  // An agent browses in the background: its tab, or the button of the panel, says so.
   const agentColour = useSkynnet((state) => atWork(state.tabs)?.agent.colour);
   const windows = onWindows();
   const [folder, setFolder] = useState<string | null>(null);
@@ -107,7 +106,7 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize, onWork }: S
               state().setOpen(true);
               state().setView(id);
             }),
-            // These only fill the code tab: the user goes to it, or not.
+            // These only fill their tab: the user goes to it, or not.
             onSkynnetTabs((tabs) => useSkynnet.getState().setTabs(tabs)),
             onSkynnetPointer((pointer) => useSkynnet.getState().movePointer(pointer)),
             onSkynnetSteps((steps) => useSteps.getState().add(backgroundSteps(steps))),
@@ -125,7 +124,7 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize, onWork }: S
     return () => stops.forEach((stop) => void stop.then((unlisten) => unlisten()));
   }, [windows]);
 
-  // What every terminal begins to do goes to the list of the code tab.
+  // What every terminal begins to do goes to the list under the page.
   useEffect(
     () =>
       useActivity.subscribe((now, before) =>
@@ -195,10 +194,17 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize, onWork }: S
         <div className="flex min-w-0 flex-1 overflow-x-auto">
           <PanelTab
             label={tr('Código', 'Code')}
-            colour={agentColour}
             selected={panel.view === 'code'}
             onSelect={() => panel.setView('code')}
           />
+          {windows && (
+            <PanelTab
+              label={tr('Navegador', 'Browser')}
+              colour={agentColour}
+              selected={panel.view === 'background'}
+              onSelect={() => panel.setView('background')}
+            />
+          )}
           <PanelTab
             label="DuckBord"
             selected={panel.view === 'duckbord'}
@@ -304,12 +310,13 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize, onWork }: S
         />
       ) : panel.view === 'extensions' ? (
         <ExtensionsView projectId={projectId} session={session} />
+      ) : panel.view === 'background' ? (
+        <SkynnetView covered={covered} />
       ) : (
         <CodeView
           folder={session === null ? null : folder}
           windows={windows}
           agentBrowser={panel.agentBrowser}
-          covered={covered}
         />
       )}
     </aside>
@@ -493,21 +500,15 @@ function BarButton({
   );
 }
 
-/**
- * What is going on: the page an agent browses in the background, what every
- * agent and terminal does, and the files that changed in the folder of the
- * terminal in front, with the one picked.
- */
+/** The files that changed in the folder of the terminal in front, and the one picked. */
 function CodeView({
   folder,
   windows,
   agentBrowser,
-  covered,
 }: {
   folder: string | null;
   windows: boolean;
   agentBrowser: boolean;
-  covered: boolean;
 }) {
   const files = useSidePanel((state) => state.files);
   const picked = useSidePanel((state) => state.picked);
@@ -517,8 +518,6 @@ function CodeView({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <SkynnetView covered={covered} />
-      <ActivityList />
       <div className="shrink-0 border-b border-fg/10 px-3 py-2 text-xs text-fg/60">
         {folder ? (
           <>
@@ -557,7 +556,7 @@ function CodeView({
       {shown && !shown.removed ? (
         <CodeFileView key={shown.id} file={shown} following={picked === null} />
       ) : (
-        <div className="grid min-h-0 flex-1 place-items-center overflow-hidden p-6 text-center text-sm text-fg/60">
+        <div className="grid flex-1 place-items-center p-6 text-center text-sm text-fg/60">
           <div className="max-w-[44ch] space-y-3">
             <p>
               {shown?.removed

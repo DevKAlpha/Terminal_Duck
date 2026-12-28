@@ -16,11 +16,11 @@ export function ActivityList() {
   const steps = useSteps((state) => state.steps);
   if (steps.length === 0) return null;
   return (
-    <section aria-label={tr('Actividad', 'Activity')} className="flex shrink-0 flex-col">
+    <section aria-label={tr('Actividad', 'Activity')} className="flex min-h-0 flex-1 flex-col">
       <h3 className="px-3 pt-2 pb-1 text-xs text-fg/60">
         {tr('Actividad de los agentes y las terminales', 'Activity of the agents and terminals')}
       </h3>
-      <ol className="max-h-[20vh] overflow-y-auto border-b border-fg/10 pb-1 text-xs select-text">
+      <ol className="min-h-0 flex-1 overflow-y-auto pb-1 text-xs select-text">
         {steps.map((step) => (
           <li
             key={step.key}

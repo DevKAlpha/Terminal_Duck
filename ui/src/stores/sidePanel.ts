@@ -1,8 +1,9 @@
 /**
  * The side panel, at the right of the terminals: a tab with the code the
- * agent of the terminal in front writes and what every agent does, a tab
- * with what the user installed from third parties, and the tabs of a browser
- * agents can drive while the user watches.
+ * agent of the terminal in front writes, a tab with what agents browse in
+ * the background and what everyone does, a tab with what the user installed
+ * from third parties, and the tabs of a browser agents can drive while the
+ * user watches.
  *
  * Whether it is open, its width and whether agents may use the browser are
  * view preferences, kept in the web view's storage like the sidebar's.
@@ -40,11 +41,11 @@ export function panelWidthIn(chosen: number, room: number): number {
 }
 
 /**
- * What the panel shows: the code with what the agents do, the boards of
- * DuckBord, what the user installed from third parties, or a tab of the
- * browser by its id.
+ * What the panel shows: the code, what agents browse in the background, the
+ * boards of DuckBord, what the user installed from third parties, or a tab
+ * of the browser by its id.
  */
-export type PanelView = 'code' | 'duckbord' | 'extensions' | number;
+export type PanelView = 'code' | 'background' | 'duckbord' | 'extensions' | number;
 
 /** A file that changed, as the code tab lists it. */
 export interface CodeFile extends CodeChange {
@@ -181,10 +182,10 @@ export const useSidePanel = create<SidePanelState>()((set, get) => ({
   },
   toggle: () => {
     // Opened while an agent browses in the background: that is what the
-    // button points to, and it is in the code tab.
+    // button points to.
     if (!get().open && atWork(useSkynnet.getState().tabs)) {
       useSkynnet.getState().showWork();
-      get().setView('code');
+      get().setView('background');
     }
     get().setOpen(!get().open);
   },

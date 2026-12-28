@@ -1,7 +1,7 @@
 /**
  * What the agents and the terminals do, one step after another, newest
  * first: the pages agents browse, the task each one says it works on and
- * the commands of every terminal. The code tab of the side panel lists it.
+ * the commands of every terminal. The browser tab of the side panel lists it.
  *
  * What an agent runs inside itself is not here: only the agent knows.
  */
