@@ -15,7 +15,10 @@ import {
   onBrowserReveal,
   onBrowserTabs,
   onCodeChanged,
+  onSkynnetPointer,
+  onSkynnetTabs,
   onWindows,
+  skynnetTabs,
   type AgentReport,
   type BrowserTab,
 } from '../ipc';
@@ -29,8 +32,10 @@ import {
   useSidePanel,
   type CodeFile,
 } from '../stores/sidePanel';
+import { useSkynnet } from '../stores/skynnet';
 import { DuckbordView } from './DuckbordView';
 import { ExtensionsView } from './ExtensionsView';
+import { SkynnetView } from './SkynnetView';
 import { tr } from '../i18n';
 
 /** How often the folder of the terminal in front is asked for: the shell may have moved. */
@@ -70,6 +75,11 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize, onWork }: S
     const group = state.sets.find((item) => item.id === state.activeProjectId);
     return group ? group.projectId : state.activeProjectId;
   });
+  // The agents that browse in the background: their tab shows while there are.
+  const background = useSkynnet((state) => state.tabs.length > 0);
+  const agentColour = useSkynnet(
+    (state) => state.tabs.find((tab) => tab.id === state.shown)?.agent.colour,
+  );
   const windows = onWindows();
   const [folder, setFolder] = useState<string | null>(null);
   const [room, setRoom] = useState(() => window.innerWidth);
@@ -92,11 +102,15 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize, onWork }: S
               state().setOpen(true);
               state().setView(id);
             }),
+            // These only fill their tab: the user goes to it, or not.
+            onSkynnetTabs((tabs) => useSkynnet.getState().setTabs(tabs)),
+            onSkynnetPointer((pointer) => useSkynnet.getState().movePointer(pointer)),
           ]
         : []),
     ];
     if (windows) {
       void browserTabs();
+      void skynnetTabs();
       // On from an earlier run: the pipe opens again. Agents were told then.
       if (state().agentBrowser) {
         void agentBrowserSet(true, false).catch(() => state().setAgentBrowser(false));
@@ -169,6 +183,15 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize, onWork }: S
             selected={panel.view === 'extensions'}
             onSelect={() => panel.setView('extensions')}
           />
+          {(background || panel.view === 'background') && (
+            <PanelTab
+              label={tr('Segundo plano', 'Background')}
+              colour={agentColour}
+              muted
+              selected={panel.view === 'background'}
+              onSelect={() => panel.setView('background')}
+            />
+          )}
           {panel.tabs.map((each) => (
             <PanelTab
               key={each.id}
@@ -264,6 +287,8 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize, onWork }: S
         />
       ) : panel.view === 'extensions' ? (
         <ExtensionsView projectId={projectId} session={session} />
+      ) : panel.view === 'background' ? (
+        <SkynnetView covered={covered} />
       ) : (
         <CodeView
           folder={session === null ? null : folder}
@@ -283,11 +308,15 @@ function PanelTab(props: {
   /** The colour of the agent driving it. */
   colour?: string;
   busy?: boolean;
+  /** Grey: what it shows goes on without the user. */
+  muted?: boolean;
 }) {
   return (
     <div
       className={`group flex max-w-48 min-w-0 shrink-0 items-center border-r border-fg/10 ${
-        props.selected ? 'bg-fg/10 text-fg' : 'text-fg/60 hover:bg-fg/5'
+        props.selected
+          ? `${props.muted ? 'bg-fg/20' : 'bg-fg/10'} text-fg`
+          : `text-fg/60 ${props.muted ? 'bg-fg/10 hover:bg-fg/15' : 'hover:bg-fg/5'}`
       }`}
     >
       <button

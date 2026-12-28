@@ -40,9 +40,10 @@ export function panelWidthIn(chosen: number, room: number): number {
 
 /**
  * What the panel shows: the code, the boards of DuckBord, what the user
- * installed from third parties, or a tab of the browser by its id.
+ * installed from third parties, what agents browse in the background, or a
+ * tab of the browser by its id.
  */
-export type PanelView = 'code' | 'duckbord' | 'extensions' | number;
+export type PanelView = 'code' | 'duckbord' | 'extensions' | 'background' | number;
 
 /** A file that changed, as the code tab lists it. */
 export interface CodeFile extends CodeChange {
@@ -83,7 +84,7 @@ export function changedLines(
 }
 
 /** The title a tab of the browser shows. */
-export function tabTitle(tab: BrowserTab): string {
+export function tabTitle(tab: Pick<BrowserTab, 'title' | 'url'>): string {
   if (tab.title.trim()) return tab.title.trim();
   if (tab.url === 'about:blank') return tr('Pestaña nueva', 'New tab');
   try {

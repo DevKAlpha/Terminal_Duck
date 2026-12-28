@@ -26,6 +26,8 @@ mod extensions;
 mod lang;
 mod relay;
 mod session;
+#[cfg_attr(not(windows), path = "skynnet_other.rs")]
+mod skynnet;
 mod state;
 mod team;
 mod updates;
@@ -94,6 +96,7 @@ fn main() {
         .manage(state::AppState::load())
         .manage(updates::Updates::default())
         .manage(browser::Browser::default())
+        .manage(skynnet::Skynnet::default())
         .manage(code::CodeWatch::default())
         .manage(duckbord::DuckBord::default())
         .manage(duckbord_page::Page::default())
@@ -103,6 +106,8 @@ fn main() {
             use tauri::Manager;
             #[cfg(windows)]
             app.manage(bridge::Bridge::default());
+            #[cfg(windows)]
+            skynnet::start(app.handle());
             diagnostics::attach(app.handle(), &app.state::<state::AppState>().config());
             state::watch_config(app.handle());
             // Pictures pasted days ago are private data nobody needs any more.
@@ -167,6 +172,11 @@ fn main() {
             browser::browser_view,
             browser::browser_place,
             browser::browser_stop_agent,
+            skynnet::skynnet_tabs,
+            skynnet::skynnet_watch,
+            skynnet::skynnet_unwatch,
+            skynnet::skynnet_stop_agent,
+            skynnet::skynnet_close_tab,
             agent_setup::agent_browser_set,
             team::team_answer,
             code::code_watch,

@@ -330,6 +330,12 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'Los agentes llegan a él por una tubería de Windows que solo tu usuario puede abrir, y solo desde una terminal de esta app: no hay ningún puerto de red. Al apagar «Agentes», se quita de su configuración.',
       },
       {
+        text: 'Con BrowserSkynnet instalado (un programa aparte), «Agentes» también da a los cinco agentes un navegador en segundo plano. Trabajan en él sin abrir ventanas ni mover tu ratón, y el panel no se abre solo. La pestaña gris «Segundo plano» aparece mientras lo usan: ahí ves la página y su puntero, y puedes detenerlos.',
+      },
+      {
+        text: 'El navegador en segundo plano recuerda las sesiones que tú inicies en él, con browser-skynnet login. Cualquier agente que lo use puede actuar con esas cuentas: inicia solo las que quieras prestarle.',
+      },
+      {
         text: 'El navegador funciona solo en Windows por ahora. En Linux el panel muestra el código.',
       },
     ],
