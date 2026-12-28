@@ -102,9 +102,6 @@ interface SkynnetState {
   picked: boolean;
   /** By tab. */
   pointers: Record<number, PointerAt>;
-  /** The user put the page away, to leave the code more room. */
-  folded: boolean;
-  fold: (folded: boolean) => void;
   setTabs: (tabs: SkynnetTab[]) => void;
   movePointer: (pointer: SkynnetPointer) => void;
   pick: (id: number) => void;
@@ -117,8 +114,6 @@ export const useSkynnet = create<SkynnetState>()((set) => ({
   shown: null,
   picked: false,
   pointers: {},
-  folded: false,
-  fold: (folded) => set({ folded }),
   setTabs: (tabs) =>
     set((state) => {
       const shown = nextShown(tabs, state.shown, state.picked);
