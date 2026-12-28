@@ -666,6 +666,70 @@ export const onBrowserTabs = (handler: (tabs: BrowserTabs) => void): Promise<Unl
 export const onBrowserReveal = (handler: (id: number) => void): Promise<UnlistenFn> =>
   listen<number>('browser-reveal', (event) => handler(event.payload));
 
+/** What an agent does in its page: a word the UI knows, and on what. */
+export interface SkynnetDoing {
+  what: string;
+  on?: string;
+}
+
+/** A page an agent has open in the background (BrowserSkynnet). */
+export interface SkynnetTab {
+  id: number;
+  url: string;
+  title: string;
+  loading: boolean;
+  agent: {
+    name: string;
+    colour: string;
+    /** The process it speaks through: two agents never share one. */
+    process: number;
+    /** It ended: its page closes on its own in a moment. */
+    left: boolean;
+    /** The terminal it runs in, if in one of this app. */
+    session: number | null;
+  };
+  doing: SkynnetDoing | null;
+  /** It is at it right now. */
+  busy: boolean;
+  /** The user stopped the agent. */
+  stopped: boolean;
+  /** Where its pointer is, in pixels of the page. */
+  pointer: { x: number; y: number } | null;
+}
+
+/** The pointer of an agent moved, in pixels of the page. */
+export interface SkynnetPointer {
+  tab: number;
+  x: number;
+  y: number;
+  click: boolean;
+}
+
+/** Asks for the pages open in the background: they come through `onSkynnetTabs`. */
+export const skynnetTabs = () => invoke<void>('skynnet_tabs');
+
+/** Has the frames of page `id` made and sent, until what it returns is called. */
+export function skynnetWatch(
+  id: number,
+  onFrame: (bytes: Uint8Array<ArrayBuffer>) => void,
+): () => void {
+  const channel = new Channel<ArrayBuffer | number[]>((frame) => onFrame(new Uint8Array(frame)));
+  void invoke<void>('skynnet_watch', { id, onFrame: channel });
+  return () => void invoke<void>('skynnet_unwatch', { channel: channel.id });
+}
+
+/** Stops the agent of page `id`, or lets it go on. */
+export const skynnetStopAgent = (id: number, stop: boolean) =>
+  invoke<void>('skynnet_stop_agent', { id, stop });
+
+export const skynnetCloseTab = (id: number) => invoke<void>('skynnet_close_tab', { id });
+
+export const onSkynnetTabs = (handler: (tabs: SkynnetTab[]) => void): Promise<UnlistenFn> =>
+  listen<SkynnetTab[]>('skynnet-tabs', (event) => handler(event.payload));
+
+export const onSkynnetPointer = (handler: (pointer: SkynnetPointer) => void): Promise<UnlistenFn> =>
+  listen<SkynnetPointer>('skynnet-pointer', (event) => handler(event.payload));
+
 /** What happened with one agent when the browser for agents was turned on or off. */
 export interface AgentReport {
   agent: string;
