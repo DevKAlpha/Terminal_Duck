@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { SkynnetTab } from '../ipc';
-import { doingText, nextShown, readFrame, useSkynnet } from './skynnet';
+import { atWork, doingText, nextShown, readFrame, useSkynnet } from './skynnet';
 
 const tab = (id: number, process: number, more: Partial<SkynnetTab> = {}): SkynnetTab => ({
   id,
@@ -45,11 +45,36 @@ describe('nextShown', () => {
     expect(nextShown([...tabs.slice(0, 2), tab(3, 10, { busy: true })], 1, false)).toBe(3);
   });
 
+  it('leaves an agent that ended for one at work, if there is one', () => {
+    const ended = tab(1, 10, { agent: { ...tab(1, 10).agent, left: true } });
+    expect(nextShown([ended, tab(2, 20)], 1, false)).toBe(2);
+    expect(nextShown([ended, tab(2, 20)], 1, true)).toBe(1);
+    expect(nextShown([ended], 1, false)).toBe(1);
+    expect(nextShown([tab(2, 20), ended], null, false)).toBe(2);
+  });
+
   it('stays with the tab the user picked until it closes', () => {
     const busy = tab(3, 10, { busy: true });
     expect(nextShown([tab(1, 10), busy], 1, true)).toBe(1);
     expect(nextShown([busy], 1, true)).toBe(3);
   });
+});
+
+it('points to an agent at work, not to one that ended or was stopped', () => {
+  const left = tab(3, 30, { agent: { ...tab(3, 30).agent, left: true } });
+  expect(atWork([tab(1, 10, { busy: true }), tab(2, 20), left])?.id).toBe(1);
+  expect(atWork([tab(1, 10), tab(2, 20), left])?.id).toBe(2);
+  expect(atWork([tab(1, 10, { stopped: true }), left])).toBeUndefined();
+});
+
+it('shows the agent at work when the user comes to look, not over their pick', () => {
+  const tabs = [tab(1, 10), tab(2, 20, { busy: true })];
+  useSkynnet.setState({ tabs, shown: 1, picked: true });
+  useSkynnet.getState().showWork();
+  expect(useSkynnet.getState().shown).toBe(1);
+  useSkynnet.setState({ picked: false });
+  useSkynnet.getState().showWork();
+  expect(useSkynnet.getState().shown).toBe(2);
 });
 
 describe('the pointers', () => {

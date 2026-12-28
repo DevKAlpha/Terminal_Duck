@@ -1,8 +1,8 @@
 /**
  * The side panel, at the right of the terminals: a tab with the code the
- * agent of the terminal in front writes, a tab with what the user installed
- * from third parties, and the tabs of a browser agents can drive while the
- * user watches.
+ * agent of the terminal in front writes and what every agent does, a tab
+ * with what the user installed from third parties, and the tabs of a browser
+ * agents can drive while the user watches.
  *
  * Whether it is open, its width and whether agents may use the browser are
  * view preferences, kept in the web view's storage like the sidebar's.
@@ -18,6 +18,7 @@ import {
 } from '../ipc';
 import { tr } from '../i18n';
 import { useDuckbord } from './duckbord';
+import { atWork, useSkynnet } from './skynnet';
 
 const OPEN_KEY = 'terminal:side-panel-open';
 const WIDTH_KEY = 'terminal:side-panel-width';
@@ -39,11 +40,11 @@ export function panelWidthIn(chosen: number, room: number): number {
 }
 
 /**
- * What the panel shows: the code, the boards of DuckBord, what the user
- * installed from third parties, what agents browse in the background, or a
- * tab of the browser by its id.
+ * What the panel shows: the code with what the agents do, the boards of
+ * DuckBord, what the user installed from third parties, or a tab of the
+ * browser by its id.
  */
-export type PanelView = 'code' | 'duckbord' | 'extensions' | 'background' | number;
+export type PanelView = 'code' | 'duckbord' | 'extensions' | number;
 
 /** A file that changed, as the code tab lists it. */
 export interface CodeFile extends CodeChange {
@@ -178,7 +179,15 @@ export const useSidePanel = create<SidePanelState>()((set, get) => ({
     save(OPEN_KEY, open ? '1' : '0');
     set({ open });
   },
-  toggle: () => get().setOpen(!get().open),
+  toggle: () => {
+    // Opened while an agent browses in the background: that is what the
+    // button points to, and it is in the code tab.
+    if (!get().open && atWork(useSkynnet.getState().tabs)) {
+      useSkynnet.getState().showWork();
+      get().setView('code');
+    }
+    get().setOpen(!get().open);
+  },
   setWidth: (width) => {
     const next = Math.round(Math.min(PANEL_WIDTH.max, Math.max(PANEL_WIDTH.min, width)));
     save(WIDTH_KEY, String(next));

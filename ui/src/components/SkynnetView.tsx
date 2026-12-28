@@ -14,38 +14,34 @@ const focusRing =
  * The browser agents drive in the background: what the page of an agent
  * looks like now, its pointer, and a way to stop it. The page is only
  * looked at: the agent has the keyboard and the mouse of its own browser,
- * and the user keeps theirs.
+ * and the user keeps theirs. With nobody browsing it takes no room.
  */
 export function SkynnetView({ covered }: { covered: boolean }) {
   const tabs = useSkynnet((state) => state.tabs);
   const shown = useSkynnet((state) => state.shown);
   const pick = useSkynnet((state) => state.pick);
+  const folded = useSkynnet((state) => state.folded);
+  const fold = useSkynnet((state) => state.fold);
   const pointer = useSkynnet((state) => (shown === null ? undefined : state.pointers[shown]));
   const tab = tabs.find((each) => each.id === shown);
 
-  if (!tab) {
-    return (
-      <div className="grid flex-1 place-items-center p-6 text-center text-sm text-fg/60">
-        <p className="max-w-[44ch]">
-          {tr(
-            'Ningún agente navega en segundo plano. Cuando uno lo haga, aquí se ve su página.',
-            'No agent browses in the background. When one does, its page shows here.',
-          )}
-        </p>
-      </div>
-    );
-  }
+  if (!tab) return null;
 
+  // The pages of agents that ended wait at the end, until they close.
+  const listed = [...tabs].sort((a, b) => Number(a.agent.left) - Number(b.agent.left));
   const doing = doingText(tab.doing);
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <section
+      aria-label={tr('Navegador en segundo plano', 'Browser in the background')}
+      className="flex shrink-0 flex-col"
+    >
       {tabs.length > 1 && (
         <div
           role="group"
           aria-label={tr('Páginas de los agentes', 'Pages of the agents')}
           className="flex shrink-0 gap-1 overflow-x-auto border-b border-fg/10 p-1"
         >
-          {tabs.map((each) => (
+          {listed.map((each) => (
             <button
               key={each.id}
               type="button"
@@ -90,6 +86,14 @@ export function SkynnetView({ covered }: { covered: boolean }) {
         )}
         <button
           type="button"
+          aria-expanded={!folded}
+          onClick={() => fold(!folded)}
+          className={`shrink-0 rounded border border-fg/20 px-2 py-0.5 hover:bg-fg/10 ${focusRing}`}
+        >
+          {folded ? tr('Ver', 'Show') : tr('Ocultar', 'Hide')}
+        </button>
+        <button
+          type="button"
           aria-label={tr('Cerrar esta página', 'Close this page')}
           title={tr('Cerrar esta página', 'Close this page')}
           onClick={() => void skynnetCloseTab(tab.id)}
@@ -104,8 +108,8 @@ export function SkynnetView({ covered }: { covered: boolean }) {
       >
         {tab.url}
       </div>
-      <Screen key={tab.id} tab={tab} pointer={pointer} covered={covered} />
-    </div>
+      {!folded && <Screen key={tab.id} tab={tab} pointer={pointer} covered={covered} />}
+    </section>
   );
 }
 
@@ -175,8 +179,9 @@ function Screen(props: { tab: SkynnetTab; pointer: PointerAt | undefined; covere
   const { width, height } = page;
   return (
     <div
-      className="flex min-h-0 flex-1 justify-center overflow-hidden bg-fg/10"
-      style={{ containerType: 'size' }}
+      // As wide as the panel, and never half of its height: the code is below.
+      className="flex max-h-[40vh] justify-center overflow-hidden border-b border-fg/10 bg-fg/10"
+      style={{ containerType: 'size', aspectRatio: `${width} / ${height}` }}
     >
       <div
         className="relative h-fit overflow-hidden"

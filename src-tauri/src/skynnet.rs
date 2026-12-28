@@ -24,6 +24,8 @@ use tokio::sync::mpsc;
 
 /// Event sent to the UI with every tab, whenever one changes.
 const TABS_CHANGED: &str = "skynnet-tabs";
+/// Event sent to the UI with what the agents just did.
+const STEPS_TAKEN: &str = "skynnet-steps";
 /// Event sent to the UI when an agent's pointer moves.
 const POINTER_MOVED: &str = "skynnet-pointer";
 /// The version of the view this app understands.
@@ -35,6 +37,8 @@ const FRAME: u8 = 2;
 const MAX_PACKET: u32 = 16 * 1024 * 1024;
 /// How often its pipe is looked for while it does not run.
 const LOOK_EVERY: Duration = Duration::from_secs(2);
+/// The steps kept for a UI that loads after they came.
+const STEPS_KEPT: usize = 60;
 
 /// What the link and the commands share. Managed by Tauri.
 #[derive(Default)]
@@ -48,6 +52,8 @@ struct Inner {
     orders: Option<mpsc::UnboundedSender<Value>>,
     /// The tabs, as the UI was told last.
     tabs: Value,
+    /// What the agents did last, oldest first.
+    steps: Vec<Value>,
     /// Where the frames go: the panel shows a tab.
     frames: Option<(u32, Channel<InvokeResponseBody>)>,
 }
@@ -154,6 +160,15 @@ async fn hear(app: &AppHandle, link: NamedPipeClient) -> std::io::Result<()> {
                             .or_insert_with(|| crate::bridge::terminal_of(app, process))
                     });
                     tell(app, said["tabs"].take());
+                } else if said.get("steps").is_some() {
+                    place(&mut said["steps"], |process| {
+                        *terminals
+                            .entry(process)
+                            .or_insert_with(|| crate::bridge::terminal_of(app, process))
+                    });
+                    let steps = said["steps"].take();
+                    keep_steps(&mut app.state::<Skynnet>().locked().steps, &steps);
+                    let _ = app.emit(STEPS_TAKEN, steps);
                 } else if let Some(pointer) = said.get_mut("pointer") {
                     let _ = app.emit(POINTER_MOVED, pointer.take());
                 }
@@ -189,7 +204,8 @@ async fn read_packet(
     Ok((kind, packet))
 }
 
-/// Says in which terminal of this app the agent of each tab runs, if in one.
+/// Says in which terminal of this app the agent of each tab, or of each
+/// step, runs, if in one.
 fn place(tabs: &mut Value, mut terminal: impl FnMut(u32) -> Option<u32>) {
     for tab in tabs.as_array_mut().into_iter().flatten() {
         let process = tab["agent"]["process"].as_u64().unwrap_or_default();
@@ -198,14 +214,28 @@ fn place(tabs: &mut Value, mut terminal: impl FnMut(u32) -> Option<u32>) {
     }
 }
 
+/// Adds `news` to `steps`, and forgets the oldest ones over the limit.
+fn keep_steps(steps: &mut Vec<Value>, news: &Value) {
+    steps.extend(news.as_array().into_iter().flatten().cloned());
+    let over = steps.len().saturating_sub(STEPS_KEPT);
+    steps.drain(..over);
+}
+
 // ---- What the panel asks for ----
 
-/// The tabs come through the event, as when they change.
+/// The tabs, and what the agents did, come through their events, as when
+/// they change. The UI tells apart the steps it knows.
 #[tauri::command]
 pub fn skynnet_tabs(app: AppHandle, state: State<'_, Skynnet>) {
-    let tabs = state.locked().tabs.clone();
+    let (tabs, steps) = {
+        let inner = state.locked();
+        (inner.tabs.clone(), inner.steps.clone())
+    };
     if tabs.is_array() {
         let _ = app.emit(TABS_CHANGED, tabs);
+    }
+    if !steps.is_empty() {
+        let _ = app.emit(STEPS_TAKEN, steps);
     }
 }
 
@@ -259,6 +289,18 @@ mod tests {
         let mut other = json!("x");
         place(&mut other, |_| None);
         assert_eq!(other, "x");
+    }
+
+    #[test]
+    fn only_the_last_steps_are_kept() {
+        let mut steps = Vec::new();
+        let news: Vec<_> = (0..STEPS_KEPT + 3).map(|number| json!(number)).collect();
+        keep_steps(&mut steps, &json!(news));
+        keep_steps(&mut steps, &json!("not a list"));
+        keep_steps(&mut steps, &json!([99]));
+        assert_eq!(steps.len(), STEPS_KEPT);
+        assert_eq!(steps.first(), Some(&json!(4)));
+        assert_eq!(steps.last(), Some(&json!(99)));
     }
 
     #[test]
