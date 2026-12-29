@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { panelTextSize } from '../stores/settings';
 import type { MenuGroup, MenuItem } from '../stores/menu';
 import type { PickMode, Split, Tab } from '../stores/tabs';
@@ -17,6 +17,7 @@ import { AGENT_NAMES } from '../stores/permissions';
 import { useShortcutKeys } from '../stores/keys';
 import { doneLabel, failedLabel } from '../stores/attention';
 import { atWork, useSkynnet } from '../stores/skynnet';
+import { tabDensity, tabMinEm, type TabDensity } from '../stores/tabLayout';
 import { tr } from '../i18n';
 
 interface TabBarProps {
@@ -112,9 +113,30 @@ export function TabBar(props: TabBarProps) {
     if (activeId === null) return;
     reveal(strip.current, document.getElementById(`tab-${activeId}`)?.parentElement, 'x');
   }, [activeId, tabs.length]);
+  // The room of the row of tabs: the bar less its buttons, which keep their
+  // size whatever the tabs show.
+  const header = useRef<HTMLElement | null>(null);
+  const [density, setDensity] = useState<TabDensity>('roomy');
+  useEffect(() => {
+    const bar = header.current;
+    if (!bar) return;
+    const measure = () => {
+      const frame = strip.current?.parentElement;
+      const others = [...bar.children]
+        .filter((child) => child !== frame)
+        .reduce((sum, child) => sum + child.getBoundingClientRect().width, 0);
+      const em = parseFloat(getComputedStyle(bar).fontSize) || 16;
+      setDensity(tabDensity(bar.clientWidth - others, tabs.length, em));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, [tabs.length]);
 
   return (
     <header
+      ref={header}
       style={
         props.fontFamily && props.fontSize
           ? { fontFamily: props.fontFamily, fontSize: panelTextSize(props.fontSize) }
@@ -155,12 +177,27 @@ export function TabBar(props: TabBarProps) {
           const folder = props.folders[tab.id];
           const name = props.names[tab.id] ?? tab.title;
           const picked = props.picked.includes(tab.id);
+          // With many tabs the folder shows on the tab in use only, one
+          // mark of work together is enough, and with very many the ×
+          // of the other tabs waits for the pointer.
+          const showFolder = folder && (density === 'roomy' || selected);
+          const partners = (props.partners?.[tab.id] ?? []).slice(0, density === 'roomy' ? 2 : 1);
+          const closeShown = density !== 'tight' || selected;
+          const badge =
+            props.badges &&
+            (tab.id in props.waiting || tab.id in props.failed || tab.id in props.done);
+          const minEm = tabMinEm({
+            duck: Boolean(props.look && props.ducks[tab.id]),
+            autopilot: Boolean(props.autopilot[tab.id]),
+            badge,
+            pairs: partners.length,
+          });
           return (
             <div
               key={tab.id}
               data-tab={tab.id}
-              style={tint}
-              className={`flex ${folder ? 'max-w-[24em]' : 'max-w-[16em]'} min-w-[7em] items-center rounded-t-lg ${
+              style={{ ...tint, minWidth: `${minEm}em` }}
+              className={`group flex ${showFolder ? 'max-w-[24em]' : 'max-w-[16em]'} items-center gap-0.5 rounded-t-lg ${
                 picked ? 'outline-2 -outline-offset-2 outline-accent' : ''
               } ${
                 tint
@@ -214,46 +251,53 @@ export function TabBar(props: TabBarProps) {
                   }}
                   className={`flex h-full min-w-0 flex-1 items-center gap-1.5 pr-1 pl-3 hover:text-fg ${focusRing}`}
                 >
-                  <span className={`truncate ${folder ? 'max-w-[70%] shrink-0' : ''}`}>{name}</span>
-                  {folder && (
+                  <span className="min-w-0 truncate">{name}</span>
+                  {showFolder && (
                     <>
                       <span aria-hidden className="shrink-0 opacity-50">
                         ·
                       </span>
                       {/* Right to left only to cut a long path at its start:
-                          the end, the folder it works in, is worth keeping. */}
-                      <span dir="rtl" className="max-w-[12em] min-w-0 truncate opacity-70">
+                          the end, the folder it works in, is worth keeping.
+                          It gives way before the name. */}
+                      <span
+                        dir="rtl"
+                        className="max-w-[12em] min-w-0 shrink-[4] truncate opacity-70"
+                      >
                         <bdi>{folder.text}</bdi>
                       </span>
                     </>
                   )}
-                  {props.look && props.ducks[tab.id] && (
-                    <DuckMark duck={props.ducks[tab.id]!} look={props.look} />
-                  )}
-                  {props.autopilot[tab.id] && (
-                    <AutopilotMark
-                      on
-                      className="size-3.5 shrink-0 text-accent"
-                      title={tr('Piloto automático encendido', 'Autopilot on')}
-                    />
-                  )}
-                  {props.badges &&
-                    (tab.id in props.waiting ? (
-                      <WaitingBadge
-                        count={1}
-                        label={tr(
-                          'Un agente espera tu respuesta',
-                          'An agent waits for your answer',
-                        )}
+                  {/* The marks never shrink: the name and the folder make room. */}
+                  <span className="ml-auto flex shrink-0 items-center gap-1 empty:hidden">
+                    {props.look && props.ducks[tab.id] && (
+                      <DuckMark duck={props.ducks[tab.id]!} look={props.look} />
+                    )}
+                    {props.autopilot[tab.id] && (
+                      <AutopilotMark
+                        on
+                        className="size-3.5 shrink-0 text-accent"
+                        title={tr('Piloto automático encendido', 'Autopilot on')}
                       />
-                    ) : tab.id in props.failed ? (
-                      <FailedBadge label={failedLabel(1)} />
-                    ) : (
-                      tab.id in props.done && <DoneBadge label={doneLabel(1)} />
-                    ))}
+                    )}
+                    {props.badges &&
+                      (tab.id in props.waiting ? (
+                        <WaitingBadge
+                          count={1}
+                          label={tr(
+                            'Un agente espera tu respuesta',
+                            'An agent waits for your answer',
+                          )}
+                        />
+                      ) : tab.id in props.failed ? (
+                        <FailedBadge label={failedLabel(1)} />
+                      ) : (
+                        tab.id in props.done && <DoneBadge label={doneLabel(1)} />
+                      ))}
+                  </span>
                 </button>
               )}
-              {(props.partners?.[tab.id] ?? []).slice(0, 2).map((other) => {
+              {partners.map((other) => {
                 const partnerAgent = props.agents[other];
                 const partnerName = [props.names[other] ?? `#${other}`]
                   .concat(partnerAgent ? [AGENT_NAMES[partnerAgent] ?? partnerAgent] : [])
@@ -276,7 +320,9 @@ export function TabBar(props: TabBarProps) {
                   `Close tab (${keysOf('close-tab')})`,
                 )}
                 onClick={() => onClose(tab.id)}
-                className={`mr-1 grid size-5 place-items-center rounded text-fg/50 hover:bg-fg/15 hover:text-fg ${focusRing}`}
+                className={`mr-1 size-5 shrink-0 place-items-center rounded text-fg/50 hover:bg-fg/15 hover:text-fg ${
+                  closeShown ? 'grid' : 'hidden group-focus-within:grid group-hover:grid'
+                } ${focusRing}`}
               >
                 ×
               </button>
