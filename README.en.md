@@ -1289,7 +1289,7 @@ cargo test --workspace
 
 ### Tests
 
-The logic lives in pure functions, and each one has its tests: 569 of the interface (Vitest) and 364 of Rust.
+The logic lives in pure functions, and each one has its tests: 574 of the interface (Vitest) and 364 of Rust.
 
 - **Rust:** each crate is tested without a window. `crates/pty` starts real shells and answers ConPTY as a terminal would. `crates/shell` tests the path rules with Windows and Unix cases on any system. `crates/config` tests that the default file (in each language) matches the default values, the watching of the file and the templates.
 - **Interface:** the tests cover the `stores`: the line being typed, the help, pasting, the quotes of each shell, links, shortcuts, tabs and sets, terminals that work together, the banner, what agents fold and the frames of the ducks. `i18n.test.ts` checks that the data of both languages has the same shape and that no Spanish text is left without its English.
