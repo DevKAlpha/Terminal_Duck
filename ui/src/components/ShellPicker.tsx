@@ -8,7 +8,7 @@ interface ShellPickerProps {
   onPick: (shell: ShellProfile) => void;
   /** «Ahora no»: the first shell opens, and the question comes back next time. */
   onSkip: () => void;
-  /** The letter of the look, like the sidebar. */
+  /** The letter of the app, like the sidebar. */
   font?: CSSProperties;
 }
 

@@ -17,7 +17,15 @@ import { AGENT_NAMES } from '../stores/permissions';
 import { useShortcutKeys } from '../stores/keys';
 import { doneLabel, failedLabel } from '../stores/attention';
 import { atWork, useSkynnet } from '../stores/skynnet';
-import { tabDensity, tabMinEm, type TabDensity } from '../stores/tabLayout';
+import {
+  dropMark,
+  tabDensity,
+  tabMinEm,
+  tabsInSight,
+  tabWidth,
+  type TabDensity,
+} from '../stores/tabLayout';
+import { useReorder } from './useReorder';
 import { tr } from '../i18n';
 
 interface TabBarProps {
@@ -36,6 +44,8 @@ interface TabBarProps {
   /** Terminals picked with Ctrl+click or Shift+click, to group them in a set. */
   picked: number[];
   onPickTab: (id: number, mode: PickMode) => void;
+  /** Puts a tab before another of the row, or at its end with `null`, as the user drags it. */
+  onMoveTab: (id: number, beforeId: number | null) => void;
   onClose: (id: number) => void;
   /** Opens a tab with the default shell. */
   onNew: () => void;
@@ -87,7 +97,7 @@ interface TabBarProps {
   paused?: string[];
   /** Stops the messages between two terminals, or lets them go again. */
   onTogglePair?: (a: number, b: number) => void;
-  /** Font of the look in use, as in the sidebar; `undefined` before the configuration is read. */
+  /** The letter of the app (see `plainFamily`); `undefined` before the configuration is read. */
   fontFamily?: string;
   fontSize?: number;
 }
@@ -114,9 +124,18 @@ export function TabBar(props: TabBarProps) {
     reveal(strip.current, document.getElementById(`tab-${activeId}`)?.parentElement, 'x');
   }, [activeId, tabs.length]);
   // The room of the row of tabs: the bar less its buttons, which keep their
-  // size whatever the tabs show.
+  // size whatever the tabs show. It shows 4 tabs at once on a laptop and 5
+  // on a desktop screen; with more, those fill it and the row scrolls.
+  // Tabs are dragged along the row to change their order.
+  const scroller = useCallback(() => strip.current, []);
+  const reorder = useReorder('x', props.onMoveTab, scroller);
+  const order = tabs.map((tab) => tab.id);
   const header = useRef<HTMLElement | null>(null);
-  const [density, setDensity] = useState<TabDensity>('roomy');
+  const [layout, setLayout] = useState<{ density: TabDensity; width: number | null }>({
+    density: 'roomy',
+    width: null,
+  });
+  const { density } = layout;
   useEffect(() => {
     const bar = header.current;
     if (!bar) return;
@@ -126,7 +145,14 @@ export function TabBar(props: TabBarProps) {
         .filter((child) => child !== frame)
         .reduce((sum, child) => sum + child.getBoundingClientRect().width, 0);
       const em = parseFloat(getComputedStyle(bar).fontSize) || 16;
-      setDensity(tabDensity(bar.clientWidth - others, tabs.length, em));
+      const room = bar.clientWidth - others;
+      const inSight = tabsInSight(window.screen.width);
+      // The gap between tabs (gap-1) and the padding of the row (px-1).
+      const next = {
+        density: tabDensity(room, Math.min(tabs.length, inSight), em),
+        width: tabWidth(room, tabs.length, inSight, 4, 8),
+      };
+      setLayout((now) => (now.density === next.density && now.width === next.width ? now : next));
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -193,14 +219,23 @@ export function TabBar(props: TabBarProps) {
             pairs: partners.length,
             folder: Boolean(showFolder),
           });
+          const mark = dropMark(reorder.dragging, 'tabbar', order, tab.id);
           return (
             <div
               key={tab.id}
               data-tab={tab.id}
-              style={{ ...tint, minWidth: `${minEm}em` }}
-              className={`group flex ${showFolder ? 'max-w-[24em]' : 'max-w-[16em]'} items-center gap-0.5 rounded-t-lg ${
+              {...reorder.itemProps(tab.id, 'tabbar')}
+              style={{
+                ...tint,
+                minWidth: `${minEm}em`,
+                // More tabs than in sight: those in sight fill the row.
+                ...(layout.width === null
+                  ? {}
+                  : { width: layout.width, flexShrink: 0, maxWidth: 'none' }),
+              }}
+              className={`group relative flex ${showFolder ? 'max-w-[24em]' : 'max-w-[16em]'} items-center gap-0.5 rounded-t-lg ${
                 picked ? 'outline-2 -outline-offset-2 outline-accent' : ''
-              } ${
+              } ${reorder.dragging?.id === tab.id ? 'opacity-50' : ''} ${
                 tint
                   ? selected
                     ? TINT.selectedTab
@@ -233,9 +268,10 @@ export function TabBar(props: TabBarProps) {
                   aria-selected={selected}
                   aria-controls={`panel-${tab.id}`}
                   data-renames
+                  data-drag-handle
                   title={tr(
-                    `${folder ? `Carpeta: ${folder.path}. ` : ''}${picked ? 'Elegida. ' : ''}${agent ? `${AGENT_NAMES[agent] ?? agent} abierto. ` : ''}Doble clic o ${keysOf('rename-tab')} para cambiar el nombre. Ctrl+clic o Mayús+clic para elegir varias.`,
-                    `${folder ? `Folder: ${folder.path}. ` : ''}${picked ? 'Chosen. ' : ''}${agent ? `${AGENT_NAMES[agent] ?? agent} open. ` : ''}Double click or ${keysOf('rename-tab')} to change the name. Ctrl+click or Shift+click to choose several.`,
+                    `${folder ? `Carpeta: ${folder.path}. ` : ''}${picked ? 'Elegida. ' : ''}${agent ? `${AGENT_NAMES[agent] ?? agent} abierto. ` : ''}Doble clic o ${keysOf('rename-tab')} para cambiar el nombre. Ctrl+clic o Mayús+clic para elegir varias. Arrástrala para cambiarla de sitio.`,
+                    `${folder ? `Folder: ${folder.path}. ` : ''}${picked ? 'Chosen. ' : ''}${agent ? `${AGENT_NAMES[agent] ?? agent} open. ` : ''}Double click or ${keysOf('rename-tab')} to change the name. Ctrl+click or Shift+click to choose several. Drag it to move it.`,
                   )}
                   // Ctrl or Shift pick terminals, as in a file manager, to group them.
                   onMouseDown={(event) => {
@@ -330,6 +366,15 @@ export function TabBar(props: TabBarProps) {
               >
                 ×
               </button>
+              {mark && (
+                // Where the dragged tab lands.
+                <span
+                  aria-hidden
+                  className={`pointer-events-none absolute inset-y-1 w-0.5 rounded bg-accent ${
+                    mark === 'before' ? '-left-[3px]' : '-right-[3px]'
+                  }`}
+                />
+              )}
             </div>
           );
         })}

@@ -208,6 +208,19 @@ export const RELEASES_EN: Release[] = [
           },
           {
             kind: 'changed',
+            title: '4 tabs in sight on a laptop, 5 on a desktop',
+            text: 'The tab bar shows 4 at once on a laptop screen and 5 on a desktop one, of 1600 px or more. With more, those fill the row with a good width and the others are reached by scrolling it; the tab in use always stays in sight.',
+            topic: 'projects',
+          },
+          {
+            kind: 'added',
+            title: 'Drag the tabs to put them in order',
+            text: 'Drag a tab, or a terminal in the sidebar, to move it within its project, its set or General. A line marks where it lands, Escape leaves it where it was, and both bars show the same order, which comes back when the app opens. With the keyboard, Ctrl+Shift+PageUp and Ctrl+Shift+PageDown move the terminal in use.',
+            shortcuts: ['move-tab-left', 'move-tab-right'],
+            topic: 'projects',
+          },
+          {
+            kind: 'changed',
             title: 'With many tabs, nothing piles up',
             text: 'The duck, the pilot, the notices and the marks of team work never shrink: the name and the folder are cut first, and if they do not fit, the row scrolls. With many tabs, the folder shows only on the tab in use and one partner mark is left per tab; with very many, the × of the others shows under the pointer.',
             topic: 'projects',
@@ -365,8 +378,8 @@ export const RELEASES_EN: Release[] = [
           },
           {
             kind: 'changed',
-            title: 'Bars, tabs and panels with the letter of the look',
-            text: 'The bar under the terminal and its help line, the tabs, the autopilot panel, the bar that confirms a paste and the question of the shell write with the letter of the template in use, at a size where Unifont looks sharp.',
+            title: 'One letter in the whole app',
+            text: 'Bars, tabs, panels, menus, the help, this news, Extensions and the dialogs write with the same letter: that of the template in use without the pixel ones, which look sharp only at their size. If the template only has pixel ones, IBM Plex Mono, which comes with the app. The terminal keeps the letter of the template as it is.',
             shortcuts: ['templates-menu'],
             topic: 'look',
           },

@@ -50,6 +50,8 @@ describe('the factory shortcuts', () => {
     expect(id('ctrl+shift+Tab')).toBe('previous-tab');
     expect(id('ctrl+shift+ArrowDown')).toBe('next-project');
     expect(id('ctrl+shift+ArrowUp')).toBe('previous-project');
+    expect(id('ctrl+shift+PageUp')).toBe('move-tab-left');
+    expect(id('ctrl+shift+PageDown')).toBe('move-tab-right');
   });
 
   it('goes to a terminal by its number, counted from 1', () => {

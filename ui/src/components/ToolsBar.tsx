@@ -13,7 +13,7 @@ interface ToolsBarProps {
   skipped: readonly string[];
   /** The user asked not to see the list of every missing tool again. */
   hidden: boolean;
-  /** The letter of the look in use, as in the tab bar. */
+  /** The letter of the app (see `plainFamily`), as in the tab bar. */
   fontFamily?: string;
   fontSize?: number;
   /** Runs the install command of `tool` where the user can watch it. */

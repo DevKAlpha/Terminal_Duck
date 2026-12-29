@@ -39,7 +39,7 @@ interface AutopilotPanelProps {
   log: AutopilotEntry[];
   /** Whether the autopilot of the terminal is on: its mark is then the robot duck. */
   on: boolean;
-  /** The letter of the look and its size, like the sidebar. */
+  /** The letter of the app and its size, like the sidebar. */
   font?: CSSProperties;
   onChoose: () => void;
   onCreate: () => void;

@@ -45,9 +45,13 @@ export const HELP_TOPICS_EN: HelpTopic[] = [
         text: 'Go to the next or previous terminal of the project, or to 1 to 9.',
         shortcuts: ['next-tab', 'previous-tab', 'go-to-tab'],
       },
+      {
+        text: 'Drag a tab, or a terminal in the sidebar, to move it within its project, its set or General. Both bars show the same order, which is saved with the session. With the keyboard, the terminal in use moves one place to the left or to the right.',
+        shortcuts: ['move-tab-left', 'move-tab-right'],
+      },
       { text: 'Close the terminal in use.', shortcuts: ['close-tab'] },
       {
-        text: 'With many terminals or projects, the sidebar and the tab bar scroll with the mouse wheel. The edge where more are left fades out. With many tabs, the folder shows only on the tab in use, and with very many the × of the others shows under the pointer: the ducks and the marks never pile up.',
+        text: 'With many terminals or projects, the sidebar and the tab bar scroll with the mouse wheel. The edge where more are left fades out. The tab bar shows 4 at once on a laptop and 5 on a desktop (a screen of 1600 px or more): with more, those fill the row and the others are reached by scrolling it. With several, the folder shows only on the tab in use, and in a narrow window the × of the others shows under the pointer: the ducks and the marks never pile up.',
       },
       {
         text: 'The new terminal menu lets you choose the shell or the AI agent.',
@@ -582,8 +586,11 @@ export const HELP_TOPICS_EN: HelpTopic[] = [
         text: 'In the file: [theme] with preset, background and accent; [theme.ansi] with the 16 colours; [cursor] with style and blink; [font] with family and size; [background] with image and dim.',
       },
       {
-        text: 'Text larger, smaller or normal. The sidebar always uses a small letter, without pixels, so that more rows fit.',
+        text: 'Text larger, smaller or normal.',
         shortcuts: ['zoom-in', 'zoom-out', 'zoom-reset'],
+      },
+      {
+        text: 'The whole app writes with the same letter: bars, tabs, panels, menus, help, news and windows. It is the letter of the look without the pixel ones, which look sharp only at their size; if the look only has pixel ones, IBM Plex Mono. The terminal uses the letter of the look as it is. The sidebar writes a little smaller, so that more rows fit.',
       },
       { text: 'Full screen.', shortcuts: ['fullscreen'] },
       {

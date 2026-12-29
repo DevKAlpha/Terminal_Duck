@@ -7,7 +7,7 @@ import { useShortcutKeys } from '../stores/keys';
 import { tr } from '../i18n';
 
 interface StatusBarProps {
-  /** The letter of the look and its size, like the sidebar. */
+  /** The letter of the app and its size, like the sidebar. */
   font?: CSSProperties;
   /** The help line: what the command being typed does, or the duck while a command runs. */
   help?: ReactNode;

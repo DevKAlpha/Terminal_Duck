@@ -159,6 +159,13 @@ interface TabsState {
   /** Moves `step` terminals within the active group, wrapping around. */
   cycle: (step: 1 | -1) => void;
   /**
+   * Puts terminal `id` right before `beforeId`, or at the end of its group
+   * with `null`, as the user drags it. Only within its group.
+   */
+  moveTab: (id: number, beforeId: number | null) => void;
+  /** Moves terminal `id` one place to the left (`-1`) or the right (`1`) of its group. */
+  nudgeTab: (id: number, step: 1 | -1) => void;
+  /**
    * Names a terminal as the user chose. An empty name takes the user's name
    * away: the terminal is called `base` (its shell) and names itself after
    * what it does again.
@@ -290,6 +297,45 @@ export function projectOrder(
  * order of the sidebar. Picked terminals are of one project only: a click in
  * another one starts again there.
  */
+/**
+ * The terminals with `id` moved right before `beforeId`, or after the last
+ * one of its group with `null`. A terminal only moves within its group (a
+ * project, a set or General), where the tab bar and the sidebar show it in
+ * this same order; anything else leaves the list as it was.
+ */
+export function moveTabIn(tabs: Tab[], id: number, beforeId: number | null): Tab[] {
+  const moving = tabs.find((tab) => tab.id === id);
+  if (!moving || beforeId === id) return tabs;
+  const group = groupOf(moving);
+  const rest = tabs.filter((tab) => tab.id !== id);
+  let at: number;
+  if (beforeId === null) {
+    const last = rest.map(groupOf).lastIndexOf(group);
+    if (last === -1) return tabs;
+    at = last + 1;
+  } else {
+    at = rest.findIndex((tab) => tab.id === beforeId);
+    if (at === -1 || groupOf(rest[at]!) !== group) return tabs;
+  }
+  const moved = [...rest.slice(0, at), moving, ...rest.slice(at)];
+  return moved.every((tab, index) => tab === tabs[index]) ? tabs : moved;
+}
+
+/**
+ * Where terminal `id` goes to move one place to the left (`-1`) or the
+ * right (`1`) within its group: the terminal it goes before, `null` for the
+ * end, or `undefined` when it is at that edge already.
+ */
+export function nudgeTarget(tabs: Tab[], id: number, step: 1 | -1): number | null | undefined {
+  const moving = tabs.find((tab) => tab.id === id);
+  if (!moving) return undefined;
+  const group = tabsOf(tabs, groupOf(moving));
+  const index = group.indexOf(moving);
+  if (step === -1) return index > 0 ? group[index - 1]!.id : undefined;
+  if (index === group.length - 1) return undefined;
+  return group[index + 2]?.id ?? null;
+}
+
 export function pickedAfter(
   state: Pick<TabsState, 'tabs' | 'sets' | 'picked' | 'pickAnchor' | 'activeId'>,
   id: number,
@@ -492,6 +538,20 @@ export const useTabs = create<TabsState>((set) => ({
         lastActive: { ...state.lastActive, [keyOf(groupOf(next))]: next.id },
         split: splitAfter(state.split, state.activeId, next.id),
       };
+    }),
+
+  moveTab: (id, beforeId) =>
+    set((state) => {
+      const tabs = moveTabIn(state.tabs, id, beforeId);
+      return tabs === state.tabs ? state : { tabs };
+    }),
+
+  nudgeTab: (id, step) =>
+    set((state) => {
+      const before = nudgeTarget(state.tabs, id, step);
+      if (before === undefined) return state;
+      const tabs = moveTabIn(state.tabs, id, before);
+      return tabs === state.tabs ? state : { tabs };
     }),
 
   rename: (id, title, base) =>

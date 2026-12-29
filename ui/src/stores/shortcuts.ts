@@ -20,6 +20,8 @@ export type ShortcutId =
   | 'rename-tab'
   | 'next-tab'
   | 'previous-tab'
+  | 'move-tab-left'
+  | 'move-tab-right'
   | 'go-to-tab'
   | 'new-tab-menu'
   | 'next-project'
@@ -164,6 +166,24 @@ export const ACTIONS: readonly ShortcutAction[] = [
     },
     group: TERMINALS,
     defaults: ['Ctrl+Shift+Tab'],
+    scope: 'app',
+  },
+  {
+    id: 'move-tab-left',
+    get what() {
+      return tr('Mover la terminal a la izquierda', 'Move the terminal to the left');
+    },
+    group: TERMINALS,
+    defaults: ['Ctrl+Shift+PageUp'],
+    scope: 'app',
+  },
+  {
+    id: 'move-tab-right',
+    get what() {
+      return tr('Mover la terminal a la derecha', 'Move the terminal to the right');
+    },
+    group: TERMINALS,
+    defaults: ['Ctrl+Shift+PageDown'],
     scope: 'app',
   },
   {
