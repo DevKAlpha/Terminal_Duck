@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { CloseDialog } from './components/CloseDialog';
 import { Divider } from './components/Divider';
@@ -6,6 +6,7 @@ import { HelpPanel } from './components/HelpPanel';
 import { LanguagePicker } from './components/LanguagePicker';
 import { NewsPanel } from './components/NewsPanel';
 import { ShortcutsPanel } from './components/ShortcutsPanel';
+import { ExtensionsPanel } from './components/ExtensionsPanel';
 import { AgentReports, SidePanel } from './components/SidePanel';
 import { TeamFlight } from './components/TeamFlight';
 import { useClock } from './components/duckClock';
@@ -85,7 +86,13 @@ import { releases } from './stores/releaseNotes';
 import { useLang, useLangNow, type Lang, tr } from './i18n';
 import { useAttention } from './stores/attention';
 import { setAttention } from './ipc';
-import { PANEL_STEP, PANEL_WIDTH, readyForSet, useSidePanel } from './stores/sidePanel';
+import {
+  PANEL_STEP,
+  PANEL_WIDTH,
+  readyForSet,
+  turnOnByDefault,
+  useSidePanel,
+} from './stores/sidePanel';
 import { agentName, answerAsk, partnersOf, rosterOf, useTeam, type TeamWorld } from './stores/team';
 import type { Folder } from './stores/places';
 import { closingChoices, useClosing } from './stores/closing';
@@ -117,8 +124,11 @@ function setMade() {
   readyForSet(allowed, onWindows());
 }
 
-/** A new set in the project `projectId`, with one terminal of the default shell. */
-function addEmptySet(projectId: string) {
+/**
+ * A new set in the project `projectId` (`null`: General), with one terminal
+ * of the default shell.
+ */
+function addEmptySet(projectId: string | null) {
   const { config, shells } = useSettings.getState();
   const shell = config && pickDefaultShell(config, shells);
   if (!shell) return;
@@ -446,6 +456,8 @@ async function start() {
   if (needsShellChoice(config, shells)) useSettings.getState().setShellChoice(true);
   else if (!broughtBack) openTab();
   refreshMachine();
+  // The tools of the agents are on from the start, unless the user chose.
+  turnOnByDefault(onWindows());
   void onDuckbordCard(() => void takeCard());
   void takeCard();
   // What the version brings, the first time it opens after an update.
@@ -561,7 +573,14 @@ function openMenu(name: 'new-tab' | 'templates' | 'remote') {
         : document;
     // Every menu is the app's own: its button opens it, it takes the
     // keyboard, and it gives the keyboard back when it closes.
-    scope?.querySelector<HTMLElement>(`[data-menu="${name}"]`)?.click();
+    const find = () => scope?.querySelector<HTMLElement>(`[data-menu="${name}"]`);
+    if (find() || !inSidebar) {
+      find()?.click();
+      return;
+    }
+    // The templates live in the card of «Settings»: it opens first.
+    document.querySelector<HTMLElement>('[data-menu="settings"]')?.click();
+    requestAnimationFrame(() => find()?.click());
   });
 }
 
@@ -860,8 +879,15 @@ export function App() {
     }
     return byTab;
   }, [visibleTabs, teamPairs, teamPaused, teamClock, ducks]);
-  const setReady = useSidePanel((state) => state.setReady);
+  const reportsFor = useSidePanel((state) => state.reportsFor);
   const agentReports = useSidePanel((state) => state.agentReports);
+  const agentBrowser = useSidePanel((state) => state.agentBrowser);
+  const agentsBusy = useSidePanel((state) => state.agentsBusy);
+  // The extensions of the agents, over the window, for the terminal in front.
+  const [extensionsOpen, setExtensionsOpen] = useState(false);
+  const activeSession = useSessions((state) =>
+    activeId === null ? null : (state.byTab[activeId] ?? null),
+  );
   const renameTab = (id: number, name: string) => {
     const tab = tabs.find((item) => item.id === id);
     if (!tab) return;
@@ -920,9 +946,7 @@ export function App() {
           activeId={activeId}
           onOpenExtensions={() => {
             toggleGuide();
-            const panel = useSidePanel.getState();
-            panel.setView('extensions');
-            panel.setOpen(true);
+            setExtensionsOpen(true);
           }}
           onShowNews={() => {
             toggleGuide();
@@ -977,6 +1001,20 @@ export function App() {
           fontSize={config?.font.size}
         />
       )}
+      {extensionsOpen && (
+        <ExtensionsPanel
+          projectId={
+            // With no terminal open, the project on screen.
+            tabs.find((tab) => tab.id === activeId)?.projectId ??
+            (activeSet ? activeSet.projectId : activeProjectId)
+          }
+          session={activeSession}
+          onClose={() => {
+            setExtensionsOpen(false);
+            focusTerminal();
+          }}
+        />
+      )}
       {helpOpen && (
         <ShortcutsPanel
           onClose={() => {
@@ -1020,6 +1058,10 @@ export function App() {
             onCloseTab={store.close}
             onOpenConfig={() => void openConfigFile()}
             onShowShortcuts={toggleHelp}
+            onShowExtensions={() => setExtensionsOpen(true)}
+            agentTools={onWindows() ? agentBrowser : null}
+            agentToolsBusy={agentsBusy}
+            onAgentTools={(on) => void useSidePanel.getState().setAgents(on)}
             width={sidebarWidth}
             fontFamily={config.font.family}
             fontSize={config.font.size}
@@ -1107,8 +1149,8 @@ export function App() {
         {picked.length > 0 && (
           <PickedBar
             count={picked.length}
-            project={pickedProject?.name ?? null}
-            defaultName={pickedProject ? nextSetName(sets, pickedProject.id) : ''}
+            project={pickedProject?.name ?? tr('General', 'General')}
+            defaultName={nextSetName(sets, pickedProjectId)}
             onCreate={(name) => {
               if (store.addSet(name)) setMade();
               focusTerminalAfterKey();
@@ -1122,12 +1164,21 @@ export function App() {
           />
         )}
 
-        {setReady && agentReports && (
+        {reportsFor && agentReports && (
           <AgentReports
-            headline={tr(
-              'Conjunto listo: sus agentes tienen sus herramientas desde su próxima sesión.',
-              'Set ready: its agents have their tools from their next session.',
-            )}
+            headline={
+              reportsFor === 'set'
+                ? tr(
+                    'Conjunto listo: sus agentes tienen sus herramientas desde su próxima sesión.',
+                    'Set ready: its agents have their tools from their next session.',
+                  )
+                : reportsFor === 'start'
+                  ? tr(
+                      'Tus agentes ya tienen el navegador, las demás terminales, BrowserSkynnet (si está instalado) y DuckBord, desde su próxima sesión. Puedes apagarlos en Configuración y en la pestaña DuckBord del panel.',
+                      'Your agents now have the browser, the other terminals, BrowserSkynnet (if installed) and DuckBord, from their next session. You can turn them off in Settings and in the DuckBord tab of the panel.',
+                    )
+                  : undefined
+            }
             reports={agentReports}
             onDone={() => {
               useSidePanel.getState().clearAgentReports();
@@ -1235,8 +1286,10 @@ export function App() {
                     <p className="mb-3 max-w-[40ch]">
                       {(() => {
                         const from =
-                          projects.find((project) => project.id === activeSet.projectId)?.name ??
-                          tr('su proyecto', 'its project');
+                          activeSet.projectId === null
+                            ? tr('General', 'General')
+                            : (projects.find((project) => project.id === activeSet.projectId)
+                                ?.name ?? tr('su proyecto', 'its project'));
                         return tr(
                           `«${activeSet.name}» no tiene terminales. Abre una aquí, o trae otras de ${from} con el botón de conjunto de su fila en la barra lateral.`,
                           `«${activeSet.name}» has no terminals. Open one here, or bring others from ${from} with the set button of its row in the sidebar.`,
@@ -1280,7 +1333,14 @@ export function App() {
       <SidePanel
         onWork={workOnCard}
         activeId={activeId}
-        covered={guideOpen || helpOpen || news !== null || closing !== null || languageChoice}
+        covered={
+          guideOpen ||
+          helpOpen ||
+          extensionsOpen ||
+          news !== null ||
+          closing !== null ||
+          languageChoice
+        }
         fontFamily={config?.font.family}
         fontSize={config?.font.size}
       />

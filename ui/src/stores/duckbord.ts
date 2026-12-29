@@ -11,7 +11,8 @@ import type { AgentStatus, CardLink } from '../ipc';
 import { programOf } from './working';
 import type { Tab } from './tabs';
 
-const AGENTS_KEY = 'terminal:duckbord-agents';
+/** Where the switch of DuckBord for the agents is remembered (see `defaultsToTurnOn`). */
+export const AGENTS_KEY = 'terminal:duckbord-agents';
 const UNLINKED_KEY = 'terminal:duckbord-unlinked';
 const LOOK_KEY = 'terminal:duckbord-look';
 

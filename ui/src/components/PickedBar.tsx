@@ -6,8 +6,8 @@ import { tr } from '../i18n';
 interface PickedBarProps {
   /** How many terminals are picked. */
   count: number;
-  /** Name of their project, or `null` when they are outside projects. */
-  project: string | null;
+  /** Name of their group: a project, or General. */
+  project: string;
   /** The name a new set gets unless the user types another. */
   defaultName: string;
   /** Groups the picked terminals in a set named `name`. */
@@ -25,7 +25,7 @@ const button = `shrink-0 rounded-md border border-fg/25 px-2 py-0.5 hover:bg-fg/
 /**
  * The line under the tabs while terminals are picked with Ctrl+click or
  * Shift+click: how many, and the choice to group them in a set of their
- * project. A set is made only when the user asks for one.
+ * project, or of General. A set is made only when the user asks for one.
  */
 export function PickedBar(props: PickedBarProps) {
   const { count, project } = props;
@@ -45,16 +45,9 @@ export function PickedBar(props: PickedBarProps) {
         {count === 1
           ? tr('1 terminal elegida', '1 terminal chosen')
           : tr(`${count} terminales elegidas`, `${count} terminals chosen`)}
-        {project !== null && tr(` en «${project}»`, ` in «${project}»`)}
+        {tr(` en «${project}»`, ` in «${project}»`)}
       </span>
-      {project === null ? (
-        <span className="text-fg/65">
-          {tr(
-            'Los conjuntos son de un proyecto, y estas terminales están en General.',
-            'Sets belong to a project, and these terminals are in General.',
-          )}
-        </span>
-      ) : count < 2 ? (
+      {count < 2 ? (
         <span className="text-fg/65">
           {tr(
             'Elige otra con Ctrl+clic, o todas las de en medio con Mayús+clic.',

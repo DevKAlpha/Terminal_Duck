@@ -131,6 +131,37 @@ export function panelTextSize(fontSize: number): number {
 }
 
 /**
+ * Size, in pixels, of the text of the sidebar: small enough that its many
+ * rows read at a glance, never below 12.
+ */
+export function sidebarTextSize(fontSize: number): number {
+  return Math.min(14, Math.max(12, Math.round(fontSize * 0.85)));
+}
+
+/** Fonts drawn as pixels: sharp only at the size they were made for. */
+const PIXEL_FONTS = ['unifont', 'vt323'];
+
+/**
+ * The font of the look without its pixel fonts, for text written smaller
+ * than they were drawn for (the sidebar). One that loses its pixel font
+ * starts with IBM Plex Mono, which comes with the app, so it reads the same
+ * on every computer.
+ */
+export function plainFamily(family: string): string {
+  const fonts = family
+    .split(',')
+    .map((font) => font.trim())
+    .filter(Boolean);
+  const plain = fonts.filter(
+    (font) => !PIXEL_FONTS.includes(font.replace(/^['"]|['"]$/g, '').toLowerCase()),
+  );
+  if (plain.length === fonts.length && plain.length > 0) return plain.join(', ');
+  return ['IBM Plex Mono', ...plain.filter((font) => font !== 'IBM Plex Mono')]
+    .concat(plain.length === 0 ? ['monospace'] : [])
+    .join(', ');
+}
+
+/**
  * Size, in pixels, of the text of the slim bars around the terminals (the
  * one under each terminal, the one about missing tools): smaller than the
  * sidebar, so that they take little room, and still readable.

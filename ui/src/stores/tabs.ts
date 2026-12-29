@@ -19,15 +19,15 @@ export interface Project {
 }
 
 /**
- * Terminals of one project that the user grouped, to work with them
- * together: an agent and the server it tests, side by side in one list.
- * They start in the project's folder, like the rest of its terminals.
+ * Terminals of one project, or of the general group, that the user grouped,
+ * to work with them together: an agent and the server it tests, side by
+ * side in one list. They start where the rest of the group's terminals do.
  */
 export interface TerminalSet {
   id: string;
   name: string;
-  /** The project it belongs to. */
-  projectId: string;
+  /** The project it belongs to; `null` for the general group. */
+  projectId: string | null;
 }
 
 /**
@@ -197,17 +197,18 @@ interface TabsState {
   /** Lets go of every picked terminal. */
   clearPicked: () => void;
   /**
-   * Groups the picked terminals of a project in a new set named `name`,
-   * shows it and returns its id. They keep running. Returns `null`, and
-   * changes nothing, when fewer than two of one project are picked.
+   * Groups the picked terminals of a project, or of the general group, in a
+   * new set named `name`, shows it and returns its id. They keep running.
+   * Returns `null`, and changes nothing, when fewer than two of one group
+   * are picked.
    */
   addSet: (name: string) => string | null;
   /**
-   * Makes a set `name` in the project `projectId` with one new terminal
-   * of `shell`, shows it and puts its name up for editing. Its id, or
-   * `null` when there is no such project.
+   * Makes a set `name` in the project `projectId` (`null`: the general
+   * group) with one new terminal of `shell`, shows it and puts its name up
+   * for editing. Its id, or `null` when there is no such project.
    */
-  addEmptySet: (projectId: string, name: string, shell: ShellProfile) => string | null;
+  addEmptySet: (projectId: string | null, name: string, shell: ShellProfile) => string | null;
   /** The sidebar took the set to rename (see `renamingSet`). */
   clearRenamingSet: () => void;
   renameSet: (id: string, name: string) => void;
@@ -621,7 +622,7 @@ export const useTabs = create<TabsState>((set) => ({
     const members = state.tabs.filter(
       (tab) => state.picked.includes(tab.id) && tab.projectId === projectId,
     );
-    if (projectId === null || members.length < 2) return null;
+    if (members.length < 2) return null;
     const id = crypto.randomUUID();
     const ids = new Set(members.map((tab) => tab.id));
     // The terminal on screen stays on screen if it is one of them.
@@ -648,7 +649,7 @@ export const useTabs = create<TabsState>((set) => ({
 
   addEmptySet: (projectId, name, shell) => {
     const state = useTabs.getState();
-    if (!state.projects.some((item) => item.id === projectId)) return null;
+    if (projectId !== null && !state.projects.some((item) => item.id === projectId)) return null;
     const id = crypto.randomUUID();
     const tab: Tab = {
       id: nextId++,
@@ -694,7 +695,9 @@ export const useTabs = create<TabsState>((set) => ({
         tabs,
         activeProjectId: gone.projectId,
         lastActive:
-          shown === null ? state.lastActive : { ...state.lastActive, [gone.projectId]: shown },
+          shown === null
+            ? state.lastActive
+            : { ...state.lastActive, [keyOf(gone.projectId)]: shown },
         split: null,
       };
     }),
@@ -732,9 +735,7 @@ export const useTabs = create<TabsState>((set) => ({
         ...(start ? { start } : {}),
         ...(duckbord ? { duckbord } : {}),
       }));
-      const sets = workspace.projects.flatMap((project) =>
-        (project.sets ?? []).map(({ id, name }) => ({ id, name, projectId: project.id })),
-      );
+      const sets = setsIn(workspace);
       return { projects, sets, ...brought({ projects, sets }) };
     }),
 
@@ -757,11 +758,10 @@ export const useTabs = create<TabsState>((set) => ({
         ...(start ? { start } : {}),
         ...(duckbord ? { duckbord } : {}),
       })),
-      sets: workspace.projects.flatMap((project) =>
-        (project.sets ?? []).map(({ id, name }) => ({ id, name, projectId: project.id })),
-      ),
+      sets: setsIn(workspace),
       tabs: [
-        ...tabsOf(state.tabs, null),
+        // The general group is not saved here: its terminals stay as they are.
+        ...state.tabs.filter((tab) => tab.projectId === null),
         ...workspace.projects.flatMap((project) => [
           ...project.terminals.map((terminal) => restored(terminal, project.id)),
           ...(project.sets ?? []).flatMap((item) =>
@@ -771,6 +771,19 @@ export const useTabs = create<TabsState>((set) => ({
       ],
     })),
 }));
+
+/**
+ * The sets of a saved workspace: those of each project, then those of the
+ * general group, whose terminals come back from the session.
+ */
+function setsIn(workspace: Workspace): TerminalSet[] {
+  return [
+    ...workspace.projects.flatMap((project) =>
+      (project.sets ?? []).map(({ id, name }) => ({ id, name, projectId: project.id })),
+    ),
+    ...(workspace.general_sets ?? []).map(({ id, name }) => ({ id, name, projectId: null })),
+  ];
+}
 
 /** A terminal as it is saved: what it is, and the folder kept for it, if any. */
 function saved(tab: Tab, folder: string | undefined): SavedTerminal {
@@ -785,7 +798,8 @@ function saved(tab: Tab, folder: string | undefined): SavedTerminal {
 
 /**
  * What is saved between runs: the projects, with the terminals kept in each
- * and its sets. The general group and one-off terminals are left out.
+ * and its sets, and the names of the sets of the general group. The
+ * terminals of the general group and one-off terminals are left out.
  * `folders` are the folders the user chose to keep on closing, by tab id:
  * they replace those the terminals started in.
  */
@@ -807,6 +821,9 @@ export function toWorkspace(
         terminals: kept(id),
       })),
     })),
+    ...(setsOf(state.sets, null).length > 0
+      ? { general_sets: setsOf(state.sets, null).map(({ id, name }) => ({ id, name })) }
+      : {}),
   };
 }
 
@@ -831,8 +848,11 @@ export function isSet(sets: TerminalSet[], groupId: string | null): boolean {
   return groupId !== null && sets.some((item) => item.id === groupId);
 }
 
-/** Names `Conjunto 1`, `Conjunto 2`... the first one not taken in the project. */
-export function nextSetName(sets: TerminalSet[], projectId: string): string {
+/**
+ * Names `Conjunto 1`, `Conjunto 2`... the first one not taken in the project
+ * (`null`: the general group).
+ */
+export function nextSetName(sets: TerminalSet[], projectId: string | null): string {
   const taken = new Set(setsOf(sets, projectId).map((item) => item.name));
   let number = 1;
   const word = tr('Conjunto', 'Set');

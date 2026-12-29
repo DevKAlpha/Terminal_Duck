@@ -85,6 +85,23 @@ const ICONS = {
       <path d="M15 8.5h3a2 2 0 0 1 2 2V15a2 2 0 0 1-2 2v2.5L15 17h-3a2 2 0 0 1-2-2v-.5" />
     </>
   ),
+  /** A cog: the options of the app. */
+  settings: (
+    <>
+      <circle cx="12" cy="12" r="2.6" />
+      <path d="M12 3.5v2.3M12 18.2v2.3M3.5 12h2.3M18.2 12h2.3M6 6l1.6 1.6M16.4 16.4L18 18M6 18l1.6-1.6M16.4 7.6L18 6" />
+      <circle cx="12" cy="12" r="6.2" />
+    </>
+  ),
+  /** A piece of a puzzle: what is added to the agents. */
+  extensions: <path d="M5 8.5h3.8a2.2 2.2 0 1 1 4.4 0H17v3.8a2.2 2.2 0 1 1 0 4.4V20.5H5z" />,
+  /** A pointer with a spark: agents that use the browsers. */
+  agents: (
+    <>
+      <path d="M5.5 4l11 6.5-5 1.5-2.5 5z" />
+      <path d="M15.5 15.5l3 3M18 12.5h2.5M12.5 18v2.5" />
+    </>
+  ),
   /** A pencil: change a name. */
   rename: (
     <>
@@ -107,7 +124,7 @@ interface SidebarIconProps {
   size?: number;
 }
 
-export function SidebarIcon({ name, size = 1.25 }: SidebarIconProps) {
+export function SidebarIcon({ name, size = 1.1 }: SidebarIconProps) {
   return (
     <svg
       aria-hidden

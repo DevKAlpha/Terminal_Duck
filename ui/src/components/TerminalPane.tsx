@@ -92,6 +92,7 @@ import { agentTip } from '../stores/agentTips';
 import { terminalTheme } from '../stores/theme';
 import { HintBar } from './HintBar';
 import { HoveredPicture, PastedPictures } from './PicturePreview';
+import { addPasted, removePasted, restartPasted, type Pasted } from '../stores/pastedStack';
 import { AutopilotPanel, type PanelState } from './AutopilotPanel';
 import { attachFoldedLinks } from './foldedLinks';
 import { attachPathLinks } from './pathLinks';
@@ -280,8 +281,13 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
   const duck = useAttention((state) => state.ducks[tab.id]);
   // A paste of several lines that waits for the user's yes.
   const [pendingPaste, setPendingPaste] = useState<{ text: string; lines: number } | null>(null);
-  // Pictures just pasted or dropped, shown as thumbnails until the next command.
-  const [pasted, setPasted] = useState<{ paths: string[]; note: string } | null>(null);
+  // Pictures just pasted or dropped, shown as thumbnails for a few seconds,
+  // until the next command (see stores/pastedStack).
+  const [pastes, setPastes] = useState<Pasted[]>([]);
+  const removePastes = useCallback(
+    (ids: number[]) => setPastes((before) => removePasted(before, ids)),
+    [],
+  );
   // The picture whose path is under the pointer.
   const [hovered, setHovered] = useState<{ path: string; x: number; y: number } | null>(null);
   /** Reads a picture named in this terminal, for its thumbnail. */
@@ -1033,10 +1039,10 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       if (plan.lines > 1) setPendingPaste(plan);
       else if (plan.text) term.paste(plan.text);
     };
-    /** Shows real thumbnails of the pictures among `paths`, until the next command. */
+    /** Shows real thumbnails of the pictures among `paths`, for a few seconds. */
     const showPictures = (paths: string[], note: string) => {
       const pictures = paths.filter(isPicture);
-      if (pictures.length > 0) setPasted({ paths: pictures, note });
+      if (pictures.length > 0) setPastes((before) => addPasted(before, pictures, note, Date.now()));
     };
     const paste = () => {
       clipboardPaste()
@@ -1243,7 +1249,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
         seen();
       }
       // The pasted pictures went with the command they were pasted into.
-      if (data.includes('\r')) setPasted(null);
+      if (data.includes('\r')) setPastes([]);
     });
     // A program the user types into is talking with them, not working on
     // its own (a question, a console). Neither is one that takes the whole
@@ -1533,17 +1539,13 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       }}
     >
       <div ref={hostRef} className="term-host relative min-h-0 w-full flex-1" />
-      {pasted && (
-        <PastedPictures
-          paths={pasted.paths}
-          note={pasted.note}
-          load={loadPicture}
-          onClose={() => {
-            setPasted(null);
-            termRef.current?.focus();
-          }}
-        />
-      )}
+      <PastedPictures
+        items={pastes}
+        load={loadPicture}
+        onRemove={removePastes}
+        onRestart={() => setPastes((before) => restartPasted(before, Date.now()))}
+        onClosed={() => termRef.current?.focus()}
+      />
       {hovered && (
         <HoveredPicture path={hovered.path} x={hovered.x} y={hovered.y} load={loadPicture} />
       )}
