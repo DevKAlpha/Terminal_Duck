@@ -22,6 +22,7 @@ describe('conversationOf', () => {
     expect(conversationOf(`claude.exe -r ${ID} --model opus`)).toBe(ID);
     expect(conversationOf(`claude --resume=${ID}`)).toBe(ID);
     expect(conversationOf(`claude --session-id "${ID}"`)).toBe(ID);
+    expect(conversationOf(`cd C:\\proyecto; claude --resume ${ID}`)).toBe(ID);
   });
 
   it('knows none when the command does not name one', () => {

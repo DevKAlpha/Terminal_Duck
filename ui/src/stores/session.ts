@@ -9,7 +9,7 @@ import {
   type TerminalSet,
   type Split,
 } from './tabs';
-import { programOf } from './working';
+import { lastCommand, programOf } from './working';
 import { tr } from '../i18n';
 
 /**
@@ -56,7 +56,7 @@ const unquote = (value: string) => value.replace(/^["']|["']$/g, '');
  */
 export function conversationOf(command: string): string | null {
   if (programOf(command) !== 'claude') return null;
-  const words = command.trim().split(/\s+/).slice(1);
+  const words = lastCommand(command).split(/\s+/).slice(1);
   if (words.includes('--fork-session')) return null;
   for (const [flag, value] of flagsOf(words)) {
     if (flag !== '--session-id' && flag !== '--resume' && flag !== '-r') continue;
@@ -74,7 +74,7 @@ export function conversationOf(command: string): string | null {
  */
 export function withConversation(command: string, id: string): string {
   if (programOf(command) !== 'claude' || !UUID.test(id)) return command;
-  const words = command.trim().split(/\s+/).slice(1);
+  const words = lastCommand(command).split(/\s+/).slice(1);
   if (words.length > 0 && !words[0]!.startsWith('-')) return command;
   if (flagsOf(words).some(([flag]) => OWN_CONVERSATION.has(flag))) return command;
   return `${command.trim()} --session-id ${id}`;
@@ -385,7 +385,7 @@ const SSH_VALUED = new Set('BbcDEeFIiJLlmOoPpQRSWw'.split('').map((letter) => `-
 /** The machine an `ssh` command connects to, or `null` for other commands. */
 function sshTarget(command: string): string | null {
   if (programOf(command) !== 'ssh') return null;
-  const words = command.trim().split(/\s+/).slice(1);
+  const words = lastCommand(command).split(/\s+/).slice(1);
   for (let at = 0; at < words.length; at++) {
     const word = words[at]!;
     if (SSH_VALUED.has(word)) at++;
