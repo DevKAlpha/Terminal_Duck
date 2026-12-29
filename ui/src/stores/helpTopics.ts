@@ -48,7 +48,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'Funciona en Windows y en Linux. Su configuración es un archivo de texto que puedes leer y editar.',
       },
       {
-        text: 'Habla español e inglés. La primera vez pregunta cuál, y «Idioma», en la barra lateral, lo cambia al momento, sin reiniciar. Los comentarios del archivo de configuración, las plantillas y las reglas nuevas siguen el idioma elegido; language, arriba del archivo, lo guarda.',
+        text: 'Habla español e inglés. La primera vez pregunta cuál, y «Idioma», en «Configuración» de la barra lateral, lo cambia al momento, sin reiniciar. Los comentarios del archivo de configuración, las plantillas y las reglas nuevas siguen el idioma elegido; language, arriba del archivo, lo guarda.',
       },
     ],
   },
@@ -56,7 +56,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     id: 'projects',
     title: 'Proyectos, conjuntos y pestañas',
     summary:
-      'Un proyecto es una carpeta con sus terminales. Dentro de un proyecto, un conjunto junta las terminales que tú elijas, por ejemplo un agente y el servidor que prueba.',
+      'Un proyecto es una carpeta con sus terminales. Un conjunto junta las terminales que tú elijas, de un proyecto o de General, por ejemplo un agente y el servidor que prueba.',
     items: [
       {
         text: 'Crea un proyecto con el + de la barra lateral: te pide la carpeta.',
@@ -72,26 +72,26 @@ export const HELP_TOPICS: HelpTopic[] = [
       },
       { text: 'Cierra la terminal en uso.', shortcuts: ['close-tab'] },
       {
-        text: 'Con muchas terminales o proyectos, la barra lateral y la de pestañas se desplazan con la rueda del ratón. El borde por el que quedan más se desvanece.',
+        text: 'Con muchas terminales o proyectos, la barra lateral y la de pestañas se desplazan con la rueda del ratón. El borde por el que quedan más se desvanece. Con muchas pestañas, la carpeta se ve solo en la pestaña en uso, y con muchísimas la × de las demás aparece al pasar el ratón: los patitos y las marcas nunca se montan.',
       },
       {
         text: 'El menú de terminal nueva deja elegir el shell o el agente de IA.',
         shortcuts: ['new-tab-menu'],
       },
       {
-        text: 'La primera vez, la terminal pregunta qué shell abrir por defecto. «Shell por defecto», en la barra lateral, lo cambia cuando quieras.',
+        text: 'La primera vez, la terminal pregunta qué shell abrir por defecto. «Shell por defecto», en «Configuración» de la barra lateral, lo cambia cuando quieras.',
       },
       {
-        text: 'Un proyecto puede tener tantos conjuntos como quieras. El botón de conjunto nuevo, en la fila del proyecto, crea uno al momento con una terminal y te deja escribir su nombre. Cambia el nombre de cualquier conjunto con doble clic o F2 en su fila.',
+        text: 'Un proyecto, y también General, puede tener tantos conjuntos como quieras. El botón de conjunto nuevo, en su fila, crea uno al momento con una terminal y te deja escribir su nombre. Cambia el nombre de cualquier conjunto con doble clic o F2 en su fila.',
       },
       {
-        text: 'Para crear un conjunto, elige varias terminales de un proyecto con Ctrl+clic (una más) o Mayús+clic (todas las de en medio), en la barra lateral o en las pestañas, y pulsa «Crear conjunto». Sus terminales arrancan en la carpeta del proyecto.',
+        text: 'Para crear un conjunto, elige varias terminales de un proyecto, o de General, con Ctrl+clic (una más) o Mayús+clic (todas las de en medio), en la barra lateral o en las pestañas, y pulsa «Crear conjunto». Sus terminales arrancan donde las demás de su grupo.',
       },
       {
         text: 'Un conjunto nuevo enciende «Agentes» si estaba apagado: sus agentes tienen el navegador y las demás terminales desde su próxima sesión, y lo mismo «Agentes y otras terminales» de DuckBord, para tus tableros. Un aviso dice qué agente recibió qué. agent_tools = false, en [sets] del archivo de configuración, lo evita.',
       },
       {
-        text: 'El botón de cada terminal en la barra lateral la lleva a otro conjunto de su proyecto, o la saca del suyo, sin reiniciarla.',
+        text: 'El botón de cada terminal en la barra lateral la lleva a otro conjunto de su grupo, o la saca del suyo, sin reiniciarla.',
       },
       {
         text: 'Una terminal sin nombre tuyo se llama por lo que hace: la tarea de su agente (Claude Code la resume), el comando en marcha o su shell. title, en [tabs] del archivo de configuración, cambia cómo, con {tarea}, {agente}, {comando} y {shell}. Cambia el nombre como quieras: doble clic en su pestaña o en su fila, el lápiz de su fila, o la tecla para la terminal en uso. Tu nombre manda; vacío, vuelve el de lo que hace.',
@@ -126,7 +126,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'El texto guardado puede contener secretos: queda solo en este equipo y se borra al cerrar la terminal con su ×. restore_screen = false, en [session] del archivo de configuración, lo apaga.',
       },
       {
-        text: '«Ruta por defecto», en la barra lateral, elige la carpeta donde arrancan las terminales de General. El botón de carpeta de la fila de un proyecto elige dónde arrancan las suyas.',
+        text: '«Ruta por defecto», en «Configuración» de la barra lateral, elige la carpeta donde arrancan las terminales de General. El botón de carpeta de la fila de un proyecto elige dónde arrancan las suyas.',
       },
       {
         text: 'Al cerrar la app, la sesión guarda la carpeta de cada terminal. Solo si no se puede guardar, y alguna terminal está en otra carpeta, la app pregunta si guardar esa ruta para la próxima vez. «No volver a preguntar» lo apaga; «Ruta por defecto» lo vuelve a encender.',
@@ -308,17 +308,17 @@ export const HELP_TOPICS: HelpTopic[] = [
       'A la derecha de las terminales: el código que escribe el agente y un navegador que los agentes pueden usar mientras miras.',
     items: [
       {
-        text: 'Ábrelo con el botón de la derecha de la barra de pestañas. Su borde se arrastra para darle más o menos sitio.',
+        text: 'Ábrelo con el botón de la derecha de la barra de pestañas. Tiene tres pestañas: «Código», «Navegador» y «DuckBord». Su borde se arrastra para darle más o menos sitio.',
         shortcuts: ['toggle-side-panel'],
       },
       {
         text: '«Código» muestra los archivos que cambian en la carpeta de la terminal en uso, el último arriba, con las líneas que cambiaron resaltadas. Sigue al último cambio hasta que eliges un archivo. Se salta node_modules, target, .git y las carpetas de compilación.',
       },
       {
-        text: 'El + abre una pestaña del navegador. Escribe una dirección o lo que quieras buscar (DuckDuckGo).',
+        text: 'En «Navegador», una fila junta «Segundo plano» y las pestañas del navegador del panel; su + abre una nueva. Escribe una dirección o lo que quieras buscar (DuckDuckGo).',
       },
       {
-        text: 'Con «Agentes» encendido, Claude Code, Gemini CLI, OpenCode y GitHub Copilot CLI reciben el navegador como herramienta (MCP) desde su próxima sesión, y los cinco agentes, Codex incluido, las demás terminales (ver «Terminales que trabajan juntas»). Cuando un agente abre una página, el panel la muestra y ves su puntero, con su color y su nombre.',
+        text: '«Agentes» está en «Configuración» de la barra lateral y viene encendido: la primera vez, la app lo enciende si nunca lo tocaste, y si lo apagas no vuelve a encenderse. Con él, Claude Code, Gemini CLI, OpenCode y GitHub Copilot CLI reciben el navegador como herramienta (MCP) desde su próxima sesión, y los cinco agentes, Codex incluido, las demás terminales (ver «Terminales que trabajan juntas»). Cuando un agente abre una página, el panel la muestra y ves su puntero, con su color y su nombre.',
       },
       {
         text: '«Detener» quita la pestaña al agente: lo que intente después en el navegador se le rechaza. «Dejar que siga» se la devuelve.',
@@ -358,7 +358,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: '«Ajustes» guarda los interruptores y «Abrir DuckBord en». Las cuentas de GitHub, Slack y Google se conectan en la ventana de DuckBord, no en el panel.',
       },
       {
-        text: 'Con «Agentes y otras terminales» encendido, Claude Code, Codex, Gemini CLI, OpenCode y GitHub Copilot CLI usan tus tableros desde su próxima sesión, también fuera de Terminal_Duck. El tablero enlazado al proyecto es el que usan si no nombras otro.',
+        text: 'Con «Agentes y otras terminales» encendido, Claude Code, Codex, Gemini CLI, OpenCode y GitHub Copilot CLI usan tus tableros desde su próxima sesión, también fuera de Terminal_Duck. Viene encendido: la primera vez, la app lo enciende si nunca lo tocaste. El tablero enlazado al proyecto es el que usan si no nombras otro.',
       },
       {
         text: '«Trabajar», en una tarjeta de la lista, abre una terminal del proyecto con tu agente y esa tarjeta escritos. Se ejecuta cuando pulsas Enter. En el tablero, abre la tarjeta y pulsa «Abrir en Terminal_Duck»: hace lo mismo.',
@@ -390,7 +390,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Los agentes de IA de tus terminales pueden verse, leerse, hablar entre sí y abrir otra terminal para repartirse el trabajo, sea cual sea su conjunto o su agente.',
     items: [
       {
-        text: 'Con «Agentes» encendido (en el panel lateral), Claude Code, Codex, Gemini CLI, OpenCode y GitHub Copilot CLI reciben las herramientas de Terminal_Duck (MCP) desde su próxima sesión.',
+        text: 'Con «Agentes» encendido (en «Configuración» de la barra lateral; viene encendido), Claude Code, Codex, Gemini CLI, OpenCode y GitHub Copilot CLI reciben las herramientas de Terminal_Duck (MCP) desde su próxima sesión.',
       },
       {
         text: 'terminals_list muestra todas las terminales: su nombre, proyecto, conjunto, carpeta, agente y si trabaja, pregunta o está libre.',
@@ -422,7 +422,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     id: 'extensions',
     title: 'Extensiones de terceros',
     summary:
-      'La pestaña «Extensiones» del panel lateral reúne lo que añadiste de terceros a tus agentes y a la app, y las bibliotecas del proyecto, con lo que merece una mirada.',
+      '«Extensiones», en «Configuración» de la barra lateral, reúne lo que añadiste de terceros a tus agentes y a la app, y las bibliotecas del proyecto, con lo que merece una mirada.',
     items: [
       {
         text: 'Lista los servidores MCP, plugins, skills, comandos, hooks y extensiones de Claude Code, Codex, Gemini CLI, OpenCode y GitHub Copilot CLI; los agentes que añadiste al menú y los programas que la app encontró; y las bibliotecas del proyecto de la terminal en uso.',
@@ -443,7 +443,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: '«Solo lo que pide atención» deja a la vista lo que tiene un riesgo o algo que revisar.',
       },
       {
-        text: '«Mostrar archivo» abre la carpeta del archivo que lo declara. La pestaña solo lee y avisa: nunca cambia la configuración de un agente, y las claves no llegan a la ventana.',
+        text: '«Mostrar archivo» abre la carpeta del archivo que lo declara. Solo lee y avisa: nunca cambia la configuración de un agente, y las claves no llegan a la ventana.',
       },
     ],
   },
@@ -520,7 +520,9 @@ export const HELP_TOPICS: HelpTopic[] = [
       {
         text: 'Una captura de pantalla (Windows+Shift+S) se guarda como «Screen Shot N.png»: un agente la recibe como imagen y un shell, como ruta.',
       },
-      { text: 'Al pegar una imagen ves su miniatura real sobre la terminal.' },
+      {
+        text: 'Al pegar una imagen ves su miniatura real sobre la terminal durante 5 segundos; luego se va sola, o antes con su ×. Si pegas varias, se apilan como cartas: al pasar el ratón se abren y se quedan mientras lo tengas encima, y se cierran de una en una o todas con «Cerrar todas».',
+      },
       {
         text: 'Un clic en una dirección web la abre en el navegador; en una ruta, la muestra en el explorador de archivos. Nunca se ejecuta un archivo.',
         keys: 'Clic',
@@ -601,18 +603,18 @@ export const HELP_TOPICS: HelpTopic[] = [
     summary: 'Colores, letra, cursor y fondo, a tu gusto.',
     items: [
       {
-        text: '«Plantillas» cambia colores, letra y patito con un clic, entre nueve. Solo sustituye [font], [cursor] y [theme], y antes copia tu archivo como config.backup.toml.',
+        text: '«Plantillas», en «Configuración» de la barra lateral, cambia colores, letra y patito con un clic, entre nueve. Solo sustituye [font], [cursor] y [theme], y antes copia tu archivo como config.backup.toml.',
         shortcuts: ['templates-menu'],
       },
       {
-        text: '«Personalizar» abre el archivo de configuración. Los cambios se aplican al guardar. Si tiene un error, la terminal lo muestra y mantiene la configuración anterior.',
+        text: '«Personalizar», en «Configuración», abre el archivo de configuración. Los cambios se aplican al guardar. Si tiene un error, la terminal lo muestra y mantiene la configuración anterior.',
         shortcuts: ['open-config'],
       },
       {
         text: 'En el archivo: [theme] con preset, background y accent; [theme.ansi] con los 16 colores; [cursor] con style y blink; [font] con family y size; [background] con image y dim.',
       },
       {
-        text: 'Texto más grande, más pequeño o normal.',
+        text: 'Texto más grande, más pequeño o normal. La barra lateral usa siempre una letra pequeña, sin píxeles, para que quepan más filas.',
         shortcuts: ['zoom-in', 'zoom-out', 'zoom-reset'],
       },
       { text: 'Pantalla completa.', shortcuts: ['fullscreen'] },

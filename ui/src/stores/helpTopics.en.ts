@@ -23,7 +23,7 @@ export const HELP_TOPICS_EN: HelpTopic[] = [
         text: 'It works on Windows and on Linux. Its settings are a text file you can read and edit.',
       },
       {
-        text: 'It speaks Spanish and English. The first time it asks which, and «Language», in the sidebar, changes it at once, without restarting. The comments of the settings file, the templates and the new rules follow the chosen language; language, at the top of the file, keeps it.',
+        text: 'It speaks Spanish and English. The first time it asks which, and «Language», in «Settings» of the sidebar, changes it at once, without restarting. The comments of the settings file, the templates and the new rules follow the chosen language; language, at the top of the file, keeps it.',
       },
     ],
   },
@@ -31,7 +31,7 @@ export const HELP_TOPICS_EN: HelpTopic[] = [
     id: 'projects',
     title: 'Projects, sets and tabs',
     summary:
-      'A project is a folder with its terminals. Inside a project, a set puts together the terminals you choose, for example an agent and the server it tests.',
+      'A project is a folder with its terminals. A set puts together the terminals you choose, of a project or of General, for example an agent and the server it tests.',
     items: [
       {
         text: 'Create a project with the + of the sidebar: it asks for the folder.',
@@ -47,26 +47,26 @@ export const HELP_TOPICS_EN: HelpTopic[] = [
       },
       { text: 'Close the terminal in use.', shortcuts: ['close-tab'] },
       {
-        text: 'With many terminals or projects, the sidebar and the tab bar scroll with the mouse wheel. The edge where more are left fades out.',
+        text: 'With many terminals or projects, the sidebar and the tab bar scroll with the mouse wheel. The edge where more are left fades out. With many tabs, the folder shows only on the tab in use, and with very many the × of the others shows under the pointer: the ducks and the marks never pile up.',
       },
       {
         text: 'The new terminal menu lets you choose the shell or the AI agent.',
         shortcuts: ['new-tab-menu'],
       },
       {
-        text: 'The first time, the terminal asks which shell to open by default. «Default shell», in the sidebar, changes it any time.',
+        text: 'The first time, the terminal asks which shell to open by default. «Default shell», in «Settings» of the sidebar, changes it any time.',
       },
       {
-        text: 'A project can have as many sets as you want. The new set button, in the row of the project, makes one at once with a terminal and lets you type its name. Rename any set with a double click or F2 on its row.',
+        text: 'A project, and General too, can have as many sets as you want. The new set button, in its row, makes one at once with a terminal and lets you type its name. Rename any set with a double click or F2 on its row.',
       },
       {
-        text: 'To create a set, choose several terminals of a project with Ctrl+click (one more) or Shift+click (all the ones in between), in the sidebar or in the tabs, and press «Create set». Its terminals start in the folder of the project.',
+        text: 'To create a set, choose several terminals of a project, or of General, with Ctrl+click (one more) or Shift+click (all the ones in between), in the sidebar or in the tabs, and press «Create set». Its terminals start where the others of their group do.',
       },
       {
         text: 'A new set turns «Agents» on if it was off: its agents have the browser and the other terminals from their next session, and so does «Agents and other terminals» of DuckBord, for your boards. A notice says which agent got what. agent_tools = false, in [sets] of the settings file, prevents it.',
       },
       {
-        text: 'The button of each terminal in the sidebar moves it to another set of its project, or takes it out of its own, without restarting it.',
+        text: 'The button of each terminal in the sidebar moves it to another set of its group, or takes it out of its own, without restarting it.',
       },
       {
         text: 'A terminal without a name of yours is called after what it does: the task of its agent (Claude Code sums it up), the command at work or its shell. title, in [tabs] of the settings file, changes how, with {task}, {agent}, {command} and {shell}. Change the name as you like: double click on its tab or on its row, the pencil of its row, or the key for the terminal in use. Your name wins; empty, the one of what it does comes back.',
@@ -101,7 +101,7 @@ export const HELP_TOPICS_EN: HelpTopic[] = [
         text: 'The saved text may hold secrets: it stays only on this computer and is deleted when the terminal is closed with its ×. restore_screen = false, in [session] of the settings file, turns it off.',
       },
       {
-        text: '«Default folder», in the sidebar, chooses the folder where the terminals of General start. The folder button of the row of a project chooses where its own start.',
+        text: '«Default folder», in «Settings» of the sidebar, chooses the folder where the terminals of General start. The folder button of the row of a project chooses where its own start.',
       },
       {
         text: 'When the app closes, the session saves the folder of each terminal. Only if it cannot be saved, and some terminal is in another folder, the app asks whether to save that folder for next time. «Do not ask again» turns it off; «Default folder» turns it on again.',
@@ -280,17 +280,17 @@ export const HELP_TOPICS_EN: HelpTopic[] = [
       'To the right of the terminals: the code the agent writes and a browser the agents can use while you watch.',
     items: [
       {
-        text: 'Open it with the button on the right of the tab bar. Its edge drags to give it more or less room.',
+        text: 'Open it with the button on the right of the tab bar. It has three tabs: «Code», «Browser» and «DuckBord». Its edge drags to give it more or less room.',
         shortcuts: ['toggle-side-panel'],
       },
       {
         text: '«Code» shows the files that change in the folder of the terminal in use, the last one on top, with the lines that changed highlighted. It follows the last change until you choose a file. It skips node_modules, target, .git and the build folders.',
       },
       {
-        text: 'The + opens a browser tab. Type an address or what you want to search (DuckDuckGo).',
+        text: 'In «Browser», a row gathers «Background» and the tabs of the browser of the panel; its + opens a new one. Type an address or what you want to search (DuckDuckGo).',
       },
       {
-        text: 'With «Agents» on, Claude Code, Gemini CLI, OpenCode and GitHub Copilot CLI get the browser as a tool (MCP) from their next session, and all five agents, Codex included, the other terminals (see «Terminals that work together»). When an agent opens a page, the panel shows it and you see its pointer, with its colour and its name.',
+        text: '«Agents» is in «Settings» of the sidebar and comes on: the first time, the app turns it on if you never touched it, and if you turn it off it does not come back on. With it, Claude Code, Gemini CLI, OpenCode and GitHub Copilot CLI get the browser as a tool (MCP) from their next session, and all five agents, Codex included, the other terminals (see «Terminals that work together»). When an agent opens a page, the panel shows it and you see its pointer, with its colour and its name.',
       },
       {
         text: '«Stop» takes the tab away from the agent: whatever it tries in the browser afterwards is rejected. «Let it go on» gives it back.',
@@ -328,7 +328,7 @@ export const HELP_TOPICS_EN: HelpTopic[] = [
         text: '«Settings» keeps the switches and «Open DuckBord in». The accounts of GitHub, Slack and Google are connected in the window of DuckBord, not in the panel.',
       },
       {
-        text: 'With «Agents and other terminals» on, Claude Code, Codex, Gemini CLI, OpenCode and GitHub Copilot CLI use your boards from their next session, also outside Terminal_Duck. The board linked to the project is the one they use if you name no other.',
+        text: 'With «Agents and other terminals» on, Claude Code, Codex, Gemini CLI, OpenCode and GitHub Copilot CLI use your boards from their next session, also outside Terminal_Duck. It comes on: the first time, the app turns it on if you never touched it. The board linked to the project is the one they use if you name no other.',
       },
       {
         text: '«Work», on a card of the list, opens a terminal of the project with your agent and that card typed. It runs when you press Enter. On the board, open the card and press «Open in Terminal_Duck»: it does the same.',
@@ -360,7 +360,7 @@ export const HELP_TOPICS_EN: HelpTopic[] = [
       'The AI agents of your terminals can see each other, read each other, talk and open another terminal to share the work, whatever their set or their agent.',
     items: [
       {
-        text: 'With «Agents» on (in the side panel), Claude Code, Codex, Gemini CLI, OpenCode and GitHub Copilot CLI get the tools of Terminal_Duck (MCP) from their next session.',
+        text: 'With «Agents» on (in «Settings» of the sidebar; it comes on), Claude Code, Codex, Gemini CLI, OpenCode and GitHub Copilot CLI get the tools of Terminal_Duck (MCP) from their next session.',
       },
       {
         text: 'terminals_list shows every terminal: its name, project, set, folder, agent and whether it works, asks or is free.',
@@ -392,7 +392,7 @@ export const HELP_TOPICS_EN: HelpTopic[] = [
     id: 'extensions',
     title: 'Third-party extensions',
     summary:
-      'The «Extensions» tab of the side panel gathers what you added from third parties to your agents and to the app, and the libraries of the project, with what deserves a look.',
+      '«Extensions», in «Settings» of the sidebar, gathers what you added from third parties to your agents and to the app, and the libraries of the project, with what deserves a look.',
     items: [
       {
         text: 'It lists the MCP servers, plugins, skills, commands, hooks and extensions of Claude Code, Codex, Gemini CLI, OpenCode and GitHub Copilot CLI; the agents you added to the menu and the programs the app found; and the libraries of the project of the terminal in use.',
@@ -413,7 +413,7 @@ export const HELP_TOPICS_EN: HelpTopic[] = [
         text: '«Only what asks for attention» leaves in sight what has a risk or something to check.',
       },
       {
-        text: '«Show file» opens the folder of the file that declares it. The tab only reads and warns: it never changes the settings of an agent, and the keys never reach the window.',
+        text: '«Show file» opens the folder of the file that declares it. It only reads and warns: it never changes the settings of an agent, and the keys never reach the window.',
       },
     ],
   },
@@ -488,7 +488,9 @@ export const HELP_TOPICS_EN: HelpTopic[] = [
       {
         text: 'A screenshot (Windows+Shift+S) is saved as «Screen Shot N.png»: an agent gets it as a picture and a shell, as a path.',
       },
-      { text: 'When you paste a picture you see its real thumbnail over the terminal.' },
+      {
+        text: 'When you paste a picture you see its real thumbnail over the terminal for 5 seconds; then it goes on its own, or sooner with its ×. If you paste several, they pile up like cards: under the pointer they open and stay while it is on them, and they close one by one or all with «Close all».',
+      },
       {
         text: 'A click on a web address opens it in the browser; on a path, shows it in the file explorer. A file never runs.',
         keys: 'Clic',
@@ -569,17 +571,20 @@ export const HELP_TOPICS_EN: HelpTopic[] = [
     summary: 'Colours, letter, cursor and background, as you like.',
     items: [
       {
-        text: '«Templates» changes colours, letter and duck with a click, among nine. It only replaces [font], [cursor] and [theme], and before that it copies your file as config.backup.toml.',
+        text: '«Templates», in «Settings» of the sidebar, changes colours, letter and duck with a click, among nine. It only replaces [font], [cursor] and [theme], and before that it copies your file as config.backup.toml.',
         shortcuts: ['templates-menu'],
       },
       {
-        text: '«Customise» opens the settings file. The changes apply when it is saved. If it has an error, the terminal shows it and keeps the previous settings.',
+        text: '«Customise», in «Settings», opens the settings file. The changes apply when it is saved. If it has an error, the terminal shows it and keeps the previous settings.',
         shortcuts: ['open-config'],
       },
       {
         text: 'In the file: [theme] with preset, background and accent; [theme.ansi] with the 16 colours; [cursor] with style and blink; [font] with family and size; [background] with image and dim.',
       },
-      { text: 'Text larger, smaller or normal.', shortcuts: ['zoom-in', 'zoom-out', 'zoom-reset'] },
+      {
+        text: 'Text larger, smaller or normal. The sidebar always uses a small letter, without pixels, so that more rows fit.',
+        shortcuts: ['zoom-in', 'zoom-out', 'zoom-reset'],
+      },
       { text: 'Full screen.', shortcuts: ['fullscreen'] },
       {
         text: 'Any shortcut can be changed: in the list of shortcuts, «Change» and press the new combination. It is saved in the [shortcuts] section of the settings file.',

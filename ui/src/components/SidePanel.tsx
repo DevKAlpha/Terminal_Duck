@@ -28,6 +28,7 @@ import { useSessions } from '../stores/sessions';
 import { useTabs } from '../stores/tabs';
 import {
   changedLines,
+  isBrowserView,
   panelWidthIn,
   tabTitle,
   useSidePanel,
@@ -38,7 +39,6 @@ import { atWork, useSkynnet } from '../stores/skynnet';
 import { backgroundSteps, panelSteps, terminalSteps, useSteps } from '../stores/steps';
 import { useActivity } from '../stores/tabNames';
 import { DuckbordView } from './DuckbordView';
-import { ExtensionsView } from './ExtensionsView';
 import { SkynnetView } from './SkynnetView';
 import { tr } from '../i18n';
 
@@ -178,8 +178,6 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize, onWork }: S
     fontFamily && fontSize ? { fontFamily, fontSize: panelTextSize(fontSize) } : {};
   const tab = panel.tabs.find((each) => each.id === shownTab) ?? null;
 
-  const toggleAgents = () => void panel.setAgents(!panel.agentBrowser);
-
   return (
     <aside
       aria-label={tr('Panel lateral', 'Side panel')}
@@ -201,8 +199,15 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize, onWork }: S
             <PanelTab
               label={tr('Navegador', 'Browser')}
               colour={agentColour}
-              selected={panel.view === 'background'}
-              onSelect={() => panel.setView('background')}
+              selected={isBrowserView(panel.view)}
+              onSelect={() =>
+                panel.setView(
+                  // Back to the page it showed last, while it is still there.
+                  panel.tabs.some((each) => each.id === panel.lastBrowser)
+                    ? panel.lastBrowser
+                    : 'background',
+                )
+              }
             />
           )}
           <PanelTab
@@ -210,74 +215,7 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize, onWork }: S
             selected={panel.view === 'duckbord'}
             onSelect={() => panel.setView('duckbord')}
           />
-          <PanelTab
-            label={tr('Extensiones', 'Extensions')}
-            selected={panel.view === 'extensions'}
-            onSelect={() => panel.setView('extensions')}
-          />
-          {panel.tabs.map((each) => (
-            <PanelTab
-              key={each.id}
-              label={tabTitle(each)}
-              colour={each.agent && !each.taken ? each.agent.colour : undefined}
-              busy={each.loading}
-              selected={panel.view === each.id}
-              onSelect={() => panel.setView(each.id)}
-              onClose={() => void browserCloseTab(each.id)}
-            />
-          ))}
-          {windows && (
-            <button
-              type="button"
-              aria-label={tr('Pestaña nueva del navegador', 'New browser tab')}
-              title={tr('Pestaña nueva del navegador', 'New browser tab')}
-              onClick={() =>
-                void browserNewTab().then(
-                  (id) => panel.setView(id),
-                  () => undefined,
-                )
-              }
-              className={`w-9 shrink-0 text-lg text-fg/60 hover:bg-fg/10 hover:text-fg ${focusRing}`}
-            >
-              +
-            </button>
-          )}
         </div>
-        {windows && (
-          <button
-            type="button"
-            role="switch"
-            aria-checked={panel.agentBrowser}
-            disabled={panel.agentsBusy}
-            onClick={toggleAgents}
-            title={
-              panel.agentBrowser
-                ? tr(
-                    'Los agentes de las terminales pueden usar este navegador y hablar con las demás terminales. Pulsa para apagarlo.',
-                    'The agents of the terminals can use this browser and talk with the other terminals. Press to turn it off.',
-                  )
-                : tr(
-                    'Deja que los agentes de las terminales (Claude Code, Codex, Gemini CLI, OpenCode, Copilot CLI) usen este navegador y hablen con las demás terminales.',
-                    'Lets the agents of the terminals (Claude Code, Codex, Gemini CLI, OpenCode, Copilot CLI) use this browser and talk with the other terminals.',
-                  )
-            }
-            className={`flex shrink-0 items-center gap-2 border-l border-fg/10 px-2 text-xs hover:bg-fg/10 ${focusRing}`}
-          >
-            <span
-              aria-hidden="true"
-              className={`relative h-3.5 w-6 rounded-full transition-colors ${
-                panel.agentBrowser ? 'bg-accent' : 'bg-fg/25'
-              }`}
-            >
-              <span
-                className={`absolute top-0.5 size-2.5 rounded-full bg-bg transition-[left] ${
-                  panel.agentBrowser ? 'left-3' : 'left-0.5'
-                }`}
-              />
-            </span>
-            {tr('Agentes', 'Agents')}
-          </button>
-        )}
         <button
           type="button"
           aria-label={tr('Cerrar el panel', 'Close the panel')}
@@ -289,12 +227,49 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize, onWork }: S
         </button>
       </div>
 
-      {panel.agentReports && !panel.setReady && (
-        <AgentReports
-          reports={panel.agentReports}
-          onDone={panel.clearAgentReports}
-          className="shrink-0 border-b border-fg/10 px-3 py-2 text-xs"
-        />
+      {windows && isBrowserView(panel.view) && (
+        <div
+          role="tablist"
+          aria-label={tr('Páginas del navegador', 'Pages of the browser')}
+          className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-fg/10 p-1"
+        >
+          <PageChip
+            label={tr('Segundo plano', 'Background')}
+            title={tr(
+              'Lo que los agentes navegan en segundo plano, sin ventana',
+              'What agents browse in the background, without a window',
+            )}
+            colour={agentColour}
+            selected={panel.view === 'background'}
+            onSelect={() => panel.setView('background')}
+          />
+          {panel.tabs.map((each) => (
+            <PageChip
+              key={each.id}
+              label={tabTitle(each)}
+              title={each.url}
+              colour={each.agent && !each.taken ? each.agent.colour : undefined}
+              busy={each.loading}
+              selected={panel.view === each.id}
+              onSelect={() => panel.setView(each.id)}
+              onClose={() => void browserCloseTab(each.id)}
+            />
+          ))}
+          <button
+            type="button"
+            aria-label={tr('Pestaña nueva del navegador', 'New browser tab')}
+            title={tr('Pestaña nueva del navegador', 'New browser tab')}
+            onClick={() =>
+              void browserNewTab().then(
+                (id) => panel.setView(id),
+                () => undefined,
+              )
+            }
+            className={`grid size-6 shrink-0 place-items-center rounded text-base text-fg/60 hover:bg-fg/10 hover:text-fg ${focusRing}`}
+          >
+            +
+          </button>
+        </div>
       )}
 
       {tab ? (
@@ -308,8 +283,6 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize, onWork }: S
           covered={covered}
           onWork={onWork}
         />
-      ) : panel.view === 'extensions' ? (
-        <ExtensionsView projectId={projectId} session={session} />
       ) : panel.view === 'background' ? (
         <SkynnetView covered={covered} />
       ) : (
@@ -323,18 +296,17 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize, onWork }: S
   );
 }
 
+/** One of the three tabs of the panel. */
 function PanelTab(props: {
   label: string;
   selected: boolean;
   onSelect: () => void;
-  onClose?: () => void;
-  /** The colour of the agent driving it. */
+  /** The colour of the agent that browses in the background. */
   colour?: string;
-  busy?: boolean;
 }) {
   return (
     <div
-      className={`group flex max-w-48 min-w-0 shrink-0 items-center border-r border-fg/10 ${
+      className={`flex max-w-48 min-w-0 shrink-0 items-center border-r border-fg/10 ${
         props.selected ? 'bg-fg/10 text-fg' : 'text-fg/60 hover:bg-fg/5'
       }`}
     >
@@ -353,6 +325,44 @@ function PanelTab(props: {
             style={{ backgroundColor: props.colour }}
           />
         )}
+        <span className="truncate">{props.label}</span>
+      </button>
+    </div>
+  );
+}
+
+/** A page of the «Browser» tab: the background one, or a tab of the browser. */
+function PageChip(props: {
+  label: string;
+  title: string;
+  selected: boolean;
+  onSelect: () => void;
+  onClose?: () => void;
+  /** The colour of the agent driving it. */
+  colour?: string;
+  busy?: boolean;
+}) {
+  return (
+    <div
+      className={`flex max-w-44 min-w-0 shrink-0 items-center rounded text-xs ${
+        props.selected ? 'bg-fg/15 text-fg' : 'text-fg/60 hover:bg-fg/10'
+      }`}
+    >
+      <button
+        type="button"
+        role="tab"
+        aria-selected={props.selected}
+        onClick={props.onSelect}
+        title={props.title}
+        className={`flex min-w-0 items-center gap-1.5 rounded px-2 py-0.5 ${focusRing}`}
+      >
+        {props.colour && (
+          <span
+            aria-hidden="true"
+            className="size-2 shrink-0 rounded-full"
+            style={{ backgroundColor: props.colour }}
+          />
+        )}
         <span className={`truncate ${props.busy ? 'opacity-70' : ''}`}>{props.label}</span>
       </button>
       {props.onClose && (
@@ -360,7 +370,7 @@ function PanelTab(props: {
           type="button"
           aria-label={tr(`Cerrar ${props.label}`, `Close ${props.label}`)}
           onClick={props.onClose}
-          className={`mr-1 grid size-5 shrink-0 place-items-center rounded text-fg/50 hover:bg-fg/15 hover:text-fg ${focusRing}`}
+          className={`mr-0.5 grid size-4 shrink-0 place-items-center rounded text-fg/50 hover:bg-fg/15 hover:text-fg ${focusRing}`}
         >
           ×
         </button>

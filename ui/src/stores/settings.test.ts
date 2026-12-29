@@ -9,6 +9,8 @@ const {
   barTextSize,
   effectiveFontSize,
   pickDefaultShell,
+  plainFamily,
+  sidebarTextSize,
   useSettings,
   withinLimits,
 } = await import('./settings');
@@ -42,6 +44,29 @@ describe('text of the bars around the terminals', () => {
     expect(barTextSize(14)).toBe(12);
     expect(barTextSize(8)).toBe(12);
     expect(barTextSize(32)).toBe(14);
+  });
+});
+
+describe('letter of the sidebar', () => {
+  it('is small, from 12 to 14 pixels', () => {
+    expect(sidebarTextSize(16)).toBe(14);
+    expect(sidebarTextSize(14)).toBe(12);
+    expect(sidebarTextSize(8)).toBe(12);
+    expect(sidebarTextSize(32)).toBe(14);
+  });
+
+  it('leaves out the pixel fonts of the look', () => {
+    const unifont =
+      'Unifont, JetBrains Mono, Cascadia Code, Consolas, Menlo, DejaVu Sans Mono, monospace';
+    expect(plainFamily(unifont)).toBe(
+      'IBM Plex Mono, JetBrains Mono, Cascadia Code, Consolas, Menlo, DejaVu Sans Mono, monospace',
+    );
+    expect(plainFamily("'VT323', monospace")).toBe('IBM Plex Mono, monospace');
+    expect(plainFamily('Unifont')).toBe('IBM Plex Mono, monospace');
+  });
+
+  it('keeps a look without pixel fonts as it is', () => {
+    expect(plainFamily('Fira Code, Consolas, monospace')).toBe('Fira Code, Consolas, monospace');
   });
 });
 

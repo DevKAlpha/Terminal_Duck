@@ -633,17 +633,64 @@ describe('sets', () => {
     expect(JSON.stringify(toWorkspace(store()))).not.toContain('beside');
   });
 
-  it('needs two terminals of one project', () => {
+  it('needs two terminals of one group', () => {
     addProject('web');
     const [a] = openTabs('a');
     store().selectProject(null);
-    const [b, c] = openTabs('b', 'c');
+    const [b] = openTabs('b');
 
     store().activate(a!);
     expect(store().addSet('Uno')).toBeNull();
-    // Outside projects there are no sets: they are saved with a project.
-    expect(group([b!, c!])).toBeNull();
+    // Picked in two groups: only those of the first one count.
+    expect(group([a!, b!])).toBeNull();
     expect(store().sets).toEqual([]);
+  });
+
+  it('groups terminals of General in a set of General, saved by its name only', () => {
+    const [a, b, c] = openTabs('a', 'b', 'c');
+
+    const set = group([a!, b!], nextSetName(store().sets, null))!;
+
+    expect(store().sets).toEqual([{ id: set, name: 'Conjunto 1', projectId: null }]);
+    expect(tabsOf(store().tabs, set).map((tab) => tab.id)).toEqual([a, b]);
+    expect(tabsOf(store().tabs, null).map((tab) => tab.id)).toEqual([c]);
+    expect(projectOrder(store(), null).map((tab) => tab.id)).toEqual([a, b, c]);
+    // Its terminals live in the session; the workspace keeps the set.
+    const saved = toWorkspace(store());
+    expect(saved.general_sets).toEqual([{ id: set, name: 'Conjunto 1' }]);
+    expect(saved.projects).toEqual([]);
+
+    // Removed, its terminals stay open and go back to General.
+    store().removeSet(set);
+    expect(tabsOf(store().tabs, null).map((tab) => tab.id)).toEqual([a, b, c]);
+    expect(store().activeProjectId).toBeNull();
+    expect(toWorkspace(store()).general_sets).toBeUndefined();
+  });
+
+  it('makes a set of General straight away', () => {
+    const set = store().addEmptySet(null, 'Duck Stack', shell('pwsh'))!;
+
+    expect(store().sets).toEqual([{ id: set, name: 'Duck Stack', projectId: null }]);
+    expect(tabsOf(store().tabs, set).map((tab) => tab.projectId)).toEqual([null]);
+  });
+
+  it('brings back the sets of General, and keeps their terminals on a restore', () => {
+    const [a, b] = openTabs('a', 'b');
+    const set = group([a!, b!])!;
+
+    store().restore({ projects: [], general_sets: [{ id: set, name: 'Agentes' }] });
+
+    expect(store().sets).toEqual([{ id: set, name: 'Agentes', projectId: null }]);
+    expect(tabsOf(store().tabs, set).map((tab) => tab.id)).toEqual([a, b]);
+    // The run brings them back by the id of their set.
+    store().restoreRun({ projects: [], general_sets: [{ id: 'g1', name: 'Duck Stack' }] }, () => ({
+      tabs: [],
+      activeProjectId: null,
+      activeId: null,
+      split: null,
+      lastActive: {},
+    }));
+    expect(store().sets).toEqual([{ id: 'g1', name: 'Duck Stack', projectId: null }]);
   });
 
   it('names a new set after the ones of its project', () => {

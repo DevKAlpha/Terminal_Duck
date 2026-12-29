@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { BrowserTab, SkynnetTab } from '../ipc';
 import {
   changedLines,
+  defaultsToTurnOn,
+  isBrowserView,
   MAX_FILES,
   PANEL_WIDTH,
   panelWidthIn,
@@ -10,6 +12,39 @@ import {
   useSidePanel,
 } from './sidePanel';
 import { useSkynnet } from './skynnet';
+
+describe('tools of the agents on the first run', () => {
+  const remembered =
+    (saved: Record<string, string>) =>
+    (key: string): string | null =>
+      saved[key] ?? null;
+
+  it('turns on every tool whose switch was never touched', () => {
+    expect(defaultsToTurnOn(remembered({}), true)).toEqual({ browser: true, boards: true });
+  });
+
+  it('leaves alone a switch the user turned on or off', () => {
+    const chosen = remembered({ 'terminal:agent-browser': '0', 'terminal:duckbord-agents': '1' });
+    expect(defaultsToTurnOn(chosen, true)).toEqual({ browser: false, boards: false });
+  });
+
+  it('has no browser for the agents outside Windows', () => {
+    expect(defaultsToTurnOn(remembered({}), false)).toEqual({ browser: false, boards: true });
+  });
+});
+
+describe('the «Browser» tab', () => {
+  it('holds the background page and the tabs of the browser', () => {
+    expect([isBrowserView('background'), isBrowserView(3)]).toEqual([true, true]);
+    expect([isBrowserView('code'), isBrowserView('duckbord')]).toEqual([false, false]);
+  });
+
+  it('goes back to the page it showed last', () => {
+    useSidePanel.getState().setView(4);
+    useSidePanel.getState().setView('code');
+    expect(useSidePanel.getState().lastBrowser).toBe(4);
+  });
+});
 
 describe('panelWidthIn', () => {
   it('keeps the width chosen while the window has room', () => {

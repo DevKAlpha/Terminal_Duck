@@ -1,7 +1,14 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import type { ShellProfile, Template } from '../ipc';
 import type { MenuGroup, MenuItem } from '../stores/menu';
-import { panelTextSize } from '../stores/settings';
+import { plainFamily, sidebarTextSize } from '../stores/settings';
 import {
   projectOrder,
   setsOf,
@@ -52,8 +59,8 @@ interface SidebarProps {
   onRemoveProject: (id: string) => void;
   onRenameSet: (id: string, name: string) => void;
   onRemoveSet: (id: string) => void;
-  /** Makes a new set in a project, with one terminal, straight away. */
-  onAddSet: (projectId: string) => void;
+  /** Makes a new set in a project (`null`: General), with one terminal, straight away. */
+  onAddSet: (projectId: string | null) => void;
   /** A set just made, whose name goes up for editing, or `null`. */
   renamingSet: string | null;
   /** The sidebar took `renamingSet`. */
@@ -86,6 +93,16 @@ interface SidebarProps {
   onOpenConfig: () => void;
   /** Shows the list of keyboard shortcuts. */
   onShowShortcuts: () => void;
+  /** Shows the extensions of the agents. */
+  onShowExtensions: () => void;
+  /**
+   * Whether the agents have the browsers and the other terminals («Agents»),
+   * or `null` where there is no such switch (only Windows has it).
+   */
+  agentTools: boolean | null;
+  /** The switch is being turned: the agents are being told. */
+  agentToolsBusy: boolean;
+  onAgentTools: (on: boolean) => void;
   /** Width in pixels, chosen by the user with the divider next to it. */
   width: number;
   /** Font of the look in use: the sidebar is written with it too. */
@@ -126,7 +143,7 @@ const smallButton = `grid size-[1.6em] shrink-0 place-items-center rounded-full 
 const onHover = 'hidden group-focus-within:grid group-hover:grid';
 /** One row of the menu: an icon, a name and what goes at its end. */
 const row =
-  'flex w-full items-center gap-[0.7em] rounded-xl px-[0.7em] py-[0.5em] text-left transition-colors';
+  'flex w-full items-center gap-[0.6em] rounded-lg px-[0.6em] py-[0.32em] text-left transition-colors';
 const quietRow = `${row} text-fg/60 hover:bg-fg/[0.07] hover:text-fg`;
 const note = 'px-[0.7em] text-[0.85em] text-fg/55';
 
@@ -196,8 +213,8 @@ function Menu({ icon, label, menu, title, items, onPick, onDone }: MenuProps) {
 /** The title of a list of groups, with the button that adds one. */
 function SectionTitle(props: { title: string; add: string; addTitle: string; onAdd: () => void }) {
   return (
-    <div className="flex items-center justify-between px-[0.5em] pt-[0.7em] pb-[0.2em]">
-      <span className="text-[0.8em] font-bold tracking-[0.14em] text-fg/45 uppercase">
+    <div className="flex items-center justify-between px-[0.5em] pt-[0.5em] pb-[0.1em]">
+      <span className="text-[0.75em] font-bold tracking-[0.12em] text-fg/45 uppercase">
         {props.title}
       </span>
       <button
@@ -208,6 +225,81 @@ function SectionTitle(props: { title: string; add: string; addTitle: string; onA
         className={`${smallButton} border border-fg/20`}
       >
         <SidebarIcon name="plus" size={0.9} />
+      </button>
+    </div>
+  );
+}
+
+interface SettingsCardProps {
+  /** A choice closed the card: the keyboard goes back to the terminal. */
+  onMenuDone: () => void;
+  /**
+   * The rows of the card. `done` closes it and gives the keyboard back to
+   * the terminal; `hide` only closes it, for a row that opens something else.
+   */
+  children: (done: () => void, hide: () => void) => ReactNode;
+}
+
+/**
+ * The options of the app, behind one row at the bottom of the sidebar: a
+ * card opens above it with them all. Escape, a click elsewhere or a choice
+ * close it. The lists its rows open are drawn apart, over the window, and
+ * count as inside.
+ */
+function SettingsCard({ onMenuDone, children }: SettingsCardProps) {
+  const [open, setOpen] = useState(false);
+  const card = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: MouseEvent) => {
+      const target = event.target as Element;
+      if (card.current?.contains(target) || button.current?.contains(target)) return;
+      if (target.closest?.('[role="menu"]')) return;
+      setOpen(false);
+    };
+    document.addEventListener('mousedown', outside);
+    return () => document.removeEventListener('mousedown', outside);
+  }, [open]);
+  const hide = () => setOpen(false);
+  const done = () => {
+    setOpen(false);
+    onMenuDone();
+  };
+  return (
+    <div className="relative shrink-0 border-t border-fg/10 px-[0.5em] py-[0.4em]">
+      {open && (
+        <div
+          ref={card}
+          role="dialog"
+          aria-label={tr('Configuración', 'Settings')}
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape') return;
+            event.stopPropagation();
+            setOpen(false);
+            button.current?.focus();
+          }}
+          className="absolute inset-x-[0.5em] bottom-full z-30 mb-[0.2em] space-y-[0.1em] rounded-xl border border-fg/15 bg-bg p-[0.35em] shadow-xl"
+        >
+          {children(done, hide)}
+        </div>
+      )}
+      <button
+        ref={button}
+        type="button"
+        data-menu="settings"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        title={tr(
+          'Plantillas, shell e idioma por defecto, ruta de inicio, personalizar, atajos, extensiones y agentes',
+          'Templates, default shell and language, start folder, customise, shortcuts, extensions and agents',
+        )}
+        onClick={() => setOpen((was) => !was)}
+        className={`${quietRow} ${focusRing} ${open ? 'bg-fg/[0.07] text-fg' : ''}`}
+      >
+        <SidebarIcon name="settings" />
+        <span className="min-w-0 flex-1 truncate">{tr('Configuración', 'Settings')}</span>
+        <SidebarIcon name={open ? 'down' : 'up'} size={1} />
       </button>
     </div>
   );
@@ -280,8 +372,8 @@ export function Sidebar(props: SidebarProps) {
       <ul
         className={
           combined
-            ? 'mt-[0.3em] ml-[1.3em] divide-y divide-fg/15 overflow-hidden rounded-xl border border-fg/20'
-            : 'mt-[0.3em] ml-[1.3em] flex flex-col gap-[0.4em] border-l border-fg/15 pl-[0.6em]'
+            ? 'mt-[0.2em] ml-[1.1em] divide-y divide-fg/15 overflow-hidden rounded-lg border border-fg/20'
+            : 'mt-[0.2em] ml-[1.1em] flex flex-col gap-[0.2em] border-l border-fg/15 pl-[0.5em]'
         }
       >
         {own.map((tab) => {
@@ -303,7 +395,7 @@ export function Sidebar(props: SidebarProps) {
               } ${
                 combined
                   ? ''
-                  : 'rounded-xl before:absolute before:top-1/2 before:-left-[0.6em] before:w-[0.6em] before:border-t before:border-fg/15'
+                  : 'rounded-lg before:absolute before:top-1/2 before:-left-[0.5em] before:w-[0.5em] before:border-t before:border-fg/15'
               } ${
                 tint
                   ? combined
@@ -351,7 +443,7 @@ export function Sidebar(props: SidebarProps) {
                   onDoubleClick={() => setEditing(`tab:${tab.id}`)}
                   onKeyDown={onF2(() => setEditing(`tab:${tab.id}`))}
                   // A terminal that has not been started yet reads as dimmer.
-                  className={`min-w-0 flex-1 truncate rounded-lg py-[0.45em] text-left hover:text-fg ${
+                  className={`min-w-0 flex-1 truncate rounded-md py-[0.28em] text-left hover:text-fg ${
                     current ? 'text-fg' : tab.started ? 'text-fg/65' : 'text-fg/40'
                   } ${focusRing}`}
                 >
@@ -515,10 +607,12 @@ export function Sidebar(props: SidebarProps) {
             )
           : group.project.path
         : group.kind === 'set'
-          ? tr(
-              `Conjunto de terminales de ${projects.find((p) => p.id === group.set.projectId)?.name ?? 'un proyecto'}`,
-              `Set of terminals of ${projects.find((p) => p.id === group.set.projectId)?.name ?? 'a project'}`,
-            )
+          ? group.set.projectId === null
+            ? tr('Conjunto de terminales de General', 'Set of terminals of General')
+            : tr(
+                `Conjunto de terminales de ${projects.find((p) => p.id === group.set.projectId)?.name ?? 'un proyecto'}`,
+                `Set of terminals of ${projects.find((p) => p.id === group.set.projectId)?.name ?? 'a project'}`,
+              )
           : tr('Terminales fuera de un proyecto', 'Terminals outside a project');
     const remove = id !== null && (
       <button
@@ -571,15 +665,22 @@ export function Sidebar(props: SidebarProps) {
           </button>
         )}
         {group.kind === 'project' && startMenu(group.project)}
-        {group.kind === 'project' && (
+        {group.kind !== 'set' && (
           <button
             type="button"
             aria-label={tr(`Nuevo conjunto en ${name}`, `New set in ${name}`)}
-            title={tr(
-              'Nuevo conjunto: un grupo de terminales de este proyecto, con su nombre',
-              'New set: a group of terminals of this project, with its own name',
-            )}
-            onClick={() => props.onAddSet(group.project.id)}
+            title={
+              group.kind === 'project'
+                ? tr(
+                    'Nuevo conjunto: un grupo de terminales de este proyecto, con su nombre',
+                    'New set: a group of terminals of this project, with its own name',
+                  )
+                : tr(
+                    'Nuevo conjunto: un grupo de terminales de General, con su nombre',
+                    'New set: a group of terminals of General, with its own name',
+                  )
+            }
+            onClick={() => props.onAddSet(group.kind === 'project' ? group.project.id : null)}
             className={`${smallButton} ${onHover}`}
           >
             <SidebarIcon name="newSet" size={0.9} />
@@ -635,59 +736,68 @@ export function Sidebar(props: SidebarProps) {
   };
 
   /** Asks before a group goes: what happens to its terminals, in words. */
-  const confirmRemove = (id: string, name: string, kind: 'project' | 'set') =>
-    removing === id && (
-      <div
-        role="alertdialog"
-        aria-label={
-          kind === 'set'
-            ? tr('Quitar conjunto', 'Remove set')
-            : tr('Quitar proyecto', 'Remove project')
-        }
-        className="my-1 rounded-xl bg-fg/10 p-[0.7em] text-[0.85em]"
-      >
-        <p>
-          {kind === 'set'
-            ? tr(
-                `¿Quitar «${name}»? Sus terminales siguen abiertas y vuelven a su proyecto.`,
-                `Remove «${name}»? Its terminals stay open and go back to their project.`,
-              )
-            : tr(
-                `¿Quitar «${name}»? Se cierran sus terminales, también las de sus conjuntos. La carpeta no se borra.`,
-                `Remove «${name}»? Its terminals close, also those of its sets. The folder is not deleted.`,
-              )}
-        </p>
-        <div className="mt-2 flex gap-2">
-          <button
-            type="button"
-            autoFocus
-            onClick={() => {
-              if (kind === 'set') props.onRemoveSet(id);
-              else props.onRemoveProject(id);
-              setRemoving(null);
-            }}
-            className={`rounded-lg border border-fg/25 px-2 py-0.5 hover:bg-fg/10 ${focusRing}`}
-          >
-            {tr('Quitar', 'Remove')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setRemoving(null)}
-            className={`rounded-lg px-2 py-0.5 hover:bg-fg/10 ${focusRing}`}
-          >
-            {tr('Cancelar', 'Cancel')}
-          </button>
+  const confirmRemove = (id: string, name: string, kind: 'project' | 'set') => {
+    const general = kind === 'set' && sets.find((item) => item.id === id)?.projectId === null;
+    return (
+      removing === id && (
+        <div
+          role="alertdialog"
+          aria-label={
+            kind === 'set'
+              ? tr('Quitar conjunto', 'Remove set')
+              : tr('Quitar proyecto', 'Remove project')
+          }
+          className="my-1 rounded-xl bg-fg/10 p-[0.7em] text-[0.85em]"
+        >
+          <p>
+            {kind === 'set'
+              ? general
+                ? tr(
+                    `¿Quitar «${name}»? Sus terminales siguen abiertas y vuelven a General.`,
+                    `Remove «${name}»? Its terminals stay open and go back to General.`,
+                  )
+                : tr(
+                    `¿Quitar «${name}»? Sus terminales siguen abiertas y vuelven a su proyecto.`,
+                    `Remove «${name}»? Its terminals stay open and go back to their project.`,
+                  )
+              : tr(
+                  `¿Quitar «${name}»? Se cierran sus terminales, también las de sus conjuntos. La carpeta no se borra.`,
+                  `Remove «${name}»? Its terminals close, also those of its sets. The folder is not deleted.`,
+                )}
+          </p>
+          <div className="mt-2 flex gap-2">
+            <button
+              type="button"
+              autoFocus
+              onClick={() => {
+                if (kind === 'set') props.onRemoveSet(id);
+                else props.onRemoveProject(id);
+                setRemoving(null);
+              }}
+              className={`rounded-lg border border-fg/25 px-2 py-0.5 hover:bg-fg/10 ${focusRing}`}
+            >
+              {tr('Quitar', 'Remove')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setRemoving(null)}
+              className={`rounded-lg px-2 py-0.5 hover:bg-fg/10 ${focusRing}`}
+            >
+              {tr('Cancelar', 'Cancel')}
+            </button>
+          </div>
         </div>
-      </div>
+      )
     );
+  };
 
   return (
     <nav
       aria-label={tr('Proyectos', 'Projects')}
       style={{
         width: props.width,
-        fontFamily: props.fontFamily,
-        fontSize: panelTextSize(props.fontSize),
+        fontFamily: plainFamily(props.fontFamily),
+        fontSize: sidebarTextSize(props.fontSize),
       }}
       className="flex shrink-0 flex-col bg-fg/[0.04]"
     >
@@ -695,10 +805,19 @@ export function Sidebar(props: SidebarProps) {
         axis="y"
         scrollerRef={setList}
         frameClassName="min-h-0 flex-1"
-        className="space-y-[0.3em] px-[0.6em] py-[0.3em]"
+        className="space-y-[0.2em] px-[0.5em] py-[0.3em]"
       >
-        <section className="pt-[0.4em]">
+        <section className="pt-[0.3em]">
           {heading({ kind: 'general' })}
+          {/* Its sets hang from it, before its other terminals, and fold with it. */}
+          {!folded.has('general') &&
+            setsOf(sets, null).map((item) => (
+              <div key={item.id} className="mt-[0.2em] ml-[1.1em]">
+                {heading({ kind: 'set', set: item })}
+                {confirmRemove(item.id, item.name, 'set')}
+                {terminals(item.id, true)}
+              </div>
+            ))}
           {terminals(null)}
         </section>
 
@@ -715,7 +834,7 @@ export function Sidebar(props: SidebarProps) {
             {/* Its sets hang from it, before its other terminals, and fold with it. */}
             {!folded.has(project.id) &&
               setsOf(sets, project.id).map((item) => (
-                <div key={item.id} className="mt-[0.3em] ml-[1.3em]">
+                <div key={item.id} className="mt-[0.2em] ml-[1.1em]">
                   {heading({ kind: 'set', set: item })}
                   {confirmRemove(item.id, item.name, 'set')}
                   {terminals(item.id, true)}
@@ -726,14 +845,16 @@ export function Sidebar(props: SidebarProps) {
         ))}
 
         {/* How a set is made, until the user makes the first one. */}
-        {sets.length === 0 && projects.some((project) => tabsOf(tabs, project.id).length > 1) && (
-          <p className={note}>
-            {tr(
-              'Para juntar terminales de un proyecto en un conjunto, elígelas con Ctrl+clic o Mayús+clic y pulsa «Crear conjunto».',
-              'To put terminals of a project together in a set, choose them with Ctrl+click or Shift+click and press «Create set».',
-            )}
-          </p>
-        )}
+        {sets.length === 0 &&
+          (tabsOf(tabs, null).length > 1 ||
+            projects.some((project) => tabsOf(tabs, project.id).length > 1)) && (
+            <p className={note}>
+              {tr(
+                'Para juntar terminales en un conjunto, elígelas con Ctrl+clic o Mayús+clic y pulsa «Crear conjunto».',
+                'To put terminals together in a set, choose them with Ctrl+click or Shift+click and press «Create set».',
+              )}
+            </p>
+          )}
 
         {/* A hint for the start: gone with the first project, or a second terminal. */}
         {projects.length === 0 && tabs.length <= 1 && (
@@ -746,117 +867,178 @@ export function Sidebar(props: SidebarProps) {
         )}
       </ScrollArea>
 
-      <div className="shrink-0 space-y-[0.15em] border-t border-fg/10 px-[0.6em] py-[0.6em]">
-        {props.templates.length > 0 && (
-          <TemplateMenu
-            templates={props.templates}
-            current={props.currentTemplate}
-            onPick={props.onApplyTemplate}
-            onDone={props.onMenuDone}
-            rowClass={`${quietRow} ${focusRing}`}
-          />
-        )}
-        {props.shells.length > 1 && (
-          <Menu
-            icon="terminal"
-            label={tr('Shell por defecto', 'Default shell')}
-            menu="default-shell"
-            title={tr(
-              `Shell por defecto: ${props.shells.find((shell) => shell.id === props.defaultShell)?.name ?? 'ninguno'}. Es el que abren las pestañas nuevas.`,
-              `Default shell: ${props.shells.find((shell) => shell.id === props.defaultShell)?.name ?? 'none'}. It is the one new tabs open.`,
+      <SettingsCard onMenuDone={props.onMenuDone}>
+        {(done, hide) => (
+          <>
+            {props.templates.length > 0 && (
+              <TemplateMenu
+                templates={props.templates}
+                current={props.currentTemplate}
+                onPick={props.onApplyTemplate}
+                onDone={done}
+                rowClass={`${quietRow} ${focusRing}`}
+              />
             )}
-            items={props.shells.map((shell) => ({
-              key: shell.id,
-              label: shell.name,
-              checked: shell.id === props.defaultShell,
-            }))}
-            onPick={props.onSetDefaultShell}
-            onDone={props.onMenuDone}
-          />
+            {props.shells.length > 1 && (
+              <Menu
+                icon="terminal"
+                label={tr('Shell por defecto', 'Default shell')}
+                menu="default-shell"
+                title={tr(
+                  `Shell por defecto: ${props.shells.find((shell) => shell.id === props.defaultShell)?.name ?? 'ninguno'}. Es el que abren las pestañas nuevas.`,
+                  `Default shell: ${props.shells.find((shell) => shell.id === props.defaultShell)?.name ?? 'none'}. It is the one new tabs open.`,
+                )}
+                items={props.shells.map((shell) => ({
+                  key: shell.id,
+                  label: shell.name,
+                  checked: shell.id === props.defaultShell,
+                }))}
+                onPick={props.onSetDefaultShell}
+                onDone={done}
+              />
+            )}
+            <Menu
+              icon="language"
+              label={tr(
+                `Idioma: ${LANG_NAMES[props.language]}`,
+                `Language: ${LANG_NAMES[props.language]}`,
+              )}
+              menu="language"
+              title={tr(
+                'Idioma de la terminal: la ventana, la ayuda, los avisos y los comentarios de la configuración.',
+                'Language of the terminal: the window, the help, the notices and the comments of the settings.',
+              )}
+              items={LANGS.map((lang) => ({
+                key: lang,
+                label: LANG_NAMES[lang],
+                checked: lang === props.language,
+              }))}
+              onPick={(key) => props.onSetLanguage(key as Lang)}
+              onDone={done}
+            />
+            <Menu
+              icon="start"
+              label={tr('Ruta por defecto', 'Default folder')}
+              menu="start-folder"
+              title={tr(
+                `Ruta por defecto: ${props.startFolder ?? 'tu carpeta de usuario'}. Es donde arrancan las terminales de General; las de un proyecto arrancan en su ruta.`,
+                `Default folder: ${props.startFolder ?? 'your user folder'}. It is where the terminals of General start; those of a project start in its folder.`,
+              )}
+              items={[
+                {
+                  key: 'home',
+                  label: tr('Carpeta de usuario', 'User folder'),
+                  checked: !props.startFolder,
+                },
+                ...(props.startFolder
+                  ? [{ key: 'current', label: folderName(props.startFolder), checked: true }]
+                  : []),
+                { key: 'pick', label: tr('Elegir carpeta…', 'Choose folder…') },
+                {
+                  key: 'ask',
+                  label: tr(
+                    'Al cerrar, preguntar si guardar las rutas',
+                    'On closing, ask whether to save the folders',
+                  ),
+                  checked: props.askOnClose,
+                },
+              ]}
+              onPick={(key) => {
+                if (key === 'home') props.onClearStartFolder();
+                if (key === 'pick') props.onPickStartFolder();
+                if (key === 'ask') props.onAskOnClose(!props.askOnClose);
+              }}
+              onDone={done}
+            />
+            <button
+              type="button"
+              title={tr(
+                `Abre el archivo de configuración: colores, fuente, fondo, agentes (${keysOf('open-config')})`,
+                `Opens the settings file: colours, font, background, agents (${keysOf('open-config')})`,
+              )}
+              onClick={() => {
+                hide();
+                props.onOpenConfig();
+              }}
+              className={`${quietRow} ${focusRing}`}
+            >
+              <SidebarIcon name="customise" />
+              <span className="min-w-0 flex-1 truncate">{tr('Personalizar', 'Customise')}</span>
+            </button>
+            <button
+              type="button"
+              title={tr(
+                `Muestra todos los atajos de teclado y los cambia (${keysOf('help')})`,
+                `Shows all the keyboard shortcuts and changes them (${keysOf('help')})`,
+              )}
+              onClick={() => {
+                hide();
+                props.onShowShortcuts();
+              }}
+              className={`${quietRow} ${focusRing}`}
+            >
+              <SidebarIcon name="shortcuts" />
+              <span className="min-w-0 flex-1 truncate">
+                {tr('Atajos de teclado', 'Keyboard shortcuts')}
+              </span>
+              <kbd className="rounded-md border border-fg/20 px-[0.4em] text-[0.8em] text-fg/55">
+                {keysOf('help', true)}
+              </kbd>
+            </button>
+            <button
+              type="button"
+              title={tr(
+                'Las extensiones de tus agentes: servidores MCP, skills, plugins y hooks, con sus avisos de seguridad.',
+                'The extensions of your agents: MCP servers, skills, plugins and hooks, with their security notices.',
+              )}
+              onClick={() => {
+                hide();
+                props.onShowExtensions();
+              }}
+              className={`${quietRow} ${focusRing}`}
+            >
+              <SidebarIcon name="extensions" />
+              <span className="min-w-0 flex-1 truncate">{tr('Extensiones', 'Extensions')}</span>
+            </button>
+            {props.agentTools !== null && (
+              <button
+                type="button"
+                role="switch"
+                aria-checked={props.agentTools}
+                disabled={props.agentToolsBusy}
+                title={
+                  props.agentTools
+                    ? tr(
+                        'Los agentes de las terminales (Claude Code, Codex, Gemini CLI, OpenCode, Copilot CLI) usan el navegador del panel y el de segundo plano, y hablan con las demás terminales. Pulsa para apagarlo.',
+                        'The agents of the terminals (Claude Code, Codex, Gemini CLI, OpenCode, Copilot CLI) use the browser of the panel and the background one, and talk with the other terminals. Press to turn it off.',
+                      )
+                    : tr(
+                        'Deja que los agentes de las terminales (Claude Code, Codex, Gemini CLI, OpenCode, Copilot CLI) usen el navegador del panel y el de segundo plano, y hablen con las demás terminales.',
+                        'Lets the agents of the terminals (Claude Code, Codex, Gemini CLI, OpenCode, Copilot CLI) use the browser of the panel and the background one, and talk with the other terminals.',
+                      )
+                }
+                onClick={() => props.onAgentTools(!props.agentTools)}
+                className={`${quietRow} ${focusRing} disabled:opacity-60`}
+              >
+                <SidebarIcon name="agents" />
+                <span className="min-w-0 flex-1 truncate">{tr('Agentes', 'Agents')}</span>
+                <span
+                  aria-hidden="true"
+                  className={`relative h-[0.9em] w-[1.6em] shrink-0 rounded-full transition-colors ${
+                    props.agentTools ? 'bg-accent' : 'bg-fg/25'
+                  }`}
+                >
+                  <span
+                    className={`absolute top-[0.12em] size-[0.66em] rounded-full bg-bg transition-[left] ${
+                      props.agentTools ? 'left-[0.82em]' : 'left-[0.12em]'
+                    }`}
+                  />
+                </span>
+              </button>
+            )}
+          </>
         )}
-        <Menu
-          icon="language"
-          label={tr(
-            `Idioma: ${LANG_NAMES[props.language]}`,
-            `Language: ${LANG_NAMES[props.language]}`,
-          )}
-          menu="language"
-          title={tr(
-            'Idioma de la terminal: la ventana, la ayuda, los avisos y los comentarios de la configuración.',
-            'Language of the terminal: the window, the help, the notices and the comments of the settings.',
-          )}
-          items={LANGS.map((lang) => ({
-            key: lang,
-            label: LANG_NAMES[lang],
-            checked: lang === props.language,
-          }))}
-          onPick={(key) => props.onSetLanguage(key as Lang)}
-          onDone={props.onMenuDone}
-        />
-        <Menu
-          icon="start"
-          label={tr('Ruta por defecto', 'Default folder')}
-          menu="start-folder"
-          title={tr(
-            `Ruta por defecto: ${props.startFolder ?? 'tu carpeta de usuario'}. Es donde arrancan las terminales de General; las de un proyecto arrancan en su ruta.`,
-            `Default folder: ${props.startFolder ?? 'your user folder'}. It is where the terminals of General start; those of a project start in its folder.`,
-          )}
-          items={[
-            {
-              key: 'home',
-              label: tr('Carpeta de usuario', 'User folder'),
-              checked: !props.startFolder,
-            },
-            ...(props.startFolder
-              ? [{ key: 'current', label: folderName(props.startFolder), checked: true }]
-              : []),
-            { key: 'pick', label: tr('Elegir carpeta…', 'Choose folder…') },
-            {
-              key: 'ask',
-              label: tr(
-                'Al cerrar, preguntar si guardar las rutas',
-                'On closing, ask whether to save the folders',
-              ),
-              checked: props.askOnClose,
-            },
-          ]}
-          onPick={(key) => {
-            if (key === 'home') props.onClearStartFolder();
-            if (key === 'pick') props.onPickStartFolder();
-            if (key === 'ask') props.onAskOnClose(!props.askOnClose);
-          }}
-          onDone={props.onMenuDone}
-        />
-        <button
-          type="button"
-          title={tr(
-            `Abre el archivo de configuración: colores, fuente, fondo, agentes (${keysOf('open-config')})`,
-            `Opens the settings file: colours, font, background, agents (${keysOf('open-config')})`,
-          )}
-          onClick={props.onOpenConfig}
-          className={`${quietRow} ${focusRing}`}
-        >
-          <SidebarIcon name="customise" />
-          <span className="min-w-0 flex-1 truncate">{tr('Personalizar', 'Customise')}</span>
-        </button>
-        <button
-          type="button"
-          title={tr(
-            `Muestra todos los atajos de teclado y los cambia (${keysOf('help')})`,
-            `Shows all the keyboard shortcuts and changes them (${keysOf('help')})`,
-          )}
-          onClick={props.onShowShortcuts}
-          className={`${quietRow} ${focusRing}`}
-        >
-          <SidebarIcon name="shortcuts" />
-          <span className="min-w-0 flex-1 truncate">
-            {tr('Atajos de teclado', 'Keyboard shortcuts')}
-          </span>
-          <kbd className="rounded-md border border-fg/20 px-[0.4em] text-[0.8em] text-fg/55">
-            {keysOf('help', true)}
-          </kbd>
-        </button>
-      </div>
+      </SettingsCard>
     </nav>
   );
 }

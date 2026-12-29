@@ -202,6 +202,11 @@ export interface Workspace {
     /** Terminals of the project the user grouped. */
     sets: { id: string; name: string; terminals: SavedTerminal[] }[];
   }[];
+  /**
+   * The sets of the general group, by id and name: their terminals come back
+   * from the session. Left out when there are none.
+   */
+  general_sets?: { id: string; name: string }[];
 }
 
 /** A machine named in the user's SSH configuration. */

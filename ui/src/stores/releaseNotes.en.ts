@@ -13,7 +13,7 @@ export const RELEASES_EN: Release[] = [
       '0.3A turns Terminal_Duck into a good place to work with AI agents: it tells you when one asks you something or finishes, it can answer for you by your rules, it orders the work in projects and sets that come back just as you left them, and it adds a panel with the code the agent writes and a browser it can use itself. Here is every change, explained.',
     upgrade: [
       'Your settings, your projects and your history of commands are kept.',
-      'The first time you open 0.3A, the terminal asks you the language: Spanish or English. «Language», in the sidebar, changes it any time.',
+      'The first time you open 0.3A, the terminal asks you the language: Spanish or English. «Language», in «Settings» of the sidebar, changes it any time.',
       '0.2A wrote select_with = "ctrl" in your config.toml, so you still select the command with Ctrl and the arrows. To select as in a chat, with Shift, change that line to select_with = "shift" (in [input]).',
       'The «Folders» menu (Ctrl+Shift+F) is gone. The paths of the folders of the app are in the help (?), in «Where it keeps its files».',
       '«Remote control» is now called Cinema Duck: it is the same SSH menu, with the screen of a cinema as its icon.',
@@ -164,6 +164,12 @@ export const RELEASES_EN: Release[] = [
           },
           {
             kind: 'added',
+            title: 'Sets in General too',
+            text: 'The terminals that are not of a project also come together in sets: choose them with Ctrl+click and press «Create set», or use the new set button of the row of General. Its name is saved, and its terminals come back to it when the app opens.',
+            topic: 'projects',
+          },
+          {
+            kind: 'added',
             title: 'Cards in the sidebar and lists that scroll',
             text: 'Each terminal is a card, and those of a set form a single one, divided in parts with the colour of their agent. With many terminals or projects, the sidebar and the tab bar scroll with the wheel or with a thin bar that takes no room; the edge where more are left fades out and the open terminal always stays in sight.',
             topic: 'projects',
@@ -199,6 +205,12 @@ export const RELEASES_EN: Release[] = [
             title: 'The colour of the open agent',
             text: 'While an agent is open, its tab and its row carry its colour in a soft tone: Claude Code terracotta, Codex green, Gemini CLI blue, OpenCode cyan and GitHub Copilot CLI purple. It shows when it opens and goes away when you leave it.',
             topic: 'window',
+          },
+          {
+            kind: 'changed',
+            title: 'With many tabs, nothing piles up',
+            text: 'The duck, the pilot, the notices and the marks of team work never shrink: the name and the folder are cut first, and if they do not fit, the row scrolls. With many tabs, the folder shows only on the tab in use and one partner mark is left per tab; with very many, the × of the others shows under the pointer.',
+            topic: 'projects',
           },
         ],
       },
@@ -259,7 +271,7 @@ export const RELEASES_EN: Release[] = [
         ],
       },
       {
-        title: 'Side panel: code, browser and extensions',
+        title: 'Side panel: code, browser and DuckBord',
         changes: [
           {
             kind: 'added',
@@ -271,13 +283,13 @@ export const RELEASES_EN: Release[] = [
           {
             kind: 'added',
             title: 'A browser inside the app',
-            text: 'The + of the panel opens a tab: type an address or what you want to search. It uses the engine of Edge with a separate profile, without your accounts, cookies or passwords, which empties when the app closes. It only opens http and https pages and downloads no files. For now, only on Windows.',
+            text: 'In the «Browser» tab of the panel, the + opens a tab: type an address or what you want to search. It uses the engine of Edge with a separate profile, without your accounts, cookies or passwords, which empties when the app closes. It only opens http and https pages and downloads no files. For now, only on Windows.',
             topic: 'panel',
           },
           {
             kind: 'added',
             title: 'The browser, as a tool of your agents',
-            text: 'With the «Agents» switch of the panel, the terminal adds the browser as an MCP server (terminal-duck-browser) to Claude Code, Gemini CLI, OpenCode and GitHub Copilot CLI, if they are installed. When an agent opens a page, you see its tab with its colour, what it does and its pointer moving to each click. «Stop» takes the tab away from it. When it is turned off, it is taken out of each agent.',
+            text: 'With «Agents», in «Settings» of the sidebar, the terminal adds the browser as an MCP server (terminal-duck-browser) to Claude Code, Gemini CLI, OpenCode and GitHub Copilot CLI, if they are installed. When an agent opens a page, you see its tab with its colour, what it does and its pointer moving to each click. «Stop» takes the tab away from it. When it is turned off, it is taken out of each agent.',
             topic: 'panel',
           },
           {
@@ -289,8 +301,32 @@ export const RELEASES_EN: Release[] = [
           {
             kind: 'added',
             title: 'Extensions: what you installed from third parties, checked',
-            text: 'A tab of the panel gathers the MCP servers, plugins, skills, commands and hooks of your agents, what you added to the app and the libraries of the project, with what deserves a look: keys written in files, packages without a fixed version, commands that run by themselves. «Try» starts an MCP server and asks it for its tools, only if you confirm; «Search vulnerabilities» asks OSV.dev, only when you press it. It never changes the settings of an agent.',
+            text: '«Extensions», in «Settings» of the sidebar, gathers the MCP servers, plugins, skills, commands and hooks of your agents, what you added to the app and the libraries of the project, with what deserves a look: keys written in files, packages without a fixed version, commands that run by themselves. «Try» starts an MCP server and asks it for its tools, only if you confirm; «Search vulnerabilities» asks OSV.dev, only when you press it. It never changes the settings of an agent.',
             topic: 'extensions',
+          },
+          {
+            kind: 'added',
+            title: 'DuckBord in the panel, for you and for your agents',
+            text: 'The «DuckBord» tab of the panel shows your boards of DuckBord, those of the app and those of the web, linked to each project. With «Agents and other terminals», your agents read and change them through MCP, and the duckbord command works in any terminal. The installer brings the duckbord program next to Terminal_Duck.',
+            topic: 'duckbord',
+          },
+          {
+            kind: 'added',
+            title: 'A browser in the background for the agents',
+            text: 'With BrowserSkynnet installed (a separate program), «Agents» also gives all five agents a browser without a window: they work in it without moving your mouse. In «Browser», the «Background» page shows what each one does, live, and you can stop it.',
+            topic: 'panel',
+          },
+          {
+            kind: 'added',
+            title: 'The tools of the agents, on from the start',
+            text: 'The first time you open the app, it turns on «Agents» (the browser, the other terminals and BrowserSkynnet) and «Agents and other terminals» of DuckBord, except the ones you already touched. A notice says which agent got what. If you turn one off, it does not come back on.',
+            topic: 'panel',
+          },
+          {
+            kind: 'changed',
+            title: 'Three tabs in the panel',
+            text: 'The panel now has «Code», «Browser» and «DuckBord». The tabs of the browser and its + are in a row inside «Browser», next to «Background». Extensions and the «Agents» switch moved to «Settings», in the sidebar.',
+            topic: 'panel',
           },
         ],
       },
@@ -330,9 +366,21 @@ export const RELEASES_EN: Release[] = [
           {
             kind: 'changed',
             title: 'Bars, tabs and panels with the letter of the look',
-            text: 'As the sidebar already did: the bar under the terminal and its help line, the tabs, the autopilot panel, the bar that confirms a paste and the question of the shell write with the letter of the template in use, at a size where Unifont looks sharp.',
+            text: 'The bar under the terminal and its help line, the tabs, the autopilot panel, the bar that confirms a paste and the question of the shell write with the letter of the template in use, at a size where Unifont looks sharp.',
             shortcuts: ['templates-menu'],
             topic: 'look',
+          },
+          {
+            kind: 'changed',
+            title: 'A more compact sidebar, with «Settings» in one button',
+            text: 'The sidebar writes with a small letter without pixels (14 px with the default letter), with lower rows and cards, so that more terminals fit. Templates, default shell, language, default folder, customise, shortcuts, extensions and «Agents» are in «Settings», at the foot of the bar.',
+            topic: 'look',
+          },
+          {
+            kind: 'changed',
+            title: 'Pasted pictures go on their own and pile up',
+            text: 'The thumbnail of a pasted picture goes on its own after 5 seconds, or sooner with its ×. If you paste several, they pile up like cards: under the pointer they open and stay while it is on them, and «Close all» takes them away at once.',
+            topic: 'files',
           },
           {
             kind: 'changed',

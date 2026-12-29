@@ -18,7 +18,7 @@ import {
   type CodeChange,
 } from '../ipc';
 import { tr } from '../i18n';
-import { useDuckbord } from './duckbord';
+import { AGENTS_KEY as DUCKBORD_AGENTS_KEY, useDuckbord } from './duckbord';
 import { atWork, useSkynnet } from './skynnet';
 
 const OPEN_KEY = 'terminal:side-panel-open';
@@ -42,10 +42,20 @@ export function panelWidthIn(chosen: number, room: number): number {
 
 /**
  * What the panel shows: the code, what agents browse in the background, the
- * boards of DuckBord, what the user installed from third parties, or a tab
- * of the browser by its id.
+ * boards of DuckBord, or a tab of the browser by its id. The last two are
+ * the pages of its «Browser» tab.
  */
-export type PanelView = 'code' | 'background' | 'duckbord' | 'extensions' | number;
+export type PanelView = 'code' | 'background' | 'duckbord' | number;
+
+/** Whether the view is one of the pages of the «Browser» tab. */
+export const isBrowserView = (view: PanelView) => view === 'background' || typeof view === 'number';
+
+/**
+ * Why the window shows what the agents said: «Agents» changed (`switch`), a
+ * new set turned their tools on (`set`), or the app did on its first run
+ * (`start`).
+ */
+export type ReportsFor = 'switch' | 'set' | 'start';
 
 /** A file that changed, as the code tab lists it. */
 export interface CodeFile extends CodeChange {
@@ -128,6 +138,8 @@ interface SidePanelState {
   open: boolean;
   width: number;
   view: PanelView;
+  /** The page of «Browser» shown last, to go back to it from the other tabs. */
+  lastBrowser: PanelView;
   tabs: BrowserTab[];
   files: CodeFile[];
   /** The file the code tab shows, or `null` to follow the newest change. */
@@ -138,8 +150,8 @@ interface SidePanelState {
   agentsBusy: boolean;
   /** What each agent said when «Agents» last changed, until the user reads it. */
   agentReports: AgentReport[] | null;
-  /** A new set turned «Agents» on: the window says so, with `agentReports`. */
-  setReady: boolean;
+  /** Why the window shows `agentReports`. */
+  reportsFor: ReportsFor | null;
   setOpen: (open: boolean) => void;
   toggle: () => void;
   setWidth: (width: number) => void;
@@ -159,23 +171,25 @@ interface SidePanelState {
   /** The user read what the agents said. */
   clearAgentReports: () => void;
   /**
-   * A new set turns on what was off: «Agents» (`browser`) and the boards of
-   * DuckBord (`boards`). The window then says what each agent got.
+   * A new set (`set`), or the first run (`start`), turns on what was off:
+   * «Agents» (`browser`) and the boards of DuckBord (`boards`). The window
+   * then says what each agent got.
    */
-  readySet: (browser: boolean, boards: boolean) => Promise<void>;
+  readySet: (browser: boolean, boards: boolean, reason?: 'set' | 'start') => Promise<void>;
 }
 
 export const useSidePanel = create<SidePanelState>()((set, get) => ({
   open: readFlag(OPEN_KEY, false),
   width: readWidth(),
   view: 'code',
+  lastBrowser: 'background',
   tabs: [],
   files: [],
   picked: null,
   agentBrowser: readFlag(AGENTS_KEY, false),
   agentsBusy: false,
   agentReports: null,
-  setReady: false,
+  reportsFor: null,
   setOpen: (open) => {
     save(OPEN_KEY, open ? '1' : '0');
     set({ open });
@@ -194,7 +208,7 @@ export const useSidePanel = create<SidePanelState>()((set, get) => ({
     save(WIDTH_KEY, String(next));
     set({ width: next });
   },
-  setView: (view) => set({ view }),
+  setView: (view) => set(isBrowserView(view) ? { view, lastBrowser: view } : { view }),
   setTabs: ({ tabs }) =>
     set((state) => ({
       tabs,
@@ -216,7 +230,10 @@ export const useSidePanel = create<SidePanelState>()((set, get) => ({
     try {
       const done = await agentBrowserSet(on, true);
       get().setAgentBrowser(on);
-      set({ agentReports: done.length > 0 || forSet ? done : null, setReady: forSet });
+      set({
+        agentReports: done.length > 0 || forSet ? done : null,
+        reportsFor: forSet ? 'set' : 'switch',
+      });
     } catch (error) {
       get().setAgentBrowser(false);
       set({
@@ -227,14 +244,14 @@ export const useSidePanel = create<SidePanelState>()((set, get) => ({
             note: String(error),
           },
         ],
-        setReady: false,
+        reportsFor: 'switch',
       });
     } finally {
       set({ agentsBusy: false });
     }
   },
-  clearAgentReports: () => set({ agentReports: null, setReady: false }),
-  readySet: async (browser, boards) => {
+  clearAgentReports: () => set({ agentReports: null, reportsFor: null }),
+  readySet: async (browser, boards, reason = 'set') => {
     set({ agentsBusy: true });
     const reports: AgentReport[] = [];
     if (browser) {
@@ -255,12 +272,51 @@ export const useSidePanel = create<SidePanelState>()((set, get) => ({
         reports.push(...(await duckbordAgentsSet(true)));
         useDuckbord.getState().setAgents(true);
       } catch (error) {
+        // Off, as the switch says: the first run does not try again.
+        useDuckbord.getState().setAgents(false);
         reports.push({ agent: 'DuckBord', done: false, note: String(error) });
       }
     }
-    set({ agentsBusy: false, agentReports: reports, setReady: true });
+    set({ agentsBusy: false, agentReports: reports, reportsFor: reason });
   },
 }));
+
+/**
+ * What the first run turns on by itself: each tool of the agents whose
+ * switch the user never touched (`stored` reads what was remembered).
+ * «Agents» exists only on Windows. One the user turned off stays off.
+ */
+export function defaultsToTurnOn(
+  stored: (key: string) => string | null,
+  windows: boolean,
+): { browser: boolean; boards: boolean } {
+  return {
+    browser: windows && stored(AGENTS_KEY) === null,
+    boards: stored(DUCKBORD_AGENTS_KEY) === null,
+  };
+}
+
+/**
+ * The tools of the agents are on from the start: the browsers, the other
+ * terminals and the boards of DuckBord, each one unless the user already
+ * chose (see `defaultsToTurnOn`). The window says what each agent got.
+ */
+export function turnOnByDefault(windows: boolean): boolean {
+  const panel = useSidePanel.getState();
+  if (panel.agentsBusy) return false;
+  const read = (key: string) => {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      // Storage blocked: nothing can be remembered, so nothing is turned on.
+      return '0';
+    }
+  };
+  const { browser, boards } = defaultsToTurnOn(read, windows);
+  if (!browser && !boards) return false;
+  void panel.readySet(browser, boards, 'start');
+  return true;
+}
 
 /**
  * A new set is ready to work: «Agents» goes on if it was off (only on

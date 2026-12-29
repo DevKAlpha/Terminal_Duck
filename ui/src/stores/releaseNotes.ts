@@ -54,7 +54,7 @@ export const RELEASES: Release[] = [
       'La 0.3A convierte Terminal_Duck en un buen sitio para trabajar con agentes de IA: te avisa cuando uno te pregunta algo o termina, puede responder por ti según tus reglas, ordena el trabajo en proyectos y conjuntos que vuelven tal como los dejaste, y añade un panel con el código que escribe el agente y un navegador que él mismo puede usar. Aquí está cada cambio, explicado.',
     upgrade: [
       'Tu configuración, tus proyectos y tu historial de comandos se conservan.',
-      'La primera vez que abras la 0.3A, la terminal te pregunta el idioma: español o inglés. «Idioma», en la barra lateral, lo cambia cuando quieras.',
+      'La primera vez que abras la 0.3A, la terminal te pregunta el idioma: español o inglés. «Idioma», en «Configuración» de la barra lateral, lo cambia cuando quieras.',
       'La 0.2A escribió select_with = "ctrl" en tu config.toml, así que sigues seleccionando el comando con Ctrl y las flechas. Para seleccionar como en un chat, con Shift, cambia esa línea a select_with = "shift" (en [input]).',
       'El menú «Carpetas» (Ctrl+Shift+F) ya no existe. Las rutas de las carpetas de la app están en la ayuda (?), en «Dónde guarda sus archivos».',
       '«Control remoto» se llama ahora Cinema Duck: es el mismo menú de SSH, con la pantalla de un cine como icono.',
@@ -205,6 +205,12 @@ export const RELEASES: Release[] = [
           },
           {
             kind: 'added',
+            title: 'Conjuntos también en General',
+            text: 'Las terminales que no son de un proyecto también se juntan en conjuntos: elígelas con Ctrl+clic y pulsa «Crear conjunto», o usa el botón de conjunto nuevo de la fila de General. Su nombre se guarda, y sus terminales vuelven a él al abrir la app.',
+            topic: 'projects',
+          },
+          {
+            kind: 'added',
             title: 'Tarjetas en la barra lateral y listas que se desplazan',
             text: 'Cada terminal es una tarjeta, y las de un conjunto forman una sola, dividida en partes con el color de su agente. Con muchas terminales o proyectos, la barra lateral y la de pestañas se desplazan con la rueda o con una barra fina que no quita sitio; el borde por el que quedan más se desvanece y la terminal abierta queda siempre a la vista.',
             topic: 'projects',
@@ -240,6 +246,12 @@ export const RELEASES: Release[] = [
             title: 'El color del agente abierto',
             text: 'Mientras un agente está abierto, su pestaña y su fila llevan su color en un tono suave: Claude Code terracota, Codex verde, Gemini CLI azul, OpenCode cian y GitHub Copilot CLI morado. Sale al abrirlo y se va al salir de él.',
             topic: 'window',
+          },
+          {
+            kind: 'changed',
+            title: 'Con muchas pestañas, nada se monta',
+            text: 'El patito, el piloto, los avisos y las marcas de trabajo en equipo nunca se encogen: el nombre y la carpeta se recortan antes, y si no caben, la fila se desplaza. Con muchas pestañas, la carpeta se ve solo en la pestaña en uso y queda una marca de compañero por pestaña; con muchísimas, la × de las demás aparece al pasar el ratón.',
+            topic: 'projects',
           },
         ],
       },
@@ -300,7 +312,7 @@ export const RELEASES: Release[] = [
         ],
       },
       {
-        title: 'Panel lateral: código, navegador y extensiones',
+        title: 'Panel lateral: código, navegador y DuckBord',
         changes: [
           {
             kind: 'added',
@@ -312,13 +324,13 @@ export const RELEASES: Release[] = [
           {
             kind: 'added',
             title: 'Un navegador dentro de la app',
-            text: 'El + del panel abre una pestaña: escribe una dirección o lo que quieras buscar. Usa el motor de Edge con un perfil aparte, sin tus cuentas, cookies ni contraseñas, que se vacía al cerrar la app. Solo abre páginas http y https y no descarga archivos. Por ahora, solo en Windows.',
+            text: 'En la pestaña «Navegador» del panel, el + abre una pestaña: escribe una dirección o lo que quieras buscar. Usa el motor de Edge con un perfil aparte, sin tus cuentas, cookies ni contraseñas, que se vacía al cerrar la app. Solo abre páginas http y https y no descarga archivos. Por ahora, solo en Windows.',
             topic: 'panel',
           },
           {
             kind: 'added',
             title: 'El navegador, como herramienta de tus agentes',
-            text: 'Con el interruptor «Agentes» del panel, la terminal añade el navegador como servidor MCP (terminal-duck-browser) a Claude Code, Gemini CLI, OpenCode y GitHub Copilot CLI, si están instalados. Cuando un agente abre una página, ves su pestaña con su color, qué hace y su puntero moviéndose hasta cada clic. «Detener» le quita la pestaña. Al apagarlo, se quita de cada agente.',
+            text: 'Con «Agentes», en «Configuración» de la barra lateral, la terminal añade el navegador como servidor MCP (terminal-duck-browser) a Claude Code, Gemini CLI, OpenCode y GitHub Copilot CLI, si están instalados. Cuando un agente abre una página, ves su pestaña con su color, qué hace y su puntero moviéndose hasta cada clic. «Detener» le quita la pestaña. Al apagarlo, se quita de cada agente.',
             topic: 'panel',
           },
           {
@@ -330,8 +342,32 @@ export const RELEASES: Release[] = [
           {
             kind: 'added',
             title: 'Extensiones: lo que instalaste de terceros, revisado',
-            text: 'Una pestaña del panel reúne los servidores MCP, plugins, skills, comandos y hooks de tus agentes, lo que añadiste a la app y las bibliotecas del proyecto, con lo que merece una mirada: claves escritas en archivos, paquetes sin versión fija, comandos que se ejecutan solos. «Probar» arranca un servidor MCP y le pide sus herramientas, solo si lo confirmas; «Buscar vulnerabilidades» pregunta a OSV.dev, solo al pulsar. Nunca cambia la configuración de un agente.',
+            text: '«Extensiones», en «Configuración» de la barra lateral, reúne los servidores MCP, plugins, skills, comandos y hooks de tus agentes, lo que añadiste a la app y las bibliotecas del proyecto, con lo que merece una mirada: claves escritas en archivos, paquetes sin versión fija, comandos que se ejecutan solos. «Probar» arranca un servidor MCP y le pide sus herramientas, solo si lo confirmas; «Buscar vulnerabilidades» pregunta a OSV.dev, solo al pulsar. Nunca cambia la configuración de un agente.',
             topic: 'extensions',
+          },
+          {
+            kind: 'added',
+            title: 'DuckBord en el panel, para ti y para tus agentes',
+            text: 'La pestaña «DuckBord» del panel muestra tus tableros de DuckBord, los de la app y los de la web, enlazados a cada proyecto. Con «Agentes y otras terminales», tus agentes los leen y los cambian por MCP, y el comando duckbord funciona en cualquier terminal. El instalador trae el programa duckbord junto a Terminal_Duck.',
+            topic: 'duckbord',
+          },
+          {
+            kind: 'added',
+            title: 'Un navegador en segundo plano para los agentes',
+            text: 'Con BrowserSkynnet instalado (un programa aparte), «Agentes» también da a los cinco agentes un navegador sin ventana: trabajan en él sin mover tu ratón. En «Navegador», la página «Segundo plano» muestra lo que hace cada uno, en vivo, y puedes detenerlo.',
+            topic: 'panel',
+          },
+          {
+            kind: 'added',
+            title: 'Las herramientas de los agentes, encendidas desde el inicio',
+            text: 'La primera vez que abres la app, enciende «Agentes» (el navegador, las demás terminales y BrowserSkynnet) y «Agentes y otras terminales» de DuckBord, salvo los que ya tocaste. Un aviso dice qué agente recibió qué. Si apagas uno, no vuelve a encenderse.',
+            topic: 'panel',
+          },
+          {
+            kind: 'changed',
+            title: 'Tres pestañas en el panel',
+            text: 'El panel tiene ahora «Código», «Navegador» y «DuckBord». Las pestañas del navegador y su + están en una fila dentro de «Navegador», junto a «Segundo plano». Extensiones y el interruptor «Agentes» pasaron a «Configuración», en la barra lateral.',
+            topic: 'panel',
           },
         ],
       },
@@ -371,9 +407,21 @@ export const RELEASES: Release[] = [
           {
             kind: 'changed',
             title: 'Barras, pestañas y paneles con la letra del aspecto',
-            text: 'Como ya hacía la barra lateral: la barra bajo la terminal y su línea de ayuda, las pestañas, el panel del piloto automático, la barra que confirma un pegado y la pregunta del shell escriben con la letra de la plantilla en uso, a un tamaño en el que Unifont se ve nítida.',
+            text: 'La barra bajo la terminal y su línea de ayuda, las pestañas, el panel del piloto automático, la barra que confirma un pegado y la pregunta del shell escriben con la letra de la plantilla en uso, a un tamaño en el que Unifont se ve nítida.',
             shortcuts: ['templates-menu'],
             topic: 'look',
+          },
+          {
+            kind: 'changed',
+            title: 'Una barra lateral más compacta, con «Configuración» en un botón',
+            text: 'La barra lateral escribe con una letra pequeña y sin píxeles (14 px con la letra por defecto), con filas y tarjetas más bajas, para que quepan más terminales. Plantillas, shell por defecto, idioma, ruta por defecto, personalizar, atajos, extensiones y «Agentes» están en «Configuración», al pie de la barra.',
+            topic: 'look',
+          },
+          {
+            kind: 'changed',
+            title: 'Las imágenes pegadas se van solas y se apilan',
+            text: 'La miniatura de una imagen pegada se va sola a los 5 segundos, o antes con su ×. Si pegas varias, se apilan como cartas: al pasar el ratón se abren y se quedan mientras lo tengas encima, y «Cerrar todas» las quita de una vez.',
+            topic: 'files',
           },
           {
             kind: 'changed',
