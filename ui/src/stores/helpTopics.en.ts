@@ -372,7 +372,7 @@ export const HELP_TOPICS_EN: HelpTopic[] = [
         text: 'terminal_read reads what another terminal shows, for example the log of a server or the result of its tests.',
       },
       {
-        text: 'terminal_open opens a new terminal in the same set, with an installed agent and a task, which it gets as soon as it is ready.',
+        text: 'terminal_open opens a new terminal in the same set and folder, with an installed agent and a task, which it gets as soon as it is ready.',
       },
       {
         text: 'Each message comes with a duck carrying a letter, which flies from one tab to the other, or from one card of the sidebar to the other. While they work together, their tabs show two ducks in the colour of the partner and a line joins their cards.',

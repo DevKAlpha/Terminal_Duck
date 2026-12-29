@@ -81,6 +81,11 @@ export interface Tab {
    */
   folder?: string;
   /**
+   * Session whose folder it starts in, for a terminal an agent opened: that
+   * of the agent. Sessions end with the app, so it is not saved.
+   */
+  beside?: number;
+  /**
    * Whether its shell has been started. The terminals restored from the last
    * run start with the app, as the user left them, agents included.
    */
@@ -102,7 +107,7 @@ export interface Split {
 
 /** What a new tab can override. */
 export type TabOptions = Partial<
-  Pick<Tab, 'title' | 'named' | 'initialCommand' | 'typed' | 'transient'>
+  Pick<Tab, 'title' | 'named' | 'initialCommand' | 'typed' | 'transient' | 'beside'>
 >;
 
 /** How a click with a key held picks terminals: one more (Ctrl), or a run of them (Shift). */

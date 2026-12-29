@@ -402,7 +402,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'terminal_read lee lo que muestra otra terminal, por ejemplo el registro de un servidor o el resultado de sus pruebas.',
       },
       {
-        text: 'terminal_open abre una terminal nueva en el mismo conjunto, con un agente instalado y una tarea, que recibe en cuanto está listo.',
+        text: 'terminal_open abre una terminal nueva en el mismo conjunto y la misma carpeta, con un agente instalado y una tarea, que recibe en cuanto está listo.',
       },
       {
         text: 'Cada mensaje lleva un patito con una carta, que vuela de una pestaña a otra, o de una tarjeta a otra de la barra lateral. Mientras trabajan juntas, sus pestañas muestran dos patitos con el color del compañero y una línea une sus tarjetas.',
