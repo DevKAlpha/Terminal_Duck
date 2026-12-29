@@ -379,14 +379,14 @@ export const RELEASES_EN: Release[] = [
           {
             kind: 'changed',
             title: 'One letter in the whole app',
-            text: 'Bars, tabs, panels, menus, the help, this news, Extensions and the dialogs write with the same letter: that of the template in use without the pixel ones, which look sharp only at their size. If the template only has pixel ones, IBM Plex Mono, which comes with the app. The terminal keeps the letter of the template as it is.',
+            text: 'Bars, tabs, panels, menus, the help, this news, Extensions and the dialogs write with the same letter: that of the template in use, the same as in the terminal. Out of the factory it is the pixel Unifont.',
             shortcuts: ['templates-menu'],
             topic: 'look',
           },
           {
             kind: 'changed',
             title: 'A more compact sidebar, with «Settings» in one button',
-            text: 'The sidebar writes with a small letter without pixels (14 px with the default letter), with lower rows and cards, so that more terminals fit. Templates, default shell, language, default folder, customise, shortcuts, extensions and «Agents» are in «Settings», at the foot of the bar.',
+            text: 'The sidebar writes with a smaller letter (14 px with the default letter), with lower rows and cards, so that more terminals fit. Templates, default shell, language, default folder, customise, shortcuts, extensions and «Agents» are in «Settings», at the foot of the bar.',
             topic: 'look',
           },
           {
