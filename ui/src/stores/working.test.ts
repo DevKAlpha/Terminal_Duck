@@ -15,6 +15,8 @@ import {
   installsSomething,
   messengerFrame,
   installVerbFor,
+  lastCommand,
+  programOf,
   showsWorking,
   typedByUser,
   verbFor,
@@ -24,7 +26,41 @@ import {
   workingFrame,
 } from './working';
 
+describe('programOf', () => {
+  it('the plain name of the program, without folder or extension', () => {
+    expect(programOf('C:\\Tools\\vim.exe notas.txt')).toBe('vim');
+    expect(programOf('./claude --continue')).toBe('claude');
+    expect(programOf('')).toBe('');
+  });
+
+  it('the program a line leaves at work: the last of its commands', () => {
+    expect(programOf('cd C:\\proyecto; claude "Escribe los números"')).toBe('claude');
+    expect(programOf('cd api && codex')).toBe('codex');
+    expect(programOf('npm test || gemini')).toBe('gemini');
+  });
+
+  it('signs inside quotes are text, and a sign at the end leaves no command', () => {
+    expect(programOf('claude "uno; dos && tres || cuatro"')).toBe('claude');
+    expect(programOf("claude 'a;b'")).toBe('claude');
+    expect(programOf('claude;')).toBe('claude');
+    expect(programOf('npm test | tee salida.txt')).toBe('npm');
+  });
+});
+
+describe('lastCommand', () => {
+  it('the last command of a line, with its words', () => {
+    expect(lastCommand('cd api; claude --resume x')).toBe('claude --resume x');
+    expect(lastCommand('  ssh -p 22 servidor  ')).toBe('ssh -p 22 servidor');
+  });
+});
+
 describe('showsWorking', () => {
+  it('reads the command a line leaves at work', () => {
+    expect(showsWorking('cd api; claude')).toBe(false);
+    expect(showsWorking('cd api && python')).toBe(false);
+    expect(showsWorking('cd api; npm test')).toBe(true);
+  });
+
   it('swims for commands that work on their own', () => {
     for (const command of [
       'npm install',
