@@ -1,5 +1,6 @@
 //! Projects: named folders, each with the terminals the user keeps in it,
-//! and the sets in which the user groups some of those terminals.
+//! and the sets in which the user groups some of those terminals. The
+//! terminals outside projects can be grouped in sets too.
 //!
 //! This is what the user builds while working, not configuration they type,
 //! so it lives in its own JSON file that the app reads and writes. Only the
@@ -18,6 +19,11 @@ use crate::{ConfigError, APP_DIR};
 #[serde(default)]
 pub struct Workspace {
     pub projects: Vec<Project>,
+    /// Sets of the terminals outside projects (the general group). Those
+    /// terminals are not kept here but in the session, each with the id of
+    /// its set: here is only the set, so that its name comes back.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub general_sets: Vec<NamedSet>,
     /// Sets of versions up to 0.3A, which lived outside projects. They are
     /// read so that `load` can move them into projects, and never written.
     #[serde(rename = "sets", skip_serializing)]
@@ -45,6 +51,14 @@ pub struct Project {
     /// Terminals of the project the user chose to group.
     #[serde(default)]
     pub sets: Vec<TerminalSet>,
+}
+
+/// A set of the general group: its terminals live in the session.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NamedSet {
+    /// Stable key chosen when the set is created.
+    pub id: String,
+    pub name: String,
 }
 
 /// A board of DuckBord.
@@ -307,8 +321,27 @@ mod tests {
                     ],
                 }],
             }],
+            general_sets: Vec::new(),
             old_sets: Vec::new(),
         }
+    }
+
+    #[test]
+    fn the_sets_of_the_general_group_come_back_and_are_left_out_when_there_are_none() {
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("workspace.json");
+        let mut workspace = sample(folder.path());
+        workspace.general_sets = vec![NamedSet {
+            id: "g1".into(),
+            name: "Duck Stack".into(),
+        }];
+        workspace.save(&file).unwrap();
+        assert_eq!(Workspace::load(&file).unwrap(), workspace);
+        // A file without them, from an earlier version, reads the same.
+        let empty = serde_json::to_value(sample(folder.path())).unwrap();
+        assert!(empty.get("general_sets").is_none());
+        let read: Workspace = serde_json::from_value(empty).unwrap();
+        assert!(read.general_sets.is_empty());
     }
 
     #[test]
