@@ -66,11 +66,43 @@ const CONSOLES = new Set([
 ]);
 
 /**
- * The program `command` starts, by its plain name: `C:\Tools\vim.exe` and
- * `./vim` are `vim`. Empty for an empty command.
+ * The last simple command of a line, the one left at work: the line runs
+ * its commands one after the other (`;`, `&&`, `||`), and the ones before
+ * end first, such as `cd` in `cd api; claude`. Inside quotes those signs
+ * are text: `claude "uno; dos"` is one command.
+ */
+export function lastCommand(line: string): string {
+  const commands: string[] = [];
+  let quote: string | null = null;
+  let start = 0;
+  for (let at = 0; at < line.length; at++) {
+    const char = line[at]!;
+    if (quote) {
+      if (char === quote) quote = null;
+    } else if (char === '"' || char === "'") {
+      quote = char;
+    } else if (char === ';' || ((char === '&' || char === '|') && line[at + 1] === char)) {
+      commands.push(line.slice(start, at));
+      if (char !== ';') at++;
+      start = at + 1;
+    }
+  }
+  commands.push(line.slice(start));
+  return (
+    commands
+      .map((command) => command.trim())
+      .filter(Boolean)
+      .at(-1) ?? ''
+  );
+}
+
+/**
+ * The program `command` leaves at work (see `lastCommand`), by its plain
+ * name: `C:\Tools\vim.exe` and `./vim` are `vim`, and `cd api; claude`
+ * is `claude`. Empty for an empty command.
  */
 export function programOf(command: string): string {
-  return (command.trim().split(/\s+/)[0] ?? '')
+  return (lastCommand(command).split(/\s+/)[0] ?? '')
     .replace(/^.*[\\/]/, '')
     .replace(/\.(exe|cmd|bat|ps1)$/i, '')
     .toLowerCase();
@@ -78,7 +110,7 @@ export function programOf(command: string): string {
 
 /** Whether the duck should swim while `command` runs. */
 export function showsWorking(command: string): boolean {
-  const words = command.trim().split(/\s+/);
+  const words = lastCommand(command).split(/\s+/);
   const program = programOf(command);
   if (!program || INTERACTIVE.has(program)) return false;
   if (CONSOLES.has(program) && words.length === 1) return false;
