@@ -32,6 +32,8 @@ export interface TabMarks {
   badge: boolean;
   /** Marks of the terminals it works with. */
   pairs: number;
+  /** Its folder shows: a few letters of it, after the name. */
+  folder?: boolean;
 }
 
 /**
@@ -39,6 +41,7 @@ export interface TabMarks {
  * gaps, its ×, and room for a few letters of its name. Below it the row
  * scrolls, instead of the marks going one over the other. The × counts
  * even while it waits for the pointer: when it shows, the name makes room.
+ * A folder that shows keeps a few letters too, or only its dot would show.
  */
 export function tabMinEm(marks: TabMarks): number {
   return (
@@ -47,6 +50,7 @@ export function tabMinEm(marks: TabMarks): number {
     (marks.autopilot ? 1.3 : 0) +
     (marks.badge ? 1.7 : 0) +
     marks.pairs * 2.2 +
+    (marks.folder ? 5 : 0) +
     1.6
   );
 }

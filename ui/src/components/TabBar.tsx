@@ -191,6 +191,7 @@ export function TabBar(props: TabBarProps) {
             autopilot: Boolean(props.autopilot[tab.id]),
             badge,
             pairs: partners.length,
+            folder: Boolean(showFolder),
           });
           return (
             <div
@@ -259,10 +260,13 @@ export function TabBar(props: TabBarProps) {
                       </span>
                       {/* Right to left only to cut a long path at its start:
                           the end, the folder it works in, is worth keeping.
-                          It gives way before the name. */}
+                          It gives way before the name, down to a few
+                          letters; a short one such as ~ is never cut. */}
                       <span
                         dir="rtl"
-                        className="max-w-[12em] min-w-0 shrink-[4] truncate opacity-70"
+                        className={`max-w-[12em] ${
+                          folder.text.length <= 4 ? 'shrink-0' : 'min-w-[3em] shrink-[4]'
+                        } truncate opacity-70`}
                       >
                         <bdi>{folder.text}</bdi>
                       </span>

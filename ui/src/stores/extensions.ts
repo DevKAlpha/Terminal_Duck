@@ -172,8 +172,8 @@ export function findingText(finding: Finding): string {
       );
     case 'points_elsewhere':
       return tr(
-        'Es el navegador de Terminal_Duck, pero apunta a otra copia del programa.',
-        'It is the browser of Terminal_Duck, but it points to another copy of the program.',
+        'Es un servidor de Terminal_Duck, pero apunta a otra copia del programa.',
+        'It is a server of Terminal_Duck, but it points to another copy of the program.',
       );
     case 'runs_by_itself':
       return tr(

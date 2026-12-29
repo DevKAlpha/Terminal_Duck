@@ -44,6 +44,12 @@ describe('the «Browser» tab', () => {
     useSidePanel.getState().setView('code');
     expect(useSidePanel.getState().lastBrowser).toBe(4);
   });
+
+  it('stays in the browser when the page shown closes', () => {
+    useSidePanel.getState().setView(4);
+    useSidePanel.getState().setTabs({ tabs: [], active: null });
+    expect(useSidePanel.getState().view).toBe('background');
+  });
 });
 
 describe('panelWidthIn', () => {

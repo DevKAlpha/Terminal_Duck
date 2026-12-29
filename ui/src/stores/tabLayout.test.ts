@@ -28,4 +28,8 @@ describe('narrowest tab', () => {
     expect(busy).toBeGreaterThan(plain + 1.9 + 1.3 + 1.7 + 2 * 2.2 - 0.01);
     expect(tabMinEm({ ...none, pairs: 1 })).toBeLessThan(tabMinEm({ ...none, pairs: 2 }));
   });
+
+  it('keeps a few letters of the folder when it shows', () => {
+    expect(tabMinEm({ ...none, folder: true })).toBe(tabMinEm(none) + 5);
+  });
 });

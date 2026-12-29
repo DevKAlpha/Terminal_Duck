@@ -212,10 +212,11 @@ export const useSidePanel = create<SidePanelState>()((set, get) => ({
   setTabs: ({ tabs }) =>
     set((state) => ({
       tabs,
-      // A tab that closed while shown gives way to the code.
+      // A tab that closed while shown gives way to another page of the
+      // browser, so the panel stays in «Browser».
       view:
         typeof state.view === 'number' && !tabs.some((tab) => tab.id === state.view)
-          ? (tabs.at(-1)?.id ?? 'code')
+          ? (tabs.at(-1)?.id ?? 'background')
           : state.view,
     })),
   addChange: (change) => set((state) => ({ files: recordChange(state.files, change, Date.now()) })),

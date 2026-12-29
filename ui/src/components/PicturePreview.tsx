@@ -138,7 +138,7 @@ export function PastedPictures({
               }
             : { zIndex: MAX_PASTED }
         }
-        className={`flex origin-top flex-col gap-1.5 rounded-lg border border-fg/20 bg-bg/95 p-2 shadow-lg transition-[transform,opacity] duration-300 starting:opacity-0 motion-safe:starting:translate-y-2 ${
+        className={`flex origin-top flex-col gap-1.5 rounded-lg border border-fg/20 bg-bg p-2 shadow-lg transition-[transform,opacity] duration-300 starting:opacity-0 motion-safe:starting:translate-y-2 ${
           behind > 0 ? 'absolute inset-0 overflow-hidden' : 'relative'
         } ${gone ? 'opacity-0 motion-safe:translate-x-8' : ''}`}
       >
@@ -202,8 +202,9 @@ export function PastedPictures({
           {ordered.map((item) => card(item, 0))}
         </div>
       ) : (
-        // A pile: the newest in front, the others peeking out above it.
-        <div className="relative">
+        // A pile: the newest in front, the others peeking out above it,
+        // in room of their own so they never cover the line above.
+        <div className="relative" style={{ marginTop: (ordered.length - 1) * 9 }}>
           {ordered.map((item, index) => card(item, ordered.length - 1 - index))}
         </div>
       )}
