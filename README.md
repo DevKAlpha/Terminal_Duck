@@ -746,7 +746,7 @@ Con «Agentes» encendido, los cinco agentes conocidos, Codex incluido, reciben 
 | `terminal_open {task, agent?, name?}` | Abre una terminal en su proyecto y su conjunto, con un agente instalado (el suyo si no se dice) y una tarea                                |
 
 - **Entrega.** Un mensaje se escribe en la caja del otro agente como un pegado, seguido de `Enter`, cuando ese agente está libre: no mientras trabaja ni mientras te pregunta algo, no si escribiste en esa terminal en los últimos 3 segundos y, en Claude Code, solo con su caja vacía. Hasta entonces espera en su cola, que guarda 20 como mucho. Empieza por «Mensaje de la terminal 3 («API», conjunto «Backend»), por Terminal_Duck:» y acaba diciendo cómo responder. Funciona igual con cualquier agente, porque es lo que escribirías tú.
-- **Una terminal nueva.** `terminal_open` la abre sin cambiar lo que ves, con el comando del agente instalado, nunca con uno de la petición. Su tarea le llega como primer mensaje en cuanto el agente está listo.
+- **Una terminal nueva.** `terminal_open` la abre sin cambiar lo que ves, con el comando del agente instalado, nunca con uno de la petición. Empieza en la carpeta en la que está la terminal que la pide. Su tarea le llega como primer mensaje en cuanto el agente está listo.
 - **El patito mensajero.** Con cada mensaje, un patito con una carta vuela de la pestaña que lo envía a la que lo recibe, o entre sus tarjetas de la barra lateral si las pestañas no están a la vista. Mientras dos terminales trabajan juntas (un mensaje en los últimos 10 minutos y una de las dos trabajando), sus pestañas muestran dos patitos con el color del compañero y una línea une sus tarjetas en la barra lateral. Con menos movimiento pedido por el sistema, el patito no vuela.
 - **Detener.** Pulsar los dos patitos de una pestaña detiene los mensajes entre esas dos terminales, y descarta los que esperaban; otra pulsación los deja pasar.
 - **Límites.** Una terminal envía 20 mensajes por minuto como mucho, para cortar dos agentes que se responden sin fin. Un mensaje va sin caracteres de control y con 4000 caracteres como mucho. Nunca se escribe en un shell sin agente, ni en la propia terminal.
@@ -1287,7 +1287,7 @@ cargo test --workspace
 
 ### Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 574 de la interfaz (Vitest) y 364 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 575 de la interfaz (Vitest) y 366 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto (en cada idioma) coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
 - **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas y los conjuntos, las terminales que trabajan juntas, el rótulo, lo que pliegan los agentes y los fotogramas de los patitos. `i18n.test.ts` comprueba que los datos de los dos idiomas tienen la misma forma y que ningún texto en español queda sin su inglés.

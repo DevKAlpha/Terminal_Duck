@@ -116,8 +116,8 @@ function addEmptySet(projectId: string) {
 }
 
 /**
- * Opens a terminal next to `caller`, in its project and set, with the AI
- * agent `program` (its own when `null`), for `terminal_open`. The
+ * Opens a terminal next to `caller`, in its project, set and folder, with the
+ * AI agent `program` (its own when `null`), for `terminal_open`. The
  * command is the one of the installed agent, never one from the request.
  * Its id, or why not, for the agent.
  */
@@ -143,6 +143,7 @@ function openForAgent(
     title: name ?? agent.name,
     named: name !== null,
     initialCommand: agent.command,
+    beside: useSessions.getState().byTab[caller],
   });
   return id ?? 'The set of your terminal is gone.';
 }

@@ -511,6 +511,8 @@ export interface SpawnPtyOptions {
   projectId: string | null;
   /** A folder kept for this terminal on closing the app: it wins over the project's. */
   folder?: string | null;
+  /** Session whose folder it starts in, without one kept for it: that of the agent that opened it. */
+  beside?: number | null;
   cols: number;
   rows: number;
   /** Raw output. A chunk can end in the middle of a character. */
@@ -524,6 +526,7 @@ export function spawnPty({
   shellId,
   projectId,
   folder,
+  beside,
   cols,
   rows,
   onData,
@@ -534,7 +537,7 @@ export function spawnPty({
   const exitChannel = new Channel<number | null>(onExit);
   return invoke<number>('pty_spawn', {
     shellId,
-    startIn: { projectId, folder: folder ?? null },
+    startIn: { projectId, folder: folder ?? null, beside: beside ?? null },
     cols,
     rows,
     onData: dataChannel,

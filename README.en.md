@@ -749,7 +749,7 @@ With «Agents» on, the five known agents, Codex included, get a second MCP serv
 | `terminal_open {task, agent?, name?}` | Opens a terminal in its project and its set, with an installed agent (its own if not said) and a task                         |
 
 - **Delivery.** A message is typed in the box of the other agent as a paste, followed by `Enter`, when that agent is free: not while it works or asks you something, not if you typed in that terminal in the last 3 seconds and, in Claude Code, only with its box empty. Until then it waits in its queue, which keeps 20 at most. It starts with «Message from terminal 3 («API», set «Backend»), by Terminal_Duck:» and ends saying how to answer. It works the same with any agent, because it is what you would type.
-- **A new terminal.** `terminal_open` opens it without changing what you see, with the command of the installed agent, never with one from the request. Its task reaches it as its first message as soon as the agent is ready.
+- **A new terminal.** `terminal_open` opens it without changing what you see, with the command of the installed agent, never with one from the request. It starts in the folder of the terminal that asks for it. Its task reaches it as its first message as soon as the agent is ready.
 - **The messenger duck.** With each message, a duck carrying a letter flies from the tab that sends it to the one that gets it, or between their cards in the sidebar if the tabs are not in sight. While two terminals work together (a message in the last 10 minutes and one of the two working), their tabs show two ducks in the colour of the partner and a line joins their cards in the sidebar. With less movement asked by the system, the duck does not fly.
 - **Stopping.** Pressing the two ducks of a tab stops the messages between those two terminals, and drops the ones waiting; another press lets them through.
 - **Limits.** A terminal sends 20 messages a minute at most, to stop two agents that answer each other without end. A message goes without control characters and with 4000 characters at most. Nothing is ever typed into a shell without an agent, nor into the terminal itself.
@@ -1289,7 +1289,7 @@ cargo test --workspace
 
 ### Tests
 
-The logic lives in pure functions, and each one has its tests: 574 of the interface (Vitest) and 364 of Rust.
+The logic lives in pure functions, and each one has its tests: 575 of the interface (Vitest) and 366 of Rust.
 
 - **Rust:** each crate is tested without a window. `crates/pty` starts real shells and answers ConPTY as a terminal would. `crates/shell` tests the path rules with Windows and Unix cases on any system. `crates/config` tests that the default file (in each language) matches the default values, the watching of the file and the templates.
 - **Interface:** the tests cover the `stores`: the line being typed, the help, pasting, the quotes of each shell, links, shortcuts, tabs and sets, terminals that work together, the banner, what agents fold and the frames of the ducks. `i18n.test.ts` checks that the data of both languages has the same shape and that no Spanish text is left without its English.

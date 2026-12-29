@@ -584,6 +584,17 @@ describe('sets', () => {
     expect(store().openBeside('nope', shell('codex'))).toBeNull();
   });
 
+  it('starts the terminal of an agent beside its session, for this run only', () => {
+    const web = addProject('web');
+    openTabs('a');
+
+    const id = store().openBeside(web, shell('codex'), { beside: 7 })!;
+
+    expect(store().tabs.find((tab) => tab.id === id)?.beside).toBe(7);
+    // The session is gone when the app closes: another one can have its number.
+    expect(JSON.stringify(toWorkspace(store()))).not.toContain('beside');
+  });
+
   it('needs two terminals of one project', () => {
     addProject('web');
     const [a] = openTabs('a');
