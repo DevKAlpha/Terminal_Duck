@@ -133,7 +133,7 @@ The terminal updates itself from the releases of this repository: there is no ne
 
 - **Projects:** folders with their terminals, in a sidebar. They are kept between sessions.
 - **Sets:** the terminals you choose with `Ctrl+click` or `Shift+click`, of a project or of «General», together in a group, one by one with tabs. They are saved with their group.
-- **Tabs:** one session per tab, be it a shell or an AI agent.
+- **Tabs:** one session per tab, be it a shell or an AI agent. They are dragged to put them in order, and 4 fit in sight on a laptop and 5 on a desktop.
 - **Split view:** two terminals side by side; for example, an agent on one side and your shell on the other.
 - **Back where you left off:** when the app opens, the same tabs, each in its folder, with the text it had and each agent in its conversation.
 - **Where you are:** under each terminal, the folder, its Git branch and a button that opens it in the file explorer.
@@ -163,8 +163,9 @@ The terminal updates itself from the releases of this repository: there is no ne
 ### Your way
 
 - **Nine look templates**, each with its letter, its colours and its duck, applied with a click.
+- **One letter in the whole app:** bars, tabs, panels, menus, help and windows write with the letter of the template without the pixel ones. The terminal uses that of the template as it is.
 - **A commented settings file:** theme, colours, font, cursor and background picture. Changes show on saving.
-- **Router console look out of the factory:** pixel letter (Unifont) white on black, with colour only where needed.
+- **Router console look out of the factory:** in the terminal, pixel letter (Unifont) white on black, with colour only where needed.
 - **Zoom** with the keyboard, and full screen.
 - **In Spanish or in English:** the first time you choose the language, and «Language», in «Settings» of the sidebar, changes it at once. The help, the news, the notices and the comments of the settings file speak the chosen language.
 
@@ -206,43 +207,44 @@ go-to-tab = "Alt+1-9"           # go to terminal 1 to 9
 
 The table shows the factory ones:
 
-| Shortcut                        | Action                                                        |
-| ------------------------------- | ------------------------------------------------------------- |
-| `Ctrl+Shift+T`                  | New tab with the default shell, without asking                |
-| `Ctrl+Shift+W`                  | Close tab                                                     |
-| `F2`                            | Rename the terminal in use, on its tab                        |
-| `Ctrl+Tab` / `Ctrl+Shift+Tab`   | Next / previous tab, inside the project                       |
-| `Ctrl+Shift+B`                  | Show or hide the projects bar                                 |
-| `Ctrl+Shift+D`                  | Split view: two terminals side by side, or back to one        |
-| `Ctrl+Shift+K`                  | Side panel: the code the agent writes and its browser         |
-| `Ctrl+Shift+E`                  | Pass the keyboard to the other half                           |
-| `Ctrl+Shift+←` / `Ctrl+Shift+→` | Give more room to the right / left half                       |
-| `F11`                           | Full screen                                                   |
-| `Ctrl+1` … `Ctrl+9`             | Go to terminal 1 to 9 of the project                          |
-| `Ctrl+Shift+↓` / `Ctrl+Shift+↑` | Next / previous project                                       |
-| `Ctrl+Shift+N`                  | New project                                                   |
-| `Ctrl+Shift+M`                  | New terminal menu: choose a shell or an AI agent              |
-| `Ctrl+Shift+P`                  | Look templates menu                                           |
-| `Ctrl+Shift+S`                  | Open the settings file                                        |
-| `Ctrl+Shift+O`                  | Open the current folder in the file explorer                  |
-| `Ctrl+Shift+R`                  | Cinema Duck menu (SSH)                                        |
-| `Ctrl+Shift+A`                  | Autopilot of the terminal: turn on or off                     |
-| `Ctrl+Shift+L`                  | See everything the agent folded or cut                        |
-| `F1`                            | Show or hide the list of shortcuts                            |
-| `Ctrl++` / `Ctrl+-` / `Ctrl+0`  | Bigger / smaller / normal text                                |
-| `Ctrl+Shift+C`                  | Copy                                                          |
-| `Ctrl+C`                        | Copy if there is selected text; if not, interrupt the program |
-| `Ctrl+V` / `Ctrl+Shift+V`       | Paste text, files or a picture                                |
-| `Tab` or `→`                    | Accept the command suggested in grey                          |
-| `Ctrl+.`                        | Apply the change the help line suggests                       |
-| `Ctrl+←` / `Ctrl+→`             | Select the command character by character                     |
-| `Ctrl+↑` / `Ctrl+↓`             | Select by rows, if the command takes several                  |
-| `Ctrl+Home` / `Ctrl+End`        | Select up to the start / the end of the command               |
-| `Delete` or `Backspace`         | Delete the selection of the command                           |
-| `Shift+Enter`                   | New line without sending, in AI agents                        |
-| Click on a link                 | Open a web address in the browser                             |
-| Click on a path                 | Show the file or the folder in the file explorer              |
-| Double click on a name          | Rename a tab, a project or a set                              |
+| Shortcut                         | Action                                                        |
+| -------------------------------- | ------------------------------------------------------------- |
+| `Ctrl+Shift+T`                   | New tab with the default shell, without asking                |
+| `Ctrl+Shift+W`                   | Close tab                                                     |
+| `F2`                             | Rename the terminal in use, on its tab                        |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab`    | Next / previous tab, inside the project                       |
+| `Ctrl+Shift+PageUp` / `PageDown` | Move the tab in use to the left / right, in its group         |
+| `Ctrl+Shift+B`                   | Show or hide the projects bar                                 |
+| `Ctrl+Shift+D`                   | Split view: two terminals side by side, or back to one        |
+| `Ctrl+Shift+K`                   | Side panel: the code the agent writes and its browser         |
+| `Ctrl+Shift+E`                   | Pass the keyboard to the other half                           |
+| `Ctrl+Shift+←` / `Ctrl+Shift+→`  | Give more room to the right / left half                       |
+| `F11`                            | Full screen                                                   |
+| `Ctrl+1` … `Ctrl+9`              | Go to terminal 1 to 9 of the project                          |
+| `Ctrl+Shift+↓` / `Ctrl+Shift+↑`  | Next / previous project                                       |
+| `Ctrl+Shift+N`                   | New project                                                   |
+| `Ctrl+Shift+M`                   | New terminal menu: choose a shell or an AI agent              |
+| `Ctrl+Shift+P`                   | Look templates menu                                           |
+| `Ctrl+Shift+S`                   | Open the settings file                                        |
+| `Ctrl+Shift+O`                   | Open the current folder in the file explorer                  |
+| `Ctrl+Shift+R`                   | Cinema Duck menu (SSH)                                        |
+| `Ctrl+Shift+A`                   | Autopilot of the terminal: turn on or off                     |
+| `Ctrl+Shift+L`                   | See everything the agent folded or cut                        |
+| `F1`                             | Show or hide the list of shortcuts                            |
+| `Ctrl++` / `Ctrl+-` / `Ctrl+0`   | Bigger / smaller / normal text                                |
+| `Ctrl+Shift+C`                   | Copy                                                          |
+| `Ctrl+C`                         | Copy if there is selected text; if not, interrupt the program |
+| `Ctrl+V` / `Ctrl+Shift+V`        | Paste text, files or a picture                                |
+| `Tab` or `→`                     | Accept the command suggested in grey                          |
+| `Ctrl+.`                         | Apply the change the help line suggests                       |
+| `Ctrl+←` / `Ctrl+→`              | Select the command character by character                     |
+| `Ctrl+↑` / `Ctrl+↓`              | Select by rows, if the command takes several                  |
+| `Ctrl+Home` / `Ctrl+End`         | Select up to the start / the end of the command               |
+| `Delete` or `Backspace`          | Delete the selection of the command                           |
+| `Shift+Enter`                    | New line without sending, in AI agents                        |
+| Click on a link                  | Open a web address in the browser                             |
+| Click on a path                  | Show the file or the folder in the file explorer              |
+| Double click on a name           | Rename a tab, a project or a set                              |
 
 ### Name and colour of each terminal
 
@@ -302,6 +304,8 @@ show_folder = false
 - The agent is recognised by the command that opens it, so the prompt marks of the shell are needed, as for its notices.
 
 **Cards and tabs.** In the sidebar, each terminal of a project or of «General» is a card, with a gap between one and the next. The terminals of a set form a single card, divided in parts: each part carries the colour of the agent open in it and a bar of that colour on the left. The tabs at the top are separated too, with their top corners rounded.
+
+**Ordering and seeing the tabs.** Drag a tab, or a terminal in the sidebar, to move it within its project, its set or «General». A line marks where it lands and `Escape` leaves it where it was. Both bars show the same order, which is saved with the session. `Ctrl+Shift+PageUp` and `Ctrl+Shift+PageDown` move the terminal in use with the keyboard. The tab bar shows 4 at once on a laptop screen and 5 on a desktop one, of 1600 px or more. With more, those fill the row and the others are reached by scrolling it.
 
 ### Projects
 
@@ -551,7 +555,7 @@ In PowerShell, `ls`, `cat`, `rm`, `cp` and `mv` are names of PowerShell's own co
 
 ### Missing tools
 
-The terminal knows 14 common tools. The ones missing on your computer show in a bar under the tabs, with the letter of the look in use:
+The terminal knows 14 common tools. The ones missing on your computer show in a bar under the tabs, with the letter of the app:
 
 - **The basics:** Git, Node.js, Python, Docker and GitHub CLI.
 - **Languages:** Rust, Go, Java (JDK) and .NET SDK.
@@ -954,7 +958,7 @@ The background picture shows in the tabs opened after setting it.
 
 #### Templates
 
-«Templates», in the sidebar (`Ctrl+Shift+P`), opens a menu with each look drawn as it is: its duck, over its colours, and its name in its letter. The template in use shows marked. The arrows move, `Enter` chooses and `Esc` closes. They serve two things: changing the look with a click and seeing how a customisation is written. After applying one, «Customise» opens your file with the text of the template, commented, for you to change it your way. The template comes in the language of the app.
+«Templates», in «Settings» of the sidebar (`Ctrl+Shift+P`), opens a menu with each look drawn as it is: its duck and its name, over its colours. The template in use shows marked. The arrows move, `Enter` chooses and `Esc` closes. They serve two things: changing the look with a click and seeing how a customisation is written. After applying one, «Customise» opens your file with the text of the template, commented, for you to change it your way. The template comes in the language of the app.
 
 Each template has its own character: letter, colours and a duck with its hat and its letters.
 
@@ -1356,7 +1360,7 @@ cargo test --workspace
 
 ### Tests
 
-The logic lives in pure functions, and each one has its tests: 635 of the interface (Vitest) and 424 of Rust.
+The logic lives in pure functions, and each one has its tests: 648 of the interface (Vitest) and 424 of Rust.
 
 - **Rust:** each crate is tested without a window. `crates/pty` starts real shells and answers ConPTY as a terminal would. `crates/shell` tests the path rules with Windows and Unix cases on any system. `crates/config` tests that the default file (in each language) matches the default values, the watching of the file and the templates.
 - **Interface:** the tests cover the `stores`: the line being typed, the help, pasting, the quotes of each shell, links, shortcuts, tabs and sets, terminals that work together, the banner, what agents fold and the frames of the ducks. `i18n.test.ts` checks that the data of both languages has the same shape and that no Spanish text is left without its English.

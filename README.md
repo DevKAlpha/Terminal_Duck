@@ -131,7 +131,7 @@ La terminal se actualiza sola a partir de los releases de este repositorio: no h
 
 - **Proyectos:** carpetas con sus terminales, en una barra lateral. Se guardan entre sesiones.
 - **Conjuntos:** las terminales que eliges con `Ctrl+clic` o `Mayús+clic`, de un proyecto o de «General», juntas en un grupo, una a una con pestañas. Se guardan con su grupo.
-- **Pestañas:** una sesión por pestaña, sea un shell o un agente de IA.
+- **Pestañas:** una sesión por pestaña, sea un shell o un agente de IA. Se arrastran para ordenarlas, y a la vista caben 4 en un portátil y 5 en un escritorio.
 - **Vista dividida:** dos terminales lado a lado; por ejemplo, un agente a un lado y tu shell al otro.
 - **Vuelve donde lo dejaste:** al abrir la app, las mismas pestañas, cada una en su carpeta, con el texto que tenía y cada agente en su conversación.
 - **Dónde estás:** bajo cada terminal, la carpeta, su rama de Git y un botón que la abre en el explorador de archivos.
@@ -161,8 +161,9 @@ La terminal se actualiza sola a partir de los releases de este repositorio: no h
 ### A tu gusto
 
 - **Nueve plantillas de aspecto**, cada una con su letra, sus colores y su patito, que se aplican con un clic.
+- **Una sola letra en toda la app:** barras, pestañas, paneles, menús, ayuda y ventanas escriben con la letra de la plantilla sin las pixeladas. La terminal usa la de la plantilla tal cual.
 - **Un archivo de configuración comentado:** tema, colores, fuente, cursor e imagen de fondo. Los cambios se ven al guardar.
-- **Aspecto de fábrica de consola de router:** letra de píxeles (Unifont) blanca sobre negro, con color solo donde hace falta.
+- **Aspecto de fábrica de consola de router:** en la terminal, letra de píxeles (Unifont) blanca sobre negro, con color solo donde hace falta.
 - **Zoom** con el teclado y pantalla completa.
 - **En español o en inglés:** la primera vez eliges el idioma, y «Idioma», en «Configuración» de la barra lateral, lo cambia al momento. La ayuda, las novedades, los avisos y los comentarios del archivo de configuración hablan el idioma elegido.
 
@@ -204,43 +205,44 @@ go-to-tab = "Alt+1-9"           # ir a la terminal 1 a 9
 
 La tabla muestra los de fábrica:
 
-| Atajo                           | Acción                                                           |
-| ------------------------------- | ---------------------------------------------------------------- |
-| `Ctrl+Shift+T`                  | Nueva pestaña con el shell predeterminado, sin preguntar         |
-| `Ctrl+Shift+W`                  | Cerrar pestaña                                                   |
-| `F2`                            | Cambiar el nombre de la terminal en uso, en su pestaña           |
-| `Ctrl+Tab` / `Ctrl+Shift+Tab`   | Pestaña siguiente / anterior, dentro del proyecto                |
-| `Ctrl+Shift+B`                  | Mostrar u ocultar la barra de proyectos                          |
-| `Ctrl+Shift+D`                  | Vista dividida: dos terminales lado a lado, o volver a una       |
-| `Ctrl+Shift+K`                  | Panel lateral: el código que escribe el agente y su navegador    |
-| `Ctrl+Shift+E`                  | Pasar el teclado a la otra mitad                                 |
-| `Ctrl+Shift+←` / `Ctrl+Shift+→` | Dar más sitio a la mitad derecha / izquierda                     |
-| `F11`                           | Pantalla completa                                                |
-| `Ctrl+1` … `Ctrl+9`             | Ir a la terminal 1 a 9 del proyecto                              |
-| `Ctrl+Shift+↓` / `Ctrl+Shift+↑` | Proyecto siguiente / anterior                                    |
-| `Ctrl+Shift+N`                  | Nuevo proyecto                                                   |
-| `Ctrl+Shift+M`                  | Menú de terminal nueva: elegir shell o agente de IA              |
-| `Ctrl+Shift+P`                  | Menú de plantillas de aspecto                                    |
-| `Ctrl+Shift+S`                  | Abrir el archivo de configuración                                |
-| `Ctrl+Shift+O`                  | Abrir la carpeta actual en el explorador de archivos             |
-| `Ctrl+Shift+R`                  | Menú de Cinema Duck (SSH)                                        |
-| `Ctrl+Shift+A`                  | Piloto automático de la terminal: encender o apagar              |
-| `Ctrl+Shift+L`                  | Ver todo lo que el agente plegó o recortó                        |
-| `F1`                            | Mostrar u ocultar la lista de atajos                             |
-| `Ctrl++` / `Ctrl+-` / `Ctrl+0`  | Texto más grande / más pequeño / tamaño normal                   |
-| `Ctrl+Shift+C`                  | Copiar                                                           |
-| `Ctrl+C`                        | Copiar si hay texto seleccionado; si no, interrumpir el programa |
-| `Ctrl+V` / `Ctrl+Shift+V`       | Pegar texto, archivos o una imagen                               |
-| `Tab` o `→`                     | Aceptar el comando sugerido en gris                              |
-| `Ctrl+.`                        | Aplicar el cambio que propone la línea de ayuda                  |
-| `Ctrl+←` / `Ctrl+→`             | Seleccionar el comando carácter a carácter                       |
-| `Ctrl+↑` / `Ctrl+↓`             | Seleccionar por filas, si el comando ocupa varias                |
-| `Ctrl+Inicio` / `Ctrl+Fin`      | Seleccionar hasta el principio / el final del comando            |
-| `Supr` o `Retroceso`            | Borrar lo seleccionado del comando                               |
-| `Shift+Enter`                   | Línea nueva sin enviar, en agentes de IA                         |
-| Clic en un enlace               | Abrir una dirección web en el navegador                          |
-| Clic en una ruta                | Mostrar el archivo o la carpeta en el explorador de archivos     |
-| Doble clic en un nombre         | Cambiar el nombre de una pestaña, un proyecto o un conjunto      |
+| Atajo                           | Acción                                                             |
+| ------------------------------- | ------------------------------------------------------------------ |
+| `Ctrl+Shift+T`                  | Nueva pestaña con el shell predeterminado, sin preguntar           |
+| `Ctrl+Shift+W`                  | Cerrar pestaña                                                     |
+| `F2`                            | Cambiar el nombre de la terminal en uso, en su pestaña             |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab`   | Pestaña siguiente / anterior, dentro del proyecto                  |
+| `Ctrl+Shift+RePág` / `AvPág`    | Mover la pestaña en uso a la izquierda / a la derecha, en su grupo |
+| `Ctrl+Shift+B`                  | Mostrar u ocultar la barra de proyectos                            |
+| `Ctrl+Shift+D`                  | Vista dividida: dos terminales lado a lado, o volver a una         |
+| `Ctrl+Shift+K`                  | Panel lateral: el código que escribe el agente y su navegador      |
+| `Ctrl+Shift+E`                  | Pasar el teclado a la otra mitad                                   |
+| `Ctrl+Shift+←` / `Ctrl+Shift+→` | Dar más sitio a la mitad derecha / izquierda                       |
+| `F11`                           | Pantalla completa                                                  |
+| `Ctrl+1` … `Ctrl+9`             | Ir a la terminal 1 a 9 del proyecto                                |
+| `Ctrl+Shift+↓` / `Ctrl+Shift+↑` | Proyecto siguiente / anterior                                      |
+| `Ctrl+Shift+N`                  | Nuevo proyecto                                                     |
+| `Ctrl+Shift+M`                  | Menú de terminal nueva: elegir shell o agente de IA                |
+| `Ctrl+Shift+P`                  | Menú de plantillas de aspecto                                      |
+| `Ctrl+Shift+S`                  | Abrir el archivo de configuración                                  |
+| `Ctrl+Shift+O`                  | Abrir la carpeta actual en el explorador de archivos               |
+| `Ctrl+Shift+R`                  | Menú de Cinema Duck (SSH)                                          |
+| `Ctrl+Shift+A`                  | Piloto automático de la terminal: encender o apagar                |
+| `Ctrl+Shift+L`                  | Ver todo lo que el agente plegó o recortó                          |
+| `F1`                            | Mostrar u ocultar la lista de atajos                               |
+| `Ctrl++` / `Ctrl+-` / `Ctrl+0`  | Texto más grande / más pequeño / tamaño normal                     |
+| `Ctrl+Shift+C`                  | Copiar                                                             |
+| `Ctrl+C`                        | Copiar si hay texto seleccionado; si no, interrumpir el programa   |
+| `Ctrl+V` / `Ctrl+Shift+V`       | Pegar texto, archivos o una imagen                                 |
+| `Tab` o `→`                     | Aceptar el comando sugerido en gris                                |
+| `Ctrl+.`                        | Aplicar el cambio que propone la línea de ayuda                    |
+| `Ctrl+←` / `Ctrl+→`             | Seleccionar el comando carácter a carácter                         |
+| `Ctrl+↑` / `Ctrl+↓`             | Seleccionar por filas, si el comando ocupa varias                  |
+| `Ctrl+Inicio` / `Ctrl+Fin`      | Seleccionar hasta el principio / el final del comando              |
+| `Supr` o `Retroceso`            | Borrar lo seleccionado del comando                                 |
+| `Shift+Enter`                   | Línea nueva sin enviar, en agentes de IA                           |
+| Clic en un enlace               | Abrir una dirección web en el navegador                            |
+| Clic en una ruta                | Mostrar el archivo o la carpeta en el explorador de archivos       |
+| Doble clic en un nombre         | Cambiar el nombre de una pestaña, un proyecto o un conjunto        |
 
 ### Nombre y color de cada terminal
 
@@ -299,6 +301,8 @@ show_folder = false
 - El agente se reconoce por el comando que lo abre, así que hacen falta las marcas de prompt del shell, como para sus avisos.
 
 **Tarjetas y pestañas.** En la barra lateral, cada terminal de un proyecto o de «General» es una tarjeta, con un hueco entre una y otra. Las terminales de un conjunto forman una sola tarjeta, dividida en partes: cada parte lleva el color del agente abierto en ella y una barra de ese color a la izquierda. Las pestañas de arriba también van separadas, con las esquinas de arriba redondeadas.
+
+**Ordenar y ver las pestañas.** Arrastra una pestaña, o una terminal en la barra lateral, para cambiarla de sitio dentro de su proyecto, su conjunto o «General». Una raya marca dónde cae y `Escape` la deja donde estaba. Las dos barras muestran el mismo orden, que se guarda con la sesión. `Ctrl+Shift+RePág` y `Ctrl+Shift+AvPág` mueven la terminal en uso con el teclado. La barra de pestañas muestra a la vez 4 en una pantalla de portátil y 5 en una de escritorio, de 1600 px o más. Con más, esas llenan la fila y las demás se alcanzan desplazándola.
 
 ### Proyectos
 
@@ -548,7 +552,7 @@ En PowerShell, `ls`, `cat`, `rm`, `cp` y `mv` son nombres de comandos propios de
 
 ### Herramientas que faltan
 
-La terminal conoce 14 herramientas habituales. Las que faltan en tu equipo salen en una barra bajo las pestañas, con la letra del aspecto en uso:
+La terminal conoce 14 herramientas habituales. Las que faltan en tu equipo salen en una barra bajo las pestañas, con la letra de la app:
 
 - **Lo básico:** Git, Node.js, Python, Docker y GitHub CLI.
 - **Lenguajes:** Rust, Go, Java (JDK) y .NET SDK.
@@ -952,7 +956,7 @@ La imagen de fondo se ve en las pestañas abiertas después de ponerla.
 
 #### Plantillas
 
-«Plantillas», en la barra lateral (`Ctrl+Shift+P`), abre un menú con cada aspecto dibujado tal como es: su patito, sobre sus colores, y su nombre en su letra. La plantilla en uso sale marcada. Las flechas se mueven, `Enter` elige y `Esc` cierra. Sirven para dos cosas: cambiar el look con un clic y ver cómo se escribe una personalización. Después de aplicar una, «Personalizar» abre tu archivo con el texto de la plantilla, comentado, para que lo cambies a tu gusto. La plantilla sale en el idioma de la app.
+«Plantillas», en «Configuración» de la barra lateral (`Ctrl+Shift+P`), abre un menú con cada aspecto dibujado tal como es: su patito y su nombre, sobre sus colores. La plantilla en uso sale marcada. Las flechas se mueven, `Enter` elige y `Esc` cierra. Sirven para dos cosas: cambiar el look con un clic y ver cómo se escribe una personalización. Después de aplicar una, «Personalizar» abre tu archivo con el texto de la plantilla, comentado, para que lo cambies a tu gusto. La plantilla sale en el idioma de la app.
 
 Cada plantilla tiene su propio carácter: letra, colores y un patito con su sombrero y sus letras.
 
@@ -1354,7 +1358,7 @@ cargo test --workspace
 
 ### Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 635 de la interfaz (Vitest) y 424 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 648 de la interfaz (Vitest) y 424 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto (en cada idioma) coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
 - **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas y los conjuntos, las terminales que trabajan juntas, el rótulo, lo que pliegan los agentes y los fotogramas de los patitos. `i18n.test.ts` comprueba que los datos de los dos idiomas tienen la misma forma y que ningún texto en español queda sin su inglés.
