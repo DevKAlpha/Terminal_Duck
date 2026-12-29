@@ -694,15 +694,14 @@ Section Install
   ; Copy main executable
   File "${MAINBINARYSRCPATH}"
 
-  ; The duckbord program (DuckBord for agents and terminals), built with the
-  ; main one and kept next to it, where Terminal_Duck looks for it. An agent
-  ; may have the old one open: a running program can be renamed but not
-  ; overwritten, so it steps aside first and goes when it can.
-  !searchreplace DUCKBORDSRCPATH "${MAINBINARYSRCPATH}" "${MAINBINARYNAME}.exe" "duckbord.exe"
+  ; The duckbord program (DuckBord for agents and terminals) is the other
+  ; program of the app, so it comes below with the external binaries, next
+  ; to the main one, where Terminal_Duck looks for it. An agent may have the
+  ; old one open: a running program can be renamed but not overwritten, so
+  ; it steps aside first and goes when it can.
   Delete "$INSTDIR\duckbord.old.exe"
   Rename "$INSTDIR\duckbord.exe" "$INSTDIR\duckbord.old.exe"
   Delete /REBOOTOK "$INSTDIR\duckbord.old.exe"
-  File "/oname=duckbord.exe" "${DUCKBORDSRCPATH}"
 
   ; Copy resources
   {{#each resources_dirs}}
@@ -841,8 +840,7 @@ Section Uninstall
   ; Delete the app directory and its content from disk
   ; Copy main executable
   Delete "$INSTDIR\${MAINBINARYNAME}.exe"
-  ; Not /REBOOTOK: a new install before the restart would lose its own.
-  Delete "$INSTDIR\duckbord.exe"
+  ; The old duckbord an agent had open when the app was updated.
   Delete /REBOOTOK "$INSTDIR\duckbord.old.exe"
 
   ; Delete resources
