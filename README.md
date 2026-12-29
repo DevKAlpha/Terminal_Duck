@@ -140,7 +140,7 @@ La terminal se actualiza sola a partir de los releases de este repositorio: no h
 - **Registro y fallos:** la terminal anota sus fallos y lo que va lento, y un punto rojo en `?` avisa de los nuevos. Desde la guía la compruebas con un clic y preparas un issue en GitHub con el informe.
 - **Novedades:** al abrir una versión nueva, una ventana explica cada añadido, cambio y corrección, con sus atajos y sus líneas de configuración.
 - **Tu shell:** la primera vez, la terminal pregunta qué shell abrir por defecto. «Shell por defecto», en «Configuración» de la barra lateral, lo cambia.
-- **Configuración en un botón:** al pie de la barra lateral, «Configuración» reúne plantillas, shell, idioma, ruta por defecto, personalizar, atajos, extensiones y «Agentes». La barra escribe con una letra pequeña y sin píxeles, para que quepan más filas.
+- **Configuración en un botón:** al pie de la barra lateral, «Configuración» reúne plantillas, shell, idioma, ruta por defecto, personalizar, atajos, extensiones y «Agentes». La barra escribe con una letra más pequeña, para que quepan más filas.
 
 ### Para trabajar con agentes de IA
 
@@ -161,7 +161,7 @@ La terminal se actualiza sola a partir de los releases de este repositorio: no h
 ### A tu gusto
 
 - **Nueve plantillas de aspecto**, cada una con su letra, sus colores y su patito, que se aplican con un clic.
-- **Una sola letra en toda la app:** barras, pestañas, paneles, menús, ayuda y ventanas escriben con la letra de la plantilla sin las pixeladas. La terminal usa la de la plantilla tal cual.
+- **Una sola letra en toda la app:** barras, pestañas, barra lateral, paneles, menús, ayuda y ventanas escriben con la letra de la plantilla, la misma de la terminal. De fábrica, la pixelada Unifont.
 - **Un archivo de configuración comentado:** tema, colores, fuente, cursor e imagen de fondo. Los cambios se ven al guardar.
 - **Aspecto de fábrica de consola de router:** en la terminal, letra de píxeles (Unifont) blanca sobre negro, con color solo donde hace falta.
 - **Zoom** con el teclado y pantalla completa.
@@ -1358,7 +1358,7 @@ cargo test --workspace
 
 ### Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 648 de la interfaz (Vitest) y 424 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 646 de la interfaz (Vitest) y 424 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto (en cada idioma) coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
 - **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas y los conjuntos, las terminales que trabajan juntas, el rótulo, lo que pliegan los agentes y los fotogramas de los patitos. `i18n.test.ts` comprueba que los datos de los dos idiomas tienen la misma forma y que ningún texto en español queda sin su inglés.

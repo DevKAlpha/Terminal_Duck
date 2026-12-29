@@ -142,7 +142,7 @@ The terminal updates itself from the releases of this repository: there is no ne
 - **Log and faults:** the terminal writes down its faults and what is slow, and a red dot on `?` tells about new ones. From the guide you check it with a click and prepare a GitHub issue with the report.
 - **What's new:** when a new version opens, a window explains each addition, change and fix, with its shortcuts and its lines of settings.
 - **Your shell:** the first time, the terminal asks which shell to open by default. «Default shell», in «Settings» of the sidebar, changes it.
-- **Settings in one button:** at the foot of the sidebar, «Settings» gathers templates, shell, language, default folder, customise, shortcuts, extensions and «Agents». The bar writes with a small letter without pixels, so that more rows fit.
+- **Settings in one button:** at the foot of the sidebar, «Settings» gathers templates, shell, language, default folder, customise, shortcuts, extensions and «Agents». The bar writes with a smaller letter, so that more rows fit.
 
 ### For working with AI agents
 
@@ -163,7 +163,7 @@ The terminal updates itself from the releases of this repository: there is no ne
 ### Your way
 
 - **Nine look templates**, each with its letter, its colours and its duck, applied with a click.
-- **One letter in the whole app:** bars, tabs, panels, menus, help and windows write with the letter of the template without the pixel ones. The terminal uses that of the template as it is.
+- **One letter in the whole app:** bars, tabs, sidebar, panels, menus, help and windows write with the letter of the template, the one the terminal uses. Out of the factory, the pixel Unifont.
 - **A commented settings file:** theme, colours, font, cursor and background picture. Changes show on saving.
 - **Router console look out of the factory:** in the terminal, pixel letter (Unifont) white on black, with colour only where needed.
 - **Zoom** with the keyboard, and full screen.
@@ -1360,7 +1360,7 @@ cargo test --workspace
 
 ### Tests
 
-The logic lives in pure functions, and each one has its tests: 648 of the interface (Vitest) and 424 of Rust.
+The logic lives in pure functions, and each one has its tests: 646 of the interface (Vitest) and 424 of Rust.
 
 - **Rust:** each crate is tested without a window. `crates/pty` starts real shells and answers ConPTY as a terminal would. `crates/shell` tests the path rules with Windows and Unix cases on any system. `crates/config` tests that the default file (in each language) matches the default values, the watching of the file and the templates.
 - **Interface:** the tests cover the `stores`: the line being typed, the help, pasting, the quotes of each shell, links, shortcuts, tabs and sets, terminals that work together, the banner, what agents fold and the frames of the ducks. `i18n.test.ts` checks that the data of both languages has the same shape and that no Spanish text is left without its English.
