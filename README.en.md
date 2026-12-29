@@ -30,7 +30,7 @@ A terminal is the window where you give orders to the computer by typing: instal
 Terminal_Duck is a complete terminal, with the same shells as always, and three ideas on top:
 
 - **It explains what you type.** While you type, a line under the terminal says what the command does. It warns if it belongs to another system (`cls` on Linux, `ls -la` in PowerShell), if it looks like a typo (`gti`) or if it is one of those you regret (`rm -rf`), and it suggests the change. It also suggests in grey the commands you already used.
-- **It orders your work by projects.** Each project is a folder with its terminals, and when the app opens again they are still there. Inside each project, sets put together the terminals you choose, for example an agent and the server it tests. You can see two terminals side by side, with the folder and the Git branch always in sight.
+- **It orders your work by projects.** Each project is a folder with its terminals, and when the app opens again they are still there. Sets put together the terminals you choose, of a project or of «General», for example an agent and the server it tests. You can see two terminals side by side, with the folder and the Git branch always in sight.
 - **It is a good place for your AI agents.** It opens Claude Code, Codex, Gemini CLI, OpenCode or GitHub Copilot CLI from a menu, and installs them if they are missing. It passes your screenshots to them as pictures and turns their links and paths into clicks.
 
 The help uses neither the internet nor AI, and nothing you type leaves your computer. The terminal opens no ports, and it only connects to GitHub to look for new signed versions.
@@ -64,6 +64,7 @@ Or with the installer: download `terminal-duck-setup-x64.exe` and open it.
 - It installs in `C:\Program Files (x86)\Terminal_Duck`, for the whole computer. Windows asks for administrator permission: in that folder no other program can change the files of the application. The installer lets you choose another folder.
 - It includes WebView2, the Windows component that draws the window, in case your computer does not have it. It is the only thing the application needs.
 - It creates the «Terminal_Duck» shortcut in the Start menu, and it uninstalls from «Installed apps».
+- It brings the `duckbord` program next to the terminal, for the boards of [DuckBord](#duckbord-your-boards-in-the-terminal). An update replaces it even if an agent has it open.
 - The installer carries the duck icon and its own pictures on the welcome page and on each step. It speaks Spanish or English, by the language of Windows.
 - The installer is not signed yet. Windows may show the «Windows protected your PC» notice: press «More info» and «Run anyway».
 
@@ -131,7 +132,7 @@ The terminal updates itself from the releases of this repository: there is no ne
 ### For organising yourself
 
 - **Projects:** folders with their terminals, in a sidebar. They are kept between sessions.
-- **Sets:** inside a project, the terminals you choose with `Ctrl+click` or `Shift+click`, together in a group, one by one with tabs. They are saved with their project.
+- **Sets:** the terminals you choose with `Ctrl+click` or `Shift+click`, of a project or of «General», together in a group, one by one with tabs. They are saved with their group.
 - **Tabs:** one session per tab, be it a shell or an AI agent.
 - **Split view:** two terminals side by side; for example, an agent on one side and your shell on the other.
 - **Back where you left off:** when the app opens, the same tabs, each in its folder, with the text it had and each agent in its conversation.
@@ -140,20 +141,22 @@ The terminal updates itself from the releases of this repository: there is no ne
 - **Help at hand:** keyboard shortcuts for everything, all of which can be changed (`F1` shows them), and a guide inside the app (`?` button), with the commands of your skills and your MCP servers.
 - **Log and faults:** the terminal writes down its faults and what is slow, and a red dot on `?` tells about new ones. From the guide you check it with a click and prepare a GitHub issue with the report.
 - **What's new:** when a new version opens, a window explains each addition, change and fix, with its shortcuts and its lines of settings.
-- **Your shell:** the first time, the terminal asks which shell to open by default. «Default shell», in the sidebar, changes it.
+- **Your shell:** the first time, the terminal asks which shell to open by default. «Default shell», in «Settings» of the sidebar, changes it.
+- **Settings in one button:** at the foot of the sidebar, «Settings» gathers templates, shell, language, default folder, customise, shortcuts, extensions and «Agents». The bar writes with a small letter without pixels, so that more rows fit.
 
 ### For working with AI agents
 
 - **Known agents:** Claude Code, Codex, Gemini CLI, OpenCode and GitHub Copilot CLI. It opens the installed ones and installs the missing ones, in a tab where you see the command. You can add any other.
-- **Pictures and screenshots:** `Ctrl+V` passes the agent a picture or a screenshot (`Windows+Shift+S`) as a picture, with its real thumbnail over the terminal.
+- **Pictures and screenshots:** `Ctrl+V` passes the agent a picture or a screenshot (`Windows+Shift+S`) as a picture, with its real thumbnail over the terminal, which goes on its own after 5 seconds. Several pile up like cards.
 - **Files:** pasted or dropped on the window, they come in as paths, with the quotes of your shell.
 - **Links:** addresses and paths open with a click, also the ones Claude Code marks even if they take several rows.
 - **Several lines:** `Shift+Enter` writes a new line without sending the message.
 - **Select in the message:** in Claude Code, `Shift` and the arrows or the mouse select part of the message; `Delete` or `Backspace` delete it and typing over it replaces it.
 - **Duck notice:** when an agent waits for your answer (a permission, approving its plan or a question with options), a rubber duck squeaks, a yellow number shows on its tab, on its project and on the taskbar, and the system tells you if the window is not the one you use. When it finishes its work, it tells you the same, with «:D» instead of the number, and if it ends in an error, with a red «:(».
-- **Side panel:** to the right of the terminals, the code the agent writes, with what changed highlighted, and a browser. With «Agents» on, Claude Code, Gemini CLI, OpenCode and GitHub Copilot CLI use it as a tool and you see their pointer while they work (Windows).
+- **Side panel:** to the right of the terminals, three tabs: the code the agent writes, with what changed highlighted; a browser your agents use as a tool, with their pointer in sight, and what they do in BrowserSkynnet, in the background (Windows); and DuckBord.
+- **Ready from the start:** the first time you open the app, it turns on the tools of the agents («Agents» and «Agents and other terminals» of DuckBord), except the ones you already touched. If you turn one off, it does not come back on.
 - **Terminals that work together:** the agents of your terminals see each other, read what the others show, send messages and open another terminal with a task, whatever their set or their agent. A duck with a letter flies from one to the other with each message (Windows).
-- **Extensions:** a tab of the side panel gathers what you added from third parties to your agents and to the app (MCP servers, plugins, skills, hooks, extensions) and the libraries of the project, with what deserves a look: keys written in files, packages without a fixed version, commands that run by themselves. It tries an MCP server and searches for known vulnerabilities only when you ask.
+- **Extensions:** in «Settings» of the sidebar, it gathers what you added from third parties to your agents and to the app (MCP servers, plugins, skills, hooks, extensions) and the libraries of the project, with what deserves a look: keys written in files, packages without a fixed version, commands that run by themselves. It tries an MCP server and searches for known vulnerabilities only when you ask.
 - **DuckBord:** the whole of DuckBord in the side panel, at the board of the project, and your boards at hand for the agents and any terminal, without opening its window.
 - **Autopilot:** it answers the agents for you by your rules, written in a `.md` file, and asks you what they do not cover. If you plan with Claude Code, it offers to prepare those rules from the plan.
 
@@ -163,7 +166,7 @@ The terminal updates itself from the releases of this repository: there is no ne
 - **A commented settings file:** theme, colours, font, cursor and background picture. Changes show on saving.
 - **Router console look out of the factory:** pixel letter (Unifont) white on black, with colour only where needed.
 - **Zoom** with the keyboard, and full screen.
-- **In Spanish or in English:** the first time you choose the language, and «Language», in the sidebar, changes it at once. The help, the news, the notices and the comments of the settings file speak the chosen language.
+- **In Spanish or in English:** the first time you choose the language, and «Language», in «Settings» of the sidebar, changes it at once. The help, the news, the notices and the comments of the settings file speak the chosen language.
 
 ### Safe by design
 
@@ -333,13 +336,14 @@ A terminal starts only in the folder of a project, in the start folder you chose
 
 ### Sets
 
-A set puts together some terminals of a project to work with them at once: for example, an agent and the server it tests. It is an option: a project needs none. In the sidebar, sets hang from their project, before its other terminals.
+A set puts together some terminals of a project, or of «General», to work with them at once: for example, an agent and the server it tests. It is an option: a group needs none. In the sidebar, sets hang from their group, before its other terminals.
 
 - **Choosing terminals.** In the sidebar or in the tabs, `Ctrl+click` chooses one more terminal, or lets it go, and `Shift+click` chooses all those between the last one chosen and that one. The first `Ctrl+click` also chooses the terminal on screen. Choosing does not change what you see. A normal click lets them all go.
 - **Creating at once.** The new set button, in the row of each project, makes a set with one terminal of the default shell and leaves its name ready to type. A project can have as many sets as you want.
 - **Renaming.** A double click or `F2` on the row of a set.
 - **Creating.** With two or more terminals of a project chosen, the line under the tabs offers «Create set». Type its name, or leave the one it suggests, and `Enter` creates it. «Cancel» lets the chosen ones go. The terminals keep running: they do not restart, and they can come from another set of the project.
-- **Only of its project.** The chosen terminals are of a single project: a `Ctrl+click` in another one starts again there. Those of «General» do not form sets, because «General» is not saved.
+- **Only of its group.** The chosen terminals are of a single project, or all of «General»: a `Ctrl+click` in another group starts again there.
+- **In General.** «General» has sets too, with its new set button in its row. They are saved in `workspace.json` (`general_sets`), and their terminals come back to them when the app opens. Theirs start in the default folder, like the others of «General».
 - **Opening terminals.** The `+` of its row opens a new terminal in the set, in the folder of the project.
 - **Moving a terminal.** With the mouse over a terminal of the sidebar, its set button moves it to another set of its project, or takes it out of its own. It keeps running: it does not restart. A set left without terminals because they went elsewhere disappears; one whose terminals you closed stays in the list.
 - **Moving around.** The tab bar shows the open set, one terminal at a time, like a project. `Ctrl+Tab` goes to the next one of the set, and `Ctrl+Shift+↓` / `Ctrl+Shift+↑` go from group to group in the order of the bar: General, and each project followed by its sets.
@@ -612,7 +616,8 @@ A terminal only receives text, so a file comes in as its path. It is what progra
 
   A path would not be enough: an agent does not read files outside the folders it is allowed (in Claude Code, for example, with `blockReadsOutsideWorkingDirectories`), and the picture saved by the terminal is outside your project. The terminal knows which agent is open by the command you launched (from the menu or typed at the prompt), until the prompt of the shell comes back. With any other program, the picture comes in as a path.
 
-- **Thumbnail:** when you paste or drop a picture, a card over the terminal shows the real picture, with its name and where it went (attached to an agent or pasted as a path). It goes away with the next command or with its × button.
+- **Thumbnail:** when you paste or drop a picture, a card over the terminal shows the real picture, with its name and where it went (attached to an agent or pasted as a path). It goes on its own after 5 seconds, sliding away, or sooner with its × button or with the next command. While the pointer is on it, it waits.
+- **Several pictures:** they pile up like cards, the last one in front, up to 5. Under the pointer they open in a column; each one closes with its ×, and «Close all» takes them away at once.
 - **Drag and drop** of files on the window does the same, in the terminal you have open.
 - **Text**: it pastes as always.
 
@@ -711,15 +716,15 @@ The terminal recognises the question by reading the end of the screen of the age
 - **Codex, Gemini CLI, OpenCode and GitHub Copilot CLI** are recognised by the words of their request for permission.
 - The agent is also recognised if you open it with a command pasted together with its Enter.
 
-### Side panel: code and browser
+### Side panel: code, browser and DuckBord
 
-The button at the right end of the tab bar, or `Ctrl+Shift+K`, opens a panel to the right of the terminals. Its edge drags, and it never takes more than half the window.
+The button at the right end of the tab bar, or `Ctrl+Shift+K`, opens a panel to the right of the terminals. Its edge drags, and it never takes more than half the window. It has three tabs: «Code», «Browser» (on Windows) and [«DuckBord»](#duckbord-your-boards-in-the-terminal).
 
 **Code.** It shows the files that change in the folder of the terminal in use, the last one on top, and the chosen one with its lines numbered and the ones that changed highlighted. It follows the last change until you choose a file. It skips `.git`, `node_modules`, `target`, `dist`, `build` and the other build folders, and does not show files of more than 512 KB nor those that are not text.
 
-**Browser.** The `+` opens a tab: type an address, or what you want to search (DuckDuckGo). It uses the engine of Edge (WebView2) inside the window, with a separate profile: without your accounts, cookies or passwords, and it empties when the app closes. It only opens `http` and `https` pages, downloads no files, and what a page would open in a new window opens as another tab of the panel.
+**Browser.** A row gathers «Background», the tabs of the browser of the panel and a `+`, which opens a new tab: type an address, or what you want to search (DuckDuckGo). It uses the engine of Edge (WebView2) inside the window, with a separate profile: without your accounts, cookies or passwords, and it empties when the app closes. It only opens `http` and `https` pages, downloads no files, and what a page would open in a new window opens as another tab of the panel.
 
-**Browser for agents.** Codex brings its own browser; the other terminal agents do not. With the «Agents» switch of the panel on, the terminal adds the browser as an MCP server (`terminal-duck-browser`) to Claude Code (with `claude mcp add --scope user`), Gemini CLI (`~/.gemini/settings.json`), OpenCode (`~/.config/opencode/opencode.json`) and GitHub Copilot CLI (`~/.copilot/mcp-config.json`), only to the installed ones. They use it from their next session. When it is turned off, it is taken out of each one; the rest of those files does not change, and one with comments is not touched: the panel says so.
+**Browser for agents.** Codex brings its own browser; the other terminal agents do not. With «Agents» on, in «Settings» of the sidebar, the terminal adds the browser as an MCP server (`terminal-duck-browser`) to Claude Code (with `claude mcp add --scope user`), Gemini CLI (`~/.gemini/settings.json`), OpenCode (`~/.config/opencode/opencode.json`) and GitHub Copilot CLI (`~/.copilot/mcp-config.json`), only to the installed ones. They use it from their next session. When it is turned off, it is taken out of each one; the rest of those files does not change, and one with comments is not touched: the panel says so.
 
 When an agent opens a page, the panel opens on that tab, marked with the colour of the agent, and a line says what it does («Claude Code uses the browser · Clicks «Search»»). Its pointer, an arrow with its colour and its name, moves to each place where it clicks or types. «Stop» takes the tab away from it: what it tries afterwards in the browser is rejected, until you press «Let it go on».
 
@@ -736,7 +741,11 @@ When an agent opens a page, the panel opens on that tab, marked with the colour 
 | `browser_back`       | The previous page                                                |
 | `browser_wait`       | Waits for the page, up to 10 seconds                             |
 
-The browser works only on Windows for now; on Linux the panel shows the code.
+**Background: BrowserSkynnet.** [BrowserSkynnet](https://github.com/DevKAlpha/BrowserSkynnet_MCP) is a separate program: a browser without a window in which the agents work without moving your mouse, with a profile of its own that keeps the sessions you sign in to in it. If it is installed, «Agents» also adds it to the five agents as an MCP server (`browser-skynnet`). Terminal_Duck neither installs nor starts it: the agent that uses it starts it. While it works, «Background» shows each tab it opened, with its colour, what it does and its pointer, and you can stop it.
+
+**Out of the box.** «Agents» comes on: the first time you open the app, it turns it on if you never touched that switch, and a notice says which agent got what. If you turn it off, it does not come back on. It does the same with «Agents and other terminals» of DuckBord.
+
+The browser works only on Windows for now; on Linux the panel shows the code and DuckBord.
 
 ### Terminals that work together
 
@@ -759,7 +768,7 @@ It works only on Windows for now, through the same pipe as the browser for agent
 
 ### Extensions: what you installed from third parties
 
-The «Extensions» tab of the side panel gathers what you added from third parties, read from the files where each program keeps it:
+«Extensions», in «Settings» of the sidebar, gathers what you added from third parties, read from the files where each program keeps it:
 
 - **MCP servers** of Claude Code (`~/.claude.json` and `.mcp.json` of the project), Codex (`~/.codex/config.toml`), Gemini CLI (`~/.gemini/settings.json`), OpenCode (`~/.config/opencode/opencode.json`) and GitHub Copilot CLI (`~/.copilot/mcp-config.json`), also the ones their plugins and extensions bring.
 - **Plugins, skills, commands and hooks:** the plugins of Claude Code and their catalogues, the skills (`SKILL.md`) of Claude Code, Codex and Gemini CLI, the commands you call with `/` (`.claude/commands` of Claude Code and its plugins, `.gemini/commands` of Gemini CLI and its extensions, `.opencode/commands` of OpenCode, in your home folder and in the project), the hooks (commands the agent runs by itself), the extensions of Gemini CLI and the plugins of OpenCode. Each skill and each command you can call says how: «Used with `/deploy`».
@@ -780,7 +789,7 @@ Each element says which agent it belongs to, who it applies to (all your project
 
 **Searching vulnerabilities.** It sends to [OSV.dev](https://osv.dev), the open database of vulnerabilities that gathers those of GitHub, RustSec, PyPI and others, the name, the ecosystem and the version of each package with an exact version. Those are the ones of the lock files and the ones an MCP server downloads with a fixed version. Nothing else. Each vulnerability shows its severity, what it is about and in which version it is fixed, with a link to its page.
 
-The tab only reads and warns: it never changes the settings of an agent nor uninstalls anything. Keys do not reach the window. They stay in the native process, and what is shown of a command or an address carries the keys hidden (`•••`).
+It only reads and warns: it never changes the settings of an agent nor uninstalls anything. Keys do not reach the window. They stay in the native process, and what is shown of a command or an address carries the keys hidden (`•••`).
 
 ### DuckBord: your boards in the terminal
 
@@ -809,7 +818,7 @@ The «DuckBord» tab of the side panel shows the boards of [DuckBord](https://gi
   Also `plan-sprint`, `triage`, `network-change` and `week-summary`.
 
 - **Keep the board up to date.** A switch of each project, off at first. On, the agents that work in that folder put the card of their task in progress and, when they finish, tick its subtasks, leave a comment and move it to review, without you asking. They do not create cards without asking you, nor touch the others. It counts from the next session of the agent. Your agent will keep asking you for permission to change cards, unless you allow it in the agent or in your autopilot rules (`duckbord: cards_edit`).
-- **Agents and other terminals.** On, it adds the MCP server `duckbord` to the installed agents (Claude Code, Codex, Gemini CLI, OpenCode and GitHub Copilot CLI), the command `duckbord` to every terminal and the button «Open in Terminal_Duck» to the cards of DuckBord (on Windows). Off, it takes them away. Turn it off before uninstalling Terminal_Duck: the uninstaller does not touch the files of the agents.
+- **Agents and other terminals.** It comes on: the first time, the app turns it on if you never touched it. On, it adds the MCP server `duckbord` to the installed agents (Claude Code, Codex, Gemini CLI, OpenCode and GitHub Copilot CLI), the command `duckbord` to every terminal and the button «Open in Terminal_Duck» to the cards of DuckBord (on Windows). Off, it takes them away. Turn it off before uninstalling Terminal_Duck: the uninstaller does not touch the files of the agents.
 - **Also the boards of the web.** The ones DuckBord keeps in your browser are others. When you turn it on, DuckBord opens in the browser and asks you for permission there. It has to stay open in a tab.
 
 Without AI, in any terminal:
@@ -838,7 +847,7 @@ The «Skill and MCP commands» topic of the guide (`?` button) puts together, ag
 - **Skills the agent uses by itself:** those of Gemini CLI and OpenCode, and those that say `user-invocable: false`. They are not called: the agent uses them when the task fits.
 - **MCP servers:** how their prompts are called in Claude Code (`/server:prompt` in the `/` menu) and, if you tried it in «Extensions», their tools.
 
-The search box filters by command, name, description or plugin. The files of all your projects and those of the project of the terminal in use are read, as in «Extensions»: nothing runs or connects. «Open Extensions» takes you to the tab, where a server is tried.
+The search box filters by command, name, description or plugin. The files of all your projects and those of the project of the terminal in use are read, as in «Extensions»: nothing runs or connects. «Open Extensions» opens that window, where a server is tried.
 
 | Agent              | How a skill or a command is called                                                 | Its commands for skills and MCP                                                                 |
 | ------------------ | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
@@ -976,7 +985,7 @@ The file is created on the first start, with comments that explain each option:
 
 ### Language
 
-Terminal_Duck speaks Spanish and English. The first time it opens, and the first time after updating from a version that did not ask, it asks in both languages which one you want, with the one of the system marked. «Language», in the sidebar, changes it at once and without restarting: the window, the help, the news, the help line, the notices and the messages of the native process move to the new language.
+Terminal_Duck speaks Spanish and English. The first time it opens, and the first time after updating from a version that did not ask, it asks in both languages which one you want, with the one of the system marked. «Language», in «Settings» of the sidebar, changes it at once and without restarting: the window, the help, the news, the help line, the notices and the messages of the native process move to the new language.
 
 The choice is saved in `config.toml` as `language = "en"` or `"es"`. Without that line, the terminal speaks the language of the system: Spanish if Windows or Linux is in Spanish, English otherwise.
 
@@ -1221,7 +1230,7 @@ The data is in the local folder of the computer, not in the one synced with the 
 | `stores/guide`, `guideData`                                                          | Help line: what a command does, whether it belongs to another system, typos (two letters swapped, or one letter of difference in long names) and their fix                                                   |
 | `stores/history`                                                                     | Suggestion: the most recent remembered command that starts the same                                                                                                                                          |
 | `stores/paste`                                                                       | What comes in on pasting: cleaning of control characters, confirmation of several lines, quotes of each shell, which agents receive the picture by their own key                                             |
-| `components/PicturePreview`                                                          | Real thumbnails of the pasted pictures and of the path under the pointer                                                                                                                                     |
+| `components/PicturePreview`, `stores/pastedStack`                                    | Real thumbnails of the pasted pictures and of the path under the pointer; the pile of the pasted ones and when each one goes                                                                                 |
 | `stores/pathLinks`, `components/pathLinks`                                           | Printed paths turned into links                                                                                                                                                                              |
 | `stores/remote`                                                                      | The only place that builds an `ssh` command, with the computer name validated                                                                                                                                |
 | `stores/shortcuts`, `stores/keys`                                                    | The actions with their factory combinations and yours: which key is a shortcut, which combination can be used and the `F1` editor                                                                            |
@@ -1229,7 +1238,7 @@ The data is in the local folder of the computer, not in the one synced with the 
 | `stores/banner`, `components/Welcome`                                                | The banner: dot grids turned into shapes                                                                                                                                                                     |
 | `components/TerminalPane`                                                            | One tab: an xterm.js screen joined to a session                                                                                                                                                              |
 | `components/agentHole`                                                               | The gap an agent leaves under its box when it gets shorter: the view leaves it under the screen                                                                                                              |
-| `components/Sidebar`, `SidebarIcon`                                                  | Sidebar and its own icons                                                                                                                                                                                    |
+| `components/Sidebar`, `SidebarIcon`                                                  | Sidebar, its «Settings» card and icons of its own                                                                                                                                                            |
 | `components/NameInput`, `stores/agentTint`                                           | Renaming in place, and the colour of each agent on its tab and its row                                                                                                                                       |
 | `stores/permissions`                                                                 | Reads from the end of the screen the request for permission of an agent: what it asks for and with which keys it is answered                                                                                 |
 | `stores/asks`                                                                        | Everything an agent asks to go on (a permission, its plan, a question with options) and the text of its notice                                                                                               |
@@ -1238,7 +1247,7 @@ The data is in the local folder of the computer, not in the one synced with the 
 | `stores/team`, `components/TeamFlight`                                               | Terminals that work together: the list the agents see, the queue of each terminal and when a message is delivered, the messenger duck, the marks of the pairs and the line between their cards               |
 | `stores/attention`, `duckSound`, `components/AttentionMarks`                         | Which terminals wait, the sound of the duck (Web Audio) and the yellow numbers                                                                                                                               |
 | `stores/update`, `components/UpdateButton`                                           | The new version ready to install, its icon with a blue dot and the version said with a letter (0.3.0 is 0.3A)                                                                                                |
-| `stores/extensions`, `components/ExtensionsView`                                     | The «Extensions» tab: what was installed from third parties, what each warning says and the result of trying a server or searching vulnerabilities                                                           |
+| `stores/extensions`, `components/ExtensionsView`, `ExtensionsPanel`                  | «Extensions», in «Settings»: what was installed from third parties, what each warning says and the result of trying a server or searching vulnerabilities                                                    |
 | `stores/helpTopics`, `agentCommands`, `components/HelpPanel`, `HelpCommands`         | The guide of the `?` button: topics, their shortcuts, the reach of the terminal and the skill and MCP commands of each agent, with those of this computer                                                    |
 | `stores/releaseNotes`, `stores/news`, `components/NewsPanel`                         | «What's new»: what each version brings, written by hand next to the code in both languages, which versions you have not seen and the window that tells them, drawn like the menus                            |
 | `stores/diagnostics`, `components/HelpLog`                                           | «Log and faults»: the history, «Check now», the report and the issue, and the red dot of `?`                                                                                                                 |
@@ -1246,7 +1255,7 @@ The data is in the local folder of the computer, not in the one synced with the 
 | `components/ShellPicker`                                                             | The question of the first start: which shell to open by default                                                                                                                                              |
 | `components/TemplateMenu`, `DuckPicture`                                             | The templates menu, each one drawn with its duck                                                                                                                                                             |
 | `components/PopupMenu`, `stores/popupMenu`                                           | The other menus (new terminal, folders, Cinema Duck): drawn by the app, as wide as their longest text and always inside the window                                                                           |
-| `components/StatusBar`, `HintBar`, `TabBar`, `ToolsBar`, `Divider`, `ShortcutsPanel` | The other pieces of the window                                                                                                                                                                               |
+| `components/StatusBar`, `HintBar`, `TabBar`, `ToolsBar`, `Divider`, `ShortcutsPanel` | The other pieces of the window. `stores/tabLayout` says how much room each tab has: with many, the folder, the marks and the × give way without piling up                                                    |
 
 Inactive tabs stay mounted and hidden: their screen and their history survive the change of tab, and the shell lives as long as the tab. Only the terminals in sight draw with WebGL: a hidden one goes back to DOM drawing, which draws nothing while it is not seen, and gets a new WebGL when it shows. All share a cache of drawn letters, and a hidden one with WebGL kept an old copy of it (wrong letters on coming back); besides, this way the WebGL contexts a page accepts do not run out. xterm.js uses the width tables of Unicode 11, so that emojis and wide characters do not move the cursor on the screens of the agents.
 
@@ -1347,7 +1356,7 @@ cargo test --workspace
 
 ### Tests
 
-The logic lives in pure functions, and each one has its tests: 614 of the interface (Vitest) and 423 of Rust.
+The logic lives in pure functions, and each one has its tests: 635 of the interface (Vitest) and 424 of Rust.
 
 - **Rust:** each crate is tested without a window. `crates/pty` starts real shells and answers ConPTY as a terminal would. `crates/shell` tests the path rules with Windows and Unix cases on any system. `crates/config` tests that the default file (in each language) matches the default values, the watching of the file and the templates.
 - **Interface:** the tests cover the `stores`: the line being typed, the help, pasting, the quotes of each shell, links, shortcuts, tabs and sets, terminals that work together, the banner, what agents fold and the frames of the ducks. `i18n.test.ts` checks that the data of both languages has the same shape and that no Spanish text is left without its English.
