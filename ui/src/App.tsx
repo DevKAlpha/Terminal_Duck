@@ -59,7 +59,6 @@ import {
   needsShellChoice,
   panelTextSize,
   pickDefaultShell,
-  plainFamily,
   useSettings,
 } from './stores/settings';
 import { ShellPicker } from './components/ShellPicker';
@@ -822,8 +821,8 @@ export function App() {
   );
   // The tab bar shows one project at a time; the sidebar shows all of them.
   const visibleTabs = useMemo(() => tabsOf(tabs, activeProjectId), [tabs, activeProjectId]);
-  // The letter of all of the app but the terminal (see plainFamily).
-  const uiFont = config ? plainFamily(config.font.family) : undefined;
+  // One letter for the whole app: the letter of the look, as in the terminal.
+  const uiFont = config?.font.family;
   // The folder each tab works in, after its name: where its shell or its
   // agent is, or, until it starts, where the last run left it.
   const places = usePlaces((state) => state.byTab);
@@ -936,8 +935,8 @@ export function App() {
     // Red and yellow of the theme, made for its background: what deserves a look.
     style.setProperty('--term-red', config.theme.ansi[1] ?? '#ff5f56');
     style.setProperty('--term-yellow', config.theme.ansi[3] ?? '#f2c744');
-    // One letter for all of the app but the terminal.
-    style.setProperty('--ui-font', plainFamily(config.font.family));
+    // One letter for the whole app: the letter of the look, as in the terminal.
+    style.setProperty('--ui-font', config.font.family);
   }, [config]);
 
   return (
@@ -975,7 +974,7 @@ export function App() {
           font={
             config
               ? {
-                  fontFamily: plainFamily(config.font.family),
+                  fontFamily: config.font.family,
                   fontSize: panelTextSize(effectiveFontSize(config.font.size, zoom)),
                 }
               : undefined
@@ -1287,7 +1286,7 @@ export function App() {
                   onPick={chooseDefaultShell}
                   onSkip={() => chooseDefaultShell(null)}
                   font={{
-                    fontFamily: plainFamily(config.font.family),
+                    fontFamily: config.font.family,
                     fontSize: panelTextSize(effectiveFontSize(config.font.size, zoom)),
                   }}
                 />

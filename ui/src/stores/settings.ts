@@ -122,8 +122,9 @@ const MAX_FONT_SIZE = 48;
 
 /** The font size on screen: the configured size plus zoom, kept readable. */
 /**
- * Size, in pixels, of the text of the bars and panels of the app (the tabs,
- * the bars above a terminal, the windows over it): readable with any font.
+ * Size, in pixels, of the text the app writes in the letter of the look (the
+ * tabs, the bars above a terminal, the windows over it): readable with any
+ * font of a look, and sharp with the pixel ones, which are drawn for 16.
  */
 export function panelTextSize(fontSize: number): number {
   return Math.min(17, Math.max(13, fontSize));
@@ -135,30 +136,6 @@ export function panelTextSize(fontSize: number): number {
  */
 export function sidebarTextSize(fontSize: number): number {
   return Math.min(14, Math.max(12, Math.round(fontSize * 0.85)));
-}
-
-/** Fonts drawn as pixels: sharp only at the size they were made for. */
-const PIXEL_FONTS = ['unifont', 'vt323'];
-
-/**
- * The letter of the whole app but the terminal: the font of the look without
- * its pixel fonts, which are sharp only at the size they were drawn for. One
- * that loses its pixel font starts with IBM Plex Mono, which comes with the
- * app, so it reads the same on every computer. The terminal keeps the font
- * of the look as it is.
- */
-export function plainFamily(family: string): string {
-  const fonts = family
-    .split(',')
-    .map((font) => font.trim())
-    .filter(Boolean);
-  const plain = fonts.filter(
-    (font) => !PIXEL_FONTS.includes(font.replace(/^['"]|['"]$/g, '').toLowerCase()),
-  );
-  if (plain.length === fonts.length && plain.length > 0) return plain.join(', ');
-  return ['IBM Plex Mono', ...plain.filter((font) => font !== 'IBM Plex Mono')]
-    .concat(plain.length === 0 ? ['monospace'] : [])
-    .join(', ');
 }
 
 /**

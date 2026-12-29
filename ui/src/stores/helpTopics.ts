@@ -622,7 +622,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         shortcuts: ['zoom-in', 'zoom-out', 'zoom-reset'],
       },
       {
-        text: 'Toda la app escribe con la misma letra: barras, pestañas, paneles, menús, ayuda, novedades y ventanas. Es la letra del aspecto sin las pixeladas, que solo se ven nítidas a su tamaño; si el aspecto solo tiene pixeladas, IBM Plex Mono. La terminal usa la letra del aspecto tal cual. La barra lateral escribe algo más pequeño, para que quepan más filas.',
+        text: 'Toda la app escribe con la misma letra: barras, pestañas, paneles, menús, ayuda, novedades y ventanas. Es la letra del aspecto, la misma de la terminal: de fábrica, la pixelada Unifont. Al cambiar de plantilla, cambia en toda la app. La barra lateral escribe algo más pequeño, para que quepan más filas.',
       },
       { text: 'Pantalla completa.', shortcuts: ['fullscreen'] },
       {

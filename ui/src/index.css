@@ -126,9 +126,9 @@
  * the defaults in crates/config.
  */
 :root {
-  /* The letter of the whole app but the terminal: the letter of the look
-     without its pixel fonts (see plainFamily), set by App.tsx. */
-  --ui-font: 'IBM Plex Mono', 'JetBrains Mono', Consolas, monospace;
+  /* The letter of the whole app: the letter of the look, the same as the
+     terminal's, set by App.tsx. Unifont until the configuration is read. */
+  --ui-font: Unifont, 'JetBrains Mono', Consolas, monospace;
   --term-bg: #000000;
   --term-fg: #ffffff;
   --term-accent: #4d8dff;

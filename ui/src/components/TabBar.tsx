@@ -97,7 +97,7 @@ interface TabBarProps {
   paused?: string[];
   /** Stops the messages between two terminals, or lets them go again. */
   onTogglePair?: (a: number, b: number) => void;
-  /** The letter of the app (see `plainFamily`); `undefined` before the configuration is read. */
+  /** The letter of the app (the letter of the look); `undefined` before the configuration is read. */
   fontFamily?: string;
   fontSize?: number;
 }

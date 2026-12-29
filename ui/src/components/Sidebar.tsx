@@ -8,7 +8,7 @@ import {
 } from 'react';
 import type { ShellProfile, Template } from '../ipc';
 import type { MenuGroup, MenuItem } from '../stores/menu';
-import { plainFamily, sidebarTextSize } from '../stores/settings';
+import { sidebarTextSize } from '../stores/settings';
 import {
   projectOrder,
   setsOf,
@@ -109,7 +109,7 @@ interface SidebarProps {
   onAgentTools: (on: boolean) => void;
   /** Width in pixels, chosen by the user with the divider next to it. */
   width: number;
-  /** Font of the look in use: the sidebar writes with it, without its pixel fonts. */
+  /** Font of the look in use: the sidebar writes with it, like the rest of the app. */
   fontFamily: string;
   fontSize: number;
   /** Ready-made looks: colours, font and cursor. */
@@ -817,7 +817,7 @@ export function Sidebar(props: SidebarProps) {
       aria-label={tr('Proyectos', 'Projects')}
       style={{
         width: props.width,
-        fontFamily: plainFamily(props.fontFamily),
+        fontFamily: props.fontFamily,
         fontSize: sidebarTextSize(props.fontSize),
       }}
       className="flex shrink-0 flex-col bg-fg/[0.04]"

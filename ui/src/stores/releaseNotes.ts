@@ -420,14 +420,14 @@ export const RELEASES: Release[] = [
           {
             kind: 'changed',
             title: 'Una sola letra en toda la app',
-            text: 'Barras, pestañas, paneles, menús, la ayuda, estas novedades, Extensiones y los diálogos escriben con la misma letra: la de la plantilla en uso sin las pixeladas, que solo se ven nítidas a su tamaño. Si la plantilla solo tiene pixeladas, IBM Plex Mono, que viene con la app. La terminal sigue con la letra de la plantilla tal cual.',
+            text: 'Barras, pestañas, paneles, menús, la ayuda, estas novedades, Extensiones y los diálogos escriben con la misma letra: la de la plantilla en uso, la misma de la terminal. De fábrica es la pixelada Unifont.',
             shortcuts: ['templates-menu'],
             topic: 'look',
           },
           {
             kind: 'changed',
             title: 'Una barra lateral más compacta, con «Configuración» en un botón',
-            text: 'La barra lateral escribe con una letra pequeña y sin píxeles (14 px con la letra por defecto), con filas y tarjetas más bajas, para que quepan más terminales. Plantillas, shell por defecto, idioma, ruta por defecto, personalizar, atajos, extensiones y «Agentes» están en «Configuración», al pie de la barra.',
+            text: 'La barra lateral escribe con una letra más pequeña (14 px con la letra por defecto), con filas y tarjetas más bajas, para que quepan más terminales. Plantillas, shell por defecto, idioma, ruta por defecto, personalizar, atajos, extensiones y «Agentes» están en «Configuración», al pie de la barra.',
             topic: 'look',
           },
           {

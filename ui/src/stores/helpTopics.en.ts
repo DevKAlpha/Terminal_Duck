@@ -590,7 +590,7 @@ export const HELP_TOPICS_EN: HelpTopic[] = [
         shortcuts: ['zoom-in', 'zoom-out', 'zoom-reset'],
       },
       {
-        text: 'The whole app writes with the same letter: bars, tabs, panels, menus, help, news and windows. It is the letter of the look without the pixel ones, which look sharp only at their size; if the look only has pixel ones, IBM Plex Mono. The terminal uses the letter of the look as it is. The sidebar writes a little smaller, so that more rows fit.',
+        text: 'The whole app writes with the same letter: bars, tabs, panels, menus, help, news and windows. It is the letter of the look, the one the terminal uses: out of the factory, the pixel Unifont. Changing the template changes it in the whole app. The sidebar writes a little smaller, so that more rows fit.',
       },
       { text: 'Full screen.', shortcuts: ['fullscreen'] },
       {

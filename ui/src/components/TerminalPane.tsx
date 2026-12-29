@@ -66,7 +66,6 @@ import {
   effectiveFontSize,
   loadFonts,
   panelTextSize,
-  plainFamily,
   useSettings,
 } from '../stores/settings';
 import { useSessions } from '../stores/sessions';
@@ -1419,14 +1418,14 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
   // The bars above the terminal speak in the letter of the app, like the sidebar.
   const panelFont = config
     ? {
-        fontFamily: plainFamily(config.font.family),
+        fontFamily: config.font.family,
         fontSize: panelTextSize(effectiveFontSize(config.font.size, zoom)),
       }
     : undefined;
   // The bar under it is slimmer: smaller letters, the same font.
   const barFont = config
     ? {
-        fontFamily: plainFamily(config.font.family),
+        fontFamily: config.font.family,
         fontSize: barTextSize(effectiveFontSize(config.font.size, zoom)),
       }
     : undefined;
