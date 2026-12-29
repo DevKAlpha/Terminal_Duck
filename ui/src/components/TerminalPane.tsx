@@ -1185,6 +1185,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       projectId: tab.projectId,
       // A terminal of the last run starts in the folder it was in.
       folder: restore?.folder ?? tab.folder ?? null,
+      beside: tab.beside ?? null,
       cols: term.cols,
       rows: term.rows,
       onData: (bytes) => {
@@ -1212,7 +1213,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
         // command. The shell reads the command when it is ready for input.
         // A command the last run was running is typed again, not run: the
         // user says when, with Enter.
-        const command = (opening ? `${opening}\r` : '') + (restore?.running ?? '');
+        const command = (opening ? `${opening}\r` : '') + (restore?.running ?? tab.typed ?? '');
         if (earlyInput || command) void writePty(id, earlyInput + command);
         earlyInput = '';
         // Shown: what the last run left is now this terminal's own.
@@ -1311,7 +1312,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       termRef.current = null;
       fitRef.current = null;
     };
-  }, [tab.id, tab.shellId, tab.projectId, tab.folder, tab.initialCommand]);
+  }, [tab.id, tab.shellId, tab.projectId, tab.folder, tab.beside, tab.initialCommand, tab.typed]);
 
   // Apply configuration edits and zoom to the open screen.
   useEffect(() => {
@@ -1356,7 +1357,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       // Back to the DOM renderer, which draws nothing while hidden.
       webgl?.dispose();
     };
-  }, [onScreen, tab.id, tab.shellId, tab.projectId, tab.folder, tab.initialCommand]);
+  }, [onScreen, tab.id, tab.shellId, tab.projectId, tab.folder, tab.beside, tab.initialCommand]);
 
   useEffect(() => {
     activeRef.current = active;

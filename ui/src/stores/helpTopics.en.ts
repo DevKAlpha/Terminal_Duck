@@ -63,7 +63,7 @@ export const HELP_TOPICS_EN: HelpTopic[] = [
         text: 'To create a set, choose several terminals of a project with Ctrl+click (one more) or Shift+click (all the ones in between), in the sidebar or in the tabs, and press «Create set». Its terminals start in the folder of the project.',
       },
       {
-        text: 'A new set turns «Agents» on if it was off: its agents have the browser and the other terminals from their next session, and a notice says which agent got them. agent_tools = false, in [sets] of the settings file, prevents it.',
+        text: 'A new set turns «Agents» on if it was off: its agents have the browser and the other terminals from their next session, and so does «Agents and other terminals» of DuckBord, for your boards. A notice says which agent got what. agent_tools = false, in [sets] of the settings file, prevents it.',
       },
       {
         text: 'The button of each terminal in the sidebar moves it to another set of its project, or takes it out of its own, without restarting it.',
@@ -301,7 +301,56 @@ export const HELP_TOPICS_EN: HelpTopic[] = [
       {
         text: 'The agents reach it through a Windows pipe only your user can open, and only from a terminal of this app: there is no network port. When «Agents» is turned off, it is taken out of their settings.',
       },
+      {
+        text: '«Browser» shows the page an agent browses in the background and, below it, the activity: what each agent does in the browser, the task it says it works on and the commands of every terminal, the last one on top. The commands an agent runs inside itself are not there: only the agent knows them, and you see them in its terminal.',
+      },
+      {
+        text: 'With BrowserSkynnet installed (a separate program), «Agents» also gives all five agents a browser in the background. They work in it without opening windows or moving your mouse, and the panel does not open on its own: a dot in the colour of the agent on the button of the panel tells you. In the «Browser» tab you see the page and its pointer while it browses, and you can stop it.',
+      },
+      {
+        text: 'The browser in the background remembers the sites you sign in to in it, with browser-skynnet login. Any agent that uses it can act with those accounts: sign in only to the ones you want to lend it.',
+      },
       { text: 'The browser works only on Windows for now. On Linux the panel shows the code.' },
+    ],
+  },
+  {
+    id: 'duckbord',
+    title: 'DuckBord boards',
+    summary: 'Your boards in the side panel, for you and for the agents, without opening DuckBord.',
+    items: [
+      {
+        text: 'In the «DuckBord» tab of the side panel, pick the board of the project. The whole of DuckBord shows, with the same boards as its window: move cards, open them and edit them there. What the agents change shows at once. If DuckBord is closed, «Connect» starts it without a window.',
+      },
+      {
+        text: '«List» leaves only the cards, by columns. The boards of the web always look like that. To see more columns of the board, widen the panel from its edge.',
+      },
+      {
+        text: '«Settings» keeps the switches and «Open DuckBord in». The accounts of GitHub, Slack and Google are connected in the window of DuckBord, not in the panel.',
+      },
+      {
+        text: 'With «Agents and other terminals» on, Claude Code, Codex, Gemini CLI, OpenCode and GitHub Copilot CLI use your boards from their next session, also outside Terminal_Duck. The board linked to the project is the one they use if you name no other.',
+      },
+      {
+        text: '«Work», on a card of the list, opens a terminal of the project with your agent and that card typed. It runs when you press Enter. On the board, open the card and press «Open in Terminal_Duck»: it does the same.',
+      },
+      {
+        text: 'The agents know the commands of the board. Ask for them in your own words: «what is next?», «start card 12», «note the progress», «finish the card», «create a card for…», «turn this plan into cards», «find the TODOs without a card», «bring the board up to date» or «leave the card ready for another agent». In Claude Code they are also in its menu: type / and look for duckbord.',
+      },
+      {
+        text: '«Keep the board up to date» belongs to each project and starts off. On, the agents put the card of their task in progress and, when they finish, tick its subtasks, leave a comment and move it to review, without you asking. They do not create cards without asking you.',
+      },
+      {
+        text: '«Open DuckBord in» opens the app or its page in your browser, at the board of the project. If a board is linked to the GitHub repository of the folder, the project is linked to it. Without a board, the main screen opens.',
+      },
+      {
+        text: 'The command «duckbord» works in any terminal, without AI: «duckbord board» shows the board of the project and «duckbord add . Backlog Check the login» creates a card. «duckbord help» lists them all. It speaks the language of the terminal.',
+      },
+      {
+        text: 'An agent cannot delete or archive a board: only ask for it. First a full copy is kept in the .duckbord folder of the project and another in the data of DuckBord, and DuckBord asks you. What other people will see (GitHub, Slack, calendars) is asked too.',
+      },
+      {
+        text: 'The changes of an agent are undone with «duckbord undo» and the name of the board, or by asking it.',
+      },
     ],
   },
   {
@@ -323,7 +372,7 @@ export const HELP_TOPICS_EN: HelpTopic[] = [
         text: 'terminal_read reads what another terminal shows, for example the log of a server or the result of its tests.',
       },
       {
-        text: 'terminal_open opens a new terminal in the same set, with an installed agent and a task, which it gets as soon as it is ready.',
+        text: 'terminal_open opens a new terminal in the same set and folder, with an installed agent and a task, which it gets as soon as it is ready.',
       },
       {
         text: 'Each message comes with a duck carrying a letter, which flies from one tab to the other, or from one card of the sidebar to the other. While they work together, their tabs show two ducks in the colour of the partner and a line joins their cards.',

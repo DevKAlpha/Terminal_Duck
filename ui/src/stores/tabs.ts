@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { SavedTerminal, SessionAgent, ShellProfile, Workspace } from '../ipc';
+import type { BoardLink, SavedTerminal, SessionAgent, ShellProfile, Workspace } from '../ipc';
 import type { Resumption } from './session';
 import { tr } from '../i18n';
 
@@ -14,6 +14,8 @@ export interface Project {
    * `path`: a subfolder, for example.
    */
   start?: string;
+  /** The board of DuckBord the user linked to it: its agents work on that one. */
+  duckbord?: BoardLink;
 }
 
 /**
@@ -61,6 +63,8 @@ export interface Tab {
   shellId: string;
   /** Typed and run in the shell as soon as it starts. */
   initialCommand?: string;
+  /** Typed in the shell as it starts and left there: the user runs it, or not. */
+  typed?: string;
   /**
    * Project whose folder it starts in, and whose autopilot rules it uses.
    * `null` is outside any project: the general group, in the home folder.
@@ -76,6 +80,11 @@ export interface Tab {
    * wins over the start folder of its project.
    */
   folder?: string;
+  /**
+   * Session whose folder it starts in, for a terminal an agent opened: that
+   * of the agent. Sessions end with the app, so it is not saved.
+   */
+  beside?: number;
   /**
    * Whether its shell has been started. The terminals restored from the last
    * run start with the app, as the user left them, agents included.
@@ -97,7 +106,9 @@ export interface Split {
 }
 
 /** What a new tab can override. */
-export type TabOptions = Partial<Pick<Tab, 'title' | 'named' | 'initialCommand' | 'transient'>>;
+export type TabOptions = Partial<
+  Pick<Tab, 'title' | 'named' | 'initialCommand' | 'typed' | 'transient' | 'beside'>
+>;
 
 /** How a click with a key held picks terminals: one more (Ctrl), or a run of them (Shift). */
 export type PickMode = 'toggle' | 'range';
@@ -165,6 +176,10 @@ interface TabsState {
    * project's own folder with `null`. Terminals already open stay where they are.
    */
   setProjectStart: (id: string, start: string | null) => void;
+  /** Links the project `id` to a board of DuckBord, or to none with `null`. */
+  setProjectBoard: (id: string, board: BoardLink | null) => void;
+  /** Whether the agents of a project keep its board up to date by themselves. */
+  setBoardTracking: (id: string, on: boolean) => void;
   /**
    * Shows the active terminal next to the following one of its group, or
    * goes back to one terminal. Does nothing with a single terminal.
@@ -558,6 +573,29 @@ export const useTabs = create<TabsState>((set) => ({
       }),
     })),
 
+  setProjectBoard: (id, board) =>
+    set((state) => ({
+      projects: state.projects.map((project) => {
+        if (project.id !== id) return project;
+        const copy = { ...project };
+        // What the user wants of the agents is about the project, not the board.
+        if (board) copy.duckbord = project.duckbord?.track ? { ...board, track: true } : board;
+        else delete copy.duckbord;
+        return copy;
+      }),
+    })),
+
+  setBoardTracking: (id, on) =>
+    set((state) => ({
+      projects: state.projects.map((project) => {
+        if (project.id !== id || !project.duckbord) return project;
+        const link = { ...project.duckbord };
+        if (on) link.track = true;
+        else delete link.track;
+        return { ...project, duckbord: link };
+      }),
+    })),
+
   removeProject: (id) =>
     set((state) => {
       const projects = state.projects.filter((project) => project.id !== id);
@@ -687,11 +725,12 @@ export const useTabs = create<TabsState>((set) => ({
 
   restoreRun: (workspace, brought) =>
     set(() => {
-      const projects = workspace.projects.map(({ id, name, path, start }) => ({
+      const projects = workspace.projects.map(({ id, name, path, start, duckbord }) => ({
         id,
         name,
         path,
         ...(start ? { start } : {}),
+        ...(duckbord ? { duckbord } : {}),
       }));
       const sets = workspace.projects.flatMap((project) =>
         (project.sets ?? []).map(({ id, name }) => ({ id, name, projectId: project.id })),
@@ -711,11 +750,12 @@ export const useTabs = create<TabsState>((set) => ({
 
   restore: (workspace) =>
     set((state) => ({
-      projects: workspace.projects.map(({ id, name, path, start }) => ({
+      projects: workspace.projects.map(({ id, name, path, start, duckbord }) => ({
         id,
         name,
         path,
         ...(start ? { start } : {}),
+        ...(duckbord ? { duckbord } : {}),
       })),
       sets: workspace.projects.flatMap((project) =>
         (project.sets ?? []).map(({ id, name }) => ({ id, name, projectId: project.id })),

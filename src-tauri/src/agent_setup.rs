@@ -1,5 +1,6 @@
 //! Giving the installed agents the servers of this app: the browser and the
-//! other terminals, with the pipe they reach them through.
+//! other terminals, with the pipe they reach them through, and the boards of
+//! DuckBord.
 //!
 //! Agents are told only when the user asks (the switch, or a new set), never
 //! at start, so their files change only then.
@@ -14,6 +15,10 @@ use term_browser::agents::{
 use term_lang::{tr, trf};
 use term_shell::Probe;
 
+/// The name BrowserSkynnet has among an agent's MCP servers.
+#[cfg(windows)]
+const SKYNNET: &str = "browser-skynnet";
+
 /// What happened with one agent.
 #[derive(Debug, Serialize)]
 pub struct AgentReport {
@@ -23,10 +28,31 @@ pub struct AgentReport {
     pub note: String,
 }
 
+/// Gives the boards of DuckBord to every installed agent, or takes them back.
+/// `exe` is the `duckbord` program.
+pub fn duckbord(on: bool, exe: &str) -> Result<Vec<AgentReport>, String> {
+    let server = Server {
+        name: "duckbord",
+        exe,
+        arg: "mcp",
+    };
+    let what = tr!("tus tableros de DuckBord", "your DuckBord boards");
+    let home = dirs::home_dir().ok_or_else(|| "no home folder".to_owned())?;
+    let mut reports: Vec<AgentReport> = [claude(on, server, what), codex(on, server, what)]
+        .into_iter()
+        .flatten()
+        .collect();
+    for agent in FileAgent::ALL {
+        reports.extend(file_agent(agent, on, &home, server, what));
+    }
+    Ok(reports)
+}
+
 /// Turns the browser and the other terminals for agents on or off. With
 /// `tell_agents`, every installed agent gets the terminals among its MCP
 /// servers, and the browser too (but Codex, which has a browser of its
-/// own); or loses them.
+/// own); or loses them. BrowserSkynnet, when it is installed, goes with
+/// them to every agent.
 #[cfg(windows)]
 #[tauri::command(async)]
 pub fn agent_browser_set(
@@ -56,20 +82,46 @@ pub fn agent_browser_set(
         "the browser and the other terminals"
     );
     let terminals = tr!("las demás terminales", "the other terminals");
+    let skynnet = crate::skynnet::installed();
+    let skynnet = skynnet.as_ref().map(|exe| exe.to_string_lossy());
+    let background = skynnet.as_ref().map(|exe| Server {
+        name: SKYNNET,
+        exe,
+        arg: "mcp",
+    });
+    // One line per agent: the first server that failed, or else the last one,
+    // which says what they all are.
     let mut reports = Vec::new();
-    // One line per agent: what the second server says is what counts.
-    match claude(on, browser, both) {
-        Some(failed) if !failed.done => reports.push(failed),
-        _ => reports.extend(claude(on, team, both)),
-    }
-    reports.extend(codex(on, team, terminals));
+    let servers = || {
+        [Some(browser), background, Some(team)]
+            .into_iter()
+            .flatten()
+    };
+    reports.extend(one_line(servers().map(|server| claude(on, server, both))));
+    reports.extend(one_line(
+        servers()
+            .filter(|server| server.name != browser.name)
+            .map(|server| codex(on, server, terminals)),
+    ));
     for agent in FileAgent::ALL {
-        match file_agent(agent, on, &home, browser, both) {
-            Some(failed) if !failed.done => reports.push(failed),
-            _ => reports.extend(file_agent(agent, on, &home, team, both)),
-        }
+        reports.extend(one_line(
+            servers().map(|server| file_agent(agent, on, &home, server, both)),
+        ));
     }
     Ok(reports)
+}
+
+/// What to tell the user about an agent, from what each server said.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn one_line(said: impl Iterator<Item = Option<AgentReport>>) -> Option<AgentReport> {
+    let mut last = None;
+    for report in said.flatten() {
+        if !report.done {
+            return Some(report);
+        }
+        last = Some(report);
+    }
+    last
 }
 
 #[cfg(not(windows))]
@@ -252,4 +304,35 @@ fn write_whole(path: &std::path::Path, text: &str) -> std::io::Result<()> {
     std::fs::rename(&temporary, path).inspect_err(|_| {
         let _ = std::fs::remove_file(&temporary);
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn said(note: &str, done: bool) -> Option<AgentReport> {
+        Some(AgentReport {
+            agent: "Codex".to_owned(),
+            done,
+            note: note.to_owned(),
+        })
+    }
+
+    #[test]
+    fn an_agent_has_one_line_and_a_failure_is_not_hidden() {
+        let line = |said: Vec<Option<AgentReport>>| one_line(said.into_iter());
+        assert!(line(vec![None, None]).is_none());
+        assert_eq!(
+            line(vec![said("a", true), said("b", true), None])
+                .unwrap()
+                .note,
+            "b"
+        );
+        assert_eq!(
+            line(vec![said("a", true), said("bad", false), said("c", true)])
+                .unwrap()
+                .note,
+            "bad"
+        );
+    }
 }

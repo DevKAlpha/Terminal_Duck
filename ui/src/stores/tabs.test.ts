@@ -285,6 +285,44 @@ describe('saved layout', () => {
     expect(store().projects[0]!.start).toBeUndefined();
   });
 
+  it('keeps the board of DuckBord linked to a project, until it is unlinked', () => {
+    const board = { board: 'b1', name: 'Web', web: true };
+    store().restore({ projects: [{ ...saved.projects[0]!, duckbord: board }] });
+    expect(toWorkspace(store()).projects[0]!.duckbord).toEqual(board);
+
+    store().setProjectBoard('p1', { board: 'b2', name: 'Red' });
+    expect(toWorkspace(store()).projects[0]!.duckbord).toEqual({ board: 'b2', name: 'Red' });
+    store().setProjectBoard('p1', null);
+    expect(toWorkspace(store())).toEqual(saved);
+  });
+
+  it('keeps the board up to date only where the user wants, also with another board', () => {
+    const link = () => toWorkspace(store()).projects[0]!.duckbord;
+    store().restore(saved);
+    store().setBoardTracking('p1', true);
+    expect(link()).toBeUndefined();
+
+    store().setProjectBoard('p1', { board: 'b1', name: 'Web' });
+    expect(link()).toEqual({ board: 'b1', name: 'Web' });
+    store().setBoardTracking('p1', true);
+    store().setProjectBoard('p1', { board: 'b2', name: 'Red' });
+    expect(link()).toEqual({ board: 'b2', name: 'Red', track: true });
+    store().setBoardTracking('p1', false);
+    expect(link()).toEqual({ board: 'b2', name: 'Red' });
+
+    store().setBoardTracking('p1', true);
+    store().setProjectBoard('p1', null);
+    expect(toWorkspace(store())).toEqual(saved);
+  });
+
+  it('does not save a command that was only typed', () => {
+    addProject('web');
+    store().open(shell('pwsh'), { title: '#1', typed: 'claude "x"' });
+
+    expect(store().tabs[0]!.typed).toBe('claude "x"');
+    expect(JSON.stringify(toWorkspace(store()))).not.toContain('claude');
+  });
+
   it('saves projects with their terminals, and what it restored comes back equal', () => {
     store().restore(saved);
 
@@ -582,6 +620,17 @@ describe('sets', () => {
     expect(store().tabs.find((tab) => tab.id === id)?.started).toBe(true);
     expect([store().activeProjectId, store().activeId]).toEqual(before);
     expect(store().openBeside('nope', shell('codex'))).toBeNull();
+  });
+
+  it('starts the terminal of an agent beside its session, for this run only', () => {
+    const web = addProject('web');
+    openTabs('a');
+
+    const id = store().openBeside(web, shell('codex'), { beside: 7 })!;
+
+    expect(store().tabs.find((tab) => tab.id === id)?.beside).toBe(7);
+    // The session is gone when the app closes: another one can have its number.
+    expect(JSON.stringify(toWorkspace(store()))).not.toContain('beside');
   });
 
   it('needs two terminals of one project', () => {

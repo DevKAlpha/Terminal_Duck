@@ -145,7 +145,7 @@ export const RELEASES_EN: Release[] = [
           {
             kind: 'added',
             title: 'A new set, ready for its agents',
-            text: 'When you make a set, «Agents» turns on if it was off: its agents have the browser and the other terminals from their next session, and a notice says which agent got them. agent_tools = false, in [sets], prevents it.',
+            text: 'When you make a set, «Agents» turns on if it was off: its agents have the browser and the other terminals from their next session, and so does «Agents and other terminals» of DuckBord, for your boards. A notice says which agent got what. agent_tools = false, in [sets], prevents it.',
             config: 'agent_tools = false',
             topic: 'projects',
           },

@@ -88,7 +88,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'Para crear un conjunto, elige varias terminales de un proyecto con Ctrl+clic (una más) o Mayús+clic (todas las de en medio), en la barra lateral o en las pestañas, y pulsa «Crear conjunto». Sus terminales arrancan en la carpeta del proyecto.',
       },
       {
-        text: 'Un conjunto nuevo enciende «Agentes» si estaba apagado: sus agentes tienen el navegador y las demás terminales desde su próxima sesión, y un aviso dice qué agente lo recibió. agent_tools = false, en [sets] del archivo de configuración, lo evita.',
+        text: 'Un conjunto nuevo enciende «Agentes» si estaba apagado: sus agentes tienen el navegador y las demás terminales desde su próxima sesión, y lo mismo «Agentes y otras terminales» de DuckBord, para tus tableros. Un aviso dice qué agente recibió qué. agent_tools = false, en [sets] del archivo de configuración, lo evita.',
       },
       {
         text: 'El botón de cada terminal en la barra lateral la lleva a otro conjunto de su proyecto, o la saca del suyo, sin reiniciarla.',
@@ -330,7 +330,56 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'Los agentes llegan a él por una tubería de Windows que solo tu usuario puede abrir, y solo desde una terminal de esta app: no hay ningún puerto de red. Al apagar «Agentes», se quita de su configuración.',
       },
       {
+        text: '«Navegador» muestra la página que un agente navega en segundo plano y, debajo, la actividad: lo que cada agente hace en el navegador, la tarea en la que dice que trabaja y los comandos de todas las terminales, con lo último arriba. Los comandos que un agente ejecuta por dentro no salen ahí: solo los conoce él, y los ves en su terminal.',
+      },
+      {
+        text: 'Con BrowserSkynnet instalado (un programa aparte), «Agentes» también da a los cinco agentes un navegador en segundo plano. Trabajan en él sin abrir ventanas ni mover tu ratón, y el panel no se abre solo: un punto con el color del agente en el botón del panel avisa. En la pestaña «Navegador» ves la página y su puntero mientras navega, y puedes detenerlo.',
+      },
+      {
+        text: 'El navegador en segundo plano recuerda las sesiones que tú inicies en él, con browser-skynnet login. Cualquier agente que lo use puede actuar con esas cuentas: inicia solo las que quieras prestarle.',
+      },
+      {
         text: 'El navegador funciona solo en Windows por ahora. En Linux el panel muestra el código.',
+      },
+    ],
+  },
+  {
+    id: 'duckbord',
+    title: 'Tableros de DuckBord',
+    summary: 'Tus tableros en el panel lateral, para ti y para los agentes, sin abrir DuckBord.',
+    items: [
+      {
+        text: 'En la pestaña «DuckBord» del panel lateral, elige el tablero del proyecto. Se ve DuckBord entero, con los mismos tableros que su ventana: mueve tarjetas, ábrelas y edítalas ahí. Lo que cambian los agentes aparece al momento. Si DuckBord está cerrado, «Conectar» lo inicia sin ventana.',
+      },
+      {
+        text: '«Lista» deja solo las tarjetas, por columnas. Los tableros de la web se ven siempre así. Para ver más columnas del tablero, ensancha el panel desde su borde.',
+      },
+      {
+        text: '«Ajustes» guarda los interruptores y «Abrir DuckBord en». Las cuentas de GitHub, Slack y Google se conectan en la ventana de DuckBord, no en el panel.',
+      },
+      {
+        text: 'Con «Agentes y otras terminales» encendido, Claude Code, Codex, Gemini CLI, OpenCode y GitHub Copilot CLI usan tus tableros desde su próxima sesión, también fuera de Terminal_Duck. El tablero enlazado al proyecto es el que usan si no nombras otro.',
+      },
+      {
+        text: '«Trabajar», en una tarjeta de la lista, abre una terminal del proyecto con tu agente y esa tarjeta escritos. Se ejecuta cuando pulsas Enter. En el tablero, abre la tarjeta y pulsa «Abrir en Terminal_Duck»: hace lo mismo.',
+      },
+      {
+        text: 'Los agentes conocen los comandos del tablero. Pídelos con tus palabras: «¿qué sigue?», «empieza la tarjeta 12», «anota el avance», «termina la tarjeta», «crea una tarjeta para…», «convierte este plan en tarjetas», «busca los TODO sin tarjeta», «pon el tablero al día» o «deja la tarjeta lista para otro agente». En Claude Code también están en su menú: escribe / y busca duckbord.',
+      },
+      {
+        text: '«Mantener el tablero al día» es de cada proyecto y empieza apagado. Encendido, los agentes ponen en curso la tarjeta de su tarea y, al terminar, marcan sus subtareas, dejan un comentario y la pasan a revisión, sin que lo pidas. No crean tarjetas sin preguntarte.',
+      },
+      {
+        text: '«Abrir DuckBord en» abre la app o su página en tu navegador, en el tablero del proyecto. Si un tablero está vinculado al repositorio de GitHub de la carpeta, el proyecto queda enlazado a él. Sin tablero, se abre la pantalla principal.',
+      },
+      {
+        text: 'El comando «duckbord» funciona en cualquier terminal, sin IA: «duckbord board» muestra el tablero del proyecto y «duckbord add . Pendiente Revisar el login» crea una tarjeta. «duckbord help» los lista todos. Habla el idioma de la terminal.',
+      },
+      {
+        text: 'Un agente no puede eliminar ni archivar un tablero: solo pedirlo. Antes se guarda una copia completa en la carpeta .duckbord del proyecto y otra en los datos de DuckBord, y DuckBord te pregunta. Lo que verán otras personas (GitHub, Slack, calendarios) también te lo pregunta.',
+      },
+      {
+        text: 'Los cambios de un agente se deshacen con «duckbord undo» y el nombre del tablero, o pidiéndoselo.',
       },
     ],
   },
@@ -353,7 +402,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'terminal_read lee lo que muestra otra terminal, por ejemplo el registro de un servidor o el resultado de sus pruebas.',
       },
       {
-        text: 'terminal_open abre una terminal nueva en el mismo conjunto, con un agente instalado y una tarea, que recibe en cuanto está listo.',
+        text: 'terminal_open abre una terminal nueva en el mismo conjunto y la misma carpeta, con un agente instalado y una tarea, que recibe en cuanto está listo.',
       },
       {
         text: 'Cada mensaje lleva un patito con una carta, que vuela de una pestaña a otra, o de una tarjeta a otra de la barra lateral. Mientras trabajan juntas, sus pestañas muestran dos patitos con el color del compañero y una línea une sus tarjetas.',

@@ -186,7 +186,7 @@ export const RELEASES: Release[] = [
           {
             kind: 'added',
             title: 'Un conjunto nuevo, listo para sus agentes',
-            text: 'Al crear un conjunto, «Agentes» se enciende si estaba apagado: sus agentes tienen el navegador y las demás terminales desde su próxima sesión, y un aviso dice qué agente las recibió. agent_tools = false, en [sets], lo evita.',
+            text: 'Al crear un conjunto, «Agentes» se enciende si estaba apagado: sus agentes tienen el navegador y las demás terminales desde su próxima sesión, y lo mismo «Agentes y otras terminales» de DuckBord, para tus tableros. Un aviso dice qué agente recibió qué. agent_tools = false, en [sets], lo evita.',
             config: 'agent_tools = false',
             topic: 'projects',
           },

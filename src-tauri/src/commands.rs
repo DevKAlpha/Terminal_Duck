@@ -75,8 +75,11 @@ pub fn list_programs(state: State<'_, AppState>, shell_id: String) -> Option<Vec
 /// The PATH a tab of `shell` starts with, or `None` to inherit the one of
 /// this process.
 fn search_path(state: &AppState, shell: &ShellProfile) -> Option<OsString> {
-    // A tool installed after the app started must work in the next tab.
-    let fresh = term_tools::fresh_path();
+    // A tool installed after the app started must work in the next tab. The
+    // app's own folder goes last: `duckbord` is there.
+    let fresh = term_tools::fresh_path()
+        .or_else(|| std::env::var_os("PATH"))
+        .map(|path| with_folder(path, own_folder().as_deref()));
     // Linux commands in the shells of Windows: the Unix tools of Git go
     // last, so they never take the place of a Windows program.
     let tools = state
@@ -92,6 +95,11 @@ fn search_path(state: &AppState, shell: &ShellProfile) -> Option<OsString> {
         }
         None => fresh,
     }
+}
+
+/// The folder this program is in.
+fn own_folder() -> Option<PathBuf> {
+    Some(std::env::current_exe().ok()?.parent()?.to_path_buf())
 }
 
 /// `path` followed by `folder`, when there is one and it is not there yet.
@@ -411,7 +419,8 @@ pub fn update_install_now(app: AppHandle) -> Result<(), String> {
 }
 
 /// Where a new terminal starts: a `folder` the user kept for it on closing
-/// the app, else the start folder of `project_id`, else (outside projects)
+/// the app, else the folder the shell of the session `beside` is in, for one
+/// an agent opens, else the start folder of `project_id`, else (outside projects)
 /// the `start_folder` of the configuration, else the home folder. A
 /// terminal of a set starts where those of the set's project do. A
 /// terminal of a project never starts in the home folder (see `start_folder`).
@@ -420,6 +429,17 @@ pub fn update_install_now(app: AppHandle) -> Result<(), String> {
 pub struct StartIn {
     project_id: Option<String>,
     folder: Option<String>,
+    beside: Option<u32>,
+}
+
+/// The folder for a terminal that opens beside the one that is in `place`:
+/// the same one, when it is a folder of this machine that is still there. A
+/// shell inside WSL is in a folder that only it can name.
+fn folder_beside(place: Option<Whereabouts>) -> Option<PathBuf> {
+    match place {
+        Some(Whereabouts::Local(folder)) if folder.is_dir() => Some(folder),
+        _ => None,
+    }
 }
 
 /// The folder a new terminal starts in: `kept` when there is one; for a
@@ -483,20 +503,25 @@ pub fn pty_spawn(
     // The UI sends ids, and paths only of folders the user chose: it must
     // not be able to run anything that was not detected on this machine, nor
     // start it anywhere but in a folder the user registered as a project,
-    // chose as the start folder, or kept for a saved terminal.
+    // chose as the start folder, or kept for a saved terminal, or where
+    // another terminal is, which this side knows by its session.
     let shell = state
         .shells
         .iter()
         .find(|shell| shell.id == shell_id)
         .ok_or_else(|| format!("unknown shell: {shell_id}"))?;
-    let StartIn { project_id, folder } = start_in;
+    let StartIn {
+        project_id,
+        folder,
+        beside,
+    } = start_in;
     let kept = match folder {
         Some(folder) if !state.is_terminal_folder(&folder) => {
             return Err(format!("the folder was not kept for a terminal: {folder}"));
         }
         // A kept folder that is gone: the terminal starts where the others do.
         Some(folder) => Some(PathBuf::from(folder)).filter(|folder| folder.is_dir()),
-        None => None,
+        None => folder_beside(beside.and_then(|session| state.places.get(session))),
     };
     let cwd = start_folder(
         kept,
@@ -874,5 +899,27 @@ mod tests {
             Ok(Some(chosen))
         );
         assert_eq!(start_folder(None, None, || None, home), Ok(home()));
+    }
+
+    #[test]
+    fn a_terminal_opened_by_an_agent_starts_where_the_agent_was_started() {
+        let here = std::env::temp_dir();
+        assert_eq!(
+            folder_beside(Some(Whereabouts::Local(here.clone()))),
+            Some(here.clone())
+        );
+        // Gone, inside WSL, or not known: it starts where the others do.
+        let gone = here.join("terminal-duck-no-such-folder");
+        assert_eq!(folder_beside(Some(Whereabouts::Local(gone))), None);
+        let wsl = Whereabouts::Elsewhere("/home/ana/app".to_owned());
+        assert_eq!(folder_beside(Some(wsl)), None);
+        assert_eq!(folder_beside(None), None);
+    }
+
+    #[test]
+    fn the_window_says_the_terminal_beside_by_its_session() {
+        let start: StartIn = serde_json::from_str(r#"{"projectId":null,"beside":7}"#).unwrap();
+        assert_eq!(start.beside, Some(7));
+        assert_eq!(start.folder, None);
     }
 }

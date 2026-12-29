@@ -7,12 +7,15 @@
 //! it keeps ([`claude`]).
 
 pub mod claude;
+mod github;
 
 use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;
+
+pub use github::github_repositories;
 
 /// Where a repository is: the branch being worked on, or a commit when no
 /// branch is checked out.

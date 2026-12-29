@@ -112,8 +112,13 @@ pub fn extensions_scan(
 
     let config = state.config();
     let app = AppParts {
-        own_server: term_browser::SERVER_NAME.to_owned(),
-        own_exe: std::env::current_exe().ok(),
+        own_servers: [
+            (term_browser::SERVER_NAME, std::env::current_exe().ok()),
+            ("duckbord", duckbord_mcp::system::own_program().ok()),
+        ]
+        .into_iter()
+        .filter_map(|(name, program)| Some((name.to_owned(), program?)))
+        .collect(),
         config_file: state.config_path().cloned(),
         menu: config
             .agents

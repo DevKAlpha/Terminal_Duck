@@ -19,10 +19,15 @@ mod cdp;
 mod code;
 mod commands;
 mod diagnostics;
+mod duckbord;
+#[cfg_attr(not(windows), path = "duckbord_page_other.rs")]
+mod duckbord_page;
 mod extensions;
 mod lang;
 mod relay;
 mod session;
+#[cfg_attr(not(windows), path = "skynnet_other.rs")]
+mod skynnet;
 mod state;
 mod team;
 mod updates;
@@ -58,6 +63,14 @@ fn main() {
         std::process::exit(relay::run_team());
     }
 
+    // Started by a link of DuckBord: the window that is open takes it, if
+    // there is one. A link that is not right opens the app as always.
+    if let Some(link) = std::env::args().nth(1).filter(|arg| duckbord::is_link(arg)) {
+        if duckbord::delivered(&link) {
+            return;
+        }
+    }
+
     // An installed build never takes them from its environment. This runs
     // before any other thread exists and before the web view is created.
     #[cfg(all(windows, not(debug_assertions)))]
@@ -70,7 +83,11 @@ fn main() {
     // First, so that what fails while the rest loads is written down.
     diagnostics::init();
 
-    let app = tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(windows)]
+    let builder = builder
+        .register_asynchronous_uri_scheme_protocol(duckbord_page::LABEL, duckbord_page::answer);
+    let app = builder
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
@@ -79,18 +96,24 @@ fn main() {
         .manage(state::AppState::load())
         .manage(updates::Updates::default())
         .manage(browser::Browser::default())
+        .manage(skynnet::Skynnet::default())
         .manage(code::CodeWatch::default())
+        .manage(duckbord::DuckBord::default())
+        .manage(duckbord_page::Page::default())
         .manage(extensions::Extensions::default())
         .manage(team::Team::default())
         .setup(|app| {
             use tauri::Manager;
             #[cfg(windows)]
             app.manage(bridge::Bridge::default());
+            #[cfg(windows)]
+            skynnet::start(app.handle());
             diagnostics::attach(app.handle(), &app.state::<state::AppState>().config());
             state::watch_config(app.handle());
             // Pictures pasted days ago are private data nobody needs any more.
             commands::sweep_pasted_pictures();
             updates::start(app.handle());
+            duckbord::start(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -149,11 +172,25 @@ fn main() {
             browser::browser_view,
             browser::browser_place,
             browser::browser_stop_agent,
+            skynnet::skynnet_tabs,
+            skynnet::skynnet_watch,
+            skynnet::skynnet_unwatch,
+            skynnet::skynnet_stop_agent,
+            skynnet::skynnet_close_tab,
             agent_setup::agent_browser_set,
             team::team_answer,
             code::code_watch,
             code::code_unwatch,
             code::code_read,
+            duckbord::duckbord_view,
+            duckbord::duckbord_show,
+            duckbord::duckbord_folder_of,
+            duckbord::duckbord_agents_set,
+            duckbord::duckbord_web,
+            duckbord::duckbord_web_set,
+            duckbord::duckbord_card,
+            duckbord_page::duckbord_page_show,
+            duckbord_page::duckbord_page_hide,
             extensions::extensions_scan,
             extensions::extensions_probe,
             extensions::extensions_vulns,

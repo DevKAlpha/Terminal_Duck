@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { BrowserTab } from '../ipc';
+import type { BrowserTab, SkynnetTab } from '../ipc';
 import {
   changedLines,
   MAX_FILES,
@@ -7,7 +7,9 @@ import {
   panelWidthIn,
   recordChange,
   tabTitle,
+  useSidePanel,
 } from './sidePanel';
+import { useSkynnet } from './skynnet';
 
 describe('panelWidthIn', () => {
   it('keeps the width chosen while the window has room', () => {
@@ -17,6 +19,32 @@ describe('panelWidthIn', () => {
   it('takes at most half of a narrow window, never less than its least', () => {
     expect(panelWidthIn(520, 900)).toBe(450);
     expect(panelWidthIn(520, 500)).toBe(PANEL_WIDTH.min);
+  });
+});
+
+describe('the button of the panel', () => {
+  const page: SkynnetTab = {
+    id: 1,
+    url: 'https://example.com/',
+    title: 'Example',
+    loading: false,
+    agent: { name: 'Codex', colour: '#10a37f', process: 10, left: false, session: null },
+    doing: null,
+    busy: false,
+    stopped: false,
+    pointer: null,
+  };
+
+  it('opens what an agent browses, and else what was there', () => {
+    useSidePanel.setState({ open: false, view: 'code' });
+    useSidePanel.getState().toggle();
+    expect(useSidePanel.getState()).toMatchObject({ open: true, view: 'code' });
+    // Closing it changes nothing, whoever browses.
+    useSkynnet.setState({ tabs: [page] });
+    useSidePanel.getState().toggle();
+    expect(useSidePanel.getState()).toMatchObject({ open: false, view: 'code' });
+    useSidePanel.getState().toggle();
+    expect(useSidePanel.getState()).toMatchObject({ open: true, view: 'background' });
   });
 });
 

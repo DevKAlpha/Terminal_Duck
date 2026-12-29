@@ -304,9 +304,9 @@ pub fn tools() -> Value {
         },
         {
             "name": "terminal_open",
-            "description": "Opens a new terminal in your project and your set, with an AI agent \
-                that gets `task` as its first message as soon as it is ready. Use it to share \
-                the work. Gives the id of the new terminal.",
+            "description": "Opens a new terminal in your project, your set and the folder you \
+                were started in, with an AI agent that gets `task` as its first message as \
+                soon as it is ready. Use it to share the work. Gives the id of the new terminal.",
             "inputSchema": {
                 "type": "object",
                 "properties": {

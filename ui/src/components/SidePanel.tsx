@@ -15,7 +15,11 @@ import {
   onBrowserReveal,
   onBrowserTabs,
   onCodeChanged,
+  onSkynnetPointer,
+  onSkynnetSteps,
+  onSkynnetTabs,
   onWindows,
+  skynnetTabs,
   type AgentReport,
   type BrowserTab,
 } from '../ipc';
@@ -29,7 +33,13 @@ import {
   useSidePanel,
   type CodeFile,
 } from '../stores/sidePanel';
+import { useAttention } from '../stores/attention';
+import { atWork, useSkynnet } from '../stores/skynnet';
+import { backgroundSteps, panelSteps, terminalSteps, useSteps } from '../stores/steps';
+import { useActivity } from '../stores/tabNames';
+import { DuckbordView } from './DuckbordView';
 import { ExtensionsView } from './ExtensionsView';
+import { SkynnetView } from './SkynnetView';
 import { tr } from '../i18n';
 
 /** How often the folder of the terminal in front is asked for: the shell may have moved. */
@@ -47,6 +57,8 @@ interface SidePanelProps {
   covered: boolean;
   fontFamily?: string;
   fontSize?: number;
+  /** Opens a terminal with the project's agent ready to work on a card of DuckBord. */
+  onWork: (board: string, card: string, web: boolean) => void;
 }
 
 /**
@@ -54,15 +66,21 @@ interface SidePanelProps {
  * opens a tab of the browser opens the panel too; it draws nothing while
  * closed.
  */
-export function SidePanel({ activeId, covered, fontFamily, fontSize }: SidePanelProps) {
+export function SidePanel({ activeId, covered, fontFamily, fontSize, onWork }: SidePanelProps) {
   const panel = useSidePanel();
   // The app knows the terminal by its shell session.
   const session = useSessions((state) =>
     activeId === null ? null : (state.byTab[activeId] ?? null),
   );
-  const projectId = useTabs((state) =>
-    activeId === null ? null : (state.tabs.find((tab) => tab.id === activeId)?.projectId ?? null),
-  );
+  // With no terminal open, the project on screen.
+  const projectId = useTabs((state) => {
+    const active = state.tabs.find((tab) => tab.id === activeId);
+    if (active) return active.projectId;
+    const group = state.sets.find((item) => item.id === state.activeProjectId);
+    return group ? group.projectId : state.activeProjectId;
+  });
+  // An agent browses in the background: its tab, or the button of the panel, says so.
+  const agentColour = useSkynnet((state) => atWork(state.tabs)?.agent.colour);
   const windows = onWindows();
   const [folder, setFolder] = useState<string | null>(null);
   const [room, setRoom] = useState(() => window.innerWidth);
@@ -80,16 +98,24 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize }: SidePanel
       onCodeChanged((change) => state().addChange(change)),
       ...(windows
         ? [
-            onBrowserTabs((tabs) => state().setTabs(tabs)),
+            onBrowserTabs((tabs) => {
+              useSteps.getState().add(panelSteps(state().tabs, tabs.tabs, Date.now()));
+              state().setTabs(tabs);
+            }),
             onBrowserReveal((id) => {
               state().setOpen(true);
               state().setView(id);
             }),
+            // These only fill their tab: the user goes to it, or not.
+            onSkynnetTabs((tabs) => useSkynnet.getState().setTabs(tabs)),
+            onSkynnetPointer((pointer) => useSkynnet.getState().movePointer(pointer)),
+            onSkynnetSteps((steps) => useSteps.getState().add(backgroundSteps(steps))),
           ]
         : []),
     ];
     if (windows) {
       void browserTabs();
+      void skynnetTabs();
       // On from an earlier run: the pipe opens again. Agents were told then.
       if (state().agentBrowser) {
         void agentBrowserSet(true, false).catch(() => state().setAgentBrowser(false));
@@ -97,6 +123,25 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize }: SidePanel
     }
     return () => stops.forEach((stop) => void stop.then((unlisten) => unlisten()));
   }, [windows]);
+
+  // What every terminal begins to do goes to the list under the page.
+  useEffect(
+    () =>
+      useActivity.subscribe((now, before) =>
+        useSteps
+          .getState()
+          .add(
+            terminalSteps(
+              before.byTab,
+              now.byTab,
+              useTabs.getState().tabs,
+              useAttention.getState().agents,
+              Date.now(),
+            ),
+          ),
+      ),
+    [],
+  );
 
   // The folder of the terminal in front, asked for again now and then.
   useEffect(() => {
@@ -151,6 +196,19 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize }: SidePanel
             label={tr('Código', 'Code')}
             selected={panel.view === 'code'}
             onSelect={() => panel.setView('code')}
+          />
+          {windows && (
+            <PanelTab
+              label={tr('Navegador', 'Browser')}
+              colour={agentColour}
+              selected={panel.view === 'background'}
+              onSelect={() => panel.setView('background')}
+            />
+          )}
+          <PanelTab
+            label="DuckBord"
+            selected={panel.view === 'duckbord'}
+            onSelect={() => panel.setView('duckbord')}
           />
           <PanelTab
             label={tr('Extensiones', 'Extensions')}
@@ -241,8 +299,19 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize }: SidePanel
 
       {tab ? (
         <BrowserView key={tab.id} tab={tab} covered={covered} />
+      ) : panel.view === 'duckbord' ? (
+        // Another project, another board: it starts again.
+        <DuckbordView
+          key={projectId ?? ''}
+          projectId={projectId}
+          windows={windows}
+          covered={covered}
+          onWork={onWork}
+        />
       ) : panel.view === 'extensions' ? (
         <ExtensionsView projectId={projectId} session={session} />
+      ) : panel.view === 'background' ? (
+        <SkynnetView covered={covered} />
       ) : (
         <CodeView
           folder={session === null ? null : folder}

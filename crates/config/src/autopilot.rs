@@ -52,13 +52,14 @@ pub fn autopilot_plan_template(lang: Lang) -> &'static str {
 pub const AUTOPILOT_FILE_MAX: u64 = 256 * 1024;
 
 /// The actions a rule can name, in Spanish and in English.
-const ACTIONS: [(&str, &str); 6] = [
+const ACTIONS: [(&str, &str); 7] = [
     ("editar", "edit"),
     ("crear", "create"),
     ("borrar", "delete"),
     ("leer", "read"),
     ("comando", "command"),
     ("web", "web"),
+    ("duckbord", "duckbord"),
 ];
 
 /// The action `word` names, by its Spanish and its English word.

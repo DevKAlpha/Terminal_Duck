@@ -1,6 +1,7 @@
 /**
  * The side panel, at the right of the terminals: a tab with the code the
- * agent of the terminal in front writes, a tab with what the user installed
+ * agent of the terminal in front writes, a tab with what agents browse in
+ * the background and what everyone does, a tab with what the user installed
  * from third parties, and the tabs of a browser agents can drive while the
  * user watches.
  *
@@ -10,12 +11,15 @@
 import { create } from 'zustand';
 import {
   agentBrowserSet,
+  duckbordAgentsSet,
   type AgentReport,
   type BrowserTab,
   type BrowserTabs,
   type CodeChange,
 } from '../ipc';
 import { tr } from '../i18n';
+import { useDuckbord } from './duckbord';
+import { atWork, useSkynnet } from './skynnet';
 
 const OPEN_KEY = 'terminal:side-panel-open';
 const WIDTH_KEY = 'terminal:side-panel-width';
@@ -37,10 +41,11 @@ export function panelWidthIn(chosen: number, room: number): number {
 }
 
 /**
- * What the panel shows: the code, what the user installed from third
- * parties, or a tab of the browser by its id.
+ * What the panel shows: the code, what agents browse in the background, the
+ * boards of DuckBord, what the user installed from third parties, or a tab
+ * of the browser by its id.
  */
-export type PanelView = 'code' | 'extensions' | number;
+export type PanelView = 'code' | 'background' | 'duckbord' | 'extensions' | number;
 
 /** A file that changed, as the code tab lists it. */
 export interface CodeFile extends CodeChange {
@@ -81,7 +86,7 @@ export function changedLines(
 }
 
 /** The title a tab of the browser shows. */
-export function tabTitle(tab: BrowserTab): string {
+export function tabTitle(tab: Pick<BrowserTab, 'title' | 'url'>): string {
   if (tab.title.trim()) return tab.title.trim();
   if (tab.url === 'about:blank') return tr('Pestaña nueva', 'New tab');
   try {
@@ -153,6 +158,11 @@ interface SidePanelState {
   setAgents: (on: boolean, forSet?: boolean) => Promise<void>;
   /** The user read what the agents said. */
   clearAgentReports: () => void;
+  /**
+   * A new set turns on what was off: «Agents» (`browser`) and the boards of
+   * DuckBord (`boards`). The window then says what each agent got.
+   */
+  readySet: (browser: boolean, boards: boolean) => Promise<void>;
 }
 
 export const useSidePanel = create<SidePanelState>()((set, get) => ({
@@ -170,7 +180,15 @@ export const useSidePanel = create<SidePanelState>()((set, get) => ({
     save(OPEN_KEY, open ? '1' : '0');
     set({ open });
   },
-  toggle: () => get().setOpen(!get().open),
+  toggle: () => {
+    // Opened while an agent browses in the background: that is what the
+    // button points to.
+    if (!get().open && atWork(useSkynnet.getState().tabs)) {
+      useSkynnet.getState().showWork();
+      get().setView('background');
+    }
+    get().setOpen(!get().open);
+  },
   setWidth: (width) => {
     const next = Math.round(Math.min(PANEL_WIDTH.max, Math.max(PANEL_WIDTH.min, width)));
     save(WIDTH_KEY, String(next));
@@ -216,16 +234,46 @@ export const useSidePanel = create<SidePanelState>()((set, get) => ({
     }
   },
   clearAgentReports: () => set({ agentReports: null, setReady: false }),
+  readySet: async (browser, boards) => {
+    set({ agentsBusy: true });
+    const reports: AgentReport[] = [];
+    if (browser) {
+      try {
+        reports.push(...(await agentBrowserSet(true, true)));
+        get().setAgentBrowser(true);
+      } catch (error) {
+        get().setAgentBrowser(false);
+        reports.push({
+          agent: tr('Herramientas para agentes', 'Tools for agents'),
+          done: false,
+          note: String(error),
+        });
+      }
+    }
+    if (boards) {
+      try {
+        reports.push(...(await duckbordAgentsSet(true)));
+        useDuckbord.getState().setAgents(true);
+      } catch (error) {
+        reports.push({ agent: 'DuckBord', done: false, note: String(error) });
+      }
+    }
+    set({ agentsBusy: false, agentReports: reports, setReady: true });
+  },
 }));
 
 /**
- * A new set is ready to work: «Agents» goes on if it was off, so its agents
- * have the browser and the other terminals from their next session. Only on
- * Windows, and unless the configuration says no (`[sets] agent_tools`).
+ * A new set is ready to work: «Agents» goes on if it was off (only on
+ * Windows), so its agents have the browser and the other terminals from
+ * their next session, and so do the boards of DuckBord. Unless the
+ * configuration says no (`[sets] agent_tools`).
  */
 export function readyForSet(allowed: boolean, windows: boolean): boolean {
   const panel = useSidePanel.getState();
-  if (!allowed || !windows || panel.agentBrowser || panel.agentsBusy) return false;
-  void panel.setAgents(true, true);
+  if (!allowed || panel.agentsBusy) return false;
+  const browser = windows && !panel.agentBrowser;
+  const boards = !useDuckbord.getState().agents;
+  if (!browser && !boards) return false;
+  void panel.readySet(browser, boards);
   return true;
 }

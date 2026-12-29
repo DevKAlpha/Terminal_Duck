@@ -4,12 +4,20 @@ description = "Desktop shell of the terminal: window, IPC commands and events."
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+# There is a second program, `duckbord` (src/bin); this one is the app.
+default-run = "terminal-app"
+
+[features]
+# A trial build, with "DuckBord QA" instead of the installed DuckBord:
+#   npx tauri build --no-bundle --features qa
+qa = ["duckbord-mcp/qa"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
 dirs = "6"
+duckbord-mcp.workspace = true
 # Watches the folder of a terminal for the files its agent writes.
 notify = "8"
 serde.workspace = true
@@ -32,6 +40,7 @@ term-team = { path = "../crates/team" }
 term-config = { path = "../crates/config" }
 term-context = { path = "../crates/context" }
 term-diagnostics = { path = "../crates/diagnostics" }
+term-duckbord = { path = "../crates/duckbord" }
 term-extensions = { path = "../crates/extensions" }
 term-history = { path = "../crates/history" }
 term-lang = { path = "../crates/lang" }
@@ -44,6 +53,12 @@ term-tools = { path = "../crates/tools" }
 # the pipe agents reach the browser through (see bridge.rs). The same
 # versions Tauri uses, so its window and web view handles are the same types.
 [target.'cfg(windows)'.dependencies]
+# The files of DuckBord's page that are not text (see duckbord_page.rs). The
+# version Tauri brings.
+base64 = "0.23"
+# The live view of BrowserSkynnet is read and answered at once (see
+# skynnet.rs). The same tokio Tauri runs on.
+tokio = { version = "1", features = ["io-util", "net", "sync", "time"] }
 webview2-com = "0.39"
 windows = { version = "0.62", features = [
   "Win32_Foundation",

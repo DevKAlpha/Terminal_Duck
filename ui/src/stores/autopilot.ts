@@ -10,7 +10,8 @@
  *
  * How a request is decided:
  * 1. Some requests are always asked, whatever the rules say (`guardOf`):
- *    outside the project's folder, credentials, destructive commands.
+ *    outside the project's folder, credentials, destructive commands, and
+ *    what others will see of DuckBord.
  * 2. A matching "Rechazar" rule wins.
  * 3. Otherwise the most concrete matching rule, "Permitir" or "Preguntar"
  *    (a tie asks).
@@ -71,6 +72,7 @@ const ACTION_OF: Record<string, RuleAction> = {
   comando: 'comando',
   command: 'comando',
   web: 'web',
+  duckbord: 'duckbord',
 };
 const ENGLISH: Record<RuleAction, string> = {
   editar: 'edit',
@@ -79,6 +81,7 @@ const ENGLISH: Record<RuleAction, string> = {
   leer: 'read',
   comando: 'command',
   web: 'web',
+  duckbord: 'duckbord',
 };
 
 /** The word of `action` in the language of the window. */
@@ -117,8 +120,8 @@ export function parseRules(markdown: string): Rules {
         line,
         text: raw.trim(),
         reason: tr(
-          'empieza por una acción: editar, crear, borrar, leer, comando o web',
-          'start with an action: edit, create, delete, read, command or web',
+          'empieza por una acción: editar, crear, borrar, leer, comando, web o duckbord',
+          'start with an action: edit, create, delete, read, command, web or duckbord',
         ),
       });
     } else if (!pattern) {
@@ -212,6 +215,7 @@ function covers(
   if (rule.action !== request.action) return false;
   if (rule.action === 'comando')
     return globRegex(rule.pattern.trim(), false).test(request.target.trim());
+  if (rule.action === 'duckbord') return globRegex(rule.pattern, false).test(request.target);
   if (rule.action === 'web') {
     const url = request.target.trim();
     if (rule.pattern.includes('/')) return globRegex(rule.pattern, false).test(url);
@@ -244,6 +248,10 @@ const DESTRUCTIVE = [
 const SECRETS =
   /(^|[\\/\s"'=])(\.env(\.[\w-]+)?|id_(rsa|ed25519|ecdsa)\w*|[\w-]*\.(pem|key|pfx|p12)|\.npmrc|\.pypirc|\.git-credentials|credentials(\.json)?|secrets?(\.\w+)?|\.ssh[\\/]|\.aws[\\/])($|[\\/\s"'])/i;
 
+/** Tools of DuckBord with effects a rule should not decide: other people see them, or a board goes. */
+const DUCKBORD_ASKED =
+  /^(services_use|board_delete_request|board_archive_request|board_restore|app_settings)$/;
+
 /** Absolute paths in a command. */
 const ABSOLUTE_IN_COMMAND = /(?:^|[\s"'=(])((?:[A-Za-z]:[\\/]|~[\\/]|\/(?!dev\/null\b))[^\s"')]*)/g;
 
@@ -270,6 +278,13 @@ export function guardOf(
     }
     return null;
   }
+  if (request.action === 'duckbord')
+    return DUCKBORD_ASKED.test(target)
+      ? tr(
+          'en DuckBord, lo que ven otras personas o quita un tablero lo decides tú',
+          'in DuckBord, what other people see or what takes a board away is up to you',
+        )
+      : null;
   if (request.action === 'web' || request.action === 'otro') return null;
   return insideProject(target, cwd, from) === null
     ? tr('está fuera de la carpeta del proyecto', 'it is outside the folder of the project')
@@ -351,6 +366,7 @@ export function proposeRule(
 ): string | null {
   if (request.action === 'otro' || !request.target) return null;
   if (request.action === 'comando') return `${actionWord('comando')}: ${request.target.trim()}`;
+  if (request.action === 'duckbord') return `duckbord: ${request.target}`;
   if (request.action === 'web') {
     const host = /^[a-z]+:\/\/([^/:?#]+)/i.exec(request.target)?.[1];
     return host ? `web: ${host}` : null;

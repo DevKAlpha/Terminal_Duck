@@ -16,6 +16,7 @@ import { PairMark } from './TeamFlight';
 import { AGENT_NAMES } from '../stores/permissions';
 import { useShortcutKeys } from '../stores/keys';
 import { doneLabel, failedLabel } from '../stores/attention';
+import { atWork, useSkynnet } from '../stores/skynnet';
 import { tr } from '../i18n';
 
 interface TabBarProps {
@@ -95,6 +96,9 @@ const focusRing = 'outline-none focus-visible:ring-2 focus-visible:ring-accent';
 /** The strip of tabs plus the controls that open new ones. Presentational only. */
 export function TabBar(props: TabBarProps) {
   const keysOf = useShortcutKeys();
+  // The agent that browses in the background: the button of the panel points to it.
+  const browsing = useSkynnet((state) => atWork(state.tabs)?.agent.name);
+  const browsingColour = useSkynnet((state) => atWork(state.tabs)?.agent.colour);
   const { tabs, activeId, menu, sidebarOpen, onToggleSidebar, onSelect, onClose, onNew, onPick } =
     props;
   const { split, onToggleSplit } = props;
@@ -397,12 +401,19 @@ export function TabBar(props: TabBarProps) {
           type="button"
           aria-label={tr('Panel lateral', 'Side panel')}
           aria-pressed={props.sidePanelOpen}
-          title={tr(
-            `Panel lateral: código y navegador (${keysOf('toggle-side-panel')})`,
-            `Side panel: code and browser (${keysOf('toggle-side-panel')})`,
-          )}
+          title={
+            browsing && !props.sidePanelOpen
+              ? tr(
+                  `${browsing} navega en segundo plano: ábrelo para verlo (${keysOf('toggle-side-panel')})`,
+                  `${browsing} browses in the background: open it to watch (${keysOf('toggle-side-panel')})`,
+                )
+              : tr(
+                  `Panel lateral: código y navegador (${keysOf('toggle-side-panel')})`,
+                  `Side panel: code and browser (${keysOf('toggle-side-panel')})`,
+                )
+          }
           onClick={props.onToggleSidePanel}
-          className={`grid w-9 place-items-center border-l border-fg/10 hover:bg-fg/10 hover:text-fg ${
+          className={`relative grid w-9 place-items-center border-l border-fg/10 hover:bg-fg/10 hover:text-fg ${
             props.sidePanelOpen ? 'text-accent' : 'text-fg/60'
           } ${focusRing}`}
         >
@@ -418,6 +429,13 @@ export function TabBar(props: TabBarProps) {
             <path d="M9.5 2.5v11" />
             <path d="M11 5.5h2M11 8h2" strokeWidth="1.2" />
           </svg>
+          {browsing && !props.sidePanelOpen && (
+            <span
+              aria-hidden="true"
+              className="absolute top-1.5 right-1.5 size-2.5 rounded-full"
+              style={{ backgroundColor: browsingColour }}
+            />
+          )}
         </button>
       </div>
     </header>

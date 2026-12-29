@@ -317,3 +317,22 @@ body {
     stroke-dashoffset: -14;
   }
 }
+
+/* The pointer of an agent that browses in the background, as it presses. */
+@keyframes skynnet-press {
+  40% {
+    transform: scale(0.8);
+  }
+}
+
+/* The ring of its click. */
+@keyframes skynnet-click {
+  from {
+    opacity: 0.9;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}

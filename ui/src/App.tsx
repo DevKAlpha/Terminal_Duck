@@ -17,8 +17,11 @@ import { Welcome } from './components/Welcome';
 import { ToolsBar } from './components/ToolsBar';
 import { UpdateButton } from './components/UpdateButton';
 import {
+  duckbordCard,
+  duckbordFolderOf,
   loadSession,
   loadWorkspace,
+  onDuckbordCard,
   onTeamAsk,
   onWindows,
   openConfigFile,
@@ -36,6 +39,13 @@ import {
   type ShellProfile,
   type Template,
 } from './ipc';
+import {
+  agentOfProject,
+  isCardLink,
+  isLinkedTo,
+  taskCommand,
+  useDuckbord,
+} from './stores/duckbord';
 import { useHistory } from './stores/history';
 import { sshCommand, useRemote } from './stores/remote';
 import { matchShortcut, type ShortcutHit } from './stores/shortcuts';
@@ -80,6 +90,7 @@ import { agentName, answerAsk, partnersOf, rosterOf, useTeam, type TeamWorld } f
 import type { Folder } from './stores/places';
 import { closingChoices, useClosing } from './stores/closing';
 import { useSessions } from './stores/sessions';
+import { programOf } from './stores/working';
 
 /**
  * Opens a terminal in the project on screen, with `shell` or with the
@@ -116,8 +127,8 @@ function addEmptySet(projectId: string) {
 }
 
 /**
- * Opens a terminal next to `caller`, in its project and set, with the AI
- * agent `program` (its own when `null`), for `terminal_open`. The
+ * Opens a terminal next to `caller`, in its project, set and folder, with the
+ * AI agent `program` (its own when `null`), for `terminal_open`. The
  * command is the one of the installed agent, never one from the request.
  * Its id, or why not, for the agent.
  */
@@ -143,6 +154,7 @@ function openForAgent(
     title: name ?? agent.name,
     named: name !== null,
     initialCommand: agent.command,
+    beside: useSessions.getState().byTab[caller],
   });
   return id ?? 'The set of your terminal is gone.';
 }
@@ -321,6 +333,75 @@ function connectTo(target: string) {
   if (command) openTab(undefined, { title: target.trim(), named: true, initialCommand: command });
 }
 
+/**
+ * The project of a board: the one linked to it, else the only one with its
+ * GitHub repository, which is linked from then on.
+ */
+async function projectOfBoard(board: string, web: boolean) {
+  const { projects, setProjectBoard } = useTabs.getState();
+  const linked = projects.find((item) => isLinkedTo(item, board, web));
+  if (linked) return linked;
+  const free = projects.filter((item) => !item.duckbord);
+  const found = await duckbordFolderOf(
+    board,
+    web,
+    free.map((item) => item.path),
+  ).catch(() => null);
+  const project = found && free[found.folder];
+  if (!project) return null;
+  setProjectBoard(project.id, { board, name: found.name, ...(web ? { web } : {}) });
+  return project;
+}
+
+/**
+ * Opens a terminal in the project of `board` with its agent typed and
+ * the card as its task. It waits for the user's Enter: a card can be sent
+ * here by a link, and anyone can write a link.
+ */
+async function workOnCard(board: string, card: string, web: boolean) {
+  const tell = useDuckbord.getState().setNotice;
+  const show = (notice: string) => {
+    tell(notice);
+    useSidePanel.getState().setView('duckbord');
+    useSidePanel.getState().setOpen(true);
+  };
+  const project = await projectOfBoard(board, web);
+  if (!project)
+    return show(
+      tr(
+        `Ningún proyecto está enlazado al tablero de esa tarjeta${web ? ' en la web' : ''}. Abre el suyo y enlázalo aquí.`,
+        `No project is linked to the board of that card${web ? ' on the web' : ''}. Open its project and link it here.`,
+      ),
+    );
+  const { tabs, selectProject } = useTabs.getState();
+  const agent = agentOfProject(tabs, useTools.getState().agents, project.id);
+  const typed = agent && taskCommand(programOf(agent.command), card);
+  if (!agent || !typed)
+    return show(
+      tr(
+        'No hay ningún agente de IA instalado para esa tarjeta.',
+        'There is no AI agent installed for that card.',
+      ),
+    );
+  tell(null);
+  selectProject(project.id);
+  openTab(undefined, {
+    // The number first: a narrow tab cuts the end.
+    title: `${/^\d+$/.test(card) ? `#${card}` : tr('Tarjeta', 'Card')} · ${agent.name}`,
+    // The card says more than what the agent calls its task.
+    named: true,
+    typed,
+  });
+}
+
+/** Works on the card DuckBord asked for, if there is one. */
+async function takeCard() {
+  const link = await duckbordCard().catch(() => null);
+  if (!link || !isCardLink(link)) return;
+  if (useTools.getState().agents.length === 0) await useTools.getState().refresh();
+  await workOnCard(link.board, link.card, link.web);
+}
+
 /** What this machine has can change while the window is in the background. */
 const refreshMachine = () => {
   refreshTools();
@@ -365,6 +446,8 @@ async function start() {
   if (needsShellChoice(config, shells)) useSettings.getState().setShellChoice(true);
   else if (!broughtBack) openTab();
   refreshMachine();
+  void onDuckbordCard(() => void takeCard());
+  void takeCard();
   // What the version brings, the first time it opens after an update.
   void useNews.getState().load();
 }
@@ -1042,8 +1125,8 @@ export function App() {
         {setReady && agentReports && (
           <AgentReports
             headline={tr(
-              'Conjunto listo: sus agentes tienen el navegador y las demás terminales desde su próxima sesión.',
-              'Set ready: its agents have the browser and the other terminals from their next session.',
+              'Conjunto listo: sus agentes tienen sus herramientas desde su próxima sesión.',
+              'Set ready: its agents have their tools from their next session.',
             )}
             reports={agentReports}
             onDone={() => {
@@ -1195,6 +1278,7 @@ export function App() {
         />
       )}
       <SidePanel
+        onWork={workOnCard}
         activeId={activeId}
         covered={guideOpen || helpOpen || news !== null || closing !== null || languageChoice}
         fontFamily={config?.font.family}

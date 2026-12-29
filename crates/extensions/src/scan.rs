@@ -100,14 +100,13 @@ impl Places {
     }
 }
 
-/// What belongs to the app: its own MCP server, the entries the user added
+/// What belongs to the app: its own MCP servers, the entries the user added
 /// to its menu, its background and the rules of its autopilot.
 #[derive(Debug, Clone, Default)]
 pub struct AppParts {
-    /// The name of the app's own MCP server in the agents' files.
-    pub own_server: String,
-    /// The program of the app, which that server must start.
-    pub own_exe: Option<PathBuf>,
+    /// The app's own MCP servers: their name in the agents' files, and the
+    /// program each one must start.
+    pub own_servers: Vec<(String, PathBuf)>,
     /// The configuration file of the app.
     pub config_file: Option<PathBuf>,
     /// `[[agents]]`: name and command.
@@ -363,14 +362,10 @@ impl Walk<'_> {
                         program_name(&program),
                     ));
                 }
-                if server.name == self.app.own_server {
+                let mut own = self.app.own_servers.iter();
+                if let Some((_, exe)) = own.find(|(name, _)| *name == server.name) {
                     item.via = Some("Terminal_Duck".to_owned());
-                    let ours = self
-                        .app
-                        .own_exe
-                        .as_deref()
-                        .is_some_and(|exe| same_folder(&program, exe));
-                    if !ours {
+                    if !same_folder(&program, exe) {
                         item.warnings
                             .push(Warning::new(Level::Warning, "points_elsewhere"));
                     }
@@ -1455,11 +1450,16 @@ mod tests {
         );
         write(
             &home.join(".copilot").join("mcp-config.json"),
-            r#"{ "mcpServers": { "terminal-duck-browser": { "type": "local", "command": "C:/old/terminal-duck.exe", "args": ["--browser-mcp"] } } }"#,
+            r#"{ "mcpServers": { "terminal-duck-browser": { "type": "local", "command": "C:/old/terminal-duck.exe", "args": ["--browser-mcp"] }, "duckbord": { "type": "local", "command": "C:/new/duckbord.exe", "args": ["mcp"] } } }"#,
         );
         let app = AppParts {
-            own_server: "terminal-duck-browser".to_owned(),
-            own_exe: Some(PathBuf::from("C:/new/terminal-duck.exe")),
+            own_servers: vec![
+                (
+                    "terminal-duck-browser".to_owned(),
+                    PathBuf::from("C:/new/terminal-duck.exe"),
+                ),
+                ("duckbord".to_owned(), PathBuf::from("C:/new/duckbord.exe")),
+            ],
             ..AppParts::default()
         };
         let found = scan(&places, &app, &|_| None);
@@ -1491,6 +1491,9 @@ mod tests {
         let ours = by_name("terminal-duck-browser");
         assert_eq!(ours.via.as_deref(), Some("Terminal_Duck"));
         assert!(codes(ours).contains(&"points_elsewhere"));
+        let boards = by_name("duckbord");
+        assert_eq!(boards.via.as_deref(), Some("Terminal_Duck"));
+        assert!(!codes(boards).contains(&"points_elsewhere"));
 
         // The window never sees the key; the app keeps how to start it.
         let shown = serde_json::to_string(&found.report).unwrap();

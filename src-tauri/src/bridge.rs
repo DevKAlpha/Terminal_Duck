@@ -151,7 +151,7 @@ impl Drop for Security {
 }
 
 /// The security id of the user this app runs as, as text.
-fn user_sid() -> windows::core::Result<String> {
+pub fn user_sid() -> windows::core::Result<String> {
     // SAFETY: every handle and buffer here is checked and freed before
     // returning; the buffer is aligned for TOKEN_USER.
     unsafe {
@@ -347,7 +347,7 @@ pub fn read_line(reader: &mut impl BufRead) -> Option<String> {
 }
 
 /// The terminal whose shell `pid` runs under, if any.
-fn terminal_of(app: &AppHandle, pid: u32) -> Option<u32> {
+pub fn terminal_of(app: &AppHandle, pid: u32) -> Option<u32> {
     let shells: HashMap<u32, u32> = app
         .state::<AppState>()
         .sessions()

@@ -176,6 +176,17 @@ export interface SavedTerminal {
   named?: boolean | null;
 }
 
+/** A board of DuckBord linked to a project. */
+export interface BoardLink {
+  board: string;
+  /** Its name when it was linked. */
+  name: string;
+  /** It is in DuckBord on the web, in the user's browser. */
+  web?: boolean;
+  /** Agents that work in the project keep it up to date by themselves. */
+  track?: boolean;
+}
+
 /** The saved projects, each with its sets, as the Rust side stores them. */
 export interface Workspace {
   projects: {
@@ -184,6 +195,8 @@ export interface Workspace {
     path: string;
     /** Folder its new terminals start in, when the user chose one other than `path`. */
     start?: string | null;
+    /** The board of DuckBord the user linked to it. */
+    duckbord?: BoardLink | null;
     /** Terminals of the project outside its sets. */
     terminals: SavedTerminal[];
     /** Terminals of the project the user grouped. */
@@ -511,6 +524,8 @@ export interface SpawnPtyOptions {
   projectId: string | null;
   /** A folder kept for this terminal on closing the app: it wins over the project's. */
   folder?: string | null;
+  /** Session whose folder it starts in, without one kept for it: that of the agent that opened it. */
+  beside?: number | null;
   cols: number;
   rows: number;
   /** Raw output. A chunk can end in the middle of a character. */
@@ -524,6 +539,7 @@ export function spawnPty({
   shellId,
   projectId,
   folder,
+  beside,
   cols,
   rows,
   onData,
@@ -534,7 +550,7 @@ export function spawnPty({
   const exitChannel = new Channel<number | null>(onExit);
   return invoke<number>('pty_spawn', {
     shellId,
-    startIn: { projectId, folder: folder ?? null },
+    startIn: { projectId, folder: folder ?? null, beside: beside ?? null },
     cols,
     rows,
     onData: dataChannel,
@@ -666,6 +682,87 @@ export const onBrowserTabs = (handler: (tabs: BrowserTabs) => void): Promise<Unl
 export const onBrowserReveal = (handler: (id: number) => void): Promise<UnlistenFn> =>
   listen<number>('browser-reveal', (event) => handler(event.payload));
 
+/** What an agent does in its page: a word the UI knows, and on what. */
+export interface SkynnetDoing {
+  what: string;
+  on?: string;
+}
+
+/** A page an agent has open in the background (BrowserSkynnet). */
+export interface SkynnetTab {
+  id: number;
+  url: string;
+  title: string;
+  loading: boolean;
+  agent: {
+    name: string;
+    colour: string;
+    /** The process it speaks through: two agents never share one. */
+    process: number;
+    /** It ended: its page closes on its own in a moment. */
+    left: boolean;
+    /** The terminal it runs in, if in one of this app. */
+    session: number | null;
+  };
+  doing: SkynnetDoing | null;
+  /** It is at it right now. */
+  busy: boolean;
+  /** The user stopped the agent. */
+  stopped: boolean;
+  /** Where its pointer is, in pixels of the page. */
+  pointer: { x: number; y: number } | null;
+}
+
+/** Something an agent did in the background. */
+export interface SkynnetStep {
+  number: number;
+  /** When, in milliseconds since 1970. */
+  at: number;
+  tab: number;
+  agent: { name: string; colour: string; process: number; session: number | null };
+  doing: SkynnetDoing;
+}
+
+/** The pointer of an agent moved, in pixels of the page. */
+export interface SkynnetPointer {
+  tab: number;
+  x: number;
+  y: number;
+  /** It presses there now. */
+  click: boolean;
+  /** How long it takes to get there. Earlier versions do not say. */
+  ms?: number;
+}
+
+/** Asks for the pages open in the background: they come through `onSkynnetTabs`. */
+export const skynnetTabs = () => invoke<void>('skynnet_tabs');
+
+/** Has the frames of page `id` made and sent, until what it returns is called. */
+export function skynnetWatch(
+  id: number,
+  onFrame: (bytes: Uint8Array<ArrayBuffer>) => void,
+): () => void {
+  const channel = new Channel<ArrayBuffer | number[]>((frame) => onFrame(new Uint8Array(frame)));
+  void invoke<void>('skynnet_watch', { id, onFrame: channel });
+  return () => void invoke<void>('skynnet_unwatch', { channel: channel.id });
+}
+
+/** Stops the agent of page `id`, or lets it go on. */
+export const skynnetStopAgent = (id: number, stop: boolean) =>
+  invoke<void>('skynnet_stop_agent', { id, stop });
+
+export const skynnetCloseTab = (id: number) => invoke<void>('skynnet_close_tab', { id });
+
+export const onSkynnetTabs = (handler: (tabs: SkynnetTab[]) => void): Promise<UnlistenFn> =>
+  listen<SkynnetTab[]>('skynnet-tabs', (event) => handler(event.payload));
+
+/** What the agents did: the last steps when that browser is found, then each new one. */
+export const onSkynnetSteps = (handler: (steps: SkynnetStep[]) => void): Promise<UnlistenFn> =>
+  listen<SkynnetStep[]>('skynnet-steps', (event) => handler(event.payload));
+
+export const onSkynnetPointer = (handler: (pointer: SkynnetPointer) => void): Promise<UnlistenFn> =>
+  listen<SkynnetPointer>('skynnet-pointer', (event) => handler(event.payload));
+
 /** What happened with one agent when the browser for agents was turned on or off. */
 export interface AgentReport {
   agent: string;
@@ -706,6 +803,101 @@ export const codeRead = (id: number) => invoke<string>('code_read', { id });
 
 export const onCodeChanged = (handler: (change: CodeChange) => void): Promise<UnlistenFn> =>
   listen<CodeChange>('code-changed', (event) => handler(event.payload));
+
+/** A card of DuckBord, as the side panel shows it. */
+export interface BoardCard {
+  id: string;
+  number: number | null;
+  title: string;
+  /** The day it is due, `2026-05-01`. */
+  due: string | null;
+  late: boolean;
+  labels: { name: string; color: string }[];
+}
+
+export interface BoardColumn {
+  title: string;
+  /** The most cards it should have, or `null`. */
+  limit: number | null;
+  count: number;
+  /** The first ones: `count` says how many there are. */
+  cards: BoardCard[];
+}
+
+/** The boards of DuckBord, and one of them as it is now. */
+export interface DuckbordState {
+  boards: { id: string; name: string }[];
+  board: { id: string; name: string; columns: BoardColumn[] } | null;
+  /** The board linked to the GitHub repository of the folder asked for, if only one is. */
+  ours: string | null;
+}
+
+/**
+ * The boards of DuckBord and, with `board`, its columns and cards. `web` asks
+ * the one in the user's browser. `null` when DuckBord is closed, unless
+ * `start` says to open it. `folder` is the one `ours` is about.
+ */
+export const duckbordView = (
+  board: string | null,
+  web: boolean,
+  start: boolean,
+  folder: string | null,
+) => invoke<DuckbordState | null>('duckbord_view', { board, web, start, folder });
+
+/**
+ * Brings DuckBord to the front, the app or its page in the browser (`web`):
+ * at `board`, else at the one with the GitHub repository of `folder`, else at
+ * its main screen.
+ */
+export const duckbordShow = (board: string | null, web: boolean, folder: string | null) =>
+  invoke<void>('duckbord_show', { board, web, folder });
+
+/** Which of `folders` has the GitHub repository of `board`, if only one does, and the board's name. */
+export const duckbordFolderOf = (board: string, web: boolean, folders: string[]) =>
+  invoke<{ folder: number; name: string } | null>('duckbord_folder_of', { board, web, folders });
+
+/** Gives the boards to the installed agents and to every terminal, or takes them back. */
+export const duckbordAgentsSet = (on: boolean) =>
+  invoke<AgentReport[]>('duckbord_agents_set', { on });
+
+/** Whether the boards of the browser may be used. */
+export const duckbordWeb = () => invoke<boolean>('duckbord_web');
+
+/**
+ * Allows the boards of the browser, or stops allowing them. DuckBord opens
+ * there and asks: it resolves once the user accepts.
+ */
+export const duckbordWebSet = (on: boolean) => invoke<void>('duckbord_web_set', { on });
+
+/**
+ * Shows DuckBord itself over `area`, at `board` or at its list of boards. It
+ * must be open. Only on Windows.
+ */
+export const duckbordPageShow = (board: string | null, area: BrowserArea) =>
+  invoke<void>('duckbord_page_show', { board, area });
+
+export const duckbordPageHide = () => invoke<void>('duckbord_page_hide');
+
+/** What happened with the page: DuckBord closed, did not give it (and why), or it saved a file. */
+export type DuckbordPageNews = 'closed' | { refused: string } | { saved: string };
+
+export const onDuckbordPage = (handler: (news: DuckbordPageNews) => void): Promise<UnlistenFn> =>
+  listen<DuckbordPageNews>('duckbord-page', (event) => handler(event.payload));
+
+/** A card DuckBord asked to work on here: its number or id, and its board's id. */
+export interface CardLink {
+  board: string;
+  card: string;
+  /** The board is the one of the browser: the same can be in the app too. */
+  web: boolean;
+}
+
+/** The card DuckBord asked for, once; `null` when there is none. */
+export const duckbordCard = () => invoke<CardLink | null>('duckbord_card');
+
+/** Runs `handler` when DuckBord asks to work on a card: `duckbordCard` says which. */
+export const onDuckbordCard = (handler: () => void): Promise<UnlistenFn> =>
+  listen('duckbord://card', () => handler());
 
 /** How much a finding about something installed matters. */
 export type Level = 'info' | 'warning' | 'danger';
