@@ -14,7 +14,7 @@ interface PickedBarProps {
   onCreate: (name: string) => void;
   /** Lets go of the picked terminals. */
   onCancel: () => void;
-  /** Font of the look in use, as in the sidebar. */
+  /** The letter of the app (see `plainFamily`), as in the sidebar. */
   fontFamily?: string;
   fontSize?: number;
 }

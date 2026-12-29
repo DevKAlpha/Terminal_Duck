@@ -114,15 +114,9 @@ export function TemplateMenu({ templates, current, onPick, onDone, rowClass }: T
                 className={`flex items-center gap-[0.7em] rounded-lg px-[0.6em] py-[0.35em] text-left outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                   checked ? 'ring-2 ring-accent' : 'hover:brightness-110'
                 }`}
-                // Each look on its own colours and in its own letter.
+                // Each look on its own colours, in the letter of the app.
                 style={
-                  look
-                    ? {
-                        background: look.theme.background,
-                        color: look.theme.title,
-                        fontFamily: look.font_family,
-                      }
-                    : undefined
+                  look ? { background: look.theme.background, color: look.theme.title } : undefined
                 }
               >
                 {look && <DuckPicture look={look.theme} dot="0.09em" />}

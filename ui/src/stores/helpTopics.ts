@@ -70,9 +70,13 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'Pasa a la terminal siguiente o anterior del proyecto, o ve a la 1 a 9.',
         shortcuts: ['next-tab', 'previous-tab', 'go-to-tab'],
       },
+      {
+        text: 'Arrastra una pestaña, o una terminal en la barra lateral, para cambiarla de sitio dentro de su proyecto, su conjunto o General. Las dos barras muestran el mismo orden, que se guarda con la sesión. Con el teclado, la terminal en uso se mueve un sitio a la izquierda o a la derecha.',
+        shortcuts: ['move-tab-left', 'move-tab-right'],
+      },
       { text: 'Cierra la terminal en uso.', shortcuts: ['close-tab'] },
       {
-        text: 'Con muchas terminales o proyectos, la barra lateral y la de pestañas se desplazan con la rueda del ratón. El borde por el que quedan más se desvanece. Con muchas pestañas, la carpeta se ve solo en la pestaña en uso, y con muchísimas la × de las demás aparece al pasar el ratón: los patitos y las marcas nunca se montan.',
+        text: 'Con muchas terminales o proyectos, la barra lateral y la de pestañas se desplazan con la rueda del ratón. El borde por el que quedan más se desvanece. La barra de pestañas muestra a la vez 4 en un portátil y 5 en un escritorio (una pantalla de 1600 px o más): con más, esas llenan la fila y las demás se alcanzan desplazándola. Con varias, la carpeta se ve solo en la pestaña en uso, y en una ventana estrecha la × de las demás aparece al pasar el ratón: los patitos y las marcas nunca se montan.',
       },
       {
         text: 'El menú de terminal nueva deja elegir el shell o el agente de IA.',
@@ -614,8 +618,11 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'En el archivo: [theme] con preset, background y accent; [theme.ansi] con los 16 colores; [cursor] con style y blink; [font] con family y size; [background] con image y dim.',
       },
       {
-        text: 'Texto más grande, más pequeño o normal. La barra lateral usa siempre una letra pequeña, sin píxeles, para que quepan más filas.',
+        text: 'Texto más grande, más pequeño o normal.',
         shortcuts: ['zoom-in', 'zoom-out', 'zoom-reset'],
+      },
+      {
+        text: 'Toda la app escribe con la misma letra: barras, pestañas, paneles, menús, ayuda, novedades y ventanas. Es la letra del aspecto sin las pixeladas, que solo se ven nítidas a su tamaño; si el aspecto solo tiene pixeladas, IBM Plex Mono. La terminal usa la letra del aspecto tal cual. La barra lateral escribe algo más pequeño, para que quepan más filas.',
       },
       { text: 'Pantalla completa.', shortcuts: ['fullscreen'] },
       {

@@ -40,6 +40,8 @@ import { reveal } from './scrollbar';
 import { SidebarIcon, type SidebarIconName } from './SidebarIcon';
 import { TemplateMenu } from './TemplateMenu';
 import { useShortcutKeys } from '../stores/keys';
+import { dropMark } from '../stores/tabLayout';
+import { useReorder } from './useReorder';
 
 interface SidebarProps {
   projects: Project[];
@@ -85,6 +87,8 @@ interface SidebarProps {
   /** Opens a new terminal of the chosen kind in the given group. */
   onPickIn: (projectId: string | null, item: MenuItem) => void;
   onActivateTab: (id: number) => void;
+  /** Puts a terminal before another of its group, or at its end with `null`, as the user drags it. */
+  onMoveTab: (id: number, beforeId: number | null) => void;
   /** A new name for a terminal; empty gives it back the one it takes by itself. */
   onRenameTab: (id: number, title: string) => void;
   /** The name each terminal shows, by tab id (see stores/tabNames). */
@@ -105,7 +109,7 @@ interface SidebarProps {
   onAgentTools: (on: boolean) => void;
   /** Width in pixels, chosen by the user with the divider next to it. */
   width: number;
-  /** Font of the look in use: the sidebar is written with it too. */
+  /** Font of the look in use: the sidebar writes with it, without its pixel fonts. */
   fontFamily: string;
   fontSize: number;
   /** Ready-made looks: colours, font and cursor. */
@@ -331,6 +335,8 @@ export function Sidebar(props: SidebarProps) {
   const setList = useCallback((element: HTMLDivElement | null) => {
     list.current = element;
   }, []);
+  const scroller = useCallback(() => list.current, []);
+  const reorder = useReorder('y', props.onMoveTab, scroller);
   useEffect(() => {
     if (activeId === null) return;
     reveal(list.current, list.current?.querySelector(`[data-tab-row="${activeId}"]`), 'y');
@@ -368,6 +374,9 @@ export function Sidebar(props: SidebarProps) {
   const terminals = (id: string | null, combined = false) => {
     const own = tabsOf(tabs, id);
     if (own.length === 0 || folded.has(id ?? 'general')) return null;
+    // Dragged within their group, as in the tab bar, which shows the same order.
+    const dragGroup = `side:${id ?? 'general'}`;
+    const order = own.map((tab) => tab.id);
     return (
       <ul
         className={
@@ -385,14 +394,16 @@ export function Sidebar(props: SidebarProps) {
           const agent = props.agents[tab.id];
           const name = props.names[tab.id] ?? tab.title;
           const tint = tintStyle(agent);
+          const mark = dropMark(reorder.dragging, dragGroup, order, tab.id);
           return (
             <li
               key={tab.id}
               data-tab-row={tab.id}
+              {...reorder.itemProps(tab.id, dragGroup)}
               style={tint}
               className={`group relative flex items-center gap-1 pr-[0.3em] pl-[0.7em] transition-colors ${
                 picked ? 'outline-2 -outline-offset-2 outline-accent' : ''
-              } ${
+              } ${reorder.dragging?.id === tab.id ? 'opacity-50' : ''} ${
                 combined
                   ? ''
                   : 'rounded-lg before:absolute before:top-1/2 before:-left-[0.5em] before:w-[0.5em] before:border-t before:border-fg/15'
@@ -427,9 +438,10 @@ export function Sidebar(props: SidebarProps) {
                   type="button"
                   aria-current={current ? 'true' : undefined}
                   data-renames
+                  data-drag-handle
                   title={tr(
-                    `${picked ? 'Elegida. ' : ''}${agent ? `${AGENT_NAMES[agent] ?? agent} abierto. ` : ''}Doble clic o F2 para cambiar el nombre. Ctrl+clic o Mayús+clic para elegir varias y juntarlas en un conjunto.`,
-                    `${picked ? 'Chosen. ' : ''}${agent ? `${AGENT_NAMES[agent] ?? agent} open. ` : ''}Double click or F2 to change the name. Ctrl+click or Shift+click to choose several and put them together in a set.`,
+                    `${picked ? 'Elegida. ' : ''}${agent ? `${AGENT_NAMES[agent] ?? agent} abierto. ` : ''}Doble clic o F2 para cambiar el nombre. Ctrl+clic o Mayús+clic para elegir varias y juntarlas en un conjunto. Arrástrala para cambiarla de sitio.`,
+                    `${picked ? 'Chosen. ' : ''}${agent ? `${AGENT_NAMES[agent] ?? agent} open. ` : ''}Double click or F2 to change the name. Ctrl+click or Shift+click to choose several and put them together in a set. Drag it to move it.`,
                   )}
                   // Ctrl or Shift pick terminals, as in a file manager, to group them.
                   onMouseDown={(event) => {
@@ -509,6 +521,15 @@ export function Sidebar(props: SidebarProps) {
               >
                 <SidebarIcon name="close" size={0.9} />
               </button>
+              {mark && (
+                // Where the dragged terminal lands.
+                <span
+                  aria-hidden
+                  className={`pointer-events-none absolute inset-x-1 h-0.5 rounded bg-accent ${
+                    mark === 'before' ? 'top-0' : 'bottom-0'
+                  }`}
+                />
+              )}
             </li>
           );
         })}

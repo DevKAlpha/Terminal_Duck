@@ -6,7 +6,7 @@ interface LanguagePickerProps {
   system: Lang;
   /** The language chosen: the window speaks it at once, and it is saved. */
   onPick: (lang: Lang) => void;
-  /** The letter of the look, like the sidebar. */
+  /** The letter of the app, like the sidebar. */
   font?: CSSProperties;
 }
 

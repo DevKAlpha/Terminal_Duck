@@ -118,6 +118,50 @@ describe('terminals', () => {
   });
 });
 
+describe('moving terminals', () => {
+  const order = () => tabsOf(store().tabs, store().activeProjectId).map((tab) => tab.id);
+
+  it('puts a terminal before another of its group, or at its end', () => {
+    const [a, b, c] = openTabs('pwsh', 'cmd', 'bash');
+    store().moveTab(c!, a!);
+    expect(order()).toEqual([c, a, b]);
+    store().moveTab(c!, null);
+    expect(order()).toEqual([a, b, c]);
+  });
+
+  it('never takes a terminal out of its group', () => {
+    const [general] = openTabs('pwsh');
+    addProject('api');
+    const [own] = openTabs('cmd');
+    const before = store().tabs;
+    store().moveTab(own!, general!);
+    expect(store().tabs).toBe(before);
+  });
+
+  it('leaves the list as it was when nothing moves', () => {
+    const [a, b] = openTabs('pwsh', 'cmd');
+    const before = store().tabs;
+    store().moveTab(a!, b!);
+    store().moveTab(b!, null);
+    store().moveTab(a!, a!);
+    expect(store().tabs).toBe(before);
+  });
+
+  it('moves one place with the keyboard, and stops at the edges', () => {
+    const [a, b, c] = openTabs('pwsh', 'cmd', 'bash');
+    store().nudgeTab(a!, 1);
+    expect(order()).toEqual([b, a, c]);
+    store().nudgeTab(a!, 1);
+    expect(order()).toEqual([b, c, a]);
+    store().nudgeTab(a!, 1);
+    expect(order()).toEqual([b, c, a]);
+    store().nudgeTab(b!, -1);
+    expect(order()).toEqual([b, c, a]);
+    store().nudgeTab(a!, -1);
+    expect(order()).toEqual([b, a, c]);
+  });
+});
+
 describe('projects', () => {
   it('opens new terminals inside the project on screen', () => {
     const [general] = openTabs('a');

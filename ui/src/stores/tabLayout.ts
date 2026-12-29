@@ -54,3 +54,81 @@ export function tabMinEm(marks: TabMarks): number {
     1.6
   );
 }
+
+/** Screens narrower than this, in pixels of the page, count as a laptop's. */
+export const LAPTOP_SCREEN_PX = 1600;
+
+/**
+ * How many tabs the row shows at once: 4 on a laptop, 5 on a desktop
+ * screen. A laptop of 1920 pixels at 125 % is 1536 pixels of the page; a
+ * large monitor on a laptop counts as a desktop.
+ */
+export function tabsInSight(screenPx: number): number {
+  return screenPx < LAPTOP_SCREEN_PX ? 4 : 5;
+}
+
+/**
+ * The width, in pixels, of each tab when there are more than `inSight`:
+ * that many fill the row, with `gapPx` between them and `padPx` at its two
+ * ends together, and the others are reached by scrolling it. `null` while
+ * all of them fit: each tab takes what its name needs.
+ */
+export function tabWidth(
+  roomPx: number,
+  count: number,
+  inSight: number,
+  gapPx: number,
+  padPx: number,
+): number | null {
+  if (count <= inSight || inSight <= 0) return null;
+  return Math.max(0, Math.floor((roomPx - padPx - gapPx * (inSight - 1)) / inSight));
+}
+
+/** Where an item of a list starts and ends along the list, in pixels. */
+export interface Span {
+  id: number;
+  start: number;
+  end: number;
+}
+
+/**
+ * Where an item dragged to `at` lands among `items`, in their order: the
+ * item it goes before, or `null` for after the last. The dragged one
+ * (`dragged`) does not count: it is the one that moves.
+ */
+export function dropBefore(items: Span[], at: number, dragged: number): number | null {
+  for (const item of items) {
+    if (item.id === dragged) continue;
+    if (at < (item.start + item.end) / 2) return item.id;
+  }
+  return null;
+}
+
+/** What is being dragged, and where it would land. */
+export interface Dragging {
+  id: number;
+  group: string;
+  /** The item it would go before, or `null` for the end of its group. */
+  before: number | null;
+}
+
+/**
+ * Where to draw the mark of a drop in a group whose items are `ids`, in
+ * order: before item `id` (`'before'`), after it as the last (`'after'`), or
+ * nowhere. Nothing shows where the item would land on itself.
+ */
+export function dropMark(
+  dragging: Dragging | null,
+  group: string,
+  ids: number[],
+  id: number,
+): 'before' | 'after' | null {
+  if (!dragging || dragging.group !== group) return null;
+  const from = ids.indexOf(dragging.id);
+  if (dragging.before === null) {
+    const last = ids[ids.length - 1];
+    return id === last && last !== dragging.id ? 'after' : null;
+  }
+  if (dragging.before !== id) return null;
+  return ids[from + 1] === id ? null : 'before';
+}

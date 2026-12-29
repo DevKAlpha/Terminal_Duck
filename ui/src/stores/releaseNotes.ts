@@ -249,6 +249,19 @@ export const RELEASES: Release[] = [
           },
           {
             kind: 'changed',
+            title: '4 pestañas a la vista en un portátil, 5 en un escritorio',
+            text: 'La barra de pestañas muestra a la vez 4 en una pantalla de portátil y 5 en una de escritorio, de 1600 px o más. Con más, esas llenan la fila con buen ancho y las demás se alcanzan desplazándola; la pestaña en uso queda siempre a la vista.',
+            topic: 'projects',
+          },
+          {
+            kind: 'added',
+            title: 'Arrastra las pestañas para ordenarlas',
+            text: 'Arrastra una pestaña, o una terminal en la barra lateral, para cambiarla de sitio dentro de su proyecto, su conjunto o General. Una raya marca dónde cae, Escape la deja donde estaba, y las dos barras muestran el mismo orden, que vuelve al abrir la app. Con el teclado, Ctrl+Shift+RePág y Ctrl+Shift+AvPág mueven la terminal en uso.',
+            shortcuts: ['move-tab-left', 'move-tab-right'],
+            topic: 'projects',
+          },
+          {
+            kind: 'changed',
             title: 'Con muchas pestañas, nada se monta',
             text: 'El patito, el piloto, los avisos y las marcas de trabajo en equipo nunca se encogen: el nombre y la carpeta se recortan antes, y si no caben, la fila se desplaza. Con muchas pestañas, la carpeta se ve solo en la pestaña en uso y queda una marca de compañero por pestaña; con muchísimas, la × de las demás aparece al pasar el ratón.',
             topic: 'projects',
@@ -406,8 +419,8 @@ export const RELEASES: Release[] = [
           },
           {
             kind: 'changed',
-            title: 'Barras, pestañas y paneles con la letra del aspecto',
-            text: 'La barra bajo la terminal y su línea de ayuda, las pestañas, el panel del piloto automático, la barra que confirma un pegado y la pregunta del shell escriben con la letra de la plantilla en uso, a un tamaño en el que Unifont se ve nítida.',
+            title: 'Una sola letra en toda la app',
+            text: 'Barras, pestañas, paneles, menús, la ayuda, estas novedades, Extensiones y los diálogos escriben con la misma letra: la de la plantilla en uso sin las pixeladas, que solo se ven nítidas a su tamaño. Si la plantilla solo tiene pixeladas, IBM Plex Mono, que viene con la app. La terminal sigue con la letra de la plantilla tal cual.',
             shortcuts: ['templates-menu'],
             topic: 'look',
           },

@@ -59,6 +59,7 @@ import {
   needsShellChoice,
   panelTextSize,
   pickDefaultShell,
+  plainFamily,
   useSettings,
 } from './stores/settings';
 import { ShellPicker } from './components/ShellPicker';
@@ -626,6 +627,11 @@ function runShortcut({ id, index }: ShortcutHit): boolean {
     case 'previous-tab':
       tabs.cycle(-1);
       break;
+    case 'move-tab-left':
+    case 'move-tab-right':
+      if (tabs.activeId === null) return false;
+      tabs.nudgeTab(tabs.activeId, id === 'move-tab-left' ? -1 : 1);
+      break;
     case 'go-to-tab': {
       const target = tabsOf(tabs.tabs, tabs.activeProjectId)[index ?? 0];
       // No such terminal: the key goes to the shell, as if it were not ours.
@@ -816,6 +822,8 @@ export function App() {
   );
   // The tab bar shows one project at a time; the sidebar shows all of them.
   const visibleTabs = useMemo(() => tabsOf(tabs, activeProjectId), [tabs, activeProjectId]);
+  // The letter of all of the app but the terminal (see plainFamily).
+  const uiFont = config ? plainFamily(config.font.family) : undefined;
   // The folder each tab works in, after its name: where its shell or its
   // agent is, or, until it starts, where the last run left it.
   const places = usePlaces((state) => state.byTab);
@@ -928,6 +936,8 @@ export function App() {
     // Red and yellow of the theme, made for its background: what deserves a look.
     style.setProperty('--term-red', config.theme.ansi[1] ?? '#ff5f56');
     style.setProperty('--term-yellow', config.theme.ansi[3] ?? '#f2c744');
+    // One letter for all of the app but the terminal.
+    style.setProperty('--ui-font', plainFamily(config.font.family));
   }, [config]);
 
   return (
@@ -965,7 +975,7 @@ export function App() {
           font={
             config
               ? {
-                  fontFamily: config.font.family,
+                  fontFamily: plainFamily(config.font.family),
                   fontSize: panelTextSize(effectiveFontSize(config.font.size, zoom)),
                 }
               : undefined
@@ -984,7 +994,7 @@ export function App() {
             useNews.getState().close();
             useSettings.getState().openGuideAt(topicId);
           }}
-          fontFamily={config?.font.family}
+          fontFamily={uiFont}
           fontSize={config?.font.size}
         />
       )}
@@ -997,7 +1007,7 @@ export function App() {
             useClosing.getState().setChoices(null);
             focusTerminal();
           }}
-          fontFamily={config?.font.family}
+          fontFamily={uiFont}
           fontSize={config?.font.size}
         />
       )}
@@ -1053,6 +1063,7 @@ export function App() {
             menu={menu}
             onPickIn={openTabIn}
             onActivateTab={store.activate}
+            onMoveTab={store.moveTab}
             onRenameTab={renameTab}
             names={names}
             onCloseTab={store.close}
@@ -1098,7 +1109,7 @@ export function App() {
       <div className="flex min-w-0 flex-1 flex-col">
         <TabBar
           tabs={visibleTabs}
-          fontFamily={config?.font.family}
+          fontFamily={uiFont}
           fontSize={config?.font.size}
           activeId={activeId}
           menu={menu}
@@ -1107,6 +1118,7 @@ export function App() {
           onSelect={store.activate}
           picked={picked}
           onPickTab={store.pick}
+          onMoveTab={store.moveTab}
           onClose={store.close}
           onNew={openTab}
           onPick={pickFromMenu}
@@ -1159,7 +1171,7 @@ export function App() {
               store.clearPicked();
               focusTerminal();
             }}
-            fontFamily={config?.font.family}
+            fontFamily={uiFont}
             fontSize={config?.font.size}
           />
         )}
@@ -1193,7 +1205,7 @@ export function App() {
           needs={needsOf(toolNeeds, activeId)}
           skipped={skippedTools}
           hidden={toolsHidden}
-          fontFamily={config?.font.family}
+          fontFamily={uiFont}
           fontSize={config?.font.size}
           onInstall={installTool}
           onSkip={skipTools}
@@ -1275,7 +1287,7 @@ export function App() {
                   onPick={chooseDefaultShell}
                   onSkip={() => chooseDefaultShell(null)}
                   font={{
-                    fontFamily: config.font.family,
+                    fontFamily: plainFamily(config.font.family),
                     fontSize: panelTextSize(effectiveFontSize(config.font.size, zoom)),
                   }}
                 />
@@ -1341,7 +1353,7 @@ export function App() {
           closing !== null ||
           languageChoice
         }
-        fontFamily={config?.font.family}
+        fontFamily={uiFont}
         fontSize={config?.font.size}
       />
       <TeamFlight look={config?.theme} />

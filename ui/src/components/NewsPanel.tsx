@@ -32,7 +32,7 @@ const KEY_CLASS =
 /**
  * What a new version brings, over the window, the first time the user opens
  * it, and from the guide at any time. Drawn like the menus of the app: the
- * letter of the look, groups with a small title over a thin line, and a
+ * letter of the app, groups with a small title over a thin line, and a
  * mark in the accent colour before each change. Escape, «Entendido» or a
  * click outside close it.
  */

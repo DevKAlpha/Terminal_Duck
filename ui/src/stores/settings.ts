@@ -122,9 +122,8 @@ const MAX_FONT_SIZE = 48;
 
 /** The font size on screen: the configured size plus zoom, kept readable. */
 /**
- * Size, in pixels, of the text the app writes in the letter of the look (the
- * sidebar, the bars above a terminal): readable with any font of a look, and
- * sharp with the pixel ones, which are drawn for 16.
+ * Size, in pixels, of the text of the bars and panels of the app (the tabs,
+ * the bars above a terminal, the windows over it): readable with any font.
  */
 export function panelTextSize(fontSize: number): number {
   return Math.min(17, Math.max(13, fontSize));
@@ -142,10 +141,11 @@ export function sidebarTextSize(fontSize: number): number {
 const PIXEL_FONTS = ['unifont', 'vt323'];
 
 /**
- * The font of the look without its pixel fonts, for text written smaller
- * than they were drawn for (the sidebar). One that loses its pixel font
- * starts with IBM Plex Mono, which comes with the app, so it reads the same
- * on every computer.
+ * The letter of the whole app but the terminal: the font of the look without
+ * its pixel fonts, which are sharp only at the size they were drawn for. One
+ * that loses its pixel font starts with IBM Plex Mono, which comes with the
+ * app, so it reads the same on every computer. The terminal keeps the font
+ * of the look as it is.
  */
 export function plainFamily(family: string): string {
   const fonts = family

@@ -126,6 +126,9 @@
  * the defaults in crates/config.
  */
 :root {
+  /* The letter of the whole app but the terminal: the letter of the look
+     without its pixel fonts (see plainFamily), set by App.tsx. */
+  --ui-font: 'IBM Plex Mono', 'JetBrains Mono', Consolas, monospace;
   --term-bg: #000000;
   --term-fg: #ffffff;
   --term-accent: #4d8dff;
@@ -140,6 +143,9 @@
   --color-accent: var(--term-accent);
   --color-danger: var(--term-red);
   --color-caution: var(--term-yellow);
+  /* One letter everywhere: text, code and keys alike. */
+  --font-sans: var(--ui-font);
+  --font-mono: var(--ui-font);
 }
 
 html,
@@ -153,11 +159,7 @@ body {
   overflow: hidden;
   background: var(--term-bg);
   color: var(--term-fg);
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    sans-serif;
+  font-family: var(--ui-font);
   /* It is an app, not a page: text is selected inside the terminal only. */
   user-select: none;
 }
