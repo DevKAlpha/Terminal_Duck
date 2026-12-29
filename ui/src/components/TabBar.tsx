@@ -119,10 +119,6 @@ export function TabBar(props: TabBarProps) {
   const setStrip = useCallback((element: HTMLDivElement | null) => {
     strip.current = element;
   }, []);
-  useEffect(() => {
-    if (activeId === null) return;
-    reveal(strip.current, document.getElementById(`tab-${activeId}`)?.parentElement, 'x');
-  }, [activeId, tabs.length]);
   // The room of the row of tabs: the bar less its buttons, which keep their
   // size whatever the tabs show. It shows 4 tabs at once on a laptop and 5
   // on a desktop screen; with more, those fill it and the row scrolls.
@@ -157,8 +153,18 @@ export function TabBar(props: TabBarProps) {
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(bar);
-    return () => observer.disconnect();
+    // A window taken to another screen counts its tabs again.
+    window.addEventListener('resize', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
   }, [tabs.length]);
+  // The tab in use stays in sight, also when the tabs change their width.
+  useEffect(() => {
+    if (activeId === null) return;
+    reveal(strip.current, document.getElementById(`tab-${activeId}`)?.parentElement, 'x');
+  }, [activeId, tabs.length, layout.width]);
 
   return (
     <header
