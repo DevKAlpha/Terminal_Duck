@@ -104,6 +104,9 @@ describe('the list of terminals', () => {
     expect(stateOf('gemini', { kind: 'asking', since: 0 })).toBe('asking');
     expect(stateOf('gemini', { kind: 'done', since: 0 })).toBe('free');
     expect(stateOf('gemini', undefined)).toBe('free');
+    // With no internet, an agent at work still works for the others.
+    expect(stateOf('claude', { kind: 'offline', since: 0, busy: true })).toBe('working');
+    expect(stateOf('claude', { kind: 'offline', since: 0, busy: false })).toBe('free');
   });
 });
 

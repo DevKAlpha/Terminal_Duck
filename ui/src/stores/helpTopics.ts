@@ -235,7 +235,10 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'Cuando un comando que tardó o el trabajo de un agente acaba en un error, el patito pequeño se queda bajo una nube de tormenta, mojado y con el ojo rojo, junto a una «:(» roja, hasta que lo ves.',
       },
       {
-        text: 'Una terminal sin nada en marcha que pasa un minuto sin teclas ni salida se duerme: su patito cierra el ojo. Lo que escribes lo despierta. Un agente cuya pantalla sigue cambiando no se duerme.',
+        text: 'Una terminal en su prompt, sin agente, que pasa 10 segundos sin teclas ni salida se aburre: su patito entorna el ojo, suelta unos «...» y bosteza. A los 5 minutos se duerme: cierra el ojo. Un agente que espera tu mensaje no se aburre: se duerme pasado un minuto. Lo que escribes lo despierta, y un agente cuya pantalla sigue cambiando no se duerme.',
+      },
+      {
+        text: 'Sin internet, el patito pequeño busca la conexión: mira a su alrededor mientras las barras de señal intentan llenarse y se apagan. Sale en las terminales con agente y en las que no hacen nada; un comando en marcha sigue con su patito, porque puede no necesitar la red, y un agente que te pregunta algo sigue esperando tu respuesta. Lo dice Windows, por la comprobación que ya hace: la app no envía nada para saberlo.',
       },
       {
         text: 'Para detenerlo: Ctrl+C. Si hay texto seleccionado, Ctrl+C lo copia.',
@@ -322,7 +325,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'En «Navegador», una fila junta «Segundo plano» y las pestañas del navegador del panel; su + abre una nueva. Escribe una dirección o lo que quieras buscar (DuckDuckGo).',
       },
       {
-        text: '«Agentes» está en «Configuración» de la barra lateral y viene encendido: la primera vez, la app lo enciende si nunca lo tocaste, y si lo apagas no vuelve a encenderse. Con él, Claude Code, Gemini CLI, OpenCode y GitHub Copilot CLI reciben el navegador como herramienta (MCP) desde su próxima sesión, y los cinco agentes, Codex incluido, las demás terminales (ver «Terminales que trabajan juntas»). Cuando un agente abre una página, el panel la muestra y ves su puntero, con su color y su nombre.',
+        text: '«Agentes» está en «Para tus agentes», arriba de «Extensiones» (en «Configuración» de la barra lateral), y viene encendido: la primera vez, la app lo enciende si nunca lo tocaste, y si lo apagas no vuelve a encenderse. Con él, Claude Code, Gemini CLI, OpenCode y GitHub Copilot CLI reciben el navegador como herramienta (MCP) desde su próxima sesión, y los cinco agentes, Codex incluido, las demás terminales (ver «Terminales que trabajan juntas»). Cuando un agente abre una página, el panel la muestra y ves su puntero, con su color y su nombre.',
       },
       {
         text: '«Detener» quita la pestaña al agente: lo que intente después en el navegador se le rechaza. «Dejar que siga» se la devuelve.',
@@ -394,7 +397,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Los agentes de IA de tus terminales pueden verse, leerse, hablar entre sí y abrir otra terminal para repartirse el trabajo, sea cual sea su conjunto o su agente.',
     items: [
       {
-        text: 'Con «Agentes» encendido (en «Configuración» de la barra lateral; viene encendido), Claude Code, Codex, Gemini CLI, OpenCode y GitHub Copilot CLI reciben las herramientas de Terminal_Duck (MCP) desde su próxima sesión.',
+        text: 'Con «Agentes» encendido (en «Configuración › Extensiones», en «Para tus agentes»; viene encendido), Claude Code, Codex, Gemini CLI, OpenCode y GitHub Copilot CLI reciben las herramientas de Terminal_Duck (MCP) desde su próxima sesión.',
       },
       {
         text: 'terminals_list muestra todas las terminales: su nombre, proyecto, conjunto, carpeta, agente y si trabaja, pregunta o está libre.',
@@ -428,6 +431,9 @@ export const HELP_TOPICS: HelpTopic[] = [
     summary:
       '«Extensiones», en «Configuración» de la barra lateral, reúne lo que añadiste de terceros a tus agentes y a la app, y las bibliotecas del proyecto, con lo que merece una mirada.',
     items: [
+      {
+        text: 'Arriba, «Para tus agentes» tiene el interruptor «Agentes»: el navegador del panel, el de segundo plano (BrowserSkynnet) y las demás terminales para Claude Code, Codex, Gemini CLI, OpenCode y GitHub Copilot CLI. Al cambiarlo, dice qué recibió cada agente y vuelve a leer sus servidores MCP. DuckBord tiene su interruptor en su pestaña del panel lateral.',
+      },
       {
         text: 'Lista los servidores MCP, plugins, skills, comandos, hooks y extensiones de Claude Code, Codex, Gemini CLI, OpenCode y GitHub Copilot CLI; los agentes que añadiste al menú y los programas que la app encontró; y las bibliotecas del proyecto de la terminal en uso.',
       },

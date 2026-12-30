@@ -454,6 +454,16 @@ export const notifyUser = (title: string, body: string) =>
  */
 export const windowInUse = () => invoke<boolean>('window_in_use');
 
+/**
+ * Whether the computer reaches the internet, as Windows knows it: `null`
+ * where the system does not say (not yet, or not on Windows).
+ */
+export const internetOnline = () => invoke<boolean | null>('internet_online');
+
+/** Runs `handler` when the internet comes (`true`) or goes, as Windows knows it. */
+export const onInternet = (handler: (online: boolean) => void): Promise<UnlistenFn> =>
+  listen<boolean>('internet-changed', (event) => handler(event.payload));
+
 /** The rules file of the autopilot of a project (`null`: the general group). */
 export interface RulesFile {
   /** Where it is, to show the user. */

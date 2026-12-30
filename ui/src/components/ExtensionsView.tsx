@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   extensionsReveal,
+  onWindows,
   openExternal,
   type Finding,
   type Installed,
@@ -27,7 +28,9 @@ import {
   useExtensions,
   type ScanTarget,
 } from '../stores/extensions';
+import { useSidePanel } from '../stores/sidePanel';
 import { ScrollArea } from './ScrollArea';
+import { AgentReports } from './SidePanel';
 import { tr } from '../i18n';
 
 const focusRing =
@@ -161,6 +164,12 @@ export function ExtensionsView({ projectId, session }: ScanTarget) {
       </div>
 
       <ScrollArea axis="y" frameClassName="min-h-0 flex-1" className="px-3 py-2 text-sm">
+        {onWindows() && (
+          <AgentTools
+            // What the agents have changed: their MCP servers are read again.
+            onChanged={() => void useExtensions.getState().scan({ projectId, session })}
+          />
+        )}
         {error && (
           <p className="text-danger select-text">
             {tr('No se pudo revisar:', 'Could not check:')} {error}
@@ -227,6 +236,75 @@ export function ExtensionsView({ projectId, session }: ScanTarget) {
         )}
       </ScrollArea>
     </div>
+  );
+}
+
+/**
+ * What Terminal_Duck gives the agents of its terminals, as MCP servers: the
+ * browser of the side panel, the background one (BrowserSkynnet, when it
+ * is installed) and the other terminals. Only Windows has it. DuckBord has
+ * its own switch, in its tab of the side panel.
+ */
+function AgentTools({ onChanged }: { onChanged: () => void }) {
+  const on = useSidePanel((state) => state.agentBrowser);
+  const busy = useSidePanel((state) => state.agentsBusy);
+  const reports = useSidePanel((state) => state.agentReports);
+  const reportsFor = useSidePanel((state) => state.reportsFor);
+  const title = tr('Para tus agentes', 'For your agents');
+  return (
+    <section aria-label={title} className="mb-4 space-y-2">
+      <h3 className="text-xs font-semibold tracking-wide text-fg/60 uppercase">{title}</h3>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        disabled={busy}
+        onClick={() => void useSidePanel.getState().setAgents(!on).then(onChanged)}
+        className={`flex w-full items-start gap-3 rounded text-left disabled:opacity-60 ${focusRing}`}
+      >
+        <span
+          aria-hidden="true"
+          className={`relative mt-1 h-3.5 w-6 shrink-0 rounded-full transition-colors ${
+            on ? 'bg-accent' : 'bg-fg/25'
+          }`}
+        >
+          <span
+            className={`absolute top-0.5 size-2.5 rounded-full bg-bg transition-[left] ${
+              on ? 'left-3' : 'left-0.5'
+            }`}
+          />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block">
+            {tr('Agentes: navegadores y terminales', 'Agents: browsers and terminals')}
+          </span>
+          <span className="block text-xs text-fg/60">
+            {on
+              ? tr(
+                  'Claude Code, Codex, Gemini CLI, OpenCode y Copilot CLI usan el navegador del panel y el de segundo plano (BrowserSkynnet), y hablan con las demás terminales. Pulsa para apagarlo.',
+                  'Claude Code, Codex, Gemini CLI, OpenCode and Copilot CLI use the browser of the panel and the background one (BrowserSkynnet), and talk with the other terminals. Press to turn it off.',
+                )
+              : tr(
+                  'Deja que Claude Code, Codex, Gemini CLI, OpenCode y Copilot CLI usen el navegador del panel y el de segundo plano (BrowserSkynnet), y hablen con las demás terminales.',
+                  'Lets Claude Code, Codex, Gemini CLI, OpenCode and Copilot CLI use the browser of the panel and the background one (BrowserSkynnet), and talk with the other terminals.',
+                )}
+          </span>
+        </span>
+      </button>
+      <p className="text-xs text-fg/60">
+        {tr(
+          'DuckBord tiene su interruptor en su pestaña del panel lateral.',
+          'DuckBord has its switch in its tab of the side panel.',
+        )}
+      </p>
+      {reportsFor === 'switch' && reports && (
+        <AgentReports
+          reports={reports}
+          onDone={() => useSidePanel.getState().clearAgentReports()}
+          className="text-xs"
+        />
+      )}
+    </section>
   );
 }
 

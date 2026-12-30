@@ -83,9 +83,10 @@ import { needsOf, useTools } from './stores/tools';
 import { displayVersion, useUpdate } from './stores/update';
 import { useDiagnostics } from './stores/diagnostics';
 import { useNews } from './stores/news';
+import { watchInternet } from './stores/network';
 import { releases } from './stores/releaseNotes';
 import { useLang, useLangNow, type Lang, tr } from './i18n';
-import { useAttention } from './stores/attention';
+import { busyDuck, useAttention } from './stores/attention';
 import { setAttention } from './ipc';
 import {
   PANEL_STEP,
@@ -459,6 +460,8 @@ async function start() {
   refreshMachine();
   // The tools of the agents are on from the start, unless the user chose.
   turnOnByDefault(onWindows());
+  // With no internet, the ducks look for the connection.
+  watchInternet();
   void onDuckbordCard(() => void takeCard());
   void takeCard();
   void connectAtStart();
@@ -880,7 +883,7 @@ export function App() {
   const teamPaused = useTeam((state) => state.paused);
   const teamClock = useClock(15_000);
   const partners = useMemo(() => {
-    const busy = (id: number) => ducks[id]?.kind === 'working';
+    const busy = (id: number) => busyDuck(ducks[id]);
     const byTab: Record<number, number[]> = {};
     for (const tab of visibleTabs) {
       const found = partnersOf(teamPairs, teamPaused, tab.id, teamClock, busy);
@@ -890,8 +893,6 @@ export function App() {
   }, [visibleTabs, teamPairs, teamPaused, teamClock, ducks]);
   const reportsFor = useSidePanel((state) => state.reportsFor);
   const agentReports = useSidePanel((state) => state.agentReports);
-  const agentBrowser = useSidePanel((state) => state.agentBrowser);
-  const agentsBusy = useSidePanel((state) => state.agentsBusy);
   // The extensions of the agents, over the window, for the terminal in front.
   const [extensionsOpen, setExtensionsOpen] = useState(false);
   const activeSession = useSessions((state) =>
@@ -1076,9 +1077,6 @@ export function App() {
             onOpenConfig={() => void openConfigFile()}
             onShowShortcuts={toggleHelp}
             onShowExtensions={() => setExtensionsOpen(true)}
-            agentTools={onWindows() ? agentBrowser : null}
-            agentToolsBusy={agentsBusy}
-            onAgentTools={(on) => void useSidePanel.getState().setAgents(on)}
             width={sidebarWidth}
             fontFamily={config.font.family}
             fontSize={config.font.size}
@@ -1182,7 +1180,8 @@ export function App() {
           />
         )}
 
-        {reportsFor && agentReports && (
+        {/* Extensions shows what the agents said about its own switch. */}
+        {reportsFor && agentReports && !(extensionsOpen && reportsFor === 'switch') && (
           <AgentReports
             headline={
               reportsFor === 'set'
@@ -1192,8 +1191,8 @@ export function App() {
                   )
                 : reportsFor === 'start'
                   ? tr(
-                      'Tus agentes ya tienen el navegador, las demás terminales, BrowserSkynnet (si está instalado) y DuckBord, desde su próxima sesión. Puedes apagarlos en Configuración y en la pestaña DuckBord del panel.',
-                      'Your agents now have the browser, the other terminals, BrowserSkynnet (if installed) and DuckBord, from their next session. You can turn them off in Settings and in the DuckBord tab of the panel.',
+                      'Tus agentes ya tienen el navegador, las demás terminales, BrowserSkynnet (si está instalado) y DuckBord, desde su próxima sesión. Puedes apagarlos en Configuración › Extensiones y en la pestaña DuckBord del panel.',
+                      'Your agents now have the browser, the other terminals, BrowserSkynnet (if installed) and DuckBord, from their next session. You can turn them off in Settings › Extensions and in the DuckBord tab of the panel.',
                     )
                   : undefined
             }

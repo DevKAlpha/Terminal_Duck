@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Duck } from './attention';
+import { busyDuck, type Duck } from './attention';
 import type { Project, Tab, TerminalSet } from './tabs';
 import { AGENT_COLOURS } from './agentTint';
 import { AGENT_NAMES } from './permissions';
@@ -68,7 +68,7 @@ export const FLIGHT_MS = 900;
 /** What an agent's terminal shows the other agents: its duck says it. */
 export function stateOf(agent: string | null | undefined, duck: Duck | undefined): TeamState {
   if (!agent) return 'shell';
-  if (duck?.kind === 'working') return 'working';
+  if (busyDuck(duck)) return 'working';
   if (duck?.kind === 'asking') return 'asking';
   return 'free';
 }

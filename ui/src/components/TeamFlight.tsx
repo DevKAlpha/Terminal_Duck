@@ -17,7 +17,7 @@ import {
   WORKING_HEIGHT,
   WORKING_WIDTH,
 } from '../stores/working';
-import { useAttention } from '../stores/attention';
+import { busyDuck, useAttention } from '../stores/attention';
 import { useClock } from './duckClock';
 import { tr } from '../i18n';
 
@@ -115,7 +115,7 @@ interface Thread {
 function threadsNow(now: number): Thread[] {
   const { pairs, paused } = useTeam.getState();
   const ducks = useAttention.getState().ducks;
-  const busy = (id: number) => ducks[id]?.kind === 'working';
+  const busy = (id: number) => busyDuck(ducks[id]);
   const keys = new Set<string>();
   for (const key of [...Object.keys(pairs), ...paused]) {
     const [a, b] = pairOf(key);

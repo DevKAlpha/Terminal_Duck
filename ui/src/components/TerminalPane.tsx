@@ -42,6 +42,7 @@ import {
   type AutopilotEntry,
   type Duck,
 } from '../stores/attention';
+import { useNetwork } from '../stores/network';
 import { decide, parseRules, proposeRule, rejectionMessage } from '../stores/autopilot';
 import { askTitle, detectAsk, permissionAsk, type AgentAsk } from '../stores/asks';
 import { AGENT_NAMES, describeRequest, type PermissionRequest } from '../stores/permissions';
@@ -78,10 +79,12 @@ import {
   agentStirred,
   commandFailed,
   installsSomething,
+  BORED_AFTER_MS,
   programOf,
+  restStage,
   showsWorking,
-  SLEEP_AFTER_MS,
   typedByUser,
+  type RestStage,
   WORKING_DELAY_MS,
 } from '../stores/working';
 import { FOLDED_KEYS, questionBelow, type FoldedLink } from '../stores/folded';
@@ -427,28 +430,37 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     let typedAt = 0;
     // The last thing typed, line shown by the shell or change of the above.
     let stirredAt = Date.now();
-    // Nothing happened for `SLEEP_AFTER_MS` while at rest.
-    let asleep = false;
+    // What the duck at rest is at, by how long nothing happened (see
+    // `restStage`): awake, bored (a shell with no agent) or asleep.
+    let rest: RestStage = 'awake';
     let sleepTimer = 0;
     const showDuck = () => {
       // An agent that finished, not seen yet: it celebrates, not sleeps.
       // Work that failed, not seen yet: it sits under a storm cloud.
       const finished = useAttention.getState().done[tab.id];
       const failedAt = useAttention.getState().failed[tab.id];
+      // With no internet, an agent can do nothing, and a shell at rest
+      // neither: the duck looks for the connection. A command at work goes
+      // on, it may not need it; an agent that asks still waits for the user.
+      const offlineSince = useNetwork.getState().offlineSince;
       const next: Duck | null =
         commandSince !== null
           ? { kind: 'working', since: commandSince, by: commandInstalls ? 'install' : 'command' }
-          : agent?.state === 'working'
-            ? { kind: 'working', since: agent.since, by: 'agent' }
-            : agent?.state === 'asking'
-              ? { kind: 'asking', since: agent.since }
-              : failedAt !== undefined
-                ? { kind: 'failed', since: failedAt }
-                : finished !== undefined
-                  ? { kind: 'done', since: finished }
-                  : asleep
-                    ? { kind: 'asleep', since: stirredAt }
-                    : null;
+          : agent?.state === 'asking'
+            ? { kind: 'asking', since: agent.since }
+            : offlineSince !== null
+              ? { kind: 'offline', since: offlineSince, busy: agent?.state === 'working' }
+              : agent?.state === 'working'
+                ? { kind: 'working', since: agent.since, by: 'agent' }
+                : failedAt !== undefined
+                  ? { kind: 'failed', since: failedAt }
+                  : finished !== undefined
+                    ? { kind: 'done', since: finished }
+                    : rest === 'asleep'
+                      ? { kind: 'asleep', since: stirredAt }
+                      : rest === 'bored'
+                        ? { kind: 'bored', since: stirredAt }
+                        : null;
       const attention = useAttention.getState();
       if (!sameDuck(attention.ducks[tab.id], next)) attention.setDuck(tab.id, next);
     };
@@ -457,28 +469,28 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
     // console) is running something.
     const resting = () =>
       commandSince === null && ((promptSeen && running === null) || agent?.state === 'resting');
-    // Falls asleep once nothing happened for long enough.
+    // Gets bored, then falls asleep, once nothing happened for long
+    // enough; an agent that waits for its message only falls asleep.
     const doze = () => {
       sleepTimer = 0;
-      if (disposed || asleep || !resting()) return;
-      const left = SLEEP_AFTER_MS - (Date.now() - stirredAt);
-      if (left > 0) {
-        sleepTimer = window.setTimeout(doze, left);
-        return;
+      if (disposed || !resting()) return;
+      const { stage, next } = restStage(Date.now() - stirredAt, agent !== null);
+      if (stage !== rest) {
+        rest = stage;
+        showDuck();
       }
-      asleep = true;
-      showDuck();
+      if (next !== null) sleepTimer = window.setTimeout(doze, next);
     };
     // Something happened: the duck wakes up, and counts again from now.
     // Cheap, as it runs at every key and every output: the timer, once
     // set, reads `stirredAt` when it goes off.
     const stir = () => {
       stirredAt = Date.now();
-      if (asleep) {
-        asleep = false;
+      if (rest !== 'awake') {
+        rest = 'awake';
         showDuck();
       }
-      if (!sleepTimer) sleepTimer = window.setTimeout(doze, SLEEP_AFTER_MS);
+      if (!sleepTimer) sleepTimer = window.setTimeout(doze, BORED_AFTER_MS);
     };
     // A command at work, or (`null`) none: an agent's work is left alone.
     // `installs`: the command installs something.
@@ -1009,6 +1021,10 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
         tab.id in was && !(tab.id in seen);
       if (gone(state.done, before.done) || gone(state.failed, before.failed)) showDuck();
     });
+    // The internet went or came back: the duck looks for it, or stops.
+    const stopLooking = useNetwork.subscribe((state, before) => {
+      if (state.offlineSince !== before.offlineSince) showDuck();
+    });
     assistRef.current = assist;
 
     // Files go into a terminal as their paths, written for its shell. That
@@ -1285,6 +1301,7 @@ export function TerminalPane({ tab, active, frame, marked, onConnect }: Terminal
       usePlaces.getState().set(tab.id, null);
       // Before forget: a closed terminal shows no duck again.
       stopCheering();
+      stopLooking();
       window.clearTimeout(tipTimer);
       window.clearTimeout(settleTimer);
       window.clearTimeout(doneTimer);

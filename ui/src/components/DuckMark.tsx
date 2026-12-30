@@ -5,6 +5,8 @@ import {
   ASLEEP_MS,
   askingFrame,
   asleepFrame,
+  BORED_MS,
+  boredFrame,
   DONE_MS,
   doneFrame,
   elapsedLabel,
@@ -13,6 +15,8 @@ import {
   FRAME_MS,
   INSTALL_MS,
   installingFrame,
+  OFFLINE_MS,
+  offlineFrame,
   prefersSlow,
   WORKING_DELAY_MS,
   WORKING_HEIGHT,
@@ -43,6 +47,8 @@ function paceOf(duck: Duck, slow: boolean): number {
   if (duck.kind === 'asking') return slow ? ASKING_MS * 2.5 : ASKING_MS;
   if (duck.kind === 'done') return slow ? DONE_MS * 2.5 : DONE_MS;
   if (duck.kind === 'failed') return slow ? FAILED_MS * 2.5 : FAILED_MS;
+  if (duck.kind === 'offline') return slow ? OFFLINE_MS * 2.5 : OFFLINE_MS;
+  if (duck.kind === 'bored') return slow ? BORED_MS * 2 : BORED_MS;
   return slow ? ASLEEP_MS * 2 : ASLEEP_MS;
 }
 
@@ -52,8 +58,10 @@ function paceOf(duck: Duck, slow: boolean): number {
  * something installs, looks up at a «?» while an agent waits for an answer,
  * hops among bits of light when an agent finished and the user has not
  * seen it yet, sits under a storm cloud when its work ended in an error and
- * the user has not seen it yet, and sleeps when nothing happened for a while. The working ducks show
- * nothing during the first second, like the duck under the terminal.
+ * the user has not seen it yet, looks for the connection when there is no
+ * internet, yawns when its shell has nothing to do, and sleeps when nothing
+ * happened for longer. The working ducks show nothing during the first
+ * second, like the duck under the terminal.
  */
 export function DuckMark({ duck, look }: DuckMarkProps) {
   const slow = prefersSlow();
@@ -73,7 +81,11 @@ export function DuckMark({ duck, look }: DuckMarkProps) {
           ? doneFrame(tick)
           : duck.kind === 'failed'
             ? failedFrame(tick)
-            : asleepFrame(tick);
+            : duck.kind === 'offline'
+              ? offlineFrame(tick)
+              : duck.kind === 'bored'
+                ? boredFrame(tick)
+                : asleepFrame(tick);
   const colours = duckColours(look);
   const since = elapsedLabel(elapsed);
   const label = installing
@@ -89,7 +101,17 @@ export function DuckMark({ duck, look }: DuckMarkProps) {
             )
           : duck.kind === 'failed'
             ? tr(`Acabó en un error hace ${since}`, `Ended in an error ${since} ago`)
-            : tr(`Sin hacer nada desde hace ${since}`, `Idle for ${since}`);
+            : duck.kind === 'offline'
+              ? tr(
+                  `Sin internet desde hace ${since}: busca la conexión`,
+                  `No internet for ${since}: looking for the connection`,
+                )
+              : duck.kind === 'bored'
+                ? tr(
+                    `Aburrido, sin nada que hacer desde hace ${since}`,
+                    `Bored, with nothing to do for ${since}`,
+                  )
+                : tr(`Sin hacer nada desde hace ${since}`, `Idle for ${since}`);
   return (
     <svg
       role="img"
