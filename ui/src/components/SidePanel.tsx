@@ -754,8 +754,8 @@ function CodeFileView({ file, following }: { file: CodeFile; following: boolean 
           {copied ? tr('Copiado', 'Copied') : tr('Copiar', 'Copy')}
         </CodeTool>
       </div>
-      <div className="min-h-0 flex-1 overflow-auto font-code text-[0.85em] leading-normal text-fg/90 select-text [tab-size:4]">
-        <pre className={`py-1 ${wrap ? '' : 'min-w-max'}`}>
+      <div className="min-h-0 flex-1 overflow-auto text-[0.85em] leading-normal text-fg/90 select-text [tab-size:4]">
+        <pre className={`py-1 font-code ${wrap ? '' : 'min-w-max'}`}>
           {lines.map((tokens, index) => {
             const number = index + 1;
             const marked = changed !== null && number >= changed.from && number <= changed.to;

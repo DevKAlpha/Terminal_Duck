@@ -316,7 +316,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         shortcuts: ['toggle-side-panel'],
       },
       {
-        text: '«Código» muestra los archivos que cambian en la carpeta de la terminal en uso, el último arriba, con las líneas que cambiaron resaltadas. Sigue al último cambio hasta que eliges un archivo. Se salta node_modules, target, .git y las carpetas de compilación.',
+        text: '«Código» muestra los archivos que cambian en la carpeta de la terminal en uso, el último arriba. Se ve como en un editor de código: sobre gris oscuro, con la letra monoespaciada de siempre (Consolas en Windows), los colores de su lenguaje (TypeScript, JavaScript, Rust, Python, Go, Java, C, C#, PHP, CSS, JSON, TOML, YAML, SQL, shell, HTML y Markdown, entre otros) y los números de línea quietos mientras el código se desplaza a un lado. Una barra junto a los números marca las líneas que cambiaron. Arriba, «Ir al cambio», «Ajustar» las líneas largas (se recuerda) y «Copiar» el archivo. Los colores salen de la paleta del aspecto. Sigue al último cambio hasta que eliges un archivo. Se salta node_modules, target, .git y las carpetas de compilación.',
       },
       {
         text: 'En «Navegador», una fila junta «Segundo plano» y las pestañas del navegador del panel; su + abre una nueva. Escribe una dirección o lo que quieras buscar (DuckDuckGo).',

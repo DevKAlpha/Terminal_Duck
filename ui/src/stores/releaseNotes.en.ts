@@ -287,6 +287,12 @@ export const RELEASES_EN: Release[] = [
         title: 'Side panel: code, browser and DuckBord',
         changes: [
           {
+            kind: 'changed',
+            title: 'The code, as in an editor',
+            text: 'The «Code» tab of the panel takes the dark grey of an editor, made from the colours of the look, and the code gets its monospaced letter back (Consolas on Windows). Each file takes the colours of its language, with the palette of the look; the line numbers stay still while you scroll sideways, and a bar by them marks what changed. At the top: the language and the lines, «Go to change», «Wrap» long lines and «Copy» the file.',
+            topic: 'panel',
+          },
+          {
             kind: 'added',
             title: 'The code the agent writes, in sight',
             text: 'A panel to the right of the terminals shows the files that change in the folder of the terminal in use, the last one on top, with their lines numbered and the ones that changed highlighted. It skips .git, node_modules and the build folders, and does not show files of more than 512 KB nor those that are not text. Its edge drags.',

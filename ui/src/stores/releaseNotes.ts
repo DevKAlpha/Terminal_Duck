@@ -328,6 +328,12 @@ export const RELEASES: Release[] = [
         title: 'Panel lateral: código, navegador y DuckBord',
         changes: [
           {
+            kind: 'changed',
+            title: 'El código, como en un editor',
+            text: 'La pestaña «Código» del panel pasa a un gris oscuro de editor, hecho con los colores del aspecto, y el código vuelve a su letra monoespaciada (Consolas en Windows). Cada archivo lleva los colores de su lenguaje, con la paleta del aspecto; los números de línea se quedan quietos al desplazarte a un lado, y una barra junto a ellos marca lo que cambió. Arriba: el lenguaje y las líneas, «Ir al cambio», «Ajustar» las líneas largas y «Copiar» el archivo.',
+            topic: 'panel',
+          },
+          {
             kind: 'added',
             title: 'El código que escribe el agente, a la vista',
             text: 'Un panel a la derecha de las terminales muestra los archivos que cambian en la carpeta de la terminal en uso, el último arriba, con sus líneas numeradas y las que cambiaron resaltadas. Se salta .git, node_modules y las carpetas de compilación, y no muestra archivos de más de 512 KB ni los que no son texto. Su borde se arrastra.',
