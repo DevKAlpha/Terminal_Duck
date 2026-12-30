@@ -935,6 +935,11 @@ export function App() {
     // Red and yellow of the theme, made for its background: what deserves a look.
     style.setProperty('--term-red', config.theme.ansi[1] ?? '#ff5f56');
     style.setProperty('--term-yellow', config.theme.ansi[3] ?? '#f2c744');
+    // The other colours of the theme, for the code of the side panel.
+    style.setProperty('--term-green', config.theme.ansi[2] ?? '#3ecf5a');
+    style.setProperty('--term-blue', config.theme.ansi[4] ?? '#4d8dff');
+    style.setProperty('--term-magenta', config.theme.ansi[5] ?? '#c678dd');
+    style.setProperty('--term-cyan', config.theme.ansi[6] ?? '#33c9dc');
     // One letter for the whole app: the letter of the look, as in the terminal.
     style.setProperty('--ui-font', config.font.family);
   }, [config]);

@@ -134,6 +134,10 @@
   --term-accent: #4d8dff;
   --term-red: #ff5f56;
   --term-yellow: #f2c744;
+  --term-green: #3ecf5a;
+  --term-blue: #4d8dff;
+  --term-magenta: #c678dd;
+  --term-cyan: #33c9dc;
 }
 
 /* Expose them as Tailwind colours: bg-bg, text-fg, border-accent, bg-fg/10... */
@@ -146,6 +150,21 @@
   /* One letter everywhere: text, code and keys alike. */
   --font-sans: var(--ui-font);
   --font-mono: var(--ui-font);
+  /* But the code of the side panel, which reads as in a code editor. */
+  --font-code:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New',
+    monospace;
+  /* The dark grey of a code editor, made from the colours of the look so that
+     a light template gets a light grey: the code, and the bars around it. */
+  --color-editor: color-mix(in srgb, var(--term-fg) 9%, var(--term-bg));
+  --color-editor-bar: color-mix(in srgb, var(--term-fg) 13%, var(--term-bg));
+  /* The colours of the code: the ANSI colours of the look, made for its background. */
+  --color-syn-keyword: var(--term-magenta);
+  --color-syn-string: var(--term-green);
+  --color-syn-number: var(--term-yellow);
+  --color-syn-function: var(--term-blue);
+  --color-syn-type: var(--term-cyan);
+  --color-syn-tag: var(--term-red);
 }
 
 html,
