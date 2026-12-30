@@ -721,7 +721,7 @@ La terminal reconoce la pregunta leyendo el final de la pantalla del agente, por
 
 El botón del extremo derecho de la barra de pestañas, o `Ctrl+Shift+K`, abre un panel a la derecha de las terminales. Su borde se arrastra, y nunca ocupa más de media ventana. Tiene tres pestañas: «Código», «Navegador» (en Windows) y [«DuckBord»](#duckbord-tus-tableros-en-la-terminal).
 
-**Código.** Muestra los archivos que cambian en la carpeta de la terminal en uso, el último arriba, y el elegido con sus líneas numeradas y las que cambiaron resaltadas. Sigue al último cambio hasta que eliges un archivo. Se salta `.git`, `node_modules`, `target`, `dist`, `build` y las demás carpetas de compilación, y no muestra archivos de más de 512 KB ni los que no son texto.
+**Código.** Muestra los archivos que cambian en la carpeta de la terminal en uso, el último arriba, y el elegido como en un editor de código: sobre un gris oscuro hecho con los colores del aspecto, con la letra monoespaciada de siempre (Consolas en Windows), los colores de su lenguaje (TypeScript, JavaScript, Rust, Python, Go, Java, C, C#, PHP, CSS, JSON, TOML, YAML, SQL, shell, HTML y Markdown, entre otros, con la paleta del aspecto), los números de línea quietos mientras el código se desplaza a un lado y una barra junto a ellos en las líneas que cambiaron. Arriba dice el lenguaje y las líneas, y tiene «Ir al cambio», «Ajustar» las líneas largas (se recuerda) y «Copiar» el archivo. Sigue al último cambio hasta que eliges un archivo. Se salta `.git`, `node_modules`, `target`, `dist`, `build` y las demás carpetas de compilación, y no muestra archivos de más de 512 KB ni los que no son texto.
 
 **Navegador.** Una fila junta «Segundo plano», las pestañas del navegador del panel y un `+`, que abre una pestaña nueva: escribe una dirección, o lo que quieras buscar (DuckDuckGo). Usa el motor de Edge (WebView2) dentro de la ventana, con un perfil aparte: sin tus cuentas, cookies ni contraseñas, y se vacía al cerrar la app. Solo abre páginas `http` y `https`, no descarga archivos, y lo que una página abriría en una ventana nueva se abre como otra pestaña del panel.
 
@@ -1360,7 +1360,7 @@ cargo test --workspace
 
 ### Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 646 de la interfaz (Vitest) y 424 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 659 de la interfaz (Vitest) y 424 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto (en cada idioma) coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
 - **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas y los conjuntos, las terminales que trabajan juntas, el rótulo, lo que pliegan los agentes y los fotogramas de los patitos. `i18n.test.ts` comprueba que los datos de los dos idiomas tienen la misma forma y que ningún texto en español queda sin su inglés.

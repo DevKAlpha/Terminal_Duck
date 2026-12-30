@@ -724,7 +724,7 @@ The terminal recognises the question by reading the end of the screen of the age
 
 The button at the right end of the tab bar, or `Ctrl+Shift+K`, opens a panel to the right of the terminals. Its edge drags, and it never takes more than half the window. It has three tabs: «Code», «Browser» (on Windows) and [«DuckBord»](#duckbord-your-boards-in-the-terminal).
 
-**Code.** It shows the files that change in the folder of the terminal in use, the last one on top, and the chosen one with its lines numbered and the ones that changed highlighted. It follows the last change until you choose a file. It skips `.git`, `node_modules`, `target`, `dist`, `build` and the other build folders, and does not show files of more than 512 KB nor those that are not text.
+**Code.** It shows the files that change in the folder of the terminal in use, the last one on top, and the chosen one as in a code editor: on a dark grey made from the colours of the look, with the usual monospaced letter (Consolas on Windows), the colours of its language (TypeScript, JavaScript, Rust, Python, Go, Java, C, C#, PHP, CSS, JSON, TOML, YAML, SQL, shell, HTML and Markdown, among others, with the palette of the look), the line numbers kept still while the code scrolls sideways and a bar by them at the lines that changed. At the top it tells the language and the lines, and has «Go to change», «Wrap» long lines (remembered) and «Copy» the file. It follows the last change until you choose a file. It skips `.git`, `node_modules`, `target`, `dist`, `build` and the other build folders, and does not show files of more than 512 KB nor those that are not text.
 
 **Browser.** A row gathers «Background», the tabs of the browser of the panel and a `+`, which opens a new tab: type an address, or what you want to search (DuckDuckGo). It uses the engine of Edge (WebView2) inside the window, with a separate profile: without your accounts, cookies or passwords, and it empties when the app closes. It only opens `http` and `https` pages, downloads no files, and what a page would open in a new window opens as another tab of the panel.
 
@@ -1362,7 +1362,7 @@ cargo test --workspace
 
 ### Tests
 
-The logic lives in pure functions, and each one has its tests: 646 of the interface (Vitest) and 424 of Rust.
+The logic lives in pure functions, and each one has its tests: 659 of the interface (Vitest) and 424 of Rust.
 
 - **Rust:** each crate is tested without a window. `crates/pty` starts real shells and answers ConPTY as a terminal would. `crates/shell` tests the path rules with Windows and Unix cases on any system. `crates/config` tests that the default file (in each language) matches the default values, the watching of the file and the templates.
 - **Interface:** the tests cover the `stores`: the line being typed, the help, pasting, the quotes of each shell, links, shortcuts, tabs and sets, terminals that work together, the banner, what agents fold and the frames of the ducks. `i18n.test.ts` checks that the data of both languages has the same shape and that no Spanish text is left without its English.
