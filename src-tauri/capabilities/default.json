@@ -92,6 +92,7 @@
     "allow-duckbord-card",
     "allow-duckbord-page-show",
     "allow-duckbord-page-hide",
+    "allow-duckbord-page-at",
     "allow-extensions-scan",
     "allow-extensions-probe",
     "allow-extensions-vulns",

@@ -218,6 +218,39 @@ pub fn duckbord_page_show(app: AppHandle, board: Option<String>, area: Area) -> 
         .map_err(|error| error.to_string())
 }
 
+/// Where the page is, as the UI takes it.
+#[derive(Debug, PartialEq, Serialize)]
+pub struct Place {
+    /// `None` at the list of boards.
+    board: Option<String>,
+}
+
+/// The place of an address of the page; `None` when it is another screen.
+fn place_of(url: &Url) -> Option<Place> {
+    if !is_page(url) {
+        return None;
+    }
+    // What follows the `?` is the filter of the board.
+    let route = url.fragment().unwrap_or_default().split('?').next()?;
+    let board = match route {
+        "" | "/" => None,
+        _ => Some(route.strip_prefix("/b/").filter(|id| is_id(id))?.to_owned()),
+    };
+    Some(Place { board })
+}
+
+/// The board the user went to in the page itself. `null` when there is no page.
+#[tauri::command(async)]
+pub fn duckbord_page_at(app: AppHandle) -> Option<Place> {
+    let page = app.state::<Page>();
+    // Not while it is being sent to another board.
+    let _one = page.making.lock().unwrap_or_else(PoisonError::into_inner);
+    let place = place_of(&app.get_webview(LABEL)?.url().ok()?)?;
+    // It is there already: showing it at this board moves nothing.
+    page.locked().board.clone_from(&place.board);
+    Some(place)
+}
+
 /// Hides it: the panel shows something else, or something is over it.
 #[tauri::command(async)]
 pub fn duckbord_page_hide(app: AppHandle) {
@@ -376,6 +409,30 @@ mod tests {
         });
         assert!((2..=AT_ONCE).contains(&most.load(SeqCst)));
         assert_eq!(*turns.taken.lock().unwrap(), 0);
+    }
+
+    #[test]
+    fn knows_the_board_the_page_went_to() {
+        let at = |hash: &str| {
+            place_of(&Url::parse(&format!("http://duckbord.localhost/{hash}")).unwrap())
+        };
+        let board = |id: &str| {
+            Some(Place {
+                board: Some(id.to_owned()),
+            })
+        };
+        assert_eq!(at("#/b/3f2a-1"), board("3f2a-1"));
+        assert_eq!(at("index.html#/b/3f2a-1?q=beca"), board("3f2a-1"));
+        for list in ["", "#", "#/"] {
+            assert_eq!(at(list), Some(Place { board: None }), "{list}");
+        }
+        for other in ["#/connections", "#/b/", "#/b/../x", "#/b/a/b"] {
+            assert_eq!(at(other), None, "{other}");
+        }
+        assert_eq!(
+            place_of(&Url::parse("https://example.com/#/b/1").unwrap()),
+            None
+        );
     }
 
     #[test]

@@ -883,6 +883,9 @@ export const duckbordPageShow = (board: string | null, area: BrowserArea) =>
 
 export const duckbordPageHide = () => invoke<void>('duckbord_page_hide');
 
+/** The board the page is at (`null`: the list of boards), or `null` when nothing says which. */
+export const duckbordPageAt = () => invoke<{ board: string | null } | null>('duckbord_page_at');
+
 /** What happened with the page: DuckBord closed, did not give it (and why), or it saved a file. */
 export type DuckbordPageNews = 'closed' | { refused: string } | { saved: string };
 

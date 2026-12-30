@@ -320,7 +320,7 @@ export const RELEASES_EN: Release[] = [
           {
             kind: 'added',
             title: 'DuckBord in the panel, for you and for your agents',
-            text: 'The «DuckBord» tab of the panel shows your boards of DuckBord, those of the app and those of the web, linked to each project. With «Agents and other terminals», your agents read and change them through MCP, and the duckbord command works in any terminal. The installer brings the duckbord program next to Terminal_Duck.',
+            text: 'The «DuckBord» tab of the panel shows your boards of DuckBord, those of the app and those of the web, linked to each project. They connect by themselves when the terminal opens, and the panel goes back to the board you left. With «Agents and other terminals», your agents read and change them through MCP, and the duckbord command works in any terminal. The installer brings the duckbord program next to Terminal_Duck.',
             topic: 'duckbord',
           },
           {

@@ -42,6 +42,7 @@ import {
 } from './ipc';
 import {
   agentOfProject,
+  connectAtStart,
   isCardLink,
   isLinkedTo,
   taskCommand,
@@ -460,6 +461,7 @@ async function start() {
   turnOnByDefault(onWindows());
   void onDuckbordCard(() => void takeCard());
   void takeCard();
+  void connectAtStart();
   // What the version brings, the first time it opens after an update.
   void useNews.getState().load();
 }

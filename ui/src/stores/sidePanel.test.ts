@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { BrowserTab, SkynnetTab } from '../ipc';
 import {
   changedLines,
@@ -49,6 +49,28 @@ describe('the «Browser» tab', () => {
     useSidePanel.getState().setView(4);
     useSidePanel.getState().setTabs({ tabs: [], active: null });
     expect(useSidePanel.getState().view).toBe('background');
+  });
+});
+
+describe('the tab of the last run', () => {
+  it('is the one the user chose, not a page an agent opened', async () => {
+    const kept = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (key: string, value: string) => void kept.set(key, value),
+    });
+    const nextRun = async () => {
+      vi.resetModules();
+      return (await import('./sidePanel')).useSidePanel.getState();
+    };
+    expect((await nextRun()).view).toBe('code');
+    (await nextRun()).setView('duckbord');
+    (await nextRun()).setView('background');
+    (await nextRun()).setView(3);
+    expect((await nextRun()).view).toBe('duckbord');
+    (await nextRun()).setView('code');
+    expect((await nextRun()).view).toBe('code');
+    vi.unstubAllGlobals();
   });
 });
 

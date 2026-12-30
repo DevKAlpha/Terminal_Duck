@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   duckbordAgentsSet,
+  duckbordPageAt,
   duckbordShow,
   duckbordView,
   duckbordWeb,
@@ -12,7 +13,16 @@ import {
   type DuckbordState,
 } from '../ipc';
 import { tr } from '../i18n';
-import { duckbordProblem, isGone, isUnlinked, setUnlinked, useDuckbord } from '../stores/duckbord';
+import {
+  duckbordProblem,
+  isGone,
+  isUnlinked,
+  keepLastBoard,
+  keepUsed,
+  lastBoard,
+  setUnlinked,
+  useDuckbord,
+} from '../stores/duckbord';
 import { placeDuckbordPage } from '../stores/duckbordPage';
 import { useTabs } from '../stores/tabs';
 
@@ -20,6 +30,8 @@ import { useTabs } from '../stores/tabs';
 const READ_EVERY_MS = 2000;
 /** With DuckBord itself on screen only the names in the bar are read here. */
 const READ_NAMES_EVERY_MS = 10_000;
+/** How often the page is asked which board the user opened in it. */
+const FOLLOW_EVERY_MS = 1000;
 
 const focusRing =
   'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent';
@@ -46,13 +58,16 @@ export function DuckbordView({ projectId, windows, covered, onWork }: DuckbordVi
   const setTracking = useTabs((state) => state.setBoardTracking);
   const { agents, look, notice, setLook, setNotice } = useDuckbord();
   const link = project?.duckbord ?? null;
-  // Outside projects the user can still look at a board; it is not kept.
-  const [looking, setLooking] = useState<{ board: string; web: boolean } | null>(null);
+  // Outside projects the user looks at any board: the last one, to start with.
+  const [looking, setLooking] = useState<string | null>(lastBoard);
   const [web, setWeb] = useState(link?.web ?? false);
   const [webAllowed, setWebAllowed] = useState(false);
   const [state, setState] = useState<DuckbordState | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [connecting, setConnecting] = useState(false);
+  // Shown, DuckBord starts by itself. Not the one of the web: that would open
+  // the browser of the user.
+  const [connecting, setConnecting] = useState(!web);
+  const starts = useRef(false);
   const [opening, setOpening] = useState<'app' | 'web' | null>(null);
   // Out of the way once the agents have the boards.
   const [settings, setSettings] = useState(!agents);
@@ -60,7 +75,7 @@ export function DuckbordView({ projectId, windows, covered, onWork }: DuckbordVi
   const [refused, setRefused] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
 
-  const board = link?.board ?? looking?.board ?? null;
+  const board = link?.board ?? looking;
   const onWeb = link ? (link.web ?? false) : web;
   // The boards of the browser are in the browser: here, only their cards.
   const canShowPage = windows && !onWeb;
@@ -79,6 +94,11 @@ export function DuckbordView({ projectId, windows, covered, onWork }: DuckbordVi
       ...(onWeb ? { web: true } : {}),
     });
 
+  const lookAt = (id: string | null) => {
+    setLooking(id);
+    if (!onWeb) keepLastBoard(id);
+  };
+
   const read = async (start: boolean) => {
     const turn = ++asking.current;
     try {
@@ -90,7 +110,11 @@ export function DuckbordView({ projectId, windows, covered, onWork }: DuckbordVi
         return duckbordView(null, onWeb, start, folder);
       });
       if (turn !== asking.current) return;
-      setProblem(gone);
+      // Closed says nothing new: why it could not start is still the reason.
+      if (now) {
+        setProblem(gone);
+        if (gone && !project) lookAt(null);
+      }
       const ours = now?.boards.find((item) => item.id === now.ours);
       if (project && folder && ours && !isUnlinked(project.id)) {
         linkTo(ours);
@@ -106,6 +130,7 @@ export function DuckbordView({ projectId, windows, covered, onWork }: DuckbordVi
       if (text !== shown.current) {
         shown.current = text;
         setState(now);
+        if (now && !onWeb) keepUsed();
       }
     } catch (error) {
       if (turn === asking.current) setProblem(duckbordProblem(String(error)));
@@ -117,11 +142,25 @@ export function DuckbordView({ projectId, windows, covered, onWork }: DuckbordVi
   }, []);
 
   useEffect(() => {
+    starts.current = !onWeb;
+  }, [onWeb]);
+
+  useEffect(() => {
     let timer = 0;
     let gone = false;
     // One question at a time: DuckBord may be waiting for the user.
     const again = async () => {
-      if (!document.hidden) await read(false);
+      if (document.hidden) {
+        // Nobody asks it for anything meanwhile, and it closes by itself.
+        starts.current = !onWeb;
+      } else {
+        await read(starts.current);
+        // Once: closed while it is on screen, it was the user who closed it.
+        if (!gone) {
+          starts.current = false;
+          setConnecting(false);
+        }
+      }
       const quiet = showsPage && shown.current !== 'null';
       if (!gone)
         timer = window.setTimeout(() => void again(), quiet ? READ_NAMES_EVERY_MS : READ_EVERY_MS);
@@ -148,6 +187,30 @@ export function DuckbordView({ projectId, windows, covered, onWork }: DuckbordVi
     return () => void stop.then((unlisten) => unlisten());
   }, []);
 
+  // Outside projects, the board the user opens in the page itself is the one
+  // to go back to. Once the page is where it was sent, and not before.
+  const follows =
+    !project && showsPage && !covered && state !== null && (state.board?.id ?? null) === board;
+  useEffect(() => {
+    if (!follows) return;
+    let gone = false;
+    const timer = window.setInterval(() => {
+      void duckbordPageAt()
+        .then((at) => {
+          if (gone || !at || at.board === board) return;
+          // One the list does not have yet waits for the next reading.
+          if (at.board === null || state?.boards.some((item) => item.id === at.board))
+            lookAt(at.board);
+        })
+        .catch(() => undefined);
+    }, FOLLOW_EVERY_MS);
+    return () => {
+      gone = true;
+      window.clearInterval(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `lookAt` only depends on the project
+  }, [follows, board, state]);
+
   const connect = async () => {
     setConnecting(true);
     await read(true);
@@ -156,7 +219,7 @@ export function DuckbordView({ projectId, windows, covered, onWork }: DuckbordVi
 
   const choose = (id: string) => {
     const chosen = state?.boards.find((item) => item.id === id);
-    if (!project) return setLooking(chosen ? { board: chosen.id, web: onWeb } : null);
+    if (!project) return lookAt(chosen?.id ?? null);
     setUnlinked(project.id, !chosen);
     if (chosen) linkTo(chosen);
     else setBoard(project.id, null);
@@ -329,16 +392,20 @@ export function DuckbordView({ projectId, windows, covered, onWork }: DuckbordVi
                     'DuckBord no está abierto en tu navegador.',
                     'DuckBord is not open in your browser.',
                   )
-                : tr('DuckBord está cerrado.', 'DuckBord is closed.')}
+                : connecting
+                  ? tr('Conectando con DuckBord…', 'Connecting to DuckBord…')
+                  : tr('DuckBord está cerrado.', 'DuckBord is closed.')}
             </p>
-            <button
-              type="button"
-              disabled={connecting}
-              onClick={() => void connect()}
-              className={`rounded border border-fg/20 px-4 py-2 hover:bg-fg/10 hover:text-fg disabled:opacity-50 ${focusRing}`}
-            >
-              {connecting ? tr('Conectando…', 'Connecting…') : tr('Conectar', 'Connect')}
-            </button>
+            {(onWeb || !connecting) && (
+              <button
+                type="button"
+                disabled={connecting}
+                onClick={() => void connect()}
+                className={`rounded border border-fg/20 px-4 py-2 hover:bg-fg/10 hover:text-fg disabled:opacity-50 ${focusRing}`}
+              >
+                {connecting ? tr('Conectando…', 'Connecting…') : tr('Conectar', 'Connect')}
+              </button>
+            )}
             {!onWeb && (
               <p className="text-xs">
                 {tr(

@@ -18,3 +18,9 @@ pub fn duckbord_page_show(_board: Option<String>, _area: Area) -> Result<(), Str
 
 #[tauri::command]
 pub fn duckbord_page_hide() {}
+
+/// There is no page to be anywhere.
+#[tauri::command]
+pub fn duckbord_page_at() -> Option<()> {
+    None
+}
