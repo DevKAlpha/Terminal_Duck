@@ -41,6 +41,7 @@ const COMMANDS: &[&str] = &[
     "set_attention",
     "notify_user",
     "window_in_use",
+    "internet_online",
     "autopilot_rules",
     "autopilot_choose",
     "autopilot_create",
