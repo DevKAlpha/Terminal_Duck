@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   agentFinished,
+  busyDuck,
   countWaiting,
   DONE_AFTER_MS,
   doneLabel,
@@ -162,6 +163,35 @@ describe('attention store', () => {
       ),
     ).toBe(false);
     expect(sameDuck({ kind: 'asleep', since: 1 }, null)).toBe(false);
+    expect(
+      sameDuck(
+        { kind: 'offline', since: 1, busy: true },
+        { kind: 'offline', since: 1, busy: false },
+      ),
+    ).toBe(false);
+  });
+
+  it('a folded group shows no internet after a question, and boredom before sleep', () => {
+    const ducks: Record<number, Duck> = {
+      1: { kind: 'asleep', since: 50 },
+      2: { kind: 'bored', since: 30 },
+      3: { kind: 'bored', since: 40 },
+      4: { kind: 'working', since: 10, by: 'command' },
+      5: { kind: 'offline', since: 60, busy: false },
+      6: { kind: 'asking', since: 70 },
+    };
+    expect(groupDuck(ducks, [1, 2, 3])).toBe(ducks[3]);
+    expect(groupDuck(ducks, [1, 2, 3, 4])).toBe(ducks[4]);
+    expect(groupDuck(ducks, [1, 4, 5])).toBe(ducks[5]);
+    expect(groupDuck(ducks, [5, 6])).toBe(ducks[6]);
+  });
+
+  it('a terminal is at work while its command or agent works, also with no internet', () => {
+    expect(busyDuck({ kind: 'working', since: 1, by: 'agent' })).toBe(true);
+    expect(busyDuck({ kind: 'offline', since: 1, busy: true })).toBe(true);
+    expect(busyDuck({ kind: 'offline', since: 1, busy: false })).toBe(false);
+    expect(busyDuck({ kind: 'bored', since: 1 })).toBe(false);
+    expect(busyDuck(undefined)).toBe(false);
   });
 
   it('says the number in words', () => {

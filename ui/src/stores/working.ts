@@ -440,10 +440,40 @@ export function workingFrame(tick: number): string[] {
 }
 
 /**
- * A terminal with nothing to do for this long falls asleep: its duck
- * sleeps in its tab. Shorter, it would doze off between two commands.
+ * An agent that waits for the user's next message for this long falls
+ * asleep: its duck sleeps in its tab. Shorter, it would doze off between
+ * two messages.
  */
 export const SLEEP_AFTER_MS = 60_000;
+/**
+ * A terminal at its prompt, with no agent, gets bored after this long with
+ * nothing typed or shown: its duck yawns in its tab. Shorter, it would get
+ * bored between two commands.
+ */
+export const BORED_AFTER_MS = 10_000;
+/** The bored duck falls asleep after this long with nothing happening. */
+export const SHELL_SLEEP_AFTER_MS = 5 * 60_000;
+
+/** What the duck of a terminal at rest is at (see `restStage`). */
+export type RestStage = 'awake' | 'bored' | 'asleep';
+
+/**
+ * What the duck of a terminal at rest is at, `idle` ms after the last
+ * thing typed or shown, and in how many ms that changes (`null`: never).
+ * A terminal at its prompt with no agent gets bored, then falls asleep; an
+ * agent that waits for the user's message falls asleep, without getting
+ * bored: it is waiting, not idle.
+ */
+export function restStage(idle: number, agent: boolean): { stage: RestStage; next: number | null } {
+  if (agent) {
+    return idle >= SLEEP_AFTER_MS
+      ? { stage: 'asleep', next: null }
+      : { stage: 'awake', next: SLEEP_AFTER_MS - idle };
+  }
+  if (idle >= SHELL_SLEEP_AFTER_MS) return { stage: 'asleep', next: null };
+  if (idle >= BORED_AFTER_MS) return { stage: 'bored', next: SHELL_SLEEP_AFTER_MS - idle };
+  return { stage: 'awake', next: BORED_AFTER_MS - idle };
+}
 /** Time between two frames of the sleeping duck: it breathes slowly. */
 export const ASLEEP_MS = 1000;
 /** Time between two frames of the duck that waits for an answer. */
@@ -731,5 +761,94 @@ export function messengerFrame(tick: number): string[] {
   // The air it leaves behind, under its tail.
   const trail = WORKING_HEIGHT - 2;
   for (let x = 0; x < 3; x++) if ((x + tick) % 3 !== 0) rows[trail]![x + 1] = 'A';
+  return rows.map((row) => row.join(''));
+}
+
+/** Time between two frames of the duck that looks for the connection. */
+export const OFFLINE_MS = 300;
+
+/** The duck looking back over its tail: its beak and its eye turned the other way. */
+const BACK_LOOKER = SWIMMER.map((line, y) => (y === 4 ? '..OOYYKY...' : line));
+/**
+ * The bars of the signal at the top right, from the short to the tall, lit
+ * (cyan `L`) or out (grey `N`): the first column, how many, and the row
+ * they stand on.
+ */
+const BAR_X = 11;
+const BARS = 4;
+const BAR_BOTTOM = 3;
+/**
+ * What each frame shows: where the duck looks and how many bars are lit.
+ * They light up one by one, never all four, and go out: no connection. The
+ * duck looks back, up, and ahead again, for it.
+ */
+const SEARCH: { duck: string[]; lit: number }[] = [
+  { duck: SWIMMER, lit: 1 },
+  { duck: SWIMMER, lit: 2 },
+  { duck: SWIMMER, lit: 3 },
+  { duck: SWIMMER, lit: 0 },
+  { duck: BACK_LOOKER, lit: 0 },
+  { duck: BACK_LOOKER, lit: 0 },
+  { duck: LOOKER, lit: 0 },
+  { duck: SWIMMER, lit: 0 },
+];
+
+/**
+ * Frame `tick` of the duck with no internet, the same size as the swimming
+ * one: on still water, it looks around for the connection while the bars
+ * of the signal over its beak try to fill up, and go out.
+ */
+export function offlineFrame(tick: number): string[] {
+  const { duck, lit } = SEARCH[tick % SEARCH.length]!;
+  const rows = stillDuck(duck);
+  for (let bar = 0; bar < BARS; bar++) {
+    for (let y = BAR_BOTTOM - bar; y <= BAR_BOTTOM; y++) {
+      rows[y]![BAR_X + bar] = bar < lit ? 'L' : 'N';
+    }
+  }
+  return rows.map((row) => row.join(''));
+}
+
+/** Time between two frames of the bored duck: it does everything slowly. */
+export const BORED_MS = 450;
+
+/** The bored duck: its lid half down over its eye (`D`). */
+const DROOPY = SWIMMER.map((line, y) => (y === 3 ? '....YDYY...' : line));
+/** The duck that yawns: its eye shut and its beak wide open. */
+const YAWNER = SWIMMER.map((line, y) => (y === 4 ? '....YDDYOO.' : y === 5 ? 'Y..YYYYYP..' : line));
+/** The dots of a «...» over its beak, in the grey of the «z» (`Z`). */
+const ELLIPSIS: [number, number][] = [
+  [10, 2],
+  [12, 2],
+  [14, 2],
+];
+/**
+ * What each frame shows: the duck, and how many dots of the «...» are up.
+ * The dots come one by one and stay a while, then it yawns, and blinks.
+ */
+const SIGH: { duck: string[]; dots: number }[] = [
+  { duck: DROOPY, dots: 0 },
+  { duck: DROOPY, dots: 1 },
+  { duck: DROOPY, dots: 2 },
+  { duck: DROOPY, dots: 3 },
+  { duck: DROOPY, dots: 3 },
+  { duck: DROOPY, dots: 0 },
+  { duck: YAWNER, dots: 0 },
+  { duck: YAWNER, dots: 0 },
+  { duck: DROOPY, dots: 0 },
+  { duck: SLEEPER, dots: 0 },
+  { duck: DROOPY, dots: 0 },
+  { duck: DROOPY, dots: 0 },
+];
+
+/**
+ * Frame `tick` of the bored duck, the same size as the swimming one: its
+ * terminal waits at its prompt, with no agent and nothing to do. On still
+ * water, its lid half down, it lets out a «...», yawns and blinks.
+ */
+export function boredFrame(tick: number): string[] {
+  const { duck, dots } = SIGH[tick % SIGH.length]!;
+  const rows = stillDuck(duck);
+  for (const [x, y] of ELLIPSIS.slice(0, dots)) rows[y]![x] = 'Z';
   return rows.map((row) => row.join(''));
 }

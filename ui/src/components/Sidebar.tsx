@@ -99,14 +99,6 @@ interface SidebarProps {
   onShowShortcuts: () => void;
   /** Shows the extensions of the agents. */
   onShowExtensions: () => void;
-  /**
-   * Whether the agents have the browsers and the other terminals («Agents»),
-   * or `null` where there is no such switch (only Windows has it).
-   */
-  agentTools: boolean | null;
-  /** The switch is being turned: the agents are being told. */
-  agentToolsBusy: boolean;
-  onAgentTools: (on: boolean) => void;
   /** Width in pixels, chosen by the user with the divider next to it. */
   width: number;
   /** Font of the look in use: the sidebar writes with it, like the rest of the app. */
@@ -1009,8 +1001,8 @@ export function Sidebar(props: SidebarProps) {
             <button
               type="button"
               title={tr(
-                'Las extensiones de tus agentes: servidores MCP, skills, plugins y hooks, con sus avisos de seguridad.',
-                'The extensions of your agents: MCP servers, skills, plugins and hooks, with their security notices.',
+                'Las extensiones de tus agentes (servidores MCP, skills, plugins y hooks, con sus avisos de seguridad) y el interruptor «Agentes»: los navegadores y las demás terminales para ellos.',
+                'The extensions of your agents (MCP servers, skills, plugins and hooks, with their security notices) and the switch «Agents»: the browsers and the other terminals for them.',
               )}
               onClick={() => {
                 hide();
@@ -1021,42 +1013,6 @@ export function Sidebar(props: SidebarProps) {
               <SidebarIcon name="extensions" />
               <span className="min-w-0 flex-1 truncate">{tr('Extensiones', 'Extensions')}</span>
             </button>
-            {props.agentTools !== null && (
-              <button
-                type="button"
-                role="switch"
-                aria-checked={props.agentTools}
-                disabled={props.agentToolsBusy}
-                title={
-                  props.agentTools
-                    ? tr(
-                        'Los agentes de las terminales (Claude Code, Codex, Gemini CLI, OpenCode, Copilot CLI) usan el navegador del panel y el de segundo plano, y hablan con las demás terminales. Pulsa para apagarlo.',
-                        'The agents of the terminals (Claude Code, Codex, Gemini CLI, OpenCode, Copilot CLI) use the browser of the panel and the background one, and talk with the other terminals. Press to turn it off.',
-                      )
-                    : tr(
-                        'Deja que los agentes de las terminales (Claude Code, Codex, Gemini CLI, OpenCode, Copilot CLI) usen el navegador del panel y el de segundo plano, y hablen con las demás terminales.',
-                        'Lets the agents of the terminals (Claude Code, Codex, Gemini CLI, OpenCode, Copilot CLI) use the browser of the panel and the background one, and talk with the other terminals.',
-                      )
-                }
-                onClick={() => props.onAgentTools(!props.agentTools)}
-                className={`${quietRow} ${focusRing} disabled:opacity-60`}
-              >
-                <SidebarIcon name="agents" />
-                <span className="min-w-0 flex-1 truncate">{tr('Agentes', 'Agents')}</span>
-                <span
-                  aria-hidden="true"
-                  className={`relative h-[0.9em] w-[1.6em] shrink-0 rounded-full transition-colors ${
-                    props.agentTools ? 'bg-accent' : 'bg-fg/25'
-                  }`}
-                >
-                  <span
-                    className={`absolute top-[0.12em] size-[0.66em] rounded-full bg-bg transition-[left] ${
-                      props.agentTools ? 'left-[0.82em]' : 'left-[0.12em]'
-                    }`}
-                  />
-                </span>
-              </button>
-            )}
           </>
         )}
       </SettingsCard>

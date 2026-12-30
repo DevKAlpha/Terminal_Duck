@@ -6,6 +6,8 @@ import {
   agentStirred,
   askingFrame,
   asleepFrame,
+  BORED_AFTER_MS,
+  boredFrame,
   commandFailed,
   doneFrame,
   elapsedLabel,
@@ -14,9 +16,13 @@ import {
   installingFrame,
   installsSomething,
   messengerFrame,
+  offlineFrame,
   installVerbFor,
   lastCommand,
   programOf,
+  restStage,
+  SHELL_SLEEP_AFTER_MS,
+  SLEEP_AFTER_MS,
   showsWorking,
   typedByUser,
   verbFor,
@@ -600,5 +606,71 @@ describe('messengerFrame', () => {
     }
     expect(frames[0]).not.toEqual(frames[1]);
     expect(messengerFrame(6)).toEqual(frames[0]);
+  });
+});
+
+describe('offlineFrame and boredFrame', () => {
+  const frames = Array.from({ length: 12 }, (_, tick) => [
+    offlineFrame(tick),
+    boredFrame(tick),
+  ]).flat();
+
+  it('are the size of the swimming duck, on still water: the tab does not move', () => {
+    for (const frame of frames) {
+      expect(frame).toHaveLength(WORKING_HEIGHT);
+      expect(frame.every((row) => row.length === WORKING_WIDTH)).toBe(true);
+      expect(frame.at(-1)).toBe('A'.repeat(WORKING_WIDTH));
+    }
+  });
+
+  it('the bars of the signal fill up one by one, never all four, and go out', () => {
+    const lit = (tick: number) => offlineFrame(tick).join('').split('L').length - 1;
+    // One lit bar is one dot, two are three (1 + 2), three are six.
+    expect([0, 1, 2, 3].map(lit)).toEqual([1, 3, 6, 0]);
+    for (let tick = 0; tick < 8; tick++) {
+      expect(lit(tick) + offlineFrame(tick).join('').split('N').length - 1).toBe(10);
+    }
+    expect(offlineFrame(8)).toEqual(offlineFrame(0));
+  });
+
+  it('the duck with no internet looks around: ahead, back and up', () => {
+    // Its beak: on the right of its head, or on the left when it looks back.
+    const beak = (tick: number) => offlineFrame(tick).findIndex((row) => row.includes('O'));
+    const left = (tick: number) => offlineFrame(tick)[beak(tick)]!.indexOf('O') < 6;
+    expect(left(0)).toBe(false);
+    expect(left(4)).toBe(true);
+    expect(beak(6)).toBeLessThan(beak(0));
+  });
+
+  it('the bored duck lets out a «...», yawns and blinks', () => {
+    const dots = (tick: number) => boredFrame(tick).join('').split('Z').length - 1;
+    expect([0, 1, 2, 3, 4, 5].map(dots)).toEqual([0, 1, 2, 3, 3, 0]);
+    // It yawns: its beak open (`P`), its eye shut.
+    expect(boredFrame(6).join('')).toContain('P');
+    expect(boredFrame(6).join('')).not.toContain('K');
+    // It blinks.
+    expect(boredFrame(9).join('')).not.toContain('K');
+    expect(boredFrame(0).join('')).toContain('K');
+    expect(boredFrame(12)).toEqual(boredFrame(0));
+  });
+});
+
+describe('restStage', () => {
+  it('a terminal with no agent gets bored, then falls asleep', () => {
+    expect(restStage(0, false)).toEqual({ stage: 'awake', next: BORED_AFTER_MS });
+    expect(restStage(BORED_AFTER_MS - 1, false)).toEqual({ stage: 'awake', next: 1 });
+    expect(restStage(BORED_AFTER_MS, false)).toEqual({
+      stage: 'bored',
+      next: SHELL_SLEEP_AFTER_MS - BORED_AFTER_MS,
+    });
+    expect(restStage(SHELL_SLEEP_AFTER_MS, false)).toEqual({ stage: 'asleep', next: null });
+  });
+
+  it('an agent that waits for its message falls asleep, without getting bored', () => {
+    expect(restStage(BORED_AFTER_MS, true)).toEqual({
+      stage: 'awake',
+      next: SLEEP_AFTER_MS - BORED_AFTER_MS,
+    });
+    expect(restStage(SLEEP_AFTER_MS, true)).toEqual({ stage: 'asleep', next: null });
   });
 });

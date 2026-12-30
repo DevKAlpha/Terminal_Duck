@@ -95,13 +95,6 @@ const ICONS = {
   ),
   /** A piece of a puzzle: what is added to the agents. */
   extensions: <path d="M5 8.5h3.8a2.2 2.2 0 1 1 4.4 0H17v3.8a2.2 2.2 0 1 1 0 4.4V20.5H5z" />,
-  /** A pointer with a spark: agents that use the browsers. */
-  agents: (
-    <>
-      <path d="M5.5 4l11 6.5-5 1.5-2.5 5z" />
-      <path d="M15.5 15.5l3 3M18 12.5h2.5M12.5 18v2.5" />
-    </>
-  ),
   /** A pencil: change a name. */
   rename: (
     <>

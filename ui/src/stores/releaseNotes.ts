@@ -143,7 +143,13 @@ export const RELEASES: Release[] = [
           {
             kind: 'added',
             title: 'Un patito pequeño dice qué hace cada terminal',
-            text: 'En cada pestaña y en cada fila de la barra lateral, aunque no la estés mirando. Nada mientras la terminal trabaja; mira un «?» amarillo, que parpadea, mientras un agente espera tu respuesta; celebra con destellos cuando un agente acaba y aún no lo has visto; y duerme, con una «z», cuando en un minuto no ha pasado nada. Con un agente, nada mientras piensa o usa sus herramientas. Un grupo plegado muestra un solo patito: el más urgente.',
+            text: 'En cada pestaña y en cada fila de la barra lateral, aunque no la estés mirando. Nada mientras la terminal trabaja; mira un «?» amarillo, que parpadea, mientras un agente espera tu respuesta; celebra con destellos cuando un agente acaba y aún no lo has visto; se aburre cuando su shell no tiene nada que hacer, y duerme, con una «z», cuando lleva mucho sin pasar nada. Con un agente, nada mientras piensa o usa sus herramientas. Un grupo plegado muestra un solo patito: el más urgente.',
+            topic: 'working',
+          },
+          {
+            kind: 'added',
+            title: 'Un patito que busca la conexión y otro que se aburre',
+            text: 'Sin internet, el patito mira a su alrededor mientras las barras de señal intentan llenarse y se apagan, en las terminales con agente y en las que no hacen nada. Lo dice Windows, por la comprobación que ya hace: la app no envía nada para saberlo. Una terminal en su prompt, sin agente, se aburre a los 10 segundos sin teclas ni salida: entorna el ojo, suelta unos «...» y bosteza; a los 5 minutos se duerme.',
             topic: 'working',
           },
           {
@@ -349,7 +355,7 @@ export const RELEASES: Release[] = [
           {
             kind: 'added',
             title: 'El navegador, como herramienta de tus agentes',
-            text: 'Con «Agentes», en «Configuración» de la barra lateral, la terminal añade el navegador como servidor MCP (terminal-duck-browser) a Claude Code, Gemini CLI, OpenCode y GitHub Copilot CLI, si están instalados. Cuando un agente abre una página, ves su pestaña con su color, qué hace y su puntero moviéndose hasta cada clic. «Detener» le quita la pestaña. Al apagarlo, se quita de cada agente.',
+            text: 'Con «Agentes», en «Configuración › Extensiones» de la barra lateral, la terminal añade el navegador como servidor MCP (terminal-duck-browser) a Claude Code, Gemini CLI, OpenCode y GitHub Copilot CLI, si están instalados. Cuando un agente abre una página, ves su pestaña con su color, qué hace y su puntero moviéndose hasta cada clic. «Detener» le quita la pestaña. Al apagarlo, se quita de cada agente.',
             topic: 'panel',
           },
           {
@@ -385,7 +391,7 @@ export const RELEASES: Release[] = [
           {
             kind: 'changed',
             title: 'Tres pestañas en el panel',
-            text: 'El panel tiene ahora «Código», «Navegador» y «DuckBord». Las pestañas del navegador y su + están en una fila dentro de «Navegador», junto a «Segundo plano». Extensiones y el interruptor «Agentes» pasaron a «Configuración», en la barra lateral.',
+            text: 'El panel tiene ahora «Código», «Navegador» y «DuckBord». Las pestañas del navegador y su + están en una fila dentro de «Navegador», junto a «Segundo plano». Extensiones pasó a «Configuración», en la barra lateral, con el interruptor «Agentes» arriba, en «Para tus agentes».',
             topic: 'panel',
           },
         ],

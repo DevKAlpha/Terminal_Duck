@@ -102,7 +102,13 @@ export const RELEASES_EN: Release[] = [
           {
             kind: 'added',
             title: 'A small duck says what each terminal does',
-            text: 'On each tab and on each row of the sidebar, even if you are not looking at it. It swims while the terminal works; it looks at a yellow «?», which blinks, while an agent waits for your answer; it celebrates with sparkles when an agent finishes and you have not seen it yet; and it sleeps, with a «z», when nothing has happened for a minute. With an agent, it swims while it thinks or uses its tools. A folded group shows a single duck: the most urgent one.',
+            text: 'On each tab and on each row of the sidebar, even if you are not looking at it. It swims while the terminal works; it looks at a yellow «?», which blinks, while an agent waits for your answer; it celebrates with sparkles when an agent finishes and you have not seen it yet; it gets bored when its shell has nothing to do, and it sleeps, with a «z», when nothing has happened for long. With an agent, it swims while it thinks or uses its tools. A folded group shows a single duck: the most urgent one.',
+            topic: 'working',
+          },
+          {
+            kind: 'added',
+            title: 'A duck that looks for the connection and one that gets bored',
+            text: 'With no internet, the duck looks around while the bars of the signal try to fill up and go out, in the terminals with an agent and in those that do nothing. Windows says it, by the check it already runs: the app sends nothing to find out. A terminal at its prompt, with no agent, gets bored after 10 seconds without keys or output: it half closes its eye, lets out a «...» and yawns; after 5 minutes it falls asleep.',
             topic: 'working',
           },
           {
@@ -308,7 +314,7 @@ export const RELEASES_EN: Release[] = [
           {
             kind: 'added',
             title: 'The browser, as a tool of your agents',
-            text: 'With «Agents», in «Settings» of the sidebar, the terminal adds the browser as an MCP server (terminal-duck-browser) to Claude Code, Gemini CLI, OpenCode and GitHub Copilot CLI, if they are installed. When an agent opens a page, you see its tab with its colour, what it does and its pointer moving to each click. «Stop» takes the tab away from it. When it is turned off, it is taken out of each agent.',
+            text: 'With «Agents», in «Settings › Extensions» of the sidebar, the terminal adds the browser as an MCP server (terminal-duck-browser) to Claude Code, Gemini CLI, OpenCode and GitHub Copilot CLI, if they are installed. When an agent opens a page, you see its tab with its colour, what it does and its pointer moving to each click. «Stop» takes the tab away from it. When it is turned off, it is taken out of each agent.',
             topic: 'panel',
           },
           {
@@ -344,7 +350,7 @@ export const RELEASES_EN: Release[] = [
           {
             kind: 'changed',
             title: 'Three tabs in the panel',
-            text: 'The panel now has «Code», «Browser» and «DuckBord». The tabs of the browser and its + are in a row inside «Browser», next to «Background». Extensions and the «Agents» switch moved to «Settings», in the sidebar.',
+            text: 'The panel now has «Code», «Browser» and «DuckBord». The tabs of the browser and its + are in a row inside «Browser», next to «Background». Extensions moved to «Settings», in the sidebar, with the «Agents» switch at its top, in «For your agents».',
             topic: 'panel',
           },
         ],

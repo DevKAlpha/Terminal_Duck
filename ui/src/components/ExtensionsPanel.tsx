@@ -8,9 +8,10 @@ interface ExtensionsPanelProps extends ScanTarget {
 }
 
 /**
- * The extensions of the agents, over the window: opened from «Settings» in
- * the sidebar, or from the help. It reads files only on opening; the probes
- * of MCP servers and of known vulnerabilities wait for their button.
+ * The extensions of the agents, over the window, with the switch «Agents»
+ * (the browsers and the other terminals for them): opened from «Settings»
+ * in the sidebar, or from the help. It reads files only on opening; the
+ * probes of MCP servers and of known vulnerabilities wait for their button.
  */
 export function ExtensionsPanel({ projectId, session, onClose }: ExtensionsPanelProps) {
   const closeRef = useRef<HTMLButtonElement>(null);

@@ -30,16 +30,33 @@ export interface AutopilotEntry {
  *   ended in an error, and the user has not seen it yet (its «:(», see
  *   `failed`). It sits low in the water under a storm cloud; `since` is
  *   when it failed.
- * - `asleep`: nothing runs, and nothing was typed or shown for a while
- *   (see `SLEEP_AFTER_MS`). It sleeps; `since` is the last thing that
- *   happened.
+ * - `offline`: the computer has no internet (see `stores/network`), and
+ *   the terminal has an agent, or runs no command that shows the duck. It
+ *   looks around for the connection while the bars of the signal fill up
+ *   and go out; `since` is when the internet went. `busy`: its agent was
+ *   at work, for the other terminals (see `busyDuck`).
+ * - `bored`: the terminal waits at its prompt, with no agent, and nothing
+ *   was typed or shown for a while (see `restStage`). It yawns; `since` is
+ *   the last thing that happened.
+ * - `asleep`: nothing runs, and nothing was typed or shown for longer (see
+ *   `restStage`). It sleeps; `since` is the last thing that happened.
  */
 export type Duck =
   | { kind: 'working'; since: number; by: 'command' | 'install' | 'agent' }
   | { kind: 'asking'; since: number }
   | { kind: 'done'; since: number }
   | { kind: 'failed'; since: number }
+  | { kind: 'offline'; since: number; busy: boolean }
+  | { kind: 'bored'; since: number }
   | { kind: 'asleep'; since: number };
+
+/**
+ * Whether the terminal of `duck` is at work: its command or its agent, also
+ * while the internet is gone. A message of another terminal waits for it.
+ */
+export function busyDuck(duck: Duck | null | undefined): boolean {
+  return duck?.kind === 'working' || (duck?.kind === 'offline' && duck.busy);
+}
 
 /** How many decisions each terminal's log keeps. */
 export const LOG_SIZE = 30;
@@ -180,9 +197,11 @@ export const useAttention = create<AttentionState>((set) => ({
 
 /**
  * One duck for all of `tabIds`, for a folded group: an agent that asks
- * comes first, then the work, from when the first began, then work that
- * failed, then an agent that finished. It sleeps only when none of them
- * asks, works, failed or finished, from the last thing that happened. `null` when none has a duck.
+ * comes first, then no internet, then the work, from when the first began,
+ * then work that failed, then an agent that finished. It is bored only
+ * when none of them asks, works, failed or finished, and sleeps only when
+ * none of them is bored either, from the last thing that happened. `null`
+ * when none has a duck.
  */
 export function groupDuck(ducks: Record<number, Duck>, tabIds: number[]): Duck | null {
   const own = tabIds.flatMap((id) => (ducks[id] ? [ducks[id]] : []));
@@ -195,9 +214,11 @@ export function groupDuck(ducks: Record<number, Duck>, tabIds: number[]): Duck |
       );
   return (
     pick('asking', (a, b) => a < b) ??
+    pick('offline', (a, b) => a < b) ??
     pick('working', (a, b) => a < b) ??
     pick('failed', (a, b) => a < b) ??
     pick('done', (a, b) => a < b) ??
+    pick('bored', (a, b) => a > b) ??
     pick('asleep', (a, b) => a > b)
   );
 }
@@ -206,6 +227,7 @@ export function groupDuck(ducks: Record<number, Duck>, tabIds: number[]): Duck |
 export function sameDuck(a: Duck | null | undefined, b: Duck | null | undefined): boolean {
   if (!a || !b) return !a && !b;
   if (a.kind === 'working' && b.kind === 'working' && a.by !== b.by) return false;
+  if (a.kind === 'offline' && b.kind === 'offline' && a.busy !== b.busy) return false;
   return a.kind === b.kind && a.since === b.since;
 }
 
