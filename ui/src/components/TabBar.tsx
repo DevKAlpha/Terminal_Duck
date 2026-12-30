@@ -51,11 +51,13 @@ interface TabBarProps {
   onNew: () => void;
   /** Opens the tab the user chose in the menu. */
   onPick: (item: MenuItem) => void;
-  /** The two terminals shown side by side, or `null` with one on screen. */
+  /**
+   * The two terminals shown side by side, or `null` with one on screen:
+   * the other half shows on its tab. Ctrl+Shift+D turns it on and off (see
+   * `toggle-split`); the bar has no button for it, so the tabs have its room.
+   */
   split: Split | null;
-  /** Shows two terminals side by side, or goes back to one. */
-  onToggleSplit: () => void;
-  /** Something to tell the user, at the right before the split button (a new version). */
+  /** Something to tell the user, at the right before the help button (a new version). */
   notice?: ReactNode;
   /** Whether the guide of the app is on screen. */
   guideOpen: boolean;
@@ -112,7 +114,7 @@ export function TabBar(props: TabBarProps) {
   const browsingColour = useSkynnet((state) => atWork(state.tabs)?.agent.colour);
   const { tabs, activeId, menu, sidebarOpen, onToggleSidebar, onSelect, onClose, onNew, onPick } =
     props;
-  const { split, onToggleSplit } = props;
+  const { split } = props;
   const items = menu.flatMap((group) => group.items);
   // With more tabs than fit, the row scrolls: the one on screen stays in sight.
   const strip = useRef<HTMLDivElement | null>(null);
@@ -465,38 +467,6 @@ export function TabBar(props: TabBarProps) {
               className="absolute top-1.5 right-1.5 size-2 rounded-full bg-danger ring-2 ring-bg"
             />
           )}
-        </button>
-        <button
-          type="button"
-          aria-label={tr('Vista dividida', 'Split view')}
-          aria-pressed={split !== null}
-          title={
-            split
-              ? tr(
-                  `Volver a una sola terminal (${keysOf('toggle-split')})`,
-                  `Back to a single terminal (${keysOf('toggle-split')})`,
-                )
-              : tr(
-                  `Ver dos terminales lado a lado (${keysOf('toggle-split')})`,
-                  `See two terminals side by side (${keysOf('toggle-split')})`,
-                )
-          }
-          onClick={onToggleSplit}
-          className={`grid w-9 place-items-center border-l border-fg/10 hover:bg-fg/10 hover:text-fg ${
-            split ? 'text-accent' : 'text-fg/60'
-          } ${focusRing}`}
-        >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 16 16"
-            className="size-4"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-          >
-            <rect x="1.5" y="2.5" width="13" height="11" rx="1" />
-            <path d="M8 2.5v11" />
-          </svg>
         </button>
         <button
           type="button"

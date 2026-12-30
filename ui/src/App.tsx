@@ -1127,7 +1127,6 @@ export function App() {
           onNew={openTab}
           onPick={pickFromMenu}
           split={split}
-          onToggleSplit={toggleSplit}
           guideOpen={guideOpen}
           onToggleGuide={toggleGuide}
           unseenFaults={unseenFaults}

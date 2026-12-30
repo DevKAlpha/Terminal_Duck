@@ -219,6 +219,12 @@ export const RELEASES_EN: Release[] = [
             topic: 'projects',
           },
           {
+            kind: 'changed',
+            title: 'No split view button',
+            text: 'The tab bar no longer has the split view button, and its room is for the tabs. The split view stays with Ctrl+Shift+D.',
+            topic: 'window',
+          },
+          {
             kind: 'added',
             title: 'Drag the tabs to put them in order',
             text: 'Drag a tab, or a terminal in the sidebar, to move it within its project, its set or General. A line marks where it lands, Escape leaves it where it was, and both bars show the same order, which comes back when the app opens. With the keyboard, Ctrl+Shift+PageUp and Ctrl+Shift+PageDown move the terminal in use.',

@@ -260,6 +260,12 @@ export const RELEASES: Release[] = [
             topic: 'projects',
           },
           {
+            kind: 'changed',
+            title: 'Sin el botón de la vista dividida',
+            text: 'La barra de pestañas ya no tiene el botón de la vista dividida, y su espacio es para las pestañas. La vista dividida sigue con Ctrl+Shift+D.',
+            topic: 'window',
+          },
+          {
             kind: 'added',
             title: 'Arrastra las pestañas para ordenarlas',
             text: 'Arrastra una pestaña, o una terminal en la barra lateral, para cambiarla de sitio dentro de su proyecto, su conjunto o General. Una raya marca dónde cae, Escape la deja donde estaba, y las dos barras muestran el mismo orden, que vuelve al abrir la app. Con el teclado, Ctrl+Shift+RePág y Ctrl+Shift+AvPág mueven la terminal en uso.',
