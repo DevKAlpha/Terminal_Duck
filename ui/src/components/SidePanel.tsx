@@ -1,4 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { writeText } from '@tauri-apps/plugin-clipboard-manager';
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import {
   agentBrowserSet,
   browserCloseTab,
@@ -24,6 +33,7 @@ import {
   type BrowserTab,
 } from '../ipc';
 import { panelTextSize } from '../stores/settings';
+import { highlight, languageOf, type TokenKind } from '../stores/codeSyntax';
 import { useSessions } from '../stores/sessions';
 import { useTabs } from '../stores/tabs';
 import {
@@ -527,8 +537,8 @@ function CodeView({
     files.find((file) => file.id === picked) ?? (picked === null ? files[0] : undefined);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="shrink-0 border-b border-fg/10 px-3 py-2 text-xs text-fg/60">
+    <div className="flex min-h-0 flex-1 flex-col bg-editor">
+      <div className="shrink-0 border-b border-fg/10 bg-editor-bar px-3 py-2 text-xs text-fg/60">
         {folder ? (
           <>
             {tr('Cambios en', 'Changes in')}{' '}
@@ -546,21 +556,29 @@ function CodeView({
           aria-label={tr('Archivos que cambiaron', 'Files that changed')}
           className="max-h-[30%] shrink-0 overflow-y-auto border-b border-fg/10 py-1"
         >
-          {files.map((file) => (
-            <li key={file.id}>
-              <button
-                type="button"
-                aria-current={file.id === shown?.id}
-                onClick={() => pick(file.id === picked ? null : file.id)}
-                title={file.path}
-                className={`block w-full truncate px-3 py-0.5 text-left text-sm [direction:rtl] ${
-                  file.id === shown?.id ? 'bg-fg/10 text-fg' : 'text-fg/70 hover:bg-fg/5'
-                } ${file.removed ? 'line-through opacity-60' : ''} ${focusRing}`}
-              >
-                <bdi>{file.path}</bdi>
-              </button>
-            </li>
-          ))}
+          {files.map((file) => {
+            const [dir, name] = splitPath(file.path);
+            return (
+              <li key={file.id}>
+                <button
+                  type="button"
+                  aria-current={file.id === shown?.id}
+                  onClick={() => pick(file.id === picked ? null : file.id)}
+                  title={file.path}
+                  className={`block w-full truncate px-3 py-0.5 text-left text-sm [direction:rtl] ${
+                    file.id === shown?.id
+                      ? 'bg-fg/10 text-fg shadow-[inset_2px_0_0_var(--term-accent)]'
+                      : 'text-fg/70 hover:bg-fg/5'
+                  } ${file.removed ? 'line-through opacity-60' : ''} ${focusRing}`}
+                >
+                  <bdi>
+                    <span className="text-fg/45">{dir}</span>
+                    {name}
+                  </bdi>
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
       {shown && !shown.removed ? (
@@ -600,13 +618,65 @@ function CodeView({
   );
 }
 
-/** One file, with its lines numbered and the ones that changed last marked. */
+/** The colour of each kind of token of the code. */
+const TOKEN_CLASS: Record<TokenKind, string | undefined> = {
+  plain: undefined,
+  comment: 'italic text-fg/45',
+  string: 'text-syn-string',
+  number: 'text-syn-number',
+  keyword: 'text-syn-keyword',
+  type: 'text-syn-type',
+  function: 'text-syn-function',
+  tag: 'text-syn-tag',
+  attr: 'text-syn-type',
+  heading: 'font-bold text-accent',
+  punct: 'text-fg/60',
+};
+
+/** The folder of a path, with its last separator, and the name of the file. */
+function splitPath(path: string): [string, string] {
+  const cut = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1;
+  return [path.slice(0, cut), path.slice(cut)];
+}
+
+/** A button of the bar over the code. */
+function CodeTool(props: {
+  onClick: () => void;
+  title: string;
+  pressed?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      title={props.title}
+      aria-pressed={props.pressed}
+      onClick={props.onClick}
+      className={`shrink-0 rounded px-1.5 py-0.5 ${
+        props.pressed ? 'bg-fg/15 text-fg' : 'text-fg/70 hover:bg-fg/10 hover:text-fg'
+      } ${focusRing}`}
+    >
+      {props.children}
+    </button>
+  );
+}
+
+/**
+ * One file as in a code editor: on its dark grey, with numbered lines, the
+ * colours of its language and the lines that changed last marked in the
+ * margin. Long lines scroll sideways, the numbers staying put, or wrap.
+ */
 function CodeFileView({ file, following }: { file: CodeFile; following: boolean }) {
   const [text, setText] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [changed, setChanged] = useState<{ from: number; to: number } | null>(null);
+  const [copied, setCopied] = useState(false);
+  const wrap = useSidePanel((state) => state.codeWrap);
+  const setWrap = useSidePanel((state) => state.setCodeWrap);
   const before = useRef<string | null>(null);
   const firstChanged = useRef<HTMLDivElement>(null);
+  const language = useMemo(() => languageOf(file.path), [file.path]);
+  const lines = useMemo(() => (text === null ? [] : highlight(text, language)), [text, language]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -633,35 +703,97 @@ function CodeFileView({ file, following }: { file: CodeFile; following: boolean 
       </p>
     );
   if (text === null) return <div className="flex-1" />;
-  const lines = text.split('\n');
+  const [folder, name] = splitPath(file.path);
   const digits = String(lines.length).length;
+  const copy = () => {
+    void writeText(text).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    });
+  };
   return (
-    <div className="min-h-0 flex-1 overflow-auto font-mono text-[0.85em] leading-snug select-text">
-      <div className="sticky top-0 border-b border-fg/10 bg-bg px-3 py-1 font-sans text-xs text-fg/70">
-        {file.path}
+    <div className="@container flex min-h-0 flex-1 flex-col">
+      <div className="flex shrink-0 items-center gap-1 border-b border-fg/10 bg-editor-bar py-1 pr-1 pl-3 text-xs">
+        <span className="min-w-0 flex-1 truncate" title={file.path}>
+          <span className="text-fg/45">{folder}</span>
+          <span className="text-fg">{name}</span>
+        </span>
+        <span className="hidden shrink-0 pr-1 text-fg/45 @sm:inline">
+          {language.name ?? tr('Texto', 'Text')} ·{' '}
+          {tr(`${lines.length} líneas`, `${lines.length} lines`)}
+        </span>
+        {changed && (
+          <CodeTool
+            onClick={() => firstChanged.current?.scrollIntoView({ block: 'center' })}
+            title={
+              changed.from === changed.to
+                ? tr(
+                    `Ir a la línea ${changed.from}, la que cambió`,
+                    `Go to line ${changed.from}, the one that changed`,
+                  )
+                : tr(
+                    `Ir a las líneas ${changed.from} a ${changed.to}, las que cambiaron`,
+                    `Go to lines ${changed.from} to ${changed.to}, the ones that changed`,
+                  )
+            }
+          >
+            {tr('Ir al cambio', 'Go to change')}
+          </CodeTool>
+        )}
+        <CodeTool
+          pressed={wrap}
+          onClick={() => setWrap(!wrap)}
+          title={tr(
+            'Las líneas largas pasan a la línea siguiente en vez de desplazarse a un lado',
+            'Long lines go on in the next line instead of scrolling sideways',
+          )}
+        >
+          {tr('Ajustar', 'Wrap')}
+        </CodeTool>
+        <CodeTool onClick={copy} title={tr('Copia todo el archivo', 'Copies the whole file')}>
+          {copied ? tr('Copiado', 'Copied') : tr('Copiar', 'Copy')}
+        </CodeTool>
       </div>
-      <pre className="py-1">
-        {lines.map((line, index) => {
-          const number = index + 1;
-          const marked = changed !== null && number >= changed.from && number <= changed.to;
-          return (
-            <div
-              key={index}
-              ref={changed?.from === number ? firstChanged : undefined}
-              className={`flex ${marked ? 'bg-accent/15' : ''}`}
-            >
-              <span
-                aria-hidden="true"
-                className="shrink-0 pr-3 pl-2 text-right text-fg/35 select-none"
-                style={{ width: `${digits + 2}ch` }}
+      <div className="min-h-0 flex-1 overflow-auto text-[0.85em] leading-normal text-fg/90 select-text [tab-size:4]">
+        <pre className={`py-1 font-code ${wrap ? '' : 'min-w-max'}`}>
+          {lines.map((tokens, index) => {
+            const number = index + 1;
+            const marked = changed !== null && number >= changed.from && number <= changed.to;
+            return (
+              <div
+                key={index}
+                ref={changed?.from === number ? firstChanged : undefined}
+                className={`group/line flex ${marked ? 'bg-accent/15' : 'hover:bg-fg/[0.06]'}`}
               >
-                {number}
-              </span>
-              <span className="pr-3 whitespace-pre">{line || ' '}</span>
-            </div>
-          );
-        })}
-      </pre>
+                <span
+                  aria-hidden="true"
+                  className={`sticky left-0 shrink-0 border-r-2 pr-2 pl-2 text-right select-none ${
+                    marked
+                      ? 'border-accent bg-[color-mix(in_srgb,var(--term-accent)_15%,var(--color-editor))] text-accent'
+                      : 'border-fg/10 bg-editor text-fg/30 group-hover/line:text-fg/60'
+                  }`}
+                  style={{ width: `${digits + 2}ch` }}
+                >
+                  {number}
+                </span>
+                <span
+                  className={`pr-4 pl-3 ${
+                    wrap ? 'min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]' : 'whitespace-pre'
+                  }`}
+                >
+                  {tokens.length === 0
+                    ? ' '
+                    : tokens.map((token, at) => (
+                        <span key={at} className={TOKEN_CLASS[token.kind]}>
+                          {token.text}
+                        </span>
+                      ))}
+                </span>
+              </div>
+            );
+          })}
+        </pre>
+      </div>
     </div>
   );
 }

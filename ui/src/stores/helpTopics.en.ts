@@ -288,7 +288,7 @@ export const HELP_TOPICS_EN: HelpTopic[] = [
         shortcuts: ['toggle-side-panel'],
       },
       {
-        text: '«Code» shows the files that change in the folder of the terminal in use, the last one on top, with the lines that changed highlighted. It follows the last change until you choose a file. It skips node_modules, target, .git and the build folders.',
+        text: '«Code» shows the files that change in the folder of the terminal in use, the last one on top. It reads as in a code editor: on dark grey, with the usual monospaced letter (Consolas on Windows), the colours of its language (TypeScript, JavaScript, Rust, Python, Go, Java, C, C#, PHP, CSS, JSON, TOML, YAML, SQL, shell, HTML and Markdown, among others) and the line numbers kept still while the code scrolls sideways. A bar by the numbers marks the lines that changed. At the top, «Go to change», «Wrap» long lines (remembered) and «Copy» the file. The colours come from the palette of the look. It follows the last change until you choose a file. It skips node_modules, target, .git and the build folders.',
       },
       {
         text: 'In «Browser», a row gathers «Background» and the tabs of the browser of the panel; its + opens a new one. Type an address or what you want to search (DuckDuckGo).',

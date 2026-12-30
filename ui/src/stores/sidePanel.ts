@@ -25,6 +25,7 @@ const OPEN_KEY = 'terminal:side-panel-open';
 const WIDTH_KEY = 'terminal:side-panel-width';
 const VIEW_KEY = 'terminal:side-panel-view';
 const AGENTS_KEY = 'terminal:agent-browser';
+const WRAP_KEY = 'terminal:code-wrap';
 
 /** Limits of the panel, in pixels: room for a page, never most of the window. */
 export const PANEL_WIDTH = { min: 320, max: 1100, initial: 520 };
@@ -154,6 +155,8 @@ interface SidePanelState {
   files: CodeFile[];
   /** The file the code tab shows, or `null` to follow the newest change. */
   picked: number | null;
+  /** Long lines of code wrap instead of scrolling sideways. */
+  codeWrap: boolean;
   /** Agents may use the browser and the other terminals. */
   agentBrowser: boolean;
   /** «Agents» is being turned on or off. */
@@ -170,6 +173,7 @@ interface SidePanelState {
   addChange: (change: CodeChange) => void;
   /** Shows file `id`, or follows the newest change again with `null`. */
   pick: (id: number | null) => void;
+  setCodeWrap: (wrap: boolean) => void;
   /** The folder watched changed: its list starts again. */
   clearFiles: () => void;
   setAgentBrowser: (on: boolean) => void;
@@ -196,6 +200,7 @@ export const useSidePanel = create<SidePanelState>()((set, get) => ({
   tabs: [],
   files: [],
   picked: null,
+  codeWrap: readFlag(WRAP_KEY, false),
   agentBrowser: readFlag(AGENTS_KEY, false),
   agentsBusy: false,
   agentReports: null,
@@ -236,6 +241,10 @@ export const useSidePanel = create<SidePanelState>()((set, get) => ({
     })),
   addChange: (change) => set((state) => ({ files: recordChange(state.files, change, Date.now()) })),
   pick: (picked) => set({ picked }),
+  setCodeWrap: (codeWrap) => {
+    save(WRAP_KEY, codeWrap ? '1' : '0');
+    set({ codeWrap });
+  },
   clearFiles: () => set({ files: [], picked: null }),
   setAgentBrowser: (agentBrowser) => {
     save(AGENTS_KEY, agentBrowser ? '1' : '0');
