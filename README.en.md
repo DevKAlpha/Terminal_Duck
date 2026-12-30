@@ -164,6 +164,7 @@ The terminal updates itself from the releases of this repository: there is no ne
 
 - **Nine look templates**, each with its letter, its colours and its duck, applied with a click.
 - **One letter in the whole app:** bars, tabs, sidebar, panels, menus, help and windows write with the letter of the template, the one the terminal uses. Out of the factory, the pixel Unifont.
+- **Pixel icons:** the icons of the whole app are drawn dot by dot, like the duck, in the colour of the text. Each dot takes whole pixels of the screen, at any scale, so that they look sharp.
 - **A commented settings file:** theme, colours, font, cursor and background picture. Changes show on saving.
 - **Router console look out of the factory:** in the terminal, pixel letter (Unifont) white on black, with colour only where needed.
 - **Zoom** with the keyboard, and full screen.
@@ -1250,7 +1251,7 @@ The data is in the local folder of the computer, not in the one synced with the 
 | `stores/banner`, `components/Welcome`                                                | The banner: dot grids turned into shapes                                                                                                                                                                     |
 | `components/TerminalPane`                                                            | One tab: an xterm.js screen joined to a session                                                                                                                                                              |
 | `components/agentHole`                                                               | The gap an agent leaves under its box when it gets shorter: the view leaves it under the screen                                                                                                              |
-| `components/Sidebar`, `SidebarIcon`                                                  | Sidebar, its «Settings» card and icons of its own                                                                                                                                                            |
+| `components/Sidebar`, `PixelIcon`, `stores/pixelIcons`                               | Sidebar, its «Settings» card and the icons of the app, dot by dot                                                                                                                                            |
 | `components/NameInput`, `stores/agentTint`                                           | Renaming in place, and the colour of each agent on its tab and its row                                                                                                                                       |
 | `stores/permissions`                                                                 | Reads from the end of the screen the request for permission of an agent: what it asks for and with which keys it is answered                                                                                 |
 | `stores/asks`                                                                        | Everything an agent asks to go on (a permission, its plan, a question with options) and the text of its notice                                                                                               |
@@ -1368,7 +1369,7 @@ cargo test --workspace
 
 ### Tests
 
-The logic lives in pure functions, and each one has its tests: 673 of the interface (Vitest) and 427 of Rust.
+The logic lives in pure functions, and each one has its tests: 679 of the interface (Vitest) and 427 of Rust.
 
 - **Rust:** each crate is tested without a window. `crates/pty` starts real shells and answers ConPTY as a terminal would. `crates/shell` tests the path rules with Windows and Unix cases on any system. `crates/config` tests that the default file (in each language) matches the default values, the watching of the file and the templates.
 - **Interface:** the tests cover the `stores`: the line being typed, the help, pasting, the quotes of each shell, links, shortcuts, tabs and sets, terminals that work together, the banner, what agents fold and the frames of the ducks. `i18n.test.ts` checks that the data of both languages has the same shape and that no Spanish text is left without its English.
