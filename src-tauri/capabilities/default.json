@@ -59,6 +59,7 @@
     "allow-set-attention",
     "allow-notify-user",
     "allow-window-in-use",
+    "allow-internet-online",
     "allow-autopilot-rules",
     "allow-autopilot-choose",
     "allow-autopilot-create",

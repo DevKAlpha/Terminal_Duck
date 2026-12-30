@@ -23,6 +23,7 @@ mod duckbord;
 #[cfg_attr(not(windows), path = "duckbord_page_other.rs")]
 mod duckbord_page;
 mod extensions;
+mod internet;
 mod lang;
 mod relay;
 mod session;
@@ -102,6 +103,7 @@ fn main() {
         .manage(duckbord_page::Page::default())
         .manage(extensions::Extensions::default())
         .manage(team::Team::default())
+        .manage(internet::Internet::default())
         .setup(|app| {
             use tauri::Manager;
             #[cfg(windows)]
@@ -114,6 +116,7 @@ fn main() {
             commands::sweep_pasted_pictures();
             updates::start(app.handle());
             duckbord::start(app.handle());
+            internet::start(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -158,6 +161,7 @@ fn main() {
             attention::set_attention,
             attention::notify_user,
             attention::window_in_use,
+            internet::internet_online,
             autopilot::autopilot_rules,
             autopilot::autopilot_choose,
             autopilot::autopilot_create,
