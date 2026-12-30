@@ -7,6 +7,7 @@ import {
   type Pasted,
 } from '../stores/pastedStack';
 import { imageType } from '../stores/theme';
+import { PixelIcon } from './PixelIcon';
 import { tr } from '../i18n';
 
 /** Reads the bytes of a picture named in the terminal (see `imagePreview`). */
@@ -162,7 +163,7 @@ export function PastedPictures({
             }}
             className={closeButton}
           >
-            ×
+            <PixelIcon name="close" size={0.9} />
           </button>
         </figcaption>
       </figure>

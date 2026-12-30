@@ -5,6 +5,7 @@ import type { PickMode, Split, Tab } from '../stores/tabs';
 import type { Duck } from '../stores/attention';
 import type { DuckLook } from '../stores/banner';
 import { DuckMark } from './DuckMark';
+import { PixelIcon } from './PixelIcon';
 import { AutopilotMark, DoneBadge, FailedBadge, WaitingBadge } from './AttentionMarks';
 import { NewTabMenu } from './NewTabMenu';
 import { NameInput } from './NameInput';
@@ -187,9 +188,9 @@ export function TabBar(props: TabBarProps) {
           `Show or hide the projects (${keysOf('toggle-sidebar')})`,
         )}
         onClick={onToggleSidebar}
-        className={`w-9 border-r border-fg/10 text-fg/60 hover:bg-fg/10 hover:text-fg ${focusRing}`}
+        className={`grid w-9 place-items-center border-r border-fg/10 text-fg/60 hover:bg-fg/10 hover:text-fg ${focusRing}`}
       >
-        ☰
+        <PixelIcon name="sidebar" size={1.2} />
       </button>
 
       <ScrollArea
@@ -372,7 +373,7 @@ export function TabBar(props: TabBarProps) {
                   closeShown ? 'grid' : 'hidden group-focus-within:grid group-hover:grid'
                 } ${focusRing}`}
               >
-                ×
+                <PixelIcon name="close" size={0.8} />
               </button>
               {mark && (
                 // Where the dragged tab lands.
@@ -402,9 +403,9 @@ export function TabBar(props: TabBarProps) {
             `Nueva pestaña: elige un shell o un agente de IA (${keysOf('new-tab-menu')}). ${keysOf('new-tab')} abre el shell predeterminado.`,
             `New tab: choose a shell or an AI agent (${keysOf('new-tab-menu')}). ${keysOf('new-tab')} opens the default shell.`,
           )}
-          className="grid w-9 place-items-center text-lg text-fg/60 hover:bg-fg/10 hover:text-fg"
+          className="grid w-9 place-items-center text-fg/60 hover:bg-fg/10 hover:text-fg"
         >
-          <span aria-hidden>+</span>
+          <PixelIcon name="plus" size={1.1} />
         </NewTabMenu>
       ) : (
         <button
@@ -413,9 +414,9 @@ export function TabBar(props: TabBarProps) {
           title={tr(`Nueva pestaña (${keysOf('new-tab')})`, `New tab (${keysOf('new-tab')})`)}
           // Called without the click: onNew takes an optional shell.
           onClick={() => onNew()}
-          className={`w-9 text-lg text-fg/60 hover:bg-fg/10 hover:text-fg ${focusRing}`}
+          className={`grid w-9 place-items-center text-fg/60 hover:bg-fg/10 hover:text-fg ${focusRing}`}
         >
-          +
+          <PixelIcon name="plus" size={1.1} />
         </button>
       )}
 
@@ -448,19 +449,7 @@ export function TabBar(props: TabBarProps) {
             props.guideOpen ? 'text-accent' : 'text-fg/60'
           } ${focusRing}`}
         >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 16 16"
-            className="size-4"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-          >
-            <circle cx="8" cy="8" r="6.5" />
-            <path d="M6.2 6.2a1.9 1.9 0 1 1 2.6 1.75c-.5.22-.8.6-.8 1.15v.4" />
-            <path d="M8 11.6h.01" strokeWidth="2" />
-          </svg>
+          <PixelIcon name="help" size={1.2} />
           {!!props.unseenFaults && (
             <span
               aria-hidden
@@ -488,18 +477,7 @@ export function TabBar(props: TabBarProps) {
             props.sidePanelOpen ? 'text-accent' : 'text-fg/60'
           } ${focusRing}`}
         >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 16 16"
-            className="size-4"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-          >
-            <rect x="1.5" y="2.5" width="13" height="11" rx="1" />
-            <path d="M9.5 2.5v11" />
-            <path d="M11 5.5h2M11 8h2" strokeWidth="1.2" />
-          </svg>
+          <PixelIcon name="sidePanel" size={1.2} />
           {browsing && !props.sidePanelOpen && (
             <span
               aria-hidden="true"

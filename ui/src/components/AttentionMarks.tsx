@@ -5,6 +5,7 @@
  */
 import { dotsPath, duckColours, marksOf, ROBOT_DUCK } from '../stores/banner';
 import { useSettings } from '../stores/settings';
+import { PixelIcon } from './PixelIcon';
 
 interface WaitingBadgeProps {
   count: number;
@@ -67,25 +68,12 @@ interface PilotIconProps {
   title?: string;
 }
 
-/** A paper plane: the autopilot, while it is off. */
+/**
+ * A paper plane: the autopilot, while it is off. Dot by dot, like the
+ * other icons (see `PixelIcon`): its side goes by the letter around it.
+ */
 export function PilotIcon({ className = '', title }: PilotIconProps) {
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinejoin="round"
-      role={title ? 'img' : undefined}
-      aria-label={title}
-      aria-hidden={title ? undefined : true}
-    >
-      {title && <title>{title}</title>}
-      <path d="M1.8 7.4 14.2 2.2l-3.6 11.6-3-4.4z" />
-      <path d="m7.6 9.4 6.6-7.2" />
-    </svg>
-  );
+  return <PixelIcon name="pilot" size={1.1} className={className} title={title} />;
 }
 
 interface AutopilotMarkProps {

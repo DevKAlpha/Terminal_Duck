@@ -444,6 +444,12 @@ export const RELEASES: Release[] = [
           },
           {
             kind: 'changed',
+            title: 'Iconos pixelados',
+            text: 'Los iconos de la barra lateral, las pestañas, la barra inferior, el panel y el navegador se dibujan punto a punto, como el patito y la letra de la terminal. Cada punto ocupa píxeles enteros de tu pantalla, a cualquier escala, para que se vean nítidos. El puntero del agente que navega en segundo plano también es pixelado.',
+            topic: 'look',
+          },
+          {
+            kind: 'changed',
             title: 'Una barra lateral más compacta, con «Configuración» en un botón',
             text: 'La barra lateral escribe con una letra más pequeña (14 px con la letra por defecto), con filas y tarjetas más bajas, para que quepan más terminales. Plantillas, shell por defecto, idioma, ruta por defecto, personalizar, atajos, extensiones y «Agentes» están en «Configuración», al pie de la barra.',
             topic: 'look',

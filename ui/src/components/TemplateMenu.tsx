@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { Template } from '../ipc';
 import { DuckPicture } from './DuckPicture';
-import { SidebarIcon } from './SidebarIcon';
+import { PixelIcon } from './PixelIcon';
 import { useShortcutKeys } from '../stores/keys';
 import { tr } from '../i18n';
 
@@ -84,9 +84,9 @@ export function TemplateMenu({ templates, current, onPick, onDone, rowClass }: T
         onClick={() => setOpen((was) => !was)}
         className={rowClass}
       >
-        <SidebarIcon name="templates" />
+        <PixelIcon name="templates" />
         <span className="min-w-0 flex-1 truncate">{tr('Plantillas', 'Templates')}</span>
-        <SidebarIcon name={open ? 'up' : 'down'} size={1} />
+        <PixelIcon name={open ? 'up' : 'down'} size={1} />
       </button>
 
       {open && (

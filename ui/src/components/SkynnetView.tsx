@@ -3,6 +3,9 @@ import { skynnetCloseTab, skynnetStopAgent, skynnetWatch, type SkynnetTab } from
 import { doingText, readFrame, useSkynnet, type Frame, type PointerAt } from '../stores/skynnet';
 import { tabTitle } from '../stores/sidePanel';
 import { ActivityList } from './ActivityList';
+import { PixelIcon } from './PixelIcon';
+import { POINTER } from '../stores/pixelIcons';
+import { dotsPath } from '../stores/banner';
 import { tr } from '../i18n';
 
 /** The size of a page before its first frame says it. */
@@ -103,7 +106,7 @@ export function SkynnetView({ covered }: { covered: boolean }) {
           onClick={() => void skynnetCloseTab(tab.id)}
           className={`grid size-5 shrink-0 place-items-center rounded text-fg/50 hover:bg-fg/15 hover:text-fg ${focusRing}`}
         >
-          ×
+          <PixelIcon name="close" size={0.9} />
         </button>
       </div>
       <div
@@ -258,22 +261,19 @@ function AgentPointer(props: {
         />
       )}
       <svg
-        // It goes in as it presses, around its tip.
+        // It goes in as it presses, around its tip. Dot by dot, like the
+        // icons of the app: two pixels of the page each.
         key={`press ${props.clicks}`}
-        width="22"
-        height="26"
-        viewBox="0 0 22 26"
-        className={`absolute -top-0.5 -left-0.5 origin-[2px_2px] drop-shadow ${
+        width={POINTER[0]!.length * 2}
+        height={POINTER.length * 2}
+        viewBox={`0 0 ${POINTER[0]!.length} ${POINTER.length}`}
+        shapeRendering="crispEdges"
+        className={`absolute top-0 left-0 origin-[1px_1px] drop-shadow ${
           props.clicks > 0 ? 'motion-safe:animate-[skynnet-press_180ms_ease-out]' : ''
         }`}
       >
-        <path
-          d="M2 2 L2 21 L7 16.5 L10.5 24 L14 22.5 L10.6 15.2 L17.5 15.2 Z"
-          fill={props.colour}
-          stroke="#fff"
-          strokeWidth="2"
-          strokeLinejoin="round"
-        />
+        <path d={dotsPath(POINTER, 'W')} fill="#fff" />
+        <path d={dotsPath(POINTER, 'C')} fill={props.colour} />
       </svg>
       <span
         className="absolute top-4 left-4 rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-white shadow"

@@ -403,6 +403,12 @@ export const RELEASES_EN: Release[] = [
           },
           {
             kind: 'changed',
+            title: 'Pixel icons',
+            text: 'The icons of the sidebar, the tabs, the bottom bar, the panel and the browser are drawn dot by dot, like the duck and the letter of the terminal. Each dot takes whole pixels of your screen, at any scale, so that they look sharp. The pointer of the agent that browses in the background is pixel art too.',
+            topic: 'look',
+          },
+          {
+            kind: 'changed',
             title: 'A more compact sidebar, with «Settings» in one button',
             text: 'The sidebar writes with a smaller letter (14 px with the default letter), with lower rows and cards, so that more terminals fit. Templates, default shell, language, default folder, customise, shortcuts, extensions and «Agents» are in «Settings», at the foot of the bar.',
             topic: 'look',

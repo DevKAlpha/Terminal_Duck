@@ -84,6 +84,7 @@ import { displayVersion, useUpdate } from './stores/update';
 import { useDiagnostics } from './stores/diagnostics';
 import { useNews } from './stores/news';
 import { watchInternet } from './stores/network';
+import { followPixelRatio } from './stores/pixelIcons';
 import { releases } from './stores/releaseNotes';
 import { useLang, useLangNow, type Lang, tr } from './i18n';
 import { busyDuck, useAttention } from './stores/attention';
@@ -462,6 +463,8 @@ async function start() {
   turnOnByDefault(onWindows());
   // With no internet, the ducks look for the connection.
   watchInternet();
+  // The icons keep every dot a whole number of pixels of the screen.
+  followPixelRatio();
   void onDuckbordCard(() => void takeCard());
   void takeCard();
   void connectAtStart();

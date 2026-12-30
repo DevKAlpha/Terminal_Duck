@@ -49,6 +49,8 @@ import { atWork, useSkynnet } from '../stores/skynnet';
 import { backgroundSteps, panelSteps, terminalSteps, useSteps } from '../stores/steps';
 import { useActivity } from '../stores/tabNames';
 import { DuckbordView } from './DuckbordView';
+import { PixelIcon } from './PixelIcon';
+import type { PixelIconName } from '../stores/pixelIcons';
 import { SkynnetView } from './SkynnetView';
 import { tr } from '../i18n';
 
@@ -231,9 +233,9 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize, onWork }: S
           aria-label={tr('Cerrar el panel', 'Close the panel')}
           title={tr('Cerrar el panel', 'Close the panel')}
           onClick={() => panel.setOpen(false)}
-          className={`w-9 shrink-0 border-l border-fg/10 text-fg/60 hover:bg-fg/10 hover:text-fg ${focusRing}`}
+          className={`grid w-9 shrink-0 place-items-center border-l border-fg/10 text-fg/60 hover:bg-fg/10 hover:text-fg ${focusRing}`}
         >
-          ×
+          <PixelIcon name="close" size={1} />
         </button>
       </div>
 
@@ -275,9 +277,9 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize, onWork }: S
                 () => undefined,
               )
             }
-            className={`grid size-6 shrink-0 place-items-center rounded text-base text-fg/60 hover:bg-fg/10 hover:text-fg ${focusRing}`}
+            className={`grid size-6 shrink-0 place-items-center rounded text-fg/60 hover:bg-fg/10 hover:text-fg ${focusRing}`}
           >
-            +
+            <PixelIcon name="plus" size={1} />
           </button>
         </div>
       )}
@@ -382,7 +384,7 @@ function PageChip(props: {
           onClick={props.onClose}
           className={`mr-0.5 grid size-4 shrink-0 place-items-center rounded text-fg/50 hover:bg-fg/15 hover:text-fg ${focusRing}`}
         >
-          ×
+          <PixelIcon name="close" size={0.8} />
         </button>
       )}
     </div>
@@ -429,17 +431,17 @@ function BrowserView({ tab, covered }: { tab: BrowserTab; covered: boolean }) {
         <BarButton
           label={tr('Atrás', 'Back')}
           onClick={() => void browserStep(tab.id, -1)}
-          glyph="←"
+          icon="back"
         />
         <BarButton
           label={tr('Adelante', 'Forward')}
           onClick={() => void browserStep(tab.id, 1)}
-          glyph="→"
+          icon="forward"
         />
         <BarButton
           label={tr('Volver a cargar', 'Reload')}
           onClick={() => void browserStep(tab.id, 0)}
-          glyph="↻"
+          icon="reload"
         />
         <input
           aria-label={tr('Dirección o búsqueda', 'Address or search')}
@@ -500,11 +502,11 @@ function BrowserView({ tab, covered }: { tab: BrowserTab; covered: boolean }) {
 
 function BarButton({
   label,
-  glyph,
+  icon,
   onClick,
 }: {
   label: string;
-  glyph: string;
+  icon: PixelIconName;
   onClick: () => void;
 }) {
   return (
@@ -515,7 +517,7 @@ function BarButton({
       onClick={onClick}
       className={`grid size-7 shrink-0 place-items-center rounded text-fg/70 hover:bg-fg/10 hover:text-fg ${focusRing}`}
     >
-      {glyph}
+      <PixelIcon name={icon} size={1} />
     </button>
   );
 }
