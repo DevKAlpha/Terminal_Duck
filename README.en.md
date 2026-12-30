@@ -106,7 +106,7 @@ The terminal updates itself from the releases of this repository: there is no ne
 
 1. When it opens, and every 6 hours, it looks whether the latest release brings a new version.
 2. If there is one, it downloads it in the background and checks its signature. A file without the signature of Terminal_Duck is thrown away.
-3. When it is ready, an icon with a blue dot shows at the top right, next to the split view button.
+3. When it is ready, an icon with a blue dot shows at the top right, next to the help button («?»).
 4. From that icon you can install it now or leave it for later. «Install now» closes the open terminals and opens the application again with your projects.
 5. If you do nothing, it installs by itself when the terminal closes: the next time you open it, it is already the new version.
 6. The first time you open the new version, the «What's new» window explains each addition, change and fix, and what you should know if you come from the previous one.
@@ -369,7 +369,7 @@ The window has three parts, and you decide how much each one takes:
 
 **Room for the text.** The terminal takes everything left under the banner: a margin of 4 px on the sides (2 px on top), a thin scrollbar of 8 px and the help line inside the bottom bar instead of on a row of its own. The scrollbar is the same as the one of the lists: it is there whenever the terminal has history, faint, and it stands out more with the mouse over the terminal and while you read the history. Dragging it goes through the history, and a click above or below it moves one screen. A full-screen program (an editor, a pager) has no history in the terminal: there it does not show. The bottom bar and the bar of missing tools write with the letter of the app, smaller (13 px with the default letter), and say less the narrower the window is: «Autopilot» becomes «Pilot» and then its icon, and «Missing 8 tools on this computer» becomes «Missing 8». With the default letter, a 960 × 600 window with the sidebar open has 84 columns and 28 rows.
 
-**Split view.** The button at the right end of the tab bar, or `Ctrl+Shift+D`, puts two terminals of the project side by side. If there is only one, it opens another.
+**Split view.** `Ctrl+Shift+D` puts two terminals of the project side by side, and goes back to one. If there is only one, it opens another. The tab bar has no button for it: that room is for the tabs.
 
 - Drag the line that separates them to share the space. Neither half goes below 20 %.
 - A click on a half gives it the keyboard. A coloured line at the top marks which one has it.

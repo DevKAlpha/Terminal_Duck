@@ -104,7 +104,7 @@ La terminal se actualiza sola a partir de los releases de este repositorio: no h
 
 1. Al abrirse, y cada 6 horas, mira si el último release trae una versión nueva.
 2. Si la hay, la descarga en segundo plano y comprueba su firma. Un archivo sin la firma de Terminal_Duck se descarta.
-3. Cuando está lista, aparece arriba a la derecha, junto al botón de la vista dividida, un icono con un punto azul.
+3. Cuando está lista, aparece arriba a la derecha, junto al botón de la ayuda («?»), un icono con un punto azul.
 4. Desde ese icono puedes instalarla ya o dejarla para luego. «Instalar ahora» cierra las terminales abiertas y vuelve a abrir la aplicación con tus proyectos.
 5. Si no haces nada, se instala sola al cerrar la terminal: la próxima vez que la abras ya es la versión nueva.
 6. La primera vez que abres la versión nueva, la ventana «Novedades» explica cada añadido, cambio y corrección, y lo que debes saber si vienes de la anterior.
@@ -366,7 +366,7 @@ La ventana tiene tres partes, y tú decides cuánto ocupa cada una:
 
 **Espacio para el texto.** La terminal ocupa todo lo que queda bajo el rótulo: margen de 4 px a los lados (2 px arriba), una barra de desplazamiento fina de 8 px y la línea de ayuda dentro de la barra inferior en lugar de en una fila propia. La barra de desplazamiento es la misma de las listas: está siempre que la terminal tiene historial, tenue, y se marca más al pasar el ratón por la terminal y mientras lees el historial. Arrastrarla recorre el historial, y un clic encima o debajo de ella pasa una pantalla. Un programa a pantalla completa (un editor, un paginador) no tiene historial en la terminal: ahí no sale. La barra inferior y la de herramientas que faltan escriben con la letra de la app, más pequeña (13 px con la letra por defecto), y dicen menos cuanto más estrecha es la ventana: «Piloto automático» pasa a «Piloto» y luego a su icono, y «Faltan 8 herramientas en este equipo» pasa a «Faltan 8». Con la letra por defecto, una ventana de 960 × 600 con la barra lateral abierta tiene 84 columnas y 28 filas.
 
-**Vista dividida.** El botón del extremo derecho de la barra de pestañas, o `Ctrl+Shift+D`, pone dos terminales del proyecto lado a lado. Si solo hay una, abre otra.
+**Vista dividida.** `Ctrl+Shift+D` pone dos terminales del proyecto lado a lado, y vuelve a una. Si solo hay una, abre otra. La barra de pestañas no tiene botón para ella: ese espacio es para las pestañas.
 
 - Arrastra la línea que las separa para repartir el espacio. Ninguna mitad baja del 20 %.
 - Un clic en una mitad le da el teclado. Una línea de color arriba marca cuál lo tiene.
