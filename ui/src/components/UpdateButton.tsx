@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { UpdateInfo } from '../ipc';
 import { displayVersion } from '../stores/update';
+import { PixelIcon } from './PixelIcon';
 import { tr } from '../i18n';
 
 interface UpdateButtonProps {
@@ -71,19 +72,7 @@ export function UpdateButton({ update, error, onInstallNow, onDone }: UpdateButt
         className={`relative grid w-9 place-items-center border-l border-fg/10 text-fg/70 hover:bg-fg/10 hover:text-fg ${focusRing}`}
       >
         {/* An arrow down into a tray: something new to put in. */}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 16 16"
-          className="size-4"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M8 2v7.5M4.8 6.6 8 9.8l3.2-3.2" />
-          <path d="M2.5 10.5v2a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-2" />
-        </svg>
+        <PixelIcon name="download" size={1.2} />
         <span
           aria-hidden
           className="absolute top-[0.45rem] right-[0.45rem] size-2 rounded-full bg-[#3b82f6] ring-2 ring-bg"

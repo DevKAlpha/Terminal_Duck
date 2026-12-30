@@ -175,8 +175,9 @@ export function TeamFlight({ look }: { look?: DuckLook }) {
                 d={`M${thread.x} ${top} C${thread.x - bulge} ${top}, ${thread.x - bulge} ${bottom}, ${thread.x} ${bottom}`}
                 fill="none"
                 strokeWidth={2}
-                strokeLinecap="round"
-                strokeDasharray="2 5"
+                // Square dots, like the rest of the app.
+                strokeDasharray="2 4"
+                shapeRendering="crispEdges"
                 className={`${thread.paused ? 'stroke-fg/30' : 'stroke-accent'} ${
                   slow || thread.paused ? '' : 'animate-[team-thread_1.2s_linear_infinite]'
                 }`}

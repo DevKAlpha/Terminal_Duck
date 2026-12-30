@@ -37,7 +37,8 @@ import { PopupMenu, type PopupItem } from './PopupMenu';
 import { LANG_NAMES, LANGS, tr, type Lang } from '../i18n';
 import { ScrollArea } from './ScrollArea';
 import { reveal } from './scrollbar';
-import { SidebarIcon, type SidebarIconName } from './SidebarIcon';
+import { PixelIcon } from './PixelIcon';
+import type { PixelIconName } from '../stores/pixelIcons';
 import { TemplateMenu } from './TemplateMenu';
 import { useShortcutKeys } from '../stores/keys';
 import { dropMark } from '../stores/tabLayout';
@@ -172,7 +173,7 @@ const onF2 = (start: () => void) => (event: KeyboardEvent) => {
 };
 
 interface MenuProps {
-  icon: SidebarIconName;
+  icon: PixelIconName;
   label: string;
   /** Name the keyboard shortcuts find this menu by. */
   menu: string;
@@ -199,9 +200,9 @@ function Menu({ icon, label, menu, title, items, onPick, onDone }: MenuProps) {
       side="above"
       className={`${quietRow} ${focusRing}`}
     >
-      <SidebarIcon name={icon} />
+      <PixelIcon name={icon} />
       <span className="min-w-0 flex-1 truncate text-left">{label}</span>
-      <SidebarIcon name="down" size={1} />
+      <PixelIcon name="down" size={1} />
     </PopupMenu>
   );
 }
@@ -220,7 +221,7 @@ function SectionTitle(props: { title: string; add: string; addTitle: string; onA
         onClick={props.onAdd}
         className={`${smallButton} border border-fg/20`}
       >
-        <SidebarIcon name="plus" size={0.9} />
+        <PixelIcon name="plus" size={0.9} />
       </button>
     </div>
   );
@@ -293,9 +294,9 @@ function SettingsCard({ onMenuDone, children }: SettingsCardProps) {
         onClick={() => setOpen((was) => !was)}
         className={`${quietRow} ${focusRing} ${open ? 'bg-fg/[0.07] text-fg' : ''}`}
       >
-        <SidebarIcon name="settings" />
+        <PixelIcon name="settings" />
         <span className="min-w-0 flex-1 truncate">{tr('Configuración', 'Settings')}</span>
-        <SidebarIcon name={open ? 'down' : 'up'} size={1} />
+        <PixelIcon name={open ? 'down' : 'up'} size={1} />
       </button>
     </div>
   );
@@ -468,7 +469,7 @@ export function Sidebar(props: SidebarProps) {
                 ))}
               {current && (
                 <span className="text-fg/70 group-focus-within:hidden group-hover:hidden">
-                  <SidebarIcon name="right" size={1} />
+                  <PixelIcon name="right" size={1} />
                 </span>
               )}
               <button
@@ -481,7 +482,7 @@ export function Sidebar(props: SidebarProps) {
                 onClick={() => setEditing(`tab:${tab.id}`)}
                 className={`${smallButton} ${onHover}`}
               >
-                <SidebarIcon name="rename" size={0.9} />
+                <PixelIcon name="rename" size={0.9} />
               </button>
               {choices.length > 0 && (
                 <PopupMenu
@@ -502,7 +503,7 @@ export function Sidebar(props: SidebarProps) {
                   }
                   className={`${smallButton} ${onHover}`}
                 >
-                  <SidebarIcon name="set" size={0.9} />
+                  <PixelIcon name="set" size={0.9} />
                 </PopupMenu>
               )}
               <button
@@ -511,7 +512,7 @@ export function Sidebar(props: SidebarProps) {
                 onClick={() => props.onCloseTab(tab.id)}
                 className={`${smallButton} ${onHover}`}
               >
-                <SidebarIcon name="close" size={0.9} />
+                <PixelIcon name="close" size={0.9} />
               </button>
               {mark && (
                 // Where the dragged terminal lands.
@@ -567,7 +568,7 @@ export function Sidebar(props: SidebarProps) {
       )}
       className={`${smallButton} ${onHover}`}
     >
-      <SidebarIcon name="start" size={0.9} />
+      <PixelIcon name="start" size={0.9} />
     </PopupMenu>
   );
 
@@ -607,7 +608,7 @@ export function Sidebar(props: SidebarProps) {
           own.map((tab) => tab.id),
         )
       : null;
-    const icon: SidebarIconName =
+    const icon: PixelIconName =
       group.kind === 'general' ? 'general' : group.kind === 'project' ? 'project' : 'set';
     const editKey = group.kind === 'general' ? null : `${group.kind}:${id}`;
     const startEditing = () => editKey && setEditing(editKey);
@@ -642,14 +643,14 @@ export function Sidebar(props: SidebarProps) {
         onClick={() => setRemoving(id)}
         className={`${smallButton} ${onHover}`}
       >
-        <SidebarIcon name="close" size={0.9} />
+        <PixelIcon name="close" size={0.9} />
       </button>
     );
     return (
       <div
         className={`group ${row} ${current ? 'bg-fg/10 text-fg' : 'text-fg/60 hover:bg-fg/[0.07] hover:text-fg'}`}
       >
-        <SidebarIcon name={icon} />
+        <PixelIcon name={icon} />
         {editKey && editing === editKey ? (
           <NameInput
             initial={name}
@@ -696,7 +697,7 @@ export function Sidebar(props: SidebarProps) {
             onClick={() => props.onAddSet(group.kind === 'project' ? group.project.id : null)}
             className={`${smallButton} ${onHover}`}
           >
-            <SidebarIcon name="newSet" size={0.9} />
+            <PixelIcon name="newSet" size={0.9} />
           </button>
         )}
         <NewTabMenu
@@ -710,7 +711,7 @@ export function Sidebar(props: SidebarProps) {
           )}
           className={`${smallButton} border border-fg/20 ${onHover}`}
         >
-          <SidebarIcon name="plus" size={0.9} />
+          <PixelIcon name="plus" size={0.9} />
         </NewTabMenu>
         {remove}
         {duck && <DuckMark duck={duck} look={props.look} />}
@@ -741,7 +742,7 @@ export function Sidebar(props: SidebarProps) {
             onClick={() => toggleFold(key)}
             className={smallButton}
           >
-            <SidebarIcon name={folded.has(key) ? 'down' : 'up'} size={1} />
+            <PixelIcon name={folded.has(key) ? 'down' : 'up'} size={1} />
           </button>
         )}
       </div>
@@ -975,7 +976,7 @@ export function Sidebar(props: SidebarProps) {
               }}
               className={`${quietRow} ${focusRing}`}
             >
-              <SidebarIcon name="customise" />
+              <PixelIcon name="customise" />
               <span className="min-w-0 flex-1 truncate">{tr('Personalizar', 'Customise')}</span>
             </button>
             <button
@@ -990,7 +991,7 @@ export function Sidebar(props: SidebarProps) {
               }}
               className={`${quietRow} ${focusRing}`}
             >
-              <SidebarIcon name="shortcuts" />
+              <PixelIcon name="shortcuts" />
               <span className="min-w-0 flex-1 truncate">
                 {tr('Atajos de teclado', 'Keyboard shortcuts')}
               </span>
@@ -1010,7 +1011,7 @@ export function Sidebar(props: SidebarProps) {
               }}
               className={`${quietRow} ${focusRing}`}
             >
-              <SidebarIcon name="extensions" />
+              <PixelIcon name="extensions" />
               <span className="min-w-0 flex-1 truncate">{tr('Extensiones', 'Extensions')}</span>
             </button>
           </>

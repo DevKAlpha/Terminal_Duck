@@ -2,6 +2,7 @@ import { useState, type CSSProperties, type ReactNode } from 'react';
 import type { Place, SshHost } from '../ipc';
 import { sshCommand } from '../stores/remote';
 import { AutopilotMark } from './AttentionMarks';
+import { PixelIcon } from './PixelIcon';
 import { PopupMenu } from './PopupMenu';
 import { useShortcutKeys } from '../stores/keys';
 import { tr } from '../i18n';
@@ -55,56 +56,11 @@ function Label({ full, short = full }: { full: string; short?: string }) {
 /** Value of the menu entry that asks for a machine by hand. No host can be named like this. */
 const OTHER = ' other';
 
-/** Small line drawings in the colour of the text around them. */
-function Icon({ children }: { children: ReactNode }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 16 16"
-      className="size-3.5 shrink-0"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      {children}
-    </svg>
-  );
-}
-
-const FolderIcon = () => (
-  <Icon>
-    <path d="M1.5 4.5v8h13v-6.5h-6l-1.5-1.5z" />
-  </Icon>
-);
-
-const BranchIcon = () => (
-  <Icon>
-    <circle cx="4.5" cy="3.5" r="1.5" />
-    <circle cx="4.5" cy="12.5" r="1.5" />
-    <circle cx="11.5" cy="5.5" r="1.5" />
-    <path d="M4.5 5v6M11.5 7c0 2.5-7 1.5-7 4" />
-  </Icon>
-);
-
-const OpenIcon = () => (
-  <Icon>
-    <path d="M1.5 12.5v-8h4.5l1.5 1.5h5v2M1.5 12.5l2-4.5h11l-2 4.5z" />
-  </Icon>
-);
-
-/** A cinema: the big curved screen, and the heads of the audience in front of it. */
-const CinemaIcon = () => (
-  <Icon>
-    <path d="M1.5 2.5q6.5-1.6 13 0v6.5q-6.5-1.6-13 0z" />
-    <g fill="currentColor" stroke="none">
-      <circle cx="3.5" cy="13.5" r="1.5" />
-      <circle cx="8" cy="13.5" r="1.5" />
-      <circle cx="12.5" cy="13.5" r="1.5" />
-    </g>
-  </Icon>
-);
+/** The icons of the bar, dot by dot like the rest of the app (see `PixelIcon`). */
+const FolderIcon = () => <PixelIcon name="folder" size={1} />;
+const BranchIcon = () => <PixelIcon name="branch" size={1} />;
+const OpenIcon = () => <PixelIcon name="openFolder" size={1} />;
+const CinemaIcon = () => <PixelIcon name="cinema" size={1} />;
 
 interface RemoteControlProps {
   available: boolean;

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Need, ToolStatus } from '../ipc';
 import { barTextSize } from '../stores/settings';
 import { missingByGroup, missingTools, recommendations } from '../stores/tools';
+import { PixelIcon } from './PixelIcon';
 import { tr } from '../i18n';
 
 interface ToolsBarProps {
@@ -164,9 +165,9 @@ export function ToolsBar(props: ToolsBarProps) {
               <span
                 aria-hidden
                 // Inline-block, so that the underline of the link stays off the ×.
-                className="inline-block px-1 text-sm leading-none no-underline @min-[40rem]:hidden"
+                className="inline-block px-1 align-middle leading-none no-underline @min-[40rem]:hidden"
               >
-                ×
+                <PixelIcon name="close" size={0.9} />
               </span>
             </button>
           </span>

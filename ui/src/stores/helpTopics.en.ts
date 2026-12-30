@@ -598,6 +598,9 @@ export const HELP_TOPICS_EN: HelpTopic[] = [
       {
         text: 'The whole app writes with the same letter: bars, tabs, panels, menus, help, news and windows. It is the letter of the look, the one the terminal uses: out of the factory, the pixel Unifont. Changing the template changes it in the whole app. The sidebar writes a little smaller, so that more rows fit.',
       },
+      {
+        text: 'The icons are drawn dot by dot, like the duck, in the colour of the text around them. Each dot takes whole pixels of your screen, at any scale of Windows, so that they look sharp.',
+      },
       { text: 'Full screen.', shortcuts: ['fullscreen'] },
       {
         text: 'Any shortcut can be changed: in the list of shortcuts, «Change» and press the new combination. It is saved in the [shortcuts] section of the settings file.',
