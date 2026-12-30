@@ -140,7 +140,7 @@ La terminal se actualiza sola a partir de los releases de este repositorio: no h
 - **Registro y fallos:** la terminal anota sus fallos y lo que va lento, y un punto rojo en `?` avisa de los nuevos. Desde la guía la compruebas con un clic y preparas un issue en GitHub con el informe.
 - **Novedades:** al abrir una versión nueva, una ventana explica cada añadido, cambio y corrección, con sus atajos y sus líneas de configuración.
 - **Tu shell:** la primera vez, la terminal pregunta qué shell abrir por defecto. «Shell por defecto», en «Configuración» de la barra lateral, lo cambia.
-- **Configuración en un botón:** al pie de la barra lateral, «Configuración» reúne plantillas, shell, idioma, ruta por defecto, personalizar, atajos, extensiones y «Agentes». La barra escribe con una letra más pequeña, para que quepan más filas.
+- **Configuración en un botón:** al pie de la barra lateral, «Configuración» reúne plantillas, shell, idioma, ruta por defecto, personalizar, atajos y extensiones, con el interruptor «Agentes» arriba de estas, en «Para tus agentes». La barra escribe con una letra más pequeña, para que quepan más filas.
 
 ### Para trabajar con agentes de IA
 
@@ -497,13 +497,18 @@ Un programa que espera tu respuesta sin que hayas escrito nada todavía (una pre
 - **Mira un «?» amarillo**, que parpadea, y aletea mientras un agente espera tu respuesta para seguir: un permiso, aprobar su plan o una pregunta con opciones («enter to select · esc to cancel» en Claude Code). Sale aunque estés mirando esa terminal. Si no la estás mirando, el número amarillo sale también, a su lado.
 - **Celebra** cuando un agente termina su trabajo y aún no lo has visto: salta sobre el agua con el pico abierto y las alas arriba, entre destellos amarillos, cian y rojos. Va con la «:D» (ver «Cuando un agente termina») y se va con ella; mientras tanto no se duerme.
 - **Se queda bajo una nube de tormenta** cuando un comando o el trabajo de un agente acaba en un error y aún no lo has visto: mojado, con el ojo rojo y hundido en el agua, mientras la nube le llueve encima y de vez en cuando cae un rayo. Va con la «:(» (ver «Cuando algo falla») y se va con ella.
-- **Duerme**, con el ojo cerrado y una «z» que sube, cuando no hay nada en marcha y en un minuto no ha pasado nada.
+- **Busca la conexión** cuando no hay internet: mira adelante, atrás y arriba mientras las barras de señal, sobre su pico, intentan llenarse (nunca las cuatro) y se apagan.
+  - Sale en las terminales con agente, trabaje, espere tu mensaje o haya terminado, y en las que no hacen nada. Un comando en marcha sigue con su patito, porque puede no necesitar la red, y un agente que te pregunta algo sigue mirando su «?».
+  - Lo dice Windows, por la comprobación que ya hace para su icono de red: la app le pregunta cada 3 segundos, sin enviar nada a la red. Cuenta como perdida tras dos respuestas seguidas sin internet, porque al cambiar de red Windows dice «sin internet» un momento. En otros sistemas, lo dice la vista web: solo sabe si hay red.
+  - Un agente que trabajaba sigue contando como ocupado para las demás terminales.
+- **Se aburre** cuando el shell espera en su prompt, sin agente, y en 10 segundos no ha pasado nada: entorna el ojo, suelta unos «...» que salen de uno en uno, bosteza con el pico abierto y parpadea.
+- **Duerme**, con el ojo cerrado y una «z» que sube, cuando no hay nada en marcha y lleva un rato sin pasar nada: 5 minutos en un shell sin agente (tras aburrirse) y un minuto para un agente que espera tu siguiente mensaje, que no se aburre: está esperando.
   - Nada en marcha: el shell espera un comando en su prompt (hacen falta las marcas de prompt) o el agente espera tu siguiente mensaje. Un editor o una consola abiertos sí son algo en marcha.
-  - El minuto cuenta desde lo último que pasó: una tecla, una línea del shell, un cambio en la pantalla del agente o el agente que termina.
+  - El tiempo cuenta desde lo último que pasó: una tecla, una línea del shell, un cambio en la pantalla del agente o el agente que termina.
   - Un agente cuya pantalla sigue cambiando no se duerme, aunque abajo no diga que trabaja: por ejemplo, con otro aviso en esa línea. Su contador y su animación cambian, y en reposo su pantalla se queda quieta.
   - Lo que escribes o pegas lo despierta. Cambiar de pestaña o mover el ratón, no.
 
-Si el grupo está plegado, su cabecera muestra un solo patito: el que pregunta si alguna terminal pregunta; si no, el que nada; si no, el que celebra; y duerme solo cuando ninguna trabaja, pregunta ni acaba de terminar. Los patitos que hacen lo mismo se mueven a la vez, y un reloj solo corre mientras alguno está a la vista. Si el sistema pide menos movimiento, van más despacio, pero se mueven.
+Si el grupo está plegado, su cabecera muestra un solo patito: el que pregunta si alguna terminal pregunta; si no, el que busca la conexión; si no, el que nada; si no, el que está bajo la tormenta; si no, el que celebra; se aburre solo cuando ninguna trabaja, pregunta ni acaba de terminar, y duerme solo cuando ninguna se aburre. Los patitos que hacen lo mismo se mueven a la vez, y un reloj solo corre mientras alguno está a la vista. Si el sistema pide menos movimiento, van más despacio, pero se mueven.
 
 ### Dónde estás
 
@@ -725,7 +730,7 @@ El botón del extremo derecho de la barra de pestañas, o `Ctrl+Shift+K`, abre u
 
 **Navegador.** Una fila junta «Segundo plano», las pestañas del navegador del panel y un `+`, que abre una pestaña nueva: escribe una dirección, o lo que quieras buscar (DuckDuckGo). Usa el motor de Edge (WebView2) dentro de la ventana, con un perfil aparte: sin tus cuentas, cookies ni contraseñas, y se vacía al cerrar la app. Solo abre páginas `http` y `https`, no descarga archivos, y lo que una página abriría en una ventana nueva se abre como otra pestaña del panel.
 
-**Navegador para agentes.** Codex trae su propio navegador; los demás agentes de terminal no. Con «Agentes» encendido, en «Configuración» de la barra lateral, la terminal añade el navegador como servidor MCP (`terminal-duck-browser`) a Claude Code (con `claude mcp add --scope user`), Gemini CLI (`~/.gemini/settings.json`), OpenCode (`~/.config/opencode/opencode.json`) y GitHub Copilot CLI (`~/.copilot/mcp-config.json`), solo a los instalados. Lo usan desde su siguiente sesión. Al apagarlo, se quita de cada uno; el resto de esos archivos no cambia, y uno con comentarios no se toca: el panel lo dice.
+**Navegador para agentes.** Codex trae su propio navegador; los demás agentes de terminal no. Con «Agentes» encendido, en «Configuración › Extensiones» de la barra lateral (arriba, en «Para tus agentes»), la terminal añade el navegador como servidor MCP (`terminal-duck-browser`) a Claude Code (con `claude mcp add --scope user`), Gemini CLI (`~/.gemini/settings.json`), OpenCode (`~/.config/opencode/opencode.json`) y GitHub Copilot CLI (`~/.copilot/mcp-config.json`), solo a los instalados. Lo usan desde su siguiente sesión. Al apagarlo, se quita de cada uno; el resto de esos archivos no cambia, y uno con comentarios no se toca: el panel lo dice.
 
 Cuando un agente abre una página, el panel se abre en esa pestaña, marcada con el color del agente, y una línea dice qué hace («Claude Code usa el navegador · Hace clic en «Buscar»»). Su puntero, una flecha con su color y su nombre, se mueve hasta cada sitio donde hace clic o escribe. «Detener» le quita la pestaña: lo que intente después en el navegador se le rechaza, hasta que pulses «Dejar que siga».
 
@@ -1125,6 +1130,7 @@ La ventana solo puede llamar a estos comandos. La regla común: envía identific
 | `ssh_status`                                                                                      | Si hay `ssh` y los equipos de `~/.ssh/config`                                                          | Lee nombres, nunca claves; como mucho 1 MB                                                                                                                   |
 | `set_attention(count, ask)`                                                                       | Agentes que esperan: título de la ventana, barra de tareas y aviso de atención                         | Solo un número                                                                                                                                               |
 | `notify_user(title, body)`                                                                        | Aviso del sistema con lo que pide un agente, si la ventana no está en uso                              | Texto corto y sin caracteres de control                                                                                                                      |
+| `internet_online`                                                                                 | Si hay internet, según Windows: `null` donde no lo dice                                                | Solo lee; la app no envía nada a la red para saberlo                                                                                                         |
 | `autopilot_rules`, `autopilot_choose`, `autopilot_create`, `autopilot_open`, `autopilot_add_rule` | El archivo de reglas del piloto automático de un proyecto                                              | La ventana nombra un proyecto, nunca un archivo; una regla se escribe solo si el usuario la aprueba                                                          |
 | `autopilot_plan(tail)`                                                                            | El plan que Claude Code pide aprobar, para sacar sus reglas                                            | Solo un `.md` reciente de la carpeta de planes de Claude Code cuyo nombre acaba así                                                                          |
 | `update_status`, `update_install_now`                                                             | La versión nueva lista para instalar, y su instalación inmediata                                       | Solo instala un archivo con la firma de Terminal_Duck, y solo si lo pides o al cerrar                                                                        |
@@ -1360,7 +1366,7 @@ cargo test --workspace
 
 ### Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 663 de la interfaz (Vitest) y 425 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 673 de la interfaz (Vitest) y 427 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto (en cada idioma) coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
 - **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas y los conjuntos, las terminales que trabajan juntas, el rótulo, lo que pliegan los agentes y los fotogramas de los patitos. `i18n.test.ts` comprueba que los datos de los dos idiomas tienen la misma forma y que ningún texto en español queda sin su inglés.
@@ -1431,6 +1437,7 @@ src-tauri/
   src/lang.rs              El idioma del sistema y el de la configuración
   src/updates.rs           Actualizaciones desde los releases de GitHub, con su firma
   src/attention.rs         Agentes que esperan: título, barra de tareas y aviso del sistema
+  src/internet.rs          Si hay internet, según Windows, para los patitos
   src/autopilot.rs         Comandos del archivo de reglas del piloto automático
   src/browser.rs           Pestañas del navegador del panel y las manos del agente
   src/cdp.rs               Órdenes del protocolo de DevTools a una pestaña (Windows)

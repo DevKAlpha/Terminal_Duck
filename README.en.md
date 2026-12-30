@@ -142,7 +142,7 @@ The terminal updates itself from the releases of this repository: there is no ne
 - **Log and faults:** the terminal writes down its faults and what is slow, and a red dot on `?` tells about new ones. From the guide you check it with a click and prepare a GitHub issue with the report.
 - **What's new:** when a new version opens, a window explains each addition, change and fix, with its shortcuts and its lines of settings.
 - **Your shell:** the first time, the terminal asks which shell to open by default. «Default shell», in «Settings» of the sidebar, changes it.
-- **Settings in one button:** at the foot of the sidebar, «Settings» gathers templates, shell, language, default folder, customise, shortcuts, extensions and «Agents». The bar writes with a smaller letter, so that more rows fit.
+- **Settings in one button:** at the foot of the sidebar, «Settings» gathers templates, shell, language, default folder, customise, shortcuts and extensions, with the switch «Agents» at the top of these, in «For your agents». The bar writes with a smaller letter, so that more rows fit.
 
 ### For working with AI agents
 
@@ -500,13 +500,18 @@ A program that waits for your answer before you have typed anything (a `Read-Hos
 - **It looks at a yellow «?»**, which blinks, and flaps while an agent waits for your answer to go on: a permission, approving its plan or a question with options («enter to select · esc to cancel» in Claude Code). It shows even if you are looking at that terminal. If you are not looking at it, the yellow number shows too, next to it.
 - **It celebrates** when an agent finishes its work and you have not seen it yet: it jumps over the water with its beak open and its wings up, among yellow, cyan and red sparkles. It goes with the «:D» (see «When an agent finishes») and leaves with it; meanwhile it does not fall asleep.
 - **It stays under a storm cloud** when a command or the work of an agent ends in an error and you have not seen it yet: wet, with its eye red and sunk in the water, while the cloud rains on it and now and then lightning strikes. It goes with the «:(» (see «When something fails») and leaves with it.
-- **It sleeps**, with its eye closed and a rising «z», when nothing is at work and nothing has happened for a minute.
+- **It looks for the connection** when there is no internet: it looks ahead, back and up while the bars of the signal, over its beak, try to fill up (never all four) and go out.
+  - It shows in the terminals with an agent, whether it works, waits for your message or has finished, and in those that do nothing. A command at work keeps its duck, as it may not need the network, and an agent that asks you something keeps looking at its «?».
+  - Windows says it, by the check it already runs for its network icon: the app asks it every 3 seconds, sending nothing to the network. It counts as lost after two answers in a row without internet, because while it changes networks Windows says «no internet» for a moment. On other systems, the web view says it: it only knows whether there is a network.
+  - An agent that was working still counts as busy for the other terminals.
+- **It gets bored** when the shell waits at its prompt, with no agent, and nothing has happened for 10 seconds: it half closes its eye, lets out a «...» that comes one dot at a time, yawns with its beak open and blinks.
+- **It sleeps**, with its eye closed and a rising «z», when nothing is at work and nothing has happened for a while: 5 minutes in a shell with no agent (after getting bored) and a minute for an agent that waits for your next message, which does not get bored: it is waiting.
   - Nothing at work: the shell waits for a command at its prompt (the prompt marks are needed) or the agent waits for your next message. An open editor or console is something at work.
-  - The minute counts from the last thing that happened: a key, a line of the shell, a change on the screen of the agent or the agent finishing.
+  - The time counts from the last thing that happened: a key, a line of the shell, a change on the screen of the agent or the agent finishing.
   - An agent whose screen keeps changing does not fall asleep, even if the bottom does not say it works: for example, with another notice on that line. Its counter and its animation change, and at rest its screen stays still.
   - What you type or paste wakes it up. Changing tab or moving the mouse does not.
 
-If the group is folded, its header shows a single duck: the one that asks if some terminal asks; if not, the one that swims; if not, the one that celebrates; and it sleeps only when none works, asks or has just finished. Ducks that do the same move at the same time, and a clock only runs while some is in sight. If the system asks for less motion, they go slower, but they move.
+If the group is folded, its header shows a single duck: the one that asks if some terminal asks; if not, the one that looks for the connection; if not, the one that swims; if not, the one under the storm; if not, the one that celebrates; it gets bored only when none works, asks or has just finished, and it sleeps only when none is bored. Ducks that do the same move at the same time, and a clock only runs while some is in sight. If the system asks for less motion, they go slower, but they move.
 
 ### Where you are
 
@@ -728,7 +733,7 @@ The button at the right end of the tab bar, or `Ctrl+Shift+K`, opens a panel to 
 
 **Browser.** A row gathers «Background», the tabs of the browser of the panel and a `+`, which opens a new tab: type an address, or what you want to search (DuckDuckGo). It uses the engine of Edge (WebView2) inside the window, with a separate profile: without your accounts, cookies or passwords, and it empties when the app closes. It only opens `http` and `https` pages, downloads no files, and what a page would open in a new window opens as another tab of the panel.
 
-**Browser for agents.** Codex brings its own browser; the other terminal agents do not. With «Agents» on, in «Settings» of the sidebar, the terminal adds the browser as an MCP server (`terminal-duck-browser`) to Claude Code (with `claude mcp add --scope user`), Gemini CLI (`~/.gemini/settings.json`), OpenCode (`~/.config/opencode/opencode.json`) and GitHub Copilot CLI (`~/.copilot/mcp-config.json`), only to the installed ones. They use it from their next session. When it is turned off, it is taken out of each one; the rest of those files does not change, and one with comments is not touched: the panel says so.
+**Browser for agents.** Codex brings its own browser; the other terminal agents do not. With «Agents» on, in «Settings › Extensions» of the sidebar (at the top, in «For your agents»), the terminal adds the browser as an MCP server (`terminal-duck-browser`) to Claude Code (with `claude mcp add --scope user`), Gemini CLI (`~/.gemini/settings.json`), OpenCode (`~/.config/opencode/opencode.json`) and GitHub Copilot CLI (`~/.copilot/mcp-config.json`), only to the installed ones. They use it from their next session. When it is turned off, it is taken out of each one; the rest of those files does not change, and one with comments is not touched: the panel says so.
 
 When an agent opens a page, the panel opens on that tab, marked with the colour of the agent, and a line says what it does («Claude Code uses the browser · Clicks «Search»»). Its pointer, an arrow with its colour and its name, moves to each place where it clicks or types. «Stop» takes the tab away from it: what it tries afterwards in the browser is rejected, until you press «Let it go on».
 
@@ -1127,6 +1132,7 @@ The window can only call these commands. The common rule: it sends identifiers, 
 | `ssh_status`                                                                                      | Whether there is `ssh` and the computers of `~/.ssh/config`                                         | Reads names, never keys; at most 1 MB                                                                                                            |
 | `set_attention(count, ask)`                                                                       | Agents that wait: title of the window, taskbar and attention notice                                 | Only a number                                                                                                                                    |
 | `notify_user(title, body)`                                                                        | Notice of the system with what an agent asks for, if the window is not in use                       | Short text without control characters                                                                                                            |
+| `internet_online`                                                                                 | Whether there is internet, as Windows says: `null` where it does not say                            | It only reads; the app sends nothing to the network to find out                                                                                  |
 | `autopilot_rules`, `autopilot_choose`, `autopilot_create`, `autopilot_open`, `autopilot_add_rule` | The autopilot rules file of a project                                                               | The window names a project, never a file; a rule is written only if the user approves it                                                         |
 | `autopilot_plan(tail)`                                                                            | The plan Claude Code asks to approve, to take its rules                                             | Only a recent `.md` of the plans folder of Claude Code whose name ends that way                                                                  |
 | `update_status`, `update_install_now`                                                             | The new version ready to install, and installing it now                                             | Only installs a file with the signature of Terminal_Duck, and only if you ask or on closing                                                      |
@@ -1362,7 +1368,7 @@ cargo test --workspace
 
 ### Tests
 
-The logic lives in pure functions, and each one has its tests: 663 of the interface (Vitest) and 425 of Rust.
+The logic lives in pure functions, and each one has its tests: 673 of the interface (Vitest) and 427 of Rust.
 
 - **Rust:** each crate is tested without a window. `crates/pty` starts real shells and answers ConPTY as a terminal would. `crates/shell` tests the path rules with Windows and Unix cases on any system. `crates/config` tests that the default file (in each language) matches the default values, the watching of the file and the templates.
 - **Interface:** the tests cover the `stores`: the line being typed, the help, pasting, the quotes of each shell, links, shortcuts, tabs and sets, terminals that work together, the banner, what agents fold and the frames of the ducks. `i18n.test.ts` checks that the data of both languages has the same shape and that no Spanish text is left without its English.
@@ -1433,6 +1439,7 @@ src-tauri/
   src/lang.rs              The language of the system and the one of the settings
   src/updates.rs           Updates from the GitHub releases, with their signature
   src/attention.rs         Agents that wait: title, taskbar and notice of the system
+  src/internet.rs          Whether there is internet, as Windows says, for the ducks
   src/autopilot.rs         Commands of the autopilot rules file
   src/browser.rs           Tabs of the browser of the panel and the hands of the agent
   src/cdp.rs               DevTools protocol orders to a tab (Windows)
