@@ -23,6 +23,7 @@ import { atWork, useSkynnet } from './skynnet';
 
 const OPEN_KEY = 'terminal:side-panel-open';
 const WIDTH_KEY = 'terminal:side-panel-width';
+const VIEW_KEY = 'terminal:side-panel-view';
 const AGENTS_KEY = 'terminal:agent-browser';
 
 /** Limits of the panel, in pixels: room for a page, never most of the window. */
@@ -126,6 +127,15 @@ function readWidth(): number {
   }
 }
 
+/** The tab of the last run: the code, or the boards of DuckBord. */
+function readView(): PanelView {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'duckbord' ? 'duckbord' : 'code';
+  } catch {
+    return 'code';
+  }
+}
+
 function save(key: string, value: string) {
   try {
     localStorage.setItem(key, value);
@@ -181,7 +191,7 @@ interface SidePanelState {
 export const useSidePanel = create<SidePanelState>()((set, get) => ({
   open: readFlag(OPEN_KEY, false),
   width: readWidth(),
-  view: 'code',
+  view: readView(),
   lastBrowser: 'background',
   tabs: [],
   files: [],
@@ -208,7 +218,12 @@ export const useSidePanel = create<SidePanelState>()((set, get) => ({
     save(WIDTH_KEY, String(next));
     set({ width: next });
   },
-  setView: (view) => set(isBrowserView(view) ? { view, lastBrowser: view } : { view }),
+  setView: (view) => {
+    // The pages of the browser come to the front with what agents do, and end
+    // with the app: the tab to go back to is one the user chose.
+    if (view === 'code' || view === 'duckbord') save(VIEW_KEY, view);
+    set(isBrowserView(view) ? { view, lastBrowser: view } : { view });
+  },
   setTabs: ({ tabs }) =>
     set((state) => ({
       tabs,

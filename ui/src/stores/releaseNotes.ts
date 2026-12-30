@@ -361,7 +361,7 @@ export const RELEASES: Release[] = [
           {
             kind: 'added',
             title: 'DuckBord en el panel, para ti y para tus agentes',
-            text: 'La pestaña «DuckBord» del panel muestra tus tableros de DuckBord, los de la app y los de la web, enlazados a cada proyecto. Con «Agentes y otras terminales», tus agentes los leen y los cambian por MCP, y el comando duckbord funciona en cualquier terminal. El instalador trae el programa duckbord junto a Terminal_Duck.',
+            text: 'La pestaña «DuckBord» del panel muestra tus tableros de DuckBord, los de la app y los de la web, enlazados a cada proyecto. Se conectan solos al abrir la terminal, y el panel vuelve al tablero que dejaste. Con «Agentes y otras terminales», tus agentes los leen y los cambian por MCP, y el comando duckbord funciona en cualquier terminal. El instalador trae el programa duckbord junto a Terminal_Duck.',
             topic: 'duckbord',
           },
           {

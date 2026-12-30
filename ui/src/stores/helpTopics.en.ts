@@ -323,7 +323,7 @@ export const HELP_TOPICS_EN: HelpTopic[] = [
     summary: 'Your boards in the side panel, for you and for the agents, without opening DuckBord.',
     items: [
       {
-        text: 'In the «DuckBord» tab of the side panel, pick the board of the project. The whole of DuckBord shows, with the same boards as its window: move cards, open them and edit them there. What the agents change shows at once. If DuckBord is closed, «Connect» starts it without a window.',
+        text: 'In the «DuckBord» tab of the side panel, pick the board of the project. The whole of DuckBord shows, with the same boards as its window: move cards, open them and edit them there. What the agents change shows at once. DuckBord connects by itself, without a window: when the terminal opens, if you used it here before, and when its tab shows. The panel goes back to the tab and the board you left.',
       },
       {
         text: '«List» leaves only the cards, by columns. The boards of the web always look like that. To see more columns of the board, widen the panel from its edge.',

@@ -1,15 +1,21 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useLang } from '../i18n';
-import type { AgentStatus } from '../ipc';
+import { duckbordView, type AgentStatus } from '../ipc';
 import {
   agentOfProject,
+  connectAtStart,
   duckbordProblem,
   isCardLink,
   isLinkedTo,
   isUnlinked,
+  keepLastBoard,
+  keepUsed,
+  lastBoard,
   setUnlinked,
   taskCommand,
 } from './duckbord';
+
+vi.mock('../ipc', () => ({ duckbordView: vi.fn() }));
 
 const agent = (command: string, installed = true) =>
   ({ id: command, name: command, command, installed }) as AgentStatus;
@@ -74,6 +80,55 @@ describe('setUnlinked', () => {
       expect(isUnlinked('a'), text).toBe(false);
     }
     vi.unstubAllGlobals();
+  });
+});
+
+describe('ready from the start', () => {
+  const kept = new Map<string, string>();
+  const view = vi.mocked(duckbordView);
+  beforeEach(() => {
+    kept.clear();
+    view.mockReset().mockResolvedValue(null);
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (key: string, value: string) => void kept.set(key, value),
+      removeItem: (key: string) => void kept.delete(key),
+    });
+  });
+  afterEach(() => void vi.unstubAllGlobals());
+
+  it('starts DuckBord only for who used its boards here', async () => {
+    await connectAtStart();
+    expect(view).not.toHaveBeenCalled();
+    keepUsed();
+    await connectAtStart();
+    expect(view).toHaveBeenCalledExactlyOnceWith(null, false, true, null);
+  });
+
+  it('does not insist when it is gone, or the user said no', async () => {
+    for (const [error, again] of [
+      ['DuckBord takes too long to open.', 1],
+      ['DuckBord is not installed on this computer.', 0],
+      ['The person does not let AI agents use DuckBord.', 0],
+    ] as const) {
+      keepUsed();
+      view.mockRejectedValueOnce(error);
+      await connectAtStart();
+      view.mockClear();
+      await connectAtStart();
+      expect(view, error).toHaveBeenCalledTimes(again);
+    }
+  });
+
+  it('remembers the board looked at last, and only a board', () => {
+    expect(lastBoard()).toBeNull();
+    keepLastBoard('3f2a-1');
+    expect(lastBoard()).toBe('3f2a-1');
+    keepLastBoard("x'; alert(1)//");
+    expect(lastBoard()).toBeNull();
+    keepLastBoard('3f2a-1');
+    keepLastBoard(null);
+    expect(lastBoard()).toBeNull();
   });
 });
 

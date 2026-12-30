@@ -353,7 +353,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     summary: 'Tus tableros en el panel lateral, para ti y para los agentes, sin abrir DuckBord.',
     items: [
       {
-        text: 'En la pestaña «DuckBord» del panel lateral, elige el tablero del proyecto. Se ve DuckBord entero, con los mismos tableros que su ventana: mueve tarjetas, ábrelas y edítalas ahí. Lo que cambian los agentes aparece al momento. Si DuckBord está cerrado, «Conectar» lo inicia sin ventana.',
+        text: 'En la pestaña «DuckBord» del panel lateral, elige el tablero del proyecto. Se ve DuckBord entero, con los mismos tableros que su ventana: mueve tarjetas, ábrelas y edítalas ahí. Lo que cambian los agentes aparece al momento. DuckBord se conecta solo, sin ventana: al abrir la terminal, si ya lo usaste aquí, y al mostrar su pestaña. El panel vuelve a la pestaña y al tablero que dejaste.',
       },
       {
         text: '«Lista» deja solo las tarjetas, por columnas. Los tableros de la web se ven siempre así. Para ver más columnas del tablero, ensancha el panel desde su borde.',

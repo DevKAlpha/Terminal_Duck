@@ -74,6 +74,7 @@ const COMMANDS: &[&str] = &[
     "duckbord_card",
     "duckbord_page_show",
     "duckbord_page_hide",
+    "duckbord_page_at",
     "extensions_scan",
     "extensions_probe",
     "extensions_vulns",

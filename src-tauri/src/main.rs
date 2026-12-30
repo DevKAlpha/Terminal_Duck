@@ -191,6 +191,7 @@ fn main() {
             duckbord::duckbord_card,
             duckbord_page::duckbord_page_show,
             duckbord_page::duckbord_page_hide,
+            duckbord_page::duckbord_page_at,
             extensions::extensions_scan,
             extensions::extensions_probe,
             extensions::extensions_vulns,

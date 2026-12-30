@@ -7,7 +7,7 @@
  */
 import { create } from 'zustand';
 import { tr } from '../i18n';
-import type { AgentStatus, CardLink } from '../ipc';
+import { duckbordView, type AgentStatus, type CardLink } from '../ipc';
 import { programOf } from './working';
 import type { Tab } from './tabs';
 
@@ -15,6 +15,8 @@ import type { Tab } from './tabs';
 export const AGENTS_KEY = 'terminal:duckbord-agents';
 const UNLINKED_KEY = 'terminal:duckbord-unlinked';
 const LOOK_KEY = 'terminal:duckbord-look';
+const USED_KEY = 'terminal:duckbord-used';
+const LAST_KEY = 'terminal:duckbord-last-board';
 
 function readAgents(): boolean {
   try {
@@ -55,6 +57,48 @@ export function setUnlinked(projectId: string, on: boolean) {
   } catch {
     // Asked again another day.
   }
+}
+
+/** Remembers `value` under `key`, or forgets it with `null`. */
+function remember(key: string, value: string | null) {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch {
+    // Remembered for this run only.
+  }
+}
+
+/** The board of the app the user looked at last outside projects, to go back to it. */
+export function lastBoard(): string | null {
+  try {
+    const id = localStorage.getItem(LAST_KEY);
+    return id !== null && ID.test(id) ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+export const keepLastBoard = (id: string | null) => remember(LAST_KEY, id);
+
+/** DuckBord gave its boards here: from now on it is ready as the app starts. */
+export const keepUsed = () => remember(USED_KEY, '1');
+
+/**
+ * Starts DuckBord with the app, without a window, so its boards are there when
+ * the panel shows them. Only for who already used them here: for anyone else
+ * it would be a program they did not ask for, with a question of its own.
+ */
+export async function connectAtStart(): Promise<void> {
+  try {
+    if (localStorage.getItem(USED_KEY) !== '1') return;
+  } catch {
+    return;
+  }
+  await duckbordView(null, false, true, null).catch((error: unknown) => {
+    // Taken away since, or the user said no: it is not tried at every start.
+    if (/is not installed|does not let AI agents/.test(String(error))) remember(USED_KEY, null);
+  });
 }
 
 /** Whether `project` is the one linked to the board of a card. */
