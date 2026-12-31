@@ -86,7 +86,7 @@ export function TemplateMenu({ templates, current, onPick, onDone, rowClass }: T
       >
         <PixelIcon name="templates" />
         <span className="min-w-0 flex-1 truncate">{tr('Plantillas', 'Templates')}</span>
-        <PixelIcon name={open ? 'up' : 'down'} size={1} />
+        <PixelIcon name={open ? 'up' : 'down'} />
       </button>
 
       {open && (

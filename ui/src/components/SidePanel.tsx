@@ -235,7 +235,7 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize, onWork }: S
           onClick={() => panel.setOpen(false)}
           className={`grid w-9 shrink-0 place-items-center border-l border-fg/10 text-fg/60 hover:bg-fg/10 hover:text-fg ${focusRing}`}
         >
-          <PixelIcon name="close" size={1} />
+          <PixelIcon name="close" />
         </button>
       </div>
 
@@ -279,7 +279,7 @@ export function SidePanel({ activeId, covered, fontFamily, fontSize, onWork }: S
             }
             className={`grid size-6 shrink-0 place-items-center rounded text-fg/60 hover:bg-fg/10 hover:text-fg ${focusRing}`}
           >
-            <PixelIcon name="plus" size={1} />
+            <PixelIcon name="plus" />
           </button>
         </div>
       )}
@@ -384,7 +384,7 @@ function PageChip(props: {
           onClick={props.onClose}
           className={`mr-0.5 grid size-4 shrink-0 place-items-center rounded text-fg/50 hover:bg-fg/15 hover:text-fg ${focusRing}`}
         >
-          <PixelIcon name="close" size={0.8} />
+          <PixelIcon name="close" />
         </button>
       )}
     </div>
@@ -517,7 +517,7 @@ function BarButton({
       onClick={onClick}
       className={`grid size-7 shrink-0 place-items-center rounded text-fg/70 hover:bg-fg/10 hover:text-fg ${focusRing}`}
     >
-      <PixelIcon name={icon} size={1} />
+      <PixelIcon name={icon} />
     </button>
   );
 }

@@ -106,7 +106,7 @@ export function SkynnetView({ covered }: { covered: boolean }) {
           onClick={() => void skynnetCloseTab(tab.id)}
           className={`grid size-5 shrink-0 place-items-center rounded text-fg/50 hover:bg-fg/15 hover:text-fg ${focusRing}`}
         >
-          <PixelIcon name="close" size={0.9} />
+          <PixelIcon name="close" />
         </button>
       </div>
       <div

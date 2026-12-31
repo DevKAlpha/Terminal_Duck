@@ -190,7 +190,7 @@ export function TabBar(props: TabBarProps) {
         onClick={onToggleSidebar}
         className={`grid w-9 place-items-center border-r border-fg/10 text-fg/60 hover:bg-fg/10 hover:text-fg ${focusRing}`}
       >
-        <PixelIcon name="sidebar" size={1.2} />
+        <PixelIcon name="sidebar" />
       </button>
 
       <ScrollArea
@@ -373,7 +373,7 @@ export function TabBar(props: TabBarProps) {
                   closeShown ? 'grid' : 'hidden group-focus-within:grid group-hover:grid'
                 } ${focusRing}`}
               >
-                <PixelIcon name="close" size={0.8} />
+                <PixelIcon name="close" />
               </button>
               {mark && (
                 // Where the dragged tab lands.
@@ -405,7 +405,7 @@ export function TabBar(props: TabBarProps) {
           )}
           className="grid w-9 place-items-center text-fg/60 hover:bg-fg/10 hover:text-fg"
         >
-          <PixelIcon name="plus" size={1.1} />
+          <PixelIcon name="plus" />
         </NewTabMenu>
       ) : (
         <button
@@ -416,7 +416,7 @@ export function TabBar(props: TabBarProps) {
           onClick={() => onNew()}
           className={`grid w-9 place-items-center text-fg/60 hover:bg-fg/10 hover:text-fg ${focusRing}`}
         >
-          <PixelIcon name="plus" size={1.1} />
+          <PixelIcon name="plus" />
         </button>
       )}
 
@@ -449,7 +449,7 @@ export function TabBar(props: TabBarProps) {
             props.guideOpen ? 'text-accent' : 'text-fg/60'
           } ${focusRing}`}
         >
-          <PixelIcon name="help" size={1.2} />
+          <PixelIcon name="help" />
           {!!props.unseenFaults && (
             <span
               aria-hidden
@@ -477,7 +477,7 @@ export function TabBar(props: TabBarProps) {
             props.sidePanelOpen ? 'text-accent' : 'text-fg/60'
           } ${focusRing}`}
         >
-          <PixelIcon name="sidePanel" size={1.2} />
+          <PixelIcon name="sidePanel" />
           {browsing && !props.sidePanelOpen && (
             <span
               aria-hidden="true"

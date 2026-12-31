@@ -167,7 +167,7 @@ export function ToolsBar(props: ToolsBarProps) {
                 // Inline-block, so that the underline of the link stays off the ×.
                 className="inline-block px-1 align-middle leading-none no-underline @min-[40rem]:hidden"
               >
-                <PixelIcon name="close" size={0.9} />
+                <PixelIcon name="close" />
               </span>
             </button>
           </span>

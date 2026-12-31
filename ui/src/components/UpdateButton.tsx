@@ -72,7 +72,7 @@ export function UpdateButton({ update, error, onInstallNow, onDone }: UpdateButt
         className={`relative grid w-9 place-items-center border-l border-fg/10 text-fg/70 hover:bg-fg/10 hover:text-fg ${focusRing}`}
       >
         {/* An arrow down into a tray: something new to put in. */}
-        <PixelIcon name="download" size={1.2} />
+        <PixelIcon name="download" />
         <span
           aria-hidden
           className="absolute top-[0.45rem] right-[0.45rem] size-2 rounded-full bg-[#3b82f6] ring-2 ring-bg"
