@@ -130,18 +130,6 @@ export const PIXEL_ICONS = {
     '.#..####.',
     '..#####..',
   ],
-  /** Three sliders: the configuration file. */
-  customise: [
-    '.##......',
-    '#########',
-    '.##......',
-    '.....##..',
-    '#########',
-    '.....##..',
-    '...##....',
-    '#########',
-    '...##....',
-  ],
   /** A house: the folder where terminals start. */
   start: [
     '....#....',

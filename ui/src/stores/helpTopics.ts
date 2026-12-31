@@ -617,7 +617,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         shortcuts: ['templates-menu'],
       },
       {
-        text: '«Personalizar», en «Configuración», abre el archivo de configuración. Los cambios se aplican al guardar. Si tiene un error, la terminal lo muestra y mantiene la configuración anterior.',
+        text: 'Su atajo abre el archivo de configuración. Los cambios se aplican al guardar. Si tiene un error, la terminal lo muestra y mantiene la configuración anterior.',
         shortcuts: ['open-config'],
       },
       {

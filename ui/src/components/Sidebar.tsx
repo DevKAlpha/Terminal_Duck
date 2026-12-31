@@ -95,7 +95,6 @@ interface SidebarProps {
   /** The name each terminal shows, by tab id (see stores/tabNames). */
   names: Record<number, string>;
   onCloseTab: (id: number) => void;
-  onOpenConfig: () => void;
   /** Shows the list of keyboard shortcuts. */
   onShowShortcuts: () => void;
   /** Shows the extensions of the agents. */
@@ -288,8 +287,8 @@ function SettingsCard({ onMenuDone, children }: SettingsCardProps) {
         aria-haspopup="dialog"
         aria-expanded={open}
         title={tr(
-          'Plantillas, shell e idioma por defecto, ruta de inicio, personalizar, atajos, extensiones y agentes',
-          'Templates, default shell and language, start folder, customise, shortcuts, extensions and agents',
+          'Plantillas, shell e idioma por defecto, ruta de inicio, atajos y extensiones',
+          'Templates, default shell and language, start folder, shortcuts and extensions',
         )}
         onClick={() => setOpen((was) => !was)}
         className={`${quietRow} ${focusRing} ${open ? 'bg-fg/[0.07] text-fg' : ''}`}
@@ -964,21 +963,6 @@ export function Sidebar(props: SidebarProps) {
               }}
               onDone={done}
             />
-            <button
-              type="button"
-              title={tr(
-                `Abre el archivo de configuración: colores, fuente, fondo, agentes (${keysOf('open-config')})`,
-                `Opens the settings file: colours, font, background, agents (${keysOf('open-config')})`,
-              )}
-              onClick={() => {
-                hide();
-                props.onOpenConfig();
-              }}
-              className={`${quietRow} ${focusRing}`}
-            >
-              <PixelIcon name="customise" />
-              <span className="min-w-0 flex-1 truncate">{tr('Personalizar', 'Customise')}</span>
-            </button>
             <button
               type="button"
               title={tr(
