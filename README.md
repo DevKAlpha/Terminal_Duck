@@ -935,7 +935,7 @@ level = "warn"              # "info" (todo), "warn" (avisos y fallos) o "error"
 
 ### Personalizar
 
-«Personalizar», en la barra lateral, abre el archivo de configuración. Los cambios se aplican al guardar. Si el archivo tiene un error, la terminal lo muestra y mantiene la configuración anterior.
+`Ctrl+Shift+S` abre el archivo de configuración. Los cambios se aplican al guardar. Si el archivo tiene un error, la terminal lo muestra y mantiene la configuración anterior.
 
 ```toml
 [theme]
