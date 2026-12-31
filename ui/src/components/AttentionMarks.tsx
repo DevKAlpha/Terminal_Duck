@@ -73,7 +73,7 @@ interface PilotIconProps {
  * other icons (see `PixelIcon`): its side goes by the letter around it.
  */
 export function PilotIcon({ className = '', title }: PilotIconProps) {
-  return <PixelIcon name="pilot" size={1.1} className={className} title={title} />;
+  return <PixelIcon name="pilot" className={className} title={title} />;
 }
 
 interface AutopilotMarkProps {

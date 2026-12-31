@@ -404,7 +404,7 @@ export const RELEASES_EN: Release[] = [
           {
             kind: 'changed',
             title: 'Pixel icons',
-            text: 'The icons of the sidebar, the tabs, the bottom bar, the panel and the browser are drawn dot by dot, like the duck and the letter of the terminal. Each dot takes whole pixels of your screen, at any scale, so that they look sharp. The pointer of the agent that browses in the background is pixel art too.',
+            text: 'The icons of the sidebar, the tabs, the bottom bar, the panel and the browser are drawn dot by dot, like the duck and the letter of the terminal, and a little smaller than the letter around them. Each dot takes whole pixels of your screen, at any scale, so that they look sharp. The pointer of the agent that browses in the background is pixel art too.',
             topic: 'look',
           },
           {

@@ -163,7 +163,7 @@ export function PastedPictures({
             }}
             className={closeButton}
           >
-            <PixelIcon name="close" size={0.9} />
+            <PixelIcon name="close" />
           </button>
         </figcaption>
       </figure>

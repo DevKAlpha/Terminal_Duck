@@ -631,7 +631,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'Toda la app escribe con la misma letra: barras, pestañas, paneles, menús, ayuda, novedades y ventanas. Es la letra del aspecto, la misma de la terminal: de fábrica, la pixelada Unifont. Al cambiar de plantilla, cambia en toda la app. La barra lateral escribe algo más pequeño, para que quepan más filas.',
       },
       {
-        text: 'Los iconos se dibujan punto a punto, como el patito, en el color del texto que los rodea. Cada punto ocupa píxeles enteros de tu pantalla, a cualquier escala de Windows, para que se vean nítidos.',
+        text: 'Los iconos se dibujan punto a punto, como el patito, en el color del texto que los rodea y algo más pequeños que su letra. Cada punto ocupa píxeles enteros de tu pantalla, a cualquier escala de Windows, para que se vean nítidos.',
       },
       { text: 'Pantalla completa.', shortcuts: ['fullscreen'] },
       {

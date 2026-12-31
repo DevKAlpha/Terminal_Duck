@@ -1,5 +1,11 @@
 import { dotsPath } from '../stores/banner';
-import { crispSide, ICON_DOTS, PIXEL_ICONS, type PixelIconName } from '../stores/pixelIcons';
+import {
+  crispSide,
+  ICON_DOTS,
+  ICON_SIZE,
+  PIXEL_ICONS,
+  type PixelIconName,
+} from '../stores/pixelIcons';
 
 /** The drawing of each icon, made once. */
 const PATHS = Object.fromEntries(
@@ -8,7 +14,11 @@ const PATHS = Object.fromEntries(
 
 interface PixelIconProps {
   name: PixelIconName;
-  /** Side of the icon, in units of the font size, before it is made crisp. */
+  /**
+   * Side of the icon, in units of the font size, before it is made crisp.
+   * Every icon of the app keeps the default: a little smaller than the
+   * letter around it, so that it does not weigh more than its words.
+   */
   size?: number;
   className?: string;
   /** Tooltip; without it the icon is decoration. */
@@ -20,7 +30,7 @@ interface PixelIconProps {
  * of the text around it. Its side is made crisp (see `crispSide`): with
  * the attributes in em where the web view cannot.
  */
-export function PixelIcon({ name, size = 1.1, className = '', title }: PixelIconProps) {
+export function PixelIcon({ name, size = ICON_SIZE, className = '', title }: PixelIconProps) {
   const side = `${size}em`;
   return (
     <svg

@@ -57,10 +57,10 @@ function Label({ full, short = full }: { full: string; short?: string }) {
 const OTHER = ' other';
 
 /** The icons of the bar, dot by dot like the rest of the app (see `PixelIcon`). */
-const FolderIcon = () => <PixelIcon name="folder" size={1} />;
-const BranchIcon = () => <PixelIcon name="branch" size={1} />;
-const OpenIcon = () => <PixelIcon name="openFolder" size={1} />;
-const CinemaIcon = () => <PixelIcon name="cinema" size={1} />;
+const FolderIcon = () => <PixelIcon name="folder" />;
+const BranchIcon = () => <PixelIcon name="branch" />;
+const OpenIcon = () => <PixelIcon name="openFolder" />;
+const CinemaIcon = () => <PixelIcon name="cinema" />;
 
 interface RemoteControlProps {
   available: boolean;

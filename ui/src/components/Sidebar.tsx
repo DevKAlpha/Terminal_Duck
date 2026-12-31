@@ -202,7 +202,7 @@ function Menu({ icon, label, menu, title, items, onPick, onDone }: MenuProps) {
     >
       <PixelIcon name={icon} />
       <span className="min-w-0 flex-1 truncate text-left">{label}</span>
-      <PixelIcon name="down" size={1} />
+      <PixelIcon name="down" />
     </PopupMenu>
   );
 }
@@ -221,7 +221,7 @@ function SectionTitle(props: { title: string; add: string; addTitle: string; onA
         onClick={props.onAdd}
         className={`${smallButton} border border-fg/20`}
       >
-        <PixelIcon name="plus" size={0.9} />
+        <PixelIcon name="plus" />
       </button>
     </div>
   );
@@ -296,7 +296,7 @@ function SettingsCard({ onMenuDone, children }: SettingsCardProps) {
       >
         <PixelIcon name="settings" />
         <span className="min-w-0 flex-1 truncate">{tr('Configuración', 'Settings')}</span>
-        <PixelIcon name={open ? 'down' : 'up'} size={1} />
+        <PixelIcon name={open ? 'down' : 'up'} />
       </button>
     </div>
   );
@@ -469,7 +469,7 @@ export function Sidebar(props: SidebarProps) {
                 ))}
               {current && (
                 <span className="text-fg/70 group-focus-within:hidden group-hover:hidden">
-                  <PixelIcon name="right" size={1} />
+                  <PixelIcon name="right" />
                 </span>
               )}
               <button
@@ -482,7 +482,7 @@ export function Sidebar(props: SidebarProps) {
                 onClick={() => setEditing(`tab:${tab.id}`)}
                 className={`${smallButton} ${onHover}`}
               >
-                <PixelIcon name="rename" size={0.9} />
+                <PixelIcon name="rename" />
               </button>
               {choices.length > 0 && (
                 <PopupMenu
@@ -503,7 +503,7 @@ export function Sidebar(props: SidebarProps) {
                   }
                   className={`${smallButton} ${onHover}`}
                 >
-                  <PixelIcon name="set" size={0.9} />
+                  <PixelIcon name="set" />
                 </PopupMenu>
               )}
               <button
@@ -512,7 +512,7 @@ export function Sidebar(props: SidebarProps) {
                 onClick={() => props.onCloseTab(tab.id)}
                 className={`${smallButton} ${onHover}`}
               >
-                <PixelIcon name="close" size={0.9} />
+                <PixelIcon name="close" />
               </button>
               {mark && (
                 // Where the dragged terminal lands.
@@ -568,7 +568,7 @@ export function Sidebar(props: SidebarProps) {
       )}
       className={`${smallButton} ${onHover}`}
     >
-      <PixelIcon name="start" size={0.9} />
+      <PixelIcon name="start" />
     </PopupMenu>
   );
 
@@ -643,7 +643,7 @@ export function Sidebar(props: SidebarProps) {
         onClick={() => setRemoving(id)}
         className={`${smallButton} ${onHover}`}
       >
-        <PixelIcon name="close" size={0.9} />
+        <PixelIcon name="close" />
       </button>
     );
     return (
@@ -697,7 +697,7 @@ export function Sidebar(props: SidebarProps) {
             onClick={() => props.onAddSet(group.kind === 'project' ? group.project.id : null)}
             className={`${smallButton} ${onHover}`}
           >
-            <PixelIcon name="newSet" size={0.9} />
+            <PixelIcon name="newSet" />
           </button>
         )}
         <NewTabMenu
@@ -711,7 +711,7 @@ export function Sidebar(props: SidebarProps) {
           )}
           className={`${smallButton} border border-fg/20 ${onHover}`}
         >
-          <PixelIcon name="plus" size={0.9} />
+          <PixelIcon name="plus" />
         </NewTabMenu>
         {remove}
         {duck && <DuckMark duck={duck} look={props.look} />}
@@ -742,7 +742,7 @@ export function Sidebar(props: SidebarProps) {
             onClick={() => toggleFold(key)}
             className={smallButton}
           >
-            <PixelIcon name={folded.has(key) ? 'down' : 'up'} size={1} />
+            <PixelIcon name={folded.has(key) ? 'down' : 'up'} />
           </button>
         )}
       </div>

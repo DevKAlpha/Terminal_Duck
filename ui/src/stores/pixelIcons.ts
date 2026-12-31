@@ -355,6 +355,14 @@ export const PIXEL_ICONS = {
 export type PixelIconName = keyof typeof PIXEL_ICONS;
 
 /**
+ * Side of an icon, in units of the font size: a little smaller than the
+ * letter. With the text of the app (13 to 17 pixels) it is two pixels of
+ * the screen a dot at 150 %, the scale that rounds up the most, and never
+ * three.
+ */
+export const ICON_SIZE = 0.85;
+
+/**
  * The side of an icon of `size` em, for CSS: as near as can be, but with
  * each dot a whole number of pixels of the screen, two at least, so that
  * every dot is as big as the others. `--dpr` is the pixels of the screen in

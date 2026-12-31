@@ -445,7 +445,7 @@ export const RELEASES: Release[] = [
           {
             kind: 'changed',
             title: 'Iconos pixelados',
-            text: 'Los iconos de la barra lateral, las pestañas, la barra inferior, el panel y el navegador se dibujan punto a punto, como el patito y la letra de la terminal. Cada punto ocupa píxeles enteros de tu pantalla, a cualquier escala, para que se vean nítidos. El puntero del agente que navega en segundo plano también es pixelado.',
+            text: 'Los iconos de la barra lateral, las pestañas, la barra inferior, el panel y el navegador se dibujan punto a punto, como el patito y la letra de la terminal, y algo más pequeños que la letra que los rodea. Cada punto ocupa píxeles enteros de tu pantalla, a cualquier escala, para que se vean nítidos. El puntero del agente que navega en segundo plano también es pixelado.',
             topic: 'look',
           },
           {
