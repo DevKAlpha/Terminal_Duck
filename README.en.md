@@ -164,7 +164,7 @@ The terminal updates itself from the releases of this repository: there is no ne
 
 - **Nine look templates**, each with its letter, its colours and its duck, applied with a click.
 - **One letter in the whole app:** bars, tabs, sidebar, panels, menus, help and windows write with the letter of the template, the one the terminal uses. Out of the factory, the pixel Unifont.
-- **Pixel icons:** the icons of the whole app are drawn dot by dot, like the duck, in the colour of the text. Each dot takes whole pixels of the screen, at any scale, so that they look sharp.
+- **Pixel icons:** the icons of the whole app are drawn dot by dot, like the duck, in the colour of the text and a little smaller than its letter. Each dot takes whole pixels of the screen, at any scale, so that they look sharp.
 - **A commented settings file:** theme, colours, font, cursor and background picture. Changes show on saving.
 - **Router console look out of the factory:** in the terminal, pixel letter (Unifont) white on black, with colour only where needed.
 - **Zoom** with the keyboard, and full screen.
@@ -1369,7 +1369,7 @@ cargo test --workspace
 
 ### Tests
 
-The logic lives in pure functions, and each one has its tests: 679 of the interface (Vitest) and 427 of Rust.
+The logic lives in pure functions, and each one has its tests: 680 of the interface (Vitest) and 427 of Rust.
 
 - **Rust:** each crate is tested without a window. `crates/pty` starts real shells and answers ConPTY as a terminal would. `crates/shell` tests the path rules with Windows and Unix cases on any system. `crates/config` tests that the default file (in each language) matches the default values, the watching of the file and the templates.
 - **Interface:** the tests cover the `stores`: the line being typed, the help, pasting, the quotes of each shell, links, shortcuts, tabs and sets, terminals that work together, the banner, what agents fold and the frames of the ducks. `i18n.test.ts` checks that the data of both languages has the same shape and that no Spanish text is left without its English.
