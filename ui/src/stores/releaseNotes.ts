@@ -266,6 +266,13 @@ export const RELEASES: Release[] = [
             topic: 'window',
           },
           {
+            kind: 'changed',
+            title: 'Sin «Personalizar»',
+            text: '«Configuración», en la barra lateral, ya no tiene «Personalizar». El archivo de configuración se abre con su atajo.',
+            shortcuts: ['open-config'],
+            topic: 'look',
+          },
+          {
             kind: 'added',
             title: 'Arrastra las pestañas para ordenarlas',
             text: 'Arrastra una pestaña, o una terminal en la barra lateral, para cambiarla de sitio dentro de su proyecto, su conjunto o General. Una raya marca dónde cae, Escape la deja donde estaba, y las dos barras muestran el mismo orden, que vuelve al abrir la app. Con el teclado, Ctrl+Shift+RePág y Ctrl+Shift+AvPág mueven la terminal en uso.',
@@ -451,7 +458,7 @@ export const RELEASES: Release[] = [
           {
             kind: 'changed',
             title: 'Una barra lateral más compacta, con «Configuración» en un botón',
-            text: 'La barra lateral escribe con una letra más pequeña (14 px con la letra por defecto), con filas y tarjetas más bajas, para que quepan más terminales. Plantillas, shell por defecto, idioma, ruta por defecto, personalizar, atajos, extensiones y «Agentes» están en «Configuración», al pie de la barra.',
+            text: 'La barra lateral escribe con una letra más pequeña (14 px con la letra por defecto), con filas y tarjetas más bajas, para que quepan más terminales. Plantillas, shell por defecto, idioma, ruta por defecto, atajos y extensiones están en «Configuración», al pie de la barra.',
             topic: 'look',
           },
           {

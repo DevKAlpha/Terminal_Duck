@@ -585,7 +585,7 @@ export const HELP_TOPICS_EN: HelpTopic[] = [
         shortcuts: ['templates-menu'],
       },
       {
-        text: '«Customise», in «Settings», opens the settings file. The changes apply when it is saved. If it has an error, the terminal shows it and keeps the previous settings.',
+        text: 'Its shortcut opens the settings file. The changes apply when it is saved. If it has an error, the terminal shows it and keeps the previous settings.',
         shortcuts: ['open-config'],
       },
       {

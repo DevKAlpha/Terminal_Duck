@@ -225,6 +225,13 @@ export const RELEASES_EN: Release[] = [
             topic: 'window',
           },
           {
+            kind: 'changed',
+            title: 'No «Customise»',
+            text: '«Settings», in the sidebar, no longer has «Customise». The settings file opens with its shortcut.',
+            shortcuts: ['open-config'],
+            topic: 'look',
+          },
+          {
             kind: 'added',
             title: 'Drag the tabs to put them in order',
             text: 'Drag a tab, or a terminal in the sidebar, to move it within its project, its set or General. A line marks where it lands, Escape leaves it where it was, and both bars show the same order, which comes back when the app opens. With the keyboard, Ctrl+Shift+PageUp and Ctrl+Shift+PageDown move the terminal in use.',
@@ -410,7 +417,7 @@ export const RELEASES_EN: Release[] = [
           {
             kind: 'changed',
             title: 'A more compact sidebar, with «Settings» in one button',
-            text: 'The sidebar writes with a smaller letter (14 px with the default letter), with lower rows and cards, so that more terminals fit. Templates, default shell, language, default folder, customise, shortcuts, extensions and «Agents» are in «Settings», at the foot of the bar.',
+            text: 'The sidebar writes with a smaller letter (14 px with the default letter), with lower rows and cards, so that more terminals fit. Templates, default shell, language, default folder, shortcuts and extensions are in «Settings», at the foot of the bar.',
             topic: 'look',
           },
           {

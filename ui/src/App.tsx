@@ -1077,7 +1077,6 @@ export function App() {
             onRenameTab={renameTab}
             names={names}
             onCloseTab={store.close}
-            onOpenConfig={() => void openConfigFile()}
             onShowShortcuts={toggleHelp}
             onShowExtensions={() => setExtensionsOpen(true)}
             width={sidebarWidth}
