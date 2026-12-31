@@ -162,7 +162,7 @@ La terminal se actualiza sola a partir de los releases de este repositorio: no h
 
 - **Nueve plantillas de aspecto**, cada una con su letra, sus colores y su patito, que se aplican con un clic.
 - **Una sola letra en toda la app:** barras, pestañas, barra lateral, paneles, menús, ayuda y ventanas escriben con la letra de la plantilla, la misma de la terminal. De fábrica, la pixelada Unifont.
-- **Iconos pixelados:** los iconos de toda la app se dibujan punto a punto, como el patito, en el color del texto. Cada punto ocupa píxeles enteros de la pantalla, a cualquier escala, para que se vean nítidos.
+- **Iconos pixelados:** los iconos de toda la app se dibujan punto a punto, como el patito, en el color del texto y algo más pequeños que su letra. Cada punto ocupa píxeles enteros de la pantalla, a cualquier escala, para que se vean nítidos.
 - **Un archivo de configuración comentado:** tema, colores, fuente, cursor e imagen de fondo. Los cambios se ven al guardar.
 - **Aspecto de fábrica de consola de router:** en la terminal, letra de píxeles (Unifont) blanca sobre negro, con color solo donde hace falta.
 - **Zoom** con el teclado y pantalla completa.
@@ -1367,7 +1367,7 @@ cargo test --workspace
 
 ### Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 679 de la interfaz (Vitest) y 427 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 680 de la interfaz (Vitest) y 427 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto (en cada idioma) coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
 - **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas y los conjuntos, las terminales que trabajan juntas, el rótulo, lo que pliegan los agentes y los fotogramas de los patitos. `i18n.test.ts` comprueba que los datos de los dos idiomas tienen la misma forma y que ningún texto en español queda sin su inglés.
