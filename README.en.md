@@ -938,7 +938,7 @@ level = "warn"              # "info" (everything), "warn" (warnings and faults) 
 
 ### Customise
 
-«Customise», in the sidebar, opens the settings file. Changes apply on saving. If the file has an error, the terminal shows it and keeps the previous settings.
+`Ctrl+Shift+S` opens the settings file. Changes apply on saving. If the file has an error, the terminal shows it and keeps the previous settings.
 
 ```toml
 [theme]
