@@ -112,8 +112,8 @@ export function CloseDialog({ choices, onKeep, onDiscard, onCancel, ...look }: C
                 <span className="min-w-0">
                   <span className="block">
                     {tr(
-                      'Usar como ruta por defecto de General',
-                      'Use as the default folder of General',
+                      'Usar como carpeta de inicio de General',
+                      'Use as the start folder of General',
                     )}{' '}
                     <span className="text-fg/55">· {choices.general.title}</span>
                   </span>

@@ -199,7 +199,7 @@ export const RELEASES: Release[] = [
           {
             kind: 'added',
             title: 'Cada terminal arranca ya en su carpeta',
-            text: 'Las de General, en la ruta por defecto, que eliges en la barra lateral («Ruta por defecto») o con start_folder. Las de un proyecto, en su carpeta o en otra que elijas para él con el botón de carpeta de su fila. Una terminal de un proyecto nunca arranca en tu carpeta de usuario: si la carpeta del proyecto ya no existe, lo dice.',
+            text: 'Las de General, en la carpeta de inicio, que eliges en la barra lateral («Carpeta de inicio») o con start_folder. Las de un proyecto, en su carpeta o en otra que elijas para él con el botón de carpeta de su fila. Una terminal de un proyecto nunca arranca en tu carpeta de usuario: si la carpeta del proyecto ya no existe, lo dice.',
             config: "start_folder = 'C:\\proyectos'",
             topic: 'projects',
           },
@@ -264,6 +264,12 @@ export const RELEASES: Release[] = [
             title: 'Sin el botón de la vista dividida',
             text: 'La barra de pestañas ya no tiene el botón de la vista dividida, y su espacio es para las pestañas. La vista dividida sigue con Ctrl+Shift+D.',
             topic: 'window',
+          },
+          {
+            kind: 'changed',
+            title: '«Carpeta de inicio», más clara',
+            text: '«Ruta por defecto» se llama ahora «Carpeta de inicio» y muestra la carpeta elegida (~ es tu carpeta de usuario). Su menú dice qué elige: dónde abren las terminales nuevas de General y, aparte, si la app pregunta al cerrar si guardar la carpeta donde quedó cada terminal.',
+            topic: 'projects',
           },
           {
             kind: 'changed',
@@ -458,7 +464,7 @@ export const RELEASES: Release[] = [
           {
             kind: 'changed',
             title: 'Una barra lateral más compacta, con «Configuración» en un botón',
-            text: 'La barra lateral escribe con una letra más pequeña (14 px con la letra por defecto), con filas y tarjetas más bajas, para que quepan más terminales. Plantillas, shell por defecto, idioma, ruta por defecto, atajos y extensiones están en «Configuración», al pie de la barra.',
+            text: 'La barra lateral escribe con una letra más pequeña (14 px con la letra por defecto), con filas y tarjetas más bajas, para que quepan más terminales. Plantillas, shell por defecto, idioma, carpeta de inicio, atajos y extensiones están en «Configuración», al pie de la barra.',
             topic: 'look',
           },
           {
@@ -501,7 +507,7 @@ export const RELEASES: Release[] = [
           {
             kind: 'changed',
             title: 'La app cambia solo una línea de config.toml',
-            text: 'Elegir el shell por defecto, la ruta por defecto o un atajo desde la ventana cambia esa línea y deja intactos tus comentarios y lo demás.',
+            text: 'Elegir el shell por defecto, la carpeta de inicio o un atajo desde la ventana cambia esa línea y deja intactos tus comentarios y lo demás.',
             shortcuts: ['open-config'],
           },
           {

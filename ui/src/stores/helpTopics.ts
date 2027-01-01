@@ -130,10 +130,10 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'El texto guardado puede contener secretos: queda solo en este equipo y se borra al cerrar la terminal con su ×. restore_screen = false, en [session] del archivo de configuración, lo apaga.',
       },
       {
-        text: '«Ruta por defecto», en «Configuración» de la barra lateral, elige la carpeta donde arrancan las terminales de General. El botón de carpeta de la fila de un proyecto elige dónde arrancan las suyas.',
+        text: '«Carpeta de inicio», en «Configuración» de la barra lateral, elige la carpeta donde abren las terminales nuevas de General, sin tener que escribir cd. La fila muestra la elegida; ~ es tu carpeta de usuario. El botón de carpeta de la fila de un proyecto elige dónde arrancan las suyas.',
       },
       {
-        text: 'Al cerrar la app, la sesión guarda la carpeta de cada terminal. Solo si no se puede guardar, y alguna terminal está en otra carpeta, la app pregunta si guardar esa ruta para la próxima vez. «No volver a preguntar» lo apaga; «Ruta por defecto» lo vuelve a encender.',
+        text: 'Al cerrar la app, la sesión guarda la carpeta de cada terminal. Solo si no se puede guardar, y alguna terminal está en otra carpeta, la app pregunta si guardar esa ruta para la próxima vez. «No volver a preguntar» lo apaga; «Carpeta de inicio», en su apartado «Al cerrar la app», lo vuelve a encender.',
       },
     ],
   },
