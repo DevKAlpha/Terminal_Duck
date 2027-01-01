@@ -352,7 +352,7 @@ export const ACTIONS: readonly ShortcutAction[] = [
   {
     id: 'remote-menu',
     get what() {
-      return tr('Menú de Cinema Duck (SSH)', 'Cinema Duck menu (SSH)');
+      return tr('Menú de Cinema Duck (SSH), en pausa', 'Cinema Duck menu (SSH), paused');
     },
     group: OTHERS,
     defaults: ['Ctrl+Shift+R'],

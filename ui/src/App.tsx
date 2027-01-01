@@ -49,7 +49,7 @@ import {
   useDuckbord,
 } from './stores/duckbord';
 import { useHistory } from './stores/history';
-import { sshCommand, useRemote } from './stores/remote';
+import { CINEMA_DUCK_ON, sshCommand, useRemote } from './stores/remote';
 import { matchShortcut, type ShortcutHit } from './stores/shortcuts';
 import { currentBindings } from './stores/keys';
 import { buildNewTabMenu, type MenuItem } from './stores/menu';
@@ -418,7 +418,7 @@ async function takeCard() {
 /** What this machine has can change while the window is in the background. */
 const refreshMachine = () => {
   refreshTools();
-  void useRemote.getState().refresh();
+  if (CINEMA_DUCK_ON) void useRemote.getState().refresh();
 };
 
 const refreshTools = () => void useTools.getState().refresh();
@@ -712,6 +712,8 @@ function runShortcut({ id, index }: ShortcutHit): boolean {
       // Nothing folded on screen: the keys go on to the program.
       return runPaneAction(tabs.activeId, 'show-folded');
     case 'remote-menu':
+      // Paused: the keys go on to the program.
+      if (!CINEMA_DUCK_ON) return false;
       openMenu('remote');
       break;
     case 'help':

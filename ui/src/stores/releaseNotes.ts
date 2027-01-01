@@ -267,6 +267,12 @@ export const RELEASES: Release[] = [
           },
           {
             kind: 'changed',
+            title: 'Cinema Duck, en pausa',
+            text: 'Cinema Duck será una app aparte. Mientras, su botón sale en gris, con su nombre completo, su atajo no hace nada y la app no lee tu configuración de SSH.',
+            topic: 'place',
+          },
+          {
+            kind: 'changed',
             title: '«Carpeta de inicio», más clara',
             text: '«Ruta por defecto» se llama ahora «Carpeta de inicio» y muestra la carpeta elegida (~ es tu carpeta de usuario). Su menú dice qué elige: dónde abren las terminales nuevas de General y, aparte, si la app pregunta al cerrar si guardar la carpeta donde quedó cada terminal.',
             topic: 'projects',
