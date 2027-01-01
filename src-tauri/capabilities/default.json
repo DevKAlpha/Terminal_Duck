@@ -52,6 +52,8 @@
     "allow-image-preview",
     "allow-update-status",
     "allow-update-install-now",
+    "allow-skynnet-update-status",
+    "allow-skynnet-update-install",
     "allow-set-default-shell",
     "allow-set-start-folder",
     "allow-set-shortcut",

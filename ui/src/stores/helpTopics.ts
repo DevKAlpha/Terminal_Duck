@@ -673,6 +673,9 @@ export const HELP_TOPICS: HelpTopic[] = [
       {
         text: 'Desde ahí puedes instalarla ya: «Instalar ahora» cierra las terminales y vuelve a abrir la app con tus proyectos. Si no, se instala sola al cerrar la terminal.',
       },
+      {
+        text: 'El mismo icono avisa de las versiones nuevas de BrowserSkynnet, el navegador que tus agentes usan en segundo plano, si lo tienes instalado. «Actualizar BrowserSkynnet» lo cambia sin cerrar terminales ni detener agentes. Nunca se instala sin que lo pulses.',
+      },
       { text: 'Tu configuración, tus proyectos y tu historial no se tocan.' },
       {
         text: 'La primera vez que abres una versión nueva, la ventana «Novedades» explica cada añadido, cambio y corrección, y lo que debes saber si vienes de la anterior. Viene dentro de la app: no necesita internet.',

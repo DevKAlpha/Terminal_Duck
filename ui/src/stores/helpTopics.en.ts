@@ -641,6 +641,9 @@ export const HELP_TOPICS_EN: HelpTopic[] = [
       {
         text: 'From there you can install it now: «Install now» closes the terminals and opens the app again with your projects. If not, it installs by itself when the terminal closes.',
       },
+      {
+        text: 'The same icon tells you about new versions of BrowserSkynnet, the browser your agents use in the background, if you have it installed. «Update BrowserSkynnet» changes it without closing terminals or stopping agents. It is never installed unless you press it.',
+      },
       { text: 'Your settings, your projects and your history are not touched.' },
       {
         text: "The first time you open a new version, the «What's new» window explains each addition, change and fix, and what you should know if you come from the previous one. It comes inside the app: it needs no internet.",

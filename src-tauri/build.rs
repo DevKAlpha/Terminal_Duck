@@ -34,6 +34,8 @@ const COMMANDS: &[&str] = &[
     "image_preview",
     "update_status",
     "update_install_now",
+    "skynnet_update_status",
+    "skynnet_update_install",
     "set_default_shell",
     "set_start_folder",
     "set_shortcut",
