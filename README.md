@@ -135,7 +135,7 @@ La terminal se actualiza sola a partir de los releases de este repositorio: no h
 - **Vista dividida:** dos terminales lado a lado; por ejemplo, un agente a un lado y tu shell al otro.
 - **Vuelve donde lo dejaste:** al abrir la app, las mismas pestañas, cada una en su carpeta, con el texto que tenía y cada agente en su conversación.
 - **Dónde estás:** bajo cada terminal, la carpeta, su rama de Git y un botón que la abre en el explorador de archivos.
-- **Cinema Duck:** una terminal en otro equipo por SSH, con tus equipos de `~/.ssh/config` en un menú. Su icono es la pantalla de un cine.
+- **Cinema Duck, en pausa:** será una app aparte. De momento su botón sale en gris y su atajo no hace nada.
 - **Ayuda a mano:** atajos de teclado para todo, y todos se pueden cambiar (`F1` los muestra), y una guía dentro de la app (botón `?`), con los comandos de tus skills y tus servidores MCP.
 - **Registro y fallos:** la terminal anota sus fallos y lo que va lento, y un punto rojo en `?` avisa de los nuevos. Desde la guía la compruebas con un clic y preparas un issue en GitHub con el informe.
 - **Novedades:** al abrir una versión nueva, una ventana explica cada añadido, cambio y corrección, con sus atajos y sus líneas de configuración.
@@ -226,7 +226,7 @@ La tabla muestra los de fábrica:
 | `Ctrl+Shift+P`                  | Menú de plantillas de aspecto                                      |
 | `Ctrl+Shift+S`                  | Abrir el archivo de configuración                                  |
 | `Ctrl+Shift+O`                  | Abrir la carpeta actual en el explorador de archivos               |
-| `Ctrl+Shift+R`                  | Menú de Cinema Duck (SSH)                                          |
+| `Ctrl+Shift+R`                  | Menú de Cinema Duck (SSH), en pausa                                |
 | `Ctrl+Shift+A`                  | Piloto automático de la terminal: encender o apagar                |
 | `Ctrl+Shift+L`                  | Ver todo lo que el agente plegó o recortó                          |
 | `F1`                            | Mostrar u ocultar la lista de atajos                               |
@@ -518,7 +518,7 @@ Bajo cada terminal hay una barra. A la izquierda dice dónde estás; a la derech
 - **La carpeta** en la que está el shell. Tu carpeta personal se escribe `~`. Si la ruta no cabe, se corta por el principio; al pasar el ratón se ve entera.
 - **La rama de Git**, cuando la carpeta está dentro de un repositorio. Si no hay rama (estás en un commit suelto), muestra el principio del commit.
 - **Explorador de archivos**: abre esa carpeta en el explorador del sistema.
-- **Cinema Duck**: abre una terminal en otro equipo (ver más abajo).
+- **Cinema Duck**, en gris: está en pausa (ver más abajo).
 
 La barra sigue al shell: se actualiza después de cada comando (`cd`, `git switch`...) y al volver a la ventana. Funciona en PowerShell, cmd, Git Bash, bash, zsh y fish.
 
@@ -530,6 +530,8 @@ Con Claude Code, la barra y el explorador siguen la carpeta en la que trabaja ah
 - Las carpetas compartidas por otro equipo (`\\servidor\carpeta`) no se muestran. Mirarlas enviaría tus credenciales a ese equipo sin que lo hayas pedido.
 
 ### Cinema Duck
+
+**En pausa.** Cinema Duck será una app aparte. De momento su botón sale en gris, `Ctrl+Shift+R` no hace nada y la app no lee tu configuración de SSH. Mientras, escribe `ssh` y el equipo en la terminal. Lo que sigue es cómo funciona cuando está activo.
 
 «Cinema Duck», en la barra bajo la terminal (su icono es la pantalla de un cine), abre una terminal en otro equipo por SSH: un servidor, otra máquina de tu red, una Raspberry Pi.
 

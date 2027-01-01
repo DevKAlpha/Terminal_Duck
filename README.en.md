@@ -137,7 +137,7 @@ The terminal updates itself from the releases of this repository: there is no ne
 - **Split view:** two terminals side by side; for example, an agent on one side and your shell on the other.
 - **Back where you left off:** when the app opens, the same tabs, each in its folder, with the text it had and each agent in its conversation.
 - **Where you are:** under each terminal, the folder, its Git branch and a button that opens it in the file explorer.
-- **Cinema Duck:** a terminal on another computer over SSH, with your computers of `~/.ssh/config` in a menu. Its icon is the screen of a cinema.
+- **Cinema Duck, paused:** it is to become an app of its own. For now its button shows greyed and its shortcut does nothing.
 - **Help at hand:** keyboard shortcuts for everything, all of which can be changed (`F1` shows them), and a guide inside the app (`?` button), with the commands of your skills and your MCP servers.
 - **Log and faults:** the terminal writes down its faults and what is slow, and a red dot on `?` tells about new ones. From the guide you check it with a click and prepare a GitHub issue with the report.
 - **What's new:** when a new version opens, a window explains each addition, change and fix, with its shortcuts and its lines of settings.
@@ -228,7 +228,7 @@ The table shows the factory ones:
 | `Ctrl+Shift+P`                   | Look templates menu                                           |
 | `Ctrl+Shift+S`                   | Open the settings file                                        |
 | `Ctrl+Shift+O`                   | Open the current folder in the file explorer                  |
-| `Ctrl+Shift+R`                   | Cinema Duck menu (SSH)                                        |
+| `Ctrl+Shift+R`                   | Cinema Duck menu (SSH), paused                                |
 | `Ctrl+Shift+A`                   | Autopilot of the terminal: turn on or off                     |
 | `Ctrl+Shift+L`                   | See everything the agent folded or cut                        |
 | `F1`                             | Show or hide the list of shortcuts                            |
@@ -521,7 +521,7 @@ Under each terminal there is a bar. On the left it says where you are; on the ri
 - **The folder** the shell is in. Your home folder is written `~`. If the path does not fit, it is cut from the start; with the mouse over it, it shows whole.
 - **The Git branch**, when the folder is inside a repository. If there is no branch (you are on a loose commit), it shows the start of the commit.
 - **File explorer**: opens that folder in the explorer of the system.
-- **Cinema Duck**: opens a terminal on another computer (see below).
+- **Cinema Duck**, greyed: it is paused (see below).
 
 The bar follows the shell: it updates after each command (`cd`, `git switch`...) and when you come back to the window. It works in PowerShell, cmd, Git Bash, bash, zsh and fish.
 
@@ -533,6 +533,8 @@ With Claude Code, the bar and the explorer follow the folder it works in now, al
 - Folders shared by another computer (`\\server\folder`) are not shown. Looking at them would send your credentials to that computer without you asking.
 
 ### Cinema Duck
+
+**Paused.** Cinema Duck is to become an app of its own. For now its button shows greyed, `Ctrl+Shift+R` does nothing and the app does not read your SSH settings. Meanwhile, type `ssh` and the computer in the terminal. What follows is how it works when it is on.
 
 «Cinema Duck», in the bar under the terminal (its icon is the screen of a cinema), opens a terminal on another computer over SSH: a server, another machine of your network, a Raspberry Pi.
 
