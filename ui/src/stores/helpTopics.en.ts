@@ -535,8 +535,7 @@ export const HELP_TOPICS_EN: HelpTopic[] = [
         text: 'With Claude Code, both follow the folder it works in now, also a subfolder. With other agents, the folder where they started. In a project, never your user folder.',
       },
       {
-        text: '«Cinema Duck» opens a terminal on another computer by SSH, with your computers of ~/.ssh/config in a menu. Its icon is the screen of a cinema.',
-        shortcuts: ['remote-menu'],
+        text: '«Cinema Duck», with the screen of a cinema as its icon, is paused: it is to become an app of its own. Its button shows greyed and its shortcut does nothing. Meanwhile, ssh and the name of the computer, typed in the terminal, open a session on another computer.',
       },
       {
         text: '«Another computer…» asks for the computer by hand, as user@computer. For another port or other options, save it in ~/.ssh/config or write the ssh yourself.',

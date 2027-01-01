@@ -22,6 +22,13 @@ export function sshCommand(target: string): string | null {
   return wanted.length <= MAX_TARGET && TARGET.test(wanted) ? `ssh ${wanted}` : null;
 }
 
+/**
+ * Cinema Duck is paused: it is to become an app of its own. Meanwhile its
+ * button shows greyed, its shortcut does nothing and the SSH configuration
+ * is not read. The rest stays as it was, ready for when it comes back.
+ */
+export const CINEMA_DUCK_ON = false;
+
 interface RemoteState {
   /** Whether this machine has the `ssh` program. */
   available: boolean;

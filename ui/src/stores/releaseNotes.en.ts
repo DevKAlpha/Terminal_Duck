@@ -226,6 +226,12 @@ export const RELEASES_EN: Release[] = [
           },
           {
             kind: 'changed',
+            title: 'Cinema Duck, paused',
+            text: 'Cinema Duck is to become an app of its own. Meanwhile, its button shows greyed, with its whole name, its shortcut does nothing and the app does not read your SSH settings.',
+            topic: 'place',
+          },
+          {
+            kind: 'changed',
             title: '«Start folder», clearer',
             text: '«Default folder» is now called «Start folder» and shows the folder chosen (~ is your user folder). Its menu says what it chooses: where the new terminals of General open and, apart, whether the app asks on closing whether to keep the folder each terminal was left in.',
             topic: 'projects',

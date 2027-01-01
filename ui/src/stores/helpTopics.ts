@@ -567,8 +567,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'Con Claude Code, las dos siguen la carpeta en la que trabaja ahora, también una subcarpeta. Con otros agentes, la carpeta donde arrancaron. En un proyecto, nunca tu carpeta de usuario.',
       },
       {
-        text: '«Cinema Duck» abre una terminal en otro equipo por SSH, con tus equipos de ~/.ssh/config en un menú. Su icono es la pantalla de un cine.',
-        shortcuts: ['remote-menu'],
+        text: '«Cinema Duck», con la pantalla de un cine como icono, está en pausa: será una app aparte. Su botón sale en gris y su atajo no hace nada. Mientras, ssh y el nombre del equipo, escritos en la terminal, abren una sesión en otro equipo.',
       },
       {
         text: '«Otro equipo…» pide el equipo a mano, como usuario@equipo. Para otro puerto u otras opciones, guárdalo en ~/.ssh/config o escribe el ssh tú.',
