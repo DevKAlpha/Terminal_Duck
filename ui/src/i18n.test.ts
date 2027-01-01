@@ -315,7 +315,9 @@ function untranslated(file: string, source: string): string[] {
 }
 
 describe('every text of the window', () => {
-  it('has its English', () => {
+  // It parses every file of the window: under a second alone, but more than
+  // the usual five on the first run after a change, with every file at once.
+  it('has its English', { timeout: 30_000 }, () => {
     const files = Object.keys(SOURCES).filter((file) => !TWINNED.has(file));
     expect(files.length).toBeGreaterThan(80);
     expect(files.flatMap((file) => untranslated(file, SOURCES[file]!))).toEqual([]);
