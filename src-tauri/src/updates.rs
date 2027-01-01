@@ -40,12 +40,12 @@ pub struct Updates {
 }
 
 /// What the UI is told about a new version.
-#[derive(Clone, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct UpdateInfo {
     /// The version as the release numbers it, for example `0.1.2`.
-    version: String,
+    pub version: String,
     /// What the release says about itself. Shown as plain text.
-    notes: Option<String>,
+    pub notes: Option<String>,
 }
 
 impl Updates {
@@ -78,6 +78,10 @@ pub fn start(app: &AppHandle) {
             // silent: the next one may work.
             let looked = tauri::async_runtime::block_on(look(&app));
             crate::diagnostics::update_looked(looked.map_err(|error| error.to_string()));
+            // The configuration can be edited while the app runs.
+            if app.state::<AppState>().config().updates.check {
+                crate::skynnet_update::look(&app);
+            }
             std::thread::sleep(CHECK_EVERY);
         }
     });

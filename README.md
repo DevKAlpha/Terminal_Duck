@@ -109,6 +109,7 @@ La terminal se actualiza sola a partir de los releases de este repositorio: no h
 5. Si no haces nada, se instala sola al cerrar la terminal: la próxima vez que la abras ya es la versión nueva.
 6. La primera vez que abres la versión nueva, la ventana «Novedades» explica cada añadido, cambio y corrección, y lo que debes saber si vienes de la anterior.
 
+- El mismo icono avisa de las versiones nuevas de [BrowserSkynnet](https://github.com/DevKAlpha/BrowserSkynnet_MCP), si está instalado. «Actualizar BrowserSkynnet» lo cambia sin cerrar terminales ni detener agentes, y nunca se instala sin que lo pulses. La búsqueda, la firma y el cambio los hace ese programa, con `browser-skynnet update`.
 - Tu configuración, tus proyectos y tu historial no se tocan.
 - «Novedades» viene dentro de la app, con las notas de la versión instalada, en el idioma de la app: no necesita internet. Sale una sola vez por versión, y nunca la primera vez que abres la app en un equipo. «Novedades», en el pie de la guía (`?`), la vuelve a abrir con todas las versiones desde la 0.3A, y «Más en la ayuda» lleva de cada cambio a su tema de la guía.
 - En Windows el instalador pide permiso de administrador, porque el programa está en una carpeta que solo un administrador puede cambiar. En Linux, con `.deb` o `.rpm`, pide tu contraseña con la ventana del sistema; el AppImage se sustituye sin pedir nada.
@@ -1367,7 +1368,7 @@ cargo test --workspace
 
 ### Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 680 de la interfaz (Vitest) y 427 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 684 de la interfaz (Vitest) y 430 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto (en cada idioma) coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
 - **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas y los conjuntos, las terminales que trabajan juntas, el rótulo, lo que pliegan los agentes y los fotogramas de los patitos. `i18n.test.ts` comprueba que los datos de los dos idiomas tienen la misma forma y que ningún texto en español queda sin su inglés.

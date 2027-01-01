@@ -1,5 +1,13 @@
 import { create } from 'zustand';
-import { installUpdateNow, onUpdateReady, updateStatus, type UpdateInfo } from '../ipc';
+import {
+  installSkynnetUpdate,
+  installUpdateNow,
+  onSkynnetUpdate,
+  onUpdateReady,
+  skynnetUpdateStatus,
+  updateStatus,
+  type UpdateInfo,
+} from '../ipc';
 
 /**
  * Versions as people say them. Installers and the updater need three
@@ -15,20 +23,44 @@ export function displayVersion(version: string): string {
   return `${parts[1]}.${parts[2]}${String.fromCharCode(65 + patch)}`;
 }
 
+export interface BrowserUpdate {
+  /** A new version that can be installed. */
+  ready: UpdateInfo | null;
+  /** It is being downloaded and installed. */
+  busy: boolean;
+  /** The version just installed, until the user closes the panel. */
+  done: string | null;
+  error: string | null;
+}
+
+export const NO_BROWSER_UPDATE: BrowserUpdate = {
+  ready: null,
+  busy: false,
+  done: null,
+  error: null,
+};
+
 interface UpdateState {
   /** A new version, downloaded and checked, waiting to be installed. */
   ready: UpdateInfo | null;
   /** Why installing it now did not work, if it did not. */
   error: string | null;
+  /** The browser agents use in the background, a program of its own. */
+  browser: BrowserUpdate;
   /** Asks the Rust side what is waiting, and listens for what comes next. */
   load: () => Promise<void>;
   /** Installs the waiting version and starts it again. Every terminal closes. */
   installNow: () => Promise<void>;
+  /** Installs the new version of the browser. Nothing closes. */
+  installBrowser: () => Promise<void>;
+  /** The user read that the browser was updated. */
+  browserSeen: () => void;
 }
 
-export const useUpdate = create<UpdateState>((set) => ({
+export const useUpdate = create<UpdateState>((set, get) => ({
   ready: null,
   error: null,
+  browser: NO_BROWSER_UPDATE,
 
   load: async () => {
     try {
@@ -37,6 +69,15 @@ export const useUpdate = create<UpdateState>((set) => ({
       if (ready) set({ ready });
     } catch {
       // Updates are a convenience: the terminal works without them.
+    }
+    const tell = (ready: UpdateInfo | null) =>
+      set(({ browser }) => ({ browser: { ...browser, ready, error: null } }));
+    try {
+      await onSkynnetUpdate(tell);
+      const ready = await skynnetUpdateStatus();
+      if (ready) tell(ready);
+    } catch {
+      // As above.
     }
   },
 
@@ -48,4 +89,18 @@ export const useUpdate = create<UpdateState>((set) => ({
       set({ error: String(error) });
     }
   },
+
+  installBrowser: async () => {
+    const { ready, busy } = get().browser;
+    if (!ready || busy) return;
+    set({ browser: { ready, busy: true, done: null, error: null } });
+    try {
+      await installSkynnetUpdate();
+      set({ browser: { ...NO_BROWSER_UPDATE, done: ready.version } });
+    } catch (error) {
+      set({ browser: { ready, busy: false, done: null, error: String(error) } });
+    }
+  },
+
+  browserSeen: () => set(({ browser }) => ({ browser: { ...browser, done: null } })),
 }));

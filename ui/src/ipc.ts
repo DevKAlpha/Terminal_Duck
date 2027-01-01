@@ -434,6 +434,18 @@ export const installUpdateNow = () => invoke<void>('update_install_now');
 export const onUpdateReady = (handler: (update: UpdateInfo) => void): Promise<UnlistenFn> =>
   listen<UpdateInfo>('update-ready', (event) => handler(event.payload));
 
+/** The new version of BrowserSkynnet the user can install, or `null`. */
+export const skynnetUpdateStatus = () => invoke<UpdateInfo | null>('skynnet_update_status');
+
+/** Installs it: terminals and agents go on, and no window opens. */
+export const installSkynnetUpdate = () => invoke<void>('skynnet_update_install');
+
+/** Runs `handler` when BrowserSkynnet has a new version, or no longer has. */
+export const onSkynnetUpdate = (
+  handler: (update: UpdateInfo | null) => void,
+): Promise<UnlistenFn> =>
+  listen<UpdateInfo | null>('skynnet-update', (event) => handler(event.payload));
+
 /**
  * Shows `count` AI agents waiting for the user outside the window: in its
  * title and on the taskbar. With none waiting, `done` shows a «:D» there

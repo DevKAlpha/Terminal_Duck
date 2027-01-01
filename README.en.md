@@ -111,6 +111,7 @@ The terminal updates itself from the releases of this repository: there is no ne
 5. If you do nothing, it installs by itself when the terminal closes: the next time you open it, it is already the new version.
 6. The first time you open the new version, the «What's new» window explains each addition, change and fix, and what you should know if you come from the previous one.
 
+- The same icon tells you about new versions of [BrowserSkynnet](https://github.com/DevKAlpha/BrowserSkynnet_MCP), if it is installed. «Update BrowserSkynnet» changes it without closing terminals or stopping agents, and it is never installed unless you press it. That program does the search, the signature check and the change, with `browser-skynnet update`.
 - Your settings, your projects and your history are not touched.
 - «What's new» comes inside the app, with the notes of the installed version, in the language of the app: it needs no internet. It shows only once per version, and never the first time you open the app on a computer. «What's new», at the foot of the guide (`?`), opens it again with every version since 0.3A, and «More in the help» takes you from each change to its topic of the guide.
 - On Windows the installer asks for administrator permission, because the program is in a folder only an administrator can change. On Linux, with `.deb` or `.rpm`, it asks for your password with the window of the system; the AppImage is replaced without asking anything.
@@ -1369,7 +1370,7 @@ cargo test --workspace
 
 ### Tests
 
-The logic lives in pure functions, and each one has its tests: 680 of the interface (Vitest) and 427 of Rust.
+The logic lives in pure functions, and each one has its tests: 684 of the interface (Vitest) and 430 of Rust.
 
 - **Rust:** each crate is tested without a window. `crates/pty` starts real shells and answers ConPTY as a terminal would. `crates/shell` tests the path rules with Windows and Unix cases on any system. `crates/config` tests that the default file (in each language) matches the default values, the watching of the file and the templates.
 - **Interface:** the tests cover the `stores`: the line being typed, the help, pasting, the quotes of each shell, links, shortcuts, tabs and sets, terminals that work together, the banner, what agents fold and the frames of the ducks. `i18n.test.ts` checks that the data of both languages has the same shape and that no Spanish text is left without its English.

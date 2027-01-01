@@ -795,6 +795,7 @@ export function App() {
   const skippedTools = useTools((state) => state.skipped);
   const skipTools = useTools((state) => state.skip);
   const update = useUpdate((state) => state.ready);
+  const browserUpdate = useUpdate((state) => state.browser);
   // AI agents that wait for the user, and terminals with the autopilot on.
   const waiting = useAttention((state) => state.waiting);
   const done = useAttention((state) => state.done);
@@ -1152,9 +1153,11 @@ export function App() {
           paused={teamPaused}
           onTogglePair={useTeam.getState().togglePause}
           notice={
-            update && (
+            (update || browserUpdate.ready || browserUpdate.done) && (
               <UpdateButton
                 update={update}
+                browser={browserUpdate}
+                onInstallBrowser={() => void useUpdate.getState().installBrowser()}
                 error={updateError}
                 onInstallNow={() => void useUpdate.getState().installNow()}
                 onDone={focusTerminal}

@@ -29,6 +29,7 @@ mod relay;
 mod session;
 #[cfg_attr(not(windows), path = "skynnet_other.rs")]
 mod skynnet;
+mod skynnet_update;
 mod state;
 mod team;
 mod updates;
@@ -98,6 +99,7 @@ fn main() {
         .manage(updates::Updates::default())
         .manage(browser::Browser::default())
         .manage(skynnet::Skynnet::default())
+        .manage(skynnet_update::SkynnetUpdate::default())
         .manage(code::CodeWatch::default())
         .manage(duckbord::DuckBord::default())
         .manage(duckbord_page::Page::default())
@@ -154,6 +156,8 @@ fn main() {
             commands::image_preview,
             commands::update_status,
             commands::update_install_now,
+            skynnet_update::skynnet_update_status,
+            skynnet_update::skynnet_update_install,
             commands::set_default_shell,
             commands::set_start_folder,
             commands::set_shortcut,
