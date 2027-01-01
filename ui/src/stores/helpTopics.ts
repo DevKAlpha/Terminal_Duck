@@ -668,9 +668,17 @@ export const HELP_TOPICS: HelpTopic[] = [
       {
         text: 'Busca versiones nuevas al abrirse y cada 6 horas, y solo acepta las que llevan la firma de Terminal_Duck.',
       },
-      { text: 'Cuando una está lista, aparece arriba a la derecha un icono con un punto azul.' },
       {
-        text: 'Desde ahí puedes instalarla ya: «Instalar ahora» cierra las terminales y vuelve a abrir la app con tus proyectos. Si no, se instala sola al cerrar la terminal.',
+        text: 'En cuanto hay una, aparece arriba a la derecha un icono con un punto azul. La versión se descarga sola, y el icono dice cómo va.',
+      },
+      {
+        text: '«Actualizaciones», en «Configuración» de la barra lateral, muestra la versión instalada y si hay una nueva. «Buscar ahora» lo comprueba al momento.',
+      },
+      {
+        text: 'Cuando está lista, puedes instalarla ya: «Instalar ahora» cierra las terminales y vuelve a abrir la app con tus proyectos. Si no, se instala sola al cerrar la terminal.',
+      },
+      {
+        text: 'El mismo icono avisa de las versiones nuevas de BrowserSkynnet, el navegador que tus agentes usan en segundo plano, si lo tienes instalado. «Actualizar BrowserSkynnet» lo cambia sin cerrar terminales ni detener agentes. Nunca se instala sin que lo pulses.',
       },
       { text: 'Tu configuración, tus proyectos y tu historial no se tocan.' },
       {
@@ -683,7 +691,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: 'Solo cuenta el release marcado como «Latest»: un borrador o un pre-release no le llega a nadie.',
       },
       {
-        text: 'Con check = false en [updates], la terminal nunca se conecta a GitHub por su cuenta.',
+        text: 'Apaga «Buscar automáticamente», en «Actualizaciones», y la terminal solo se conecta a GitHub cuando pulsas «Buscar ahora». Es check = false en [updates].',
       },
     ],
   },

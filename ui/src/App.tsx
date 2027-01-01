@@ -17,6 +17,7 @@ import { TerminalPane } from './components/TerminalPane';
 import { Welcome } from './components/Welcome';
 import { ToolsBar } from './components/ToolsBar';
 import { UpdateButton } from './components/UpdateButton';
+import { UpdatesPanel } from './components/UpdatesPanel';
 import {
   duckbordCard,
   duckbordFolderOf,
@@ -796,7 +797,6 @@ export function App() {
   const toolNeeds = useTools((state) => state.needs);
   const skippedTools = useTools((state) => state.skipped);
   const skipTools = useTools((state) => state.skip);
-  const update = useUpdate((state) => state.ready);
   // AI agents that wait for the user, and terminals with the autopilot on.
   const waiting = useAttention((state) => state.waiting);
   const done = useAttention((state) => state.done);
@@ -821,7 +821,6 @@ export function App() {
     void setAttention(waitingCount, doneCount > 0, more).catch(() => {});
     shownCount.current = { waiting: waitingCount, done: doneCount, failed: failedCount };
   }, [waitingCount, doneCount, failedCount]);
-  const updateError = useUpdate((state) => state.error);
   const unseenFaults = useDiagnostics((state) => state.unseen);
   const hideTools = useTools((state) => state.hide);
 
@@ -900,6 +899,7 @@ export function App() {
   const agentReports = useSidePanel((state) => state.agentReports);
   // The extensions of the agents, over the window, for the terminal in front.
   const [extensionsOpen, setExtensionsOpen] = useState(false);
+  const [updatesOpen, setUpdatesOpen] = useState(false);
   const activeSession = useSessions((state) =>
     activeId === null ? null : (state.byTab[activeId] ?? null),
   );
@@ -1037,6 +1037,14 @@ export function App() {
           }}
         />
       )}
+      {updatesOpen && (
+        <UpdatesPanel
+          onClose={() => {
+            setUpdatesOpen(false);
+            focusTerminal();
+          }}
+        />
+      )}
       {helpOpen && (
         <ShortcutsPanel
           onClose={() => {
@@ -1081,6 +1089,7 @@ export function App() {
             onCloseTab={store.close}
             onShowShortcuts={toggleHelp}
             onShowExtensions={() => setExtensionsOpen(true)}
+            onShowUpdates={() => setUpdatesOpen(true)}
             width={sidebarWidth}
             fontFamily={config.font.family}
             fontSize={config.font.size}
@@ -1153,16 +1162,7 @@ export function App() {
           partners={partners}
           paused={teamPaused}
           onTogglePair={useTeam.getState().togglePause}
-          notice={
-            update && (
-              <UpdateButton
-                update={update}
-                error={updateError}
-                onInstallNow={() => void useUpdate.getState().installNow()}
-                onDone={focusTerminal}
-              />
-            )
-          }
+          notice={<UpdateButton onDone={focusTerminal} />}
         />
 
         {picked.length > 0 && (
@@ -1357,6 +1357,7 @@ export function App() {
           guideOpen ||
           helpOpen ||
           extensionsOpen ||
+          updatesOpen ||
           news !== null ||
           closing !== null ||
           languageChoice

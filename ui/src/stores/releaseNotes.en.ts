@@ -429,7 +429,7 @@ export const RELEASES_EN: Release[] = [
           {
             kind: 'changed',
             title: 'A more compact sidebar, with «Settings» in one button',
-            text: 'The sidebar writes with a smaller letter (14 px with the default letter), with lower rows and cards, so that more terminals fit. Templates, default shell, language, start folder, shortcuts and extensions are in «Settings», at the foot of the bar.',
+            text: 'The sidebar writes with a smaller letter (14 px with the default letter), with lower rows and cards, so that more terminals fit. Templates, default shell, language, start folder, shortcuts, extensions and updates are in «Settings», at the foot of the bar.',
             topic: 'look',
           },
           {
@@ -492,6 +492,12 @@ export const RELEASES_EN: Release[] = [
             kind: 'added',
             title: "What's new, when a new version opens",
             text: "This window. It shows once, the first time you open a new version, and explains each change. To see it again, in the help (?), «What's new».",
+          },
+          {
+            kind: 'added',
+            title: '«Updates», in «Settings»',
+            text: 'It shows the installed version, whether there is a new one and how its download goes. «Check now» looks at once, and «Look automatically» can be turned off right there. The icon with the blue dot shows as soon as the new version exists, not only once it is downloaded.',
+            topic: 'updates',
           },
         ],
       },

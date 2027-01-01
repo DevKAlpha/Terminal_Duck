@@ -103,18 +103,21 @@ Ejecutar un comando descargado de internet merece desconfianza, también este. L
 La terminal se actualiza sola a partir de los releases de este repositorio: no hace falta volver a instalarla.
 
 1. Al abrirse, y cada 6 horas, mira si el último release trae una versión nueva.
-2. Si la hay, la descarga en segundo plano y comprueba su firma. Un archivo sin la firma de Terminal_Duck se descarta.
-3. Cuando está lista, aparece arriba a la derecha, junto al botón de la ayuda («?»), un icono con un punto azul.
-4. Desde ese icono puedes instalarla ya o dejarla para luego. «Instalar ahora» cierra las terminales abiertas y vuelve a abrir la aplicación con tus proyectos.
+2. Si la hay, aparece enseguida arriba a la derecha, junto al botón de la ayuda («?»), un icono con un punto azul.
+3. La descarga en segundo plano, con su avance en ese icono, y comprueba su firma. Un archivo sin la firma de Terminal_Duck se descarta.
+4. Cuando está lista, desde ese icono puedes instalarla ya o dejarla para luego. «Instalar ahora» cierra las terminales abiertas y vuelve a abrir la aplicación con tus proyectos.
 5. Si no haces nada, se instala sola al cerrar la terminal: la próxima vez que la abras ya es la versión nueva.
 6. La primera vez que abres la versión nueva, la ventana «Novedades» explica cada añadido, cambio y corrección, y lo que debes saber si vienes de la anterior.
 
+- **«Actualizaciones»**, en «Configuración» de la barra lateral, muestra la versión instalada, si hay una nueva y cómo va su descarga. «Buscar ahora» lo comprueba al momento, y si algo falla dice por qué.
+- El mismo icono avisa de las versiones nuevas de [BrowserSkynnet](https://github.com/DevKAlpha/BrowserSkynnet_MCP), si está instalado. «Actualizar BrowserSkynnet» lo cambia sin cerrar terminales ni detener agentes, y nunca se instala sin que lo pulses. La búsqueda, la firma y el cambio los hace ese programa, con `browser-skynnet update`.
 - Tu configuración, tus proyectos y tu historial no se tocan.
 - «Novedades» viene dentro de la app, con las notas de la versión instalada, en el idioma de la app: no necesita internet. Sale una sola vez por versión, y nunca la primera vez que abres la app en un equipo. «Novedades», en el pie de la guía (`?`), la vuelve a abrir con todas las versiones desde la 0.3A, y «Más en la ayuda» lleva de cada cambio a su tema de la guía.
 - En Windows el instalador pide permiso de administrador, porque el programa está en una carpeta que solo un administrador puede cambiar. En Linux, con `.deb` o `.rpm`, pide tu contraseña con la ventana del sistema; el AppImage se sustituye sin pedir nada.
 - Solo cuenta el release marcado como «Latest». Un borrador o un pre-release no le llega a nadie.
 - La 0.1A no trae el actualizador: desde ella, la versión siguiente se instala a mano una vez.
-- Para que la terminal no se conecte nunca a GitHub por su cuenta, escribe `check = false` en la sección `[updates]` de la configuración.
+- Para que la terminal no se conecte nunca a GitHub por su cuenta, apaga «Buscar automáticamente» en «Actualizaciones», o escribe `check = false` en la sección `[updates]` de la configuración. «Buscar ahora» sigue funcionando.
+- La copia de pruebas (compilada con `--features qa`) avisa, pero no descarga ni instala: lo que se publica es la aplicación de verdad.
 
 ## Qué hace
 
@@ -140,7 +143,7 @@ La terminal se actualiza sola a partir de los releases de este repositorio: no h
 - **Registro y fallos:** la terminal anota sus fallos y lo que va lento, y un punto rojo en `?` avisa de los nuevos. Desde la guía la compruebas con un clic y preparas un issue en GitHub con el informe.
 - **Novedades:** al abrir una versión nueva, una ventana explica cada añadido, cambio y corrección, con sus atajos y sus líneas de configuración.
 - **Tu shell:** la primera vez, la terminal pregunta qué shell abrir por defecto. «Shell por defecto», en «Configuración» de la barra lateral, lo cambia.
-- **Configuración en un botón:** al pie de la barra lateral, «Configuración» reúne plantillas, shell, idioma, carpeta de inicio, atajos y extensiones, con el interruptor «Agentes» arriba de estas, en «Para tus agentes». La barra escribe con una letra más pequeña, para que quepan más filas.
+- **Configuración en un botón:** al pie de la barra lateral, «Configuración» reúne plantillas, shell, idioma, carpeta de inicio, atajos, extensiones y actualizaciones, con el interruptor «Agentes» arriba de las extensiones, en «Para tus agentes». La barra escribe con una letra más pequeña, para que quepan más filas.
 
 ### Para trabajar con agentes de IA
 
@@ -1136,7 +1139,9 @@ La ventana solo puede llamar a estos comandos. La regla común: envía identific
 | `internet_online`                                                                                 | Si hay internet, según Windows: `null` donde no lo dice                                                | Solo lee; la app no envía nada a la red para saberlo                                                                                                                     |
 | `autopilot_rules`, `autopilot_choose`, `autopilot_create`, `autopilot_open`, `autopilot_add_rule` | El archivo de reglas del piloto automático de un proyecto                                              | La ventana nombra un proyecto, nunca un archivo; una regla se escribe solo si el usuario la aprueba                                                                      |
 | `autopilot_plan(tail)`                                                                            | El plan que Claude Code pide aprobar, para sacar sus reglas                                            | Solo un `.md` reciente de la carpeta de planes de Claude Code cuyo nombre acaba así                                                                                      |
-| `update_status`, `update_install_now`                                                             | La versión nueva lista para instalar, y su instalación inmediata                                       | Solo instala un archivo con la firma de Terminal_Duck, y solo si lo pides o al cerrar                                                                                    |
+| `update_status`, `update_install_now`                                                             | La versión nueva y cómo va su descarga, y su instalación inmediata                                     | Solo instala un archivo con la firma de Terminal_Duck, y solo si lo pides o al cerrar                                                                                    |
+| `update_look`                                                                                     | Busca ahora versiones nuevas de la aplicación y de BrowserSkynnet                                      | Lo pide el botón «Buscar ahora»; la dirección es fija                                                                                                                    |
+| `set_update_check(on)`                                                                            | Escribe `check` en `[updates]`                                                                         | Solo `true` o `false`                                                                                                                                                    |
 | `set_start_folder(path)`                                                                          | Escribe `start_folder` en el archivo de configuración, o lo quita                                      | Solo una carpeta que existe                                                                                                                                              |
 | `set_default_shell(id)`                                                                           | Escribe `default_shell` en el archivo de configuración                                                 | Solo un shell detectado en el equipo                                                                                                                                     |
 | `set_language(code)`, `system_language`                                                           | Escribe `language` en el archivo de configuración y cambia el idioma al momento; el idioma del sistema | Solo `es` o `en`. Los comentarios se reescriben solo si el archivo es el de fábrica                                                                                      |
@@ -1166,7 +1171,7 @@ La ventana solo puede llamar a estos comandos. La regla común: envía identific
 | `diag_issue(fault)`                                                                               | Abre un issue nuevo de Terminal_Duck con un resumen                                                    | La dirección es fija; la ventana nombra un fallo por su área, su código y su primera vez                                                                                 |
 | `diag_reveal`                                                                                     | Muestra el registro en el explorador                                                                   | Nunca una ruta que mande la ventana                                                                                                                                      |
 
-Eventos hacia la ventana: `config-changed`, con la configuración nueva tras guardar el archivo; `config-error`, con el motivo si el archivo tiene un error; `update-ready`, cuando una versión nueva está descargada y comprobada; `code-changed`, con cada archivo que cambia en la carpeta vigilada; `browser-tabs` y `browser-reveal`, con las pestañas del navegador y la que un agente acaba de abrir; y `diag-fault`, con cada fallo o aviso que se anota.
+Eventos hacia la ventana: `config-changed`, con la configuración nueva tras guardar el archivo; `config-error`, con el motivo si el archivo tiene un error; `update-changed`, con cada paso de una versión nueva, desde que se sabe de ella hasta que está lista; `code-changed`, con cada archivo que cambia en la carpeta vigilada; `browser-tabs` y `browser-reveal`, con las pestañas del navegador y la que un agente acaba de abrir; y `diag-fault`, con cada fallo o aviso que se anota.
 
 #### Configuración
 
@@ -1259,7 +1264,7 @@ Los datos están en la carpeta local del equipo, no en la que se sincroniza con 
 | `stores/planning`                                                                    | Del plan al piloto: el modo plan de Claude Code en pantalla y las reglas que sugiere un plan                                                                                                                                 |
 | `stores/team`, `components/TeamFlight`                                               | Terminales que trabajan juntas: la lista que ven los agentes, la cola de cada terminal y cuándo se entrega un mensaje, el patito mensajero, las marcas de las parejas y la línea entre sus tarjetas                          |
 | `stores/attention`, `duckSound`, `components/AttentionMarks`                         | Qué terminales esperan, el sonido del patito (Web Audio) y los números amarillos                                                                                                                                             |
-| `stores/update`, `components/UpdateButton`                                           | La versión nueva lista para instalar, su icono con punto azul y la versión dicha con letra (0.3.0 es 0.3A)                                                                                                                   |
+| `stores/update`, `components/UpdateButton`, `components/UpdatesPanel`                | La versión nueva y su descarga, su icono con punto azul, «Actualizaciones» y la versión dicha con letra (0.3.0 es 0.3A)                                                                                                      |
 | `stores/extensions`, `components/ExtensionsView`, `ExtensionsPanel`                  | «Extensiones», en «Configuración»: lo instalado de terceros, qué dice cada aviso y el resultado de probar un servidor o de buscar vulnerabilidades                                                                           |
 | `stores/helpTopics`, `agentCommands`, `components/HelpPanel`, `HelpCommands`         | La guía del botón `?`: temas, sus atajos, el alcance de la terminal y los comandos de skills y MCP de cada agente, con los de este equipo                                                                                    |
 | `stores/releaseNotes`, `stores/news`, `components/NewsPanel`                         | «Novedades»: lo que trae cada versión, escrito a mano junto al código en los dos idiomas, qué versiones no has visto y la ventana que las cuenta, dibujada como los menús                                                    |
@@ -1369,7 +1374,7 @@ cargo test --workspace
 
 ### Pruebas
 
-La lógica vive en funciones puras, y cada una tiene sus pruebas: 680 de la interfaz (Vitest) y 427 de Rust.
+La lógica vive en funciones puras, y cada una tiene sus pruebas: 684 de la interfaz (Vitest) y 430 de Rust.
 
 - **Rust:** cada crate se prueba sin ventana. `crates/pty` arranca shells de verdad y responde a ConPTY como lo haría una terminal. `crates/shell` prueba las reglas de rutas con casos de Windows y de Unix en cualquier sistema. `crates/config` prueba que el archivo por defecto (en cada idioma) coincide con los valores por defecto, la vigilancia del archivo y las plantillas.
 - **Interfaz:** las pruebas cubren los `stores`: la línea que se escribe, la ayuda, el pegado, las comillas de cada shell, los enlaces, los atajos, las pestañas y los conjuntos, las terminales que trabajan juntas, el rótulo, lo que pliegan los agentes y los fotogramas de los patitos. `i18n.test.ts` comprueba que los datos de los dos idiomas tienen la misma forma y que ningún texto en español queda sin su inglés.

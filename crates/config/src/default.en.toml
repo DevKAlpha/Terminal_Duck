@@ -103,11 +103,12 @@ select_with = "shift"
 
 [updates]
 # Looks for new versions on GitHub when the terminal opens and every 6
-# hours. The new one downloads by itself and is accepted only if it carries
-# the signature of Terminal_Duck. An icon with a blue dot, at the top right,
-# says it is ready: it installs when you close the terminal, or earlier if
-# you ask from that icon.
-# false = the terminal never connects to GitHub on its own.
+# hours. An icon with a blue dot, at the top right, tells as soon as there is
+# one. It downloads by itself and is accepted only if it carries the
+# signature of Terminal_Duck: it installs when you close the terminal, or
+# earlier if you ask from that icon.
+# false = the terminal never connects to GitHub on its own, only when you
+# press «Check now» in «Settings» > «Updates».
 check = true
 
 [notifications]

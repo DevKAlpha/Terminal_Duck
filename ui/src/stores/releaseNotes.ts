@@ -470,7 +470,7 @@ export const RELEASES: Release[] = [
           {
             kind: 'changed',
             title: 'Una barra lateral más compacta, con «Configuración» en un botón',
-            text: 'La barra lateral escribe con una letra más pequeña (14 px con la letra por defecto), con filas y tarjetas más bajas, para que quepan más terminales. Plantillas, shell por defecto, idioma, carpeta de inicio, atajos y extensiones están en «Configuración», al pie de la barra.',
+            text: 'La barra lateral escribe con una letra más pequeña (14 px con la letra por defecto), con filas y tarjetas más bajas, para que quepan más terminales. Plantillas, shell por defecto, idioma, carpeta de inicio, atajos, extensiones y actualizaciones están en «Configuración», al pie de la barra.',
             topic: 'look',
           },
           {
@@ -533,6 +533,12 @@ export const RELEASES: Release[] = [
             kind: 'added',
             title: 'Las novedades, al abrir una versión nueva',
             text: 'Esta ventana. Sale una vez, la primera vez que abres una versión nueva, y explica cada cambio. Para volver a verla, en la ayuda (?), «Novedades».',
+          },
+          {
+            kind: 'added',
+            title: '«Actualizaciones», en «Configuración»',
+            text: 'Muestra la versión instalada, si hay una nueva y cómo va su descarga. «Buscar ahora» lo comprueba al momento, y «Buscar automáticamente» se apaga ahí mismo. El icono con el punto azul sale en cuanto existe la versión nueva, no solo cuando ya está descargada.',
+            topic: 'updates',
           },
         ],
       },

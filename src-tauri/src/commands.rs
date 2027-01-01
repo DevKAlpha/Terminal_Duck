@@ -403,12 +403,29 @@ pub fn history_add(state: State<'_, AppState>, command: String) -> Vec<String> {
     state.record_command(&command)
 }
 
-/// The new version waiting to be installed, if one has been downloaded.
+/// What is known of the next version, and how its download goes.
 #[tauri::command]
-pub fn update_status(
-    updates: State<'_, crate::updates::Updates>,
-) -> Option<crate::updates::UpdateInfo> {
-    updates.info()
+pub fn update_status(updates: State<'_, crate::updates::Updates>) -> crate::updates::UpdateStatus {
+    updates.status()
+}
+
+/// Looks for new versions now, because the user asked: also when the
+/// configuration says not to look for them. Ends when everything is known.
+#[tauri::command]
+pub async fn update_look(app: AppHandle) -> Result<(), String> {
+    // A thread that may wait: the network, and the program of the browser.
+    tauri::async_runtime::spawn_blocking(move || crate::updates::look(&app))
+        .await
+        .map_err(|error| error.to_string())
+}
+
+/// Whether the app looks for new versions by itself (`[updates] check`).
+#[tauri::command]
+pub fn set_update_check(state: State<'_, AppState>, on: bool) -> Result<(), String> {
+    let value = if on { "true" } else { "false" };
+    edit_config(&state, |text| {
+        term_config::set_table_value(text, "updates", "check", Some(value))
+    })
 }
 
 /// Installs the waiting version now and starts it again. Asked for by the
