@@ -155,6 +155,8 @@ fn main() {
             commands::reveal_path,
             commands::image_preview,
             commands::update_status,
+            commands::update_look,
+            commands::set_update_check,
             commands::update_install_now,
             skynnet_update::skynnet_update_status,
             skynnet_update::skynnet_update_install,

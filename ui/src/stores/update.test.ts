@@ -1,16 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { UpdateInfo } from '../ipc';
+import type { UpdateInfo, UpdateStatus } from '../ipc';
 
-const updateStatus = vi.fn<() => Promise<UpdateInfo | null>>();
+const updateStatus = vi.fn<() => Promise<UpdateStatus>>();
+const lookForUpdates = vi.fn<() => Promise<void>>();
 const installUpdateNow = vi.fn<() => Promise<void>>();
 const skynnetUpdateStatus = vi.fn<() => Promise<UpdateInfo | null>>();
 const installSkynnetUpdate = vi.fn<() => Promise<void>>();
-let announce: ((info: UpdateInfo) => void) | null = null;
+let announce: ((status: UpdateStatus) => void) | null = null;
 let announceBrowser: ((info: UpdateInfo | null) => void) | null = null;
 vi.mock('../ipc', () => ({
   updateStatus,
   installUpdateNow,
-  onUpdateReady: async (handler: (info: UpdateInfo) => void) => {
+  lookForUpdates,
+  onUpdateChanged: async (handler: (status: UpdateStatus) => void) => {
     announce = handler;
     return () => {};
   },
@@ -22,16 +24,17 @@ vi.mock('../ipc', () => ({
   },
 }));
 
-const { displayVersion, NO_BROWSER_UPDATE, useUpdate } = await import('./update');
+const { displayVersion, NO_BROWSER_UPDATE, NOTHING_KNOWN, useUpdate } = await import('./update');
 
 beforeEach(() => {
-  updateStatus.mockReset();
+  updateStatus.mockReset().mockResolvedValue(NOTHING_KNOWN);
+  lookForUpdates.mockReset().mockResolvedValue();
   installUpdateNow.mockReset();
   skynnetUpdateStatus.mockReset().mockResolvedValue(null);
   installSkynnetUpdate.mockReset();
   announce = null;
   announceBrowser = null;
-  useUpdate.setState({ ready: null, error: null, browser: NO_BROWSER_UPDATE });
+  useUpdate.setState({ status: NOTHING_KNOWN, looking: false, browser: NO_BROWSER_UPDATE });
 });
 
 describe('displayVersion', () => {
@@ -48,30 +51,65 @@ describe('displayVersion', () => {
 });
 
 describe('update store', () => {
-  it('knows a version that was ready before the window asked', async () => {
-    updateStatus.mockResolvedValueOnce({ version: '0.1.2', notes: null });
+  const found: UpdateStatus = {
+    ...NOTHING_KNOWN,
+    stage: 'downloading',
+    new: { version: '0.1.1', notes: null },
+    looked_at: 5,
+  };
+
+  it('knows what was there before the window', async () => {
+    updateStatus.mockResolvedValueOnce({ ...found, stage: 'ready', percent: 100 });
 
     await useUpdate.getState().load();
 
-    expect(useUpdate.getState().ready?.version).toBe('0.1.2');
+    expect(useUpdate.getState().status.stage).toBe('ready');
   });
 
-  it('hears about a version that gets ready later', async () => {
-    updateStatus.mockResolvedValueOnce(null);
+  it('hears of a new version before it is downloaded, and how that goes', async () => {
     await useUpdate.getState().load();
-    expect(useUpdate.getState().ready).toBeNull();
+    expect(useUpdate.getState().status.new).toBeNull();
 
-    announce?.({ version: '0.1.3', notes: 'Cambios' });
+    announce?.(found);
+    expect(useUpdate.getState().status.new?.version).toBe('0.1.1');
 
-    expect(useUpdate.getState().ready).toEqual({ version: '0.1.3', notes: 'Cambios' });
+    announce?.({ ...found, percent: 40 });
+    expect(useUpdate.getState().status.percent).toBe(40);
   });
 
-  it('keeps the reason when installing now fails', async () => {
+  it('keeps what it heard while the answer was on its way', async () => {
+    updateStatus.mockImplementationOnce(async () => {
+      announce?.(found);
+      return NOTHING_KNOWN;
+    });
+
+    await useUpdate.getState().load();
+
+    expect(useUpdate.getState().status).toEqual(found);
+  });
+
+  it('looks when asked, once at a time, and is free again even if it fails', async () => {
+    let fail = (_: unknown) => {};
+    lookForUpdates.mockReturnValueOnce(new Promise<void>((_, reject) => (fail = reject)));
+
+    const first = useUpdate.getState().look();
+    await useUpdate.getState().look();
+    expect(lookForUpdates).toHaveBeenCalledTimes(1);
+    expect(useUpdate.getState().looking).toBe(true);
+    fail('no');
+    await first;
+
+    expect(useUpdate.getState().looking).toBe(false);
+  });
+
+  it('says why it could not install, and keeps the version', async () => {
     installUpdateNow.mockRejectedValueOnce('no new version is ready');
+    useUpdate.setState({ status: found });
 
     await useUpdate.getState().installNow();
 
-    expect(useUpdate.getState().error).toContain('no new version');
+    expect(useUpdate.getState().status.error).toContain('no new version');
+    expect(useUpdate.getState().status.new?.version).toBe('0.1.1');
   });
 });
 
@@ -85,7 +123,7 @@ describe('updates of BrowserSkynnet', () => {
     await useUpdate.getState().load();
 
     expect(useUpdate.getState().browser.ready).toEqual(ready);
-    expect(useUpdate.getState().ready).toBeNull();
+    expect(useUpdate.getState().status.new).toBeNull();
   });
 
   it('hears about one that comes later, and when it no longer applies', async () => {

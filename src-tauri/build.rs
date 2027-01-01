@@ -33,6 +33,8 @@ const COMMANDS: &[&str] = &[
     "reveal_path",
     "image_preview",
     "update_status",
+    "update_look",
+    "set_update_check",
     "update_install_now",
     "skynnet_update_status",
     "skynnet_update_install",

@@ -421,8 +421,27 @@ export interface UpdateInfo {
   notes: string | null;
 }
 
-/** The new version waiting to be installed, or `null`. */
-export const updateStatus = () => invoke<UpdateInfo | null>('update_status');
+/** What is known of the next version of the app (see `updates.rs`). */
+export interface UpdateStatus {
+  /** `ready`: downloaded and checked, it installs when the app closes. */
+  stage: 'idle' | 'looking' | 'downloading' | 'ready';
+  /** The new version, from the moment it is known. */
+  new: UpdateInfo | null;
+  /** Of the download, from 0 to 100. */
+  percent: number;
+  /** When GitHub last answered, in milliseconds since 1970. */
+  looked_at: number | null;
+  /** Why the last look, download or installation failed. */
+  error: string | null;
+}
+
+export const updateStatus = () => invoke<UpdateStatus>('update_status');
+
+/** Looks for new versions now. Ends when everything is known and downloaded. */
+export const lookForUpdates = () => invoke<void>('update_look');
+
+/** Whether the app looks for new versions by itself (`[updates] check`). */
+export const setUpdateCheck = (on: boolean) => invoke<void>('set_update_check', { on });
 
 /**
  * Installs the waiting version now and starts the app again. Every terminal
@@ -430,9 +449,9 @@ export const updateStatus = () => invoke<UpdateInfo | null>('update_status');
  */
 export const installUpdateNow = () => invoke<void>('update_install_now');
 
-/** Runs `handler` when a new version is ready to install. */
-export const onUpdateReady = (handler: (update: UpdateInfo) => void): Promise<UnlistenFn> =>
-  listen<UpdateInfo>('update-ready', (event) => handler(event.payload));
+/** Runs `handler` with each change of what is known of the next version. */
+export const onUpdateChanged = (handler: (status: UpdateStatus) => void): Promise<UnlistenFn> =>
+  listen<UpdateStatus>('update-changed', (event) => handler(event.payload));
 
 /** The new version of BrowserSkynnet the user can install, or `null`. */
 export const skynnetUpdateStatus = () => invoke<UpdateInfo | null>('skynnet_update_status');

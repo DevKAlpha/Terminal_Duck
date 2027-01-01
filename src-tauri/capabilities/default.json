@@ -51,6 +51,8 @@
     "allow-reveal-path",
     "allow-image-preview",
     "allow-update-status",
+    "allow-update-look",
+    "allow-set-update-check",
     "allow-update-install-now",
     "allow-skynnet-update-status",
     "allow-skynnet-update-install",

@@ -637,9 +637,14 @@ export const HELP_TOPICS_EN: HelpTopic[] = [
       {
         text: 'It looks for new versions when it opens and every 6 hours, and only accepts the ones that carry the signature of Terminal_Duck.',
       },
-      { text: 'When one is ready, an icon with a blue dot appears at the top right.' },
       {
-        text: 'From there you can install it now: «Install now» closes the terminals and opens the app again with your projects. If not, it installs by itself when the terminal closes.',
+        text: 'As soon as there is one, an icon with a blue dot appears at the top right. The version downloads by itself, and the icon says how it goes.',
+      },
+      {
+        text: '«Updates», in «Settings» of the sidebar, shows the installed version and whether there is a new one. «Check now» looks at once.',
+      },
+      {
+        text: 'When it is ready, you can install it now: «Install now» closes the terminals and opens the app again with your projects. If not, it installs by itself when the terminal closes.',
       },
       {
         text: 'The same icon tells you about new versions of BrowserSkynnet, the browser your agents use in the background, if you have it installed. «Update BrowserSkynnet» changes it without closing terminals or stopping agents. It is never installed unless you press it.',
@@ -651,7 +656,7 @@ export const HELP_TOPICS_EN: HelpTopic[] = [
       { text: "«What's new», at the foot of this help, opens it again with every version." },
       { text: 'Only the release marked «Latest» counts: a draft or a pre-release reaches nobody.' },
       {
-        text: 'With check = false in [updates], the terminal never connects to GitHub on its own.',
+        text: 'Turn off «Look automatically», in «Updates», and the terminal only connects to GitHub when you press «Check now». It is check = false in [updates].',
       },
     ],
   },

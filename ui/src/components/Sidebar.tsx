@@ -9,6 +9,7 @@ import {
 import type { ShellProfile, Template } from '../ipc';
 import type { MenuGroup, MenuItem } from '../stores/menu';
 import { sidebarTextSize } from '../stores/settings';
+import { displayVersion, useUpdate } from '../stores/update';
 import {
   projectOrder,
   setsOf,
@@ -99,6 +100,7 @@ interface SidebarProps {
   onShowShortcuts: () => void;
   /** Shows the extensions of the agents. */
   onShowExtensions: () => void;
+  onShowUpdates: () => void;
   /** Width in pixels, chosen by the user with the divider next to it. */
   width: number;
   /** Font of the look in use: the sidebar writes with it, like the rest of the app. */
@@ -228,6 +230,34 @@ function SectionTitle(props: { title: string; add: string; addTitle: string; onA
   );
 }
 
+/** «Actualizaciones»: the version that is running, with a dot when there is a new one. */
+function UpdatesRow({ onShow }: { onShow: () => void }) {
+  const isNew = useUpdate((state) => Boolean(state.status.new || state.browser.ready));
+  return (
+    <button
+      type="button"
+      title={tr(
+        'La versión instalada, si hay una nueva y «Buscar ahora»',
+        'The installed version, whether there is a new one, and «Check now»',
+      )}
+      onClick={onShow}
+      className={`${quietRow} ${focusRing}`}
+    >
+      <PixelIcon name="download" />
+      <span className="min-w-0 flex-1 truncate">{tr('Actualizaciones', 'Updates')}</span>
+      {isNew ? (
+        <span
+          role="img"
+          aria-label={tr('Hay una versión nueva', 'There is a new version')}
+          className="size-2 shrink-0 rounded-full bg-[#3b82f6]"
+        />
+      ) : (
+        <span className="text-[0.8em] text-fg/55">{displayVersion(__APP_VERSION__)}</span>
+      )}
+    </button>
+  );
+}
+
 interface SettingsCardProps {
   /** A choice closed the card: the keyboard goes back to the terminal. */
   onMenuDone: () => void;
@@ -289,8 +319,8 @@ function SettingsCard({ onMenuDone, children }: SettingsCardProps) {
         aria-haspopup="dialog"
         aria-expanded={open}
         title={tr(
-          'Plantillas, shell e idioma por defecto, carpeta de inicio, atajos y extensiones',
-          'Templates, default shell and language, start folder, shortcuts and extensions',
+          'Plantillas, shell e idioma por defecto, carpeta de inicio, atajos, extensiones y actualizaciones',
+          'Templates, default shell and language, start folder, shortcuts, extensions and updates',
         )}
         onClick={() => setOpen((was) => !was)}
         className={`${quietRow} ${focusRing} ${open ? 'bg-fg/[0.07] text-fg' : ''}`}
@@ -1016,6 +1046,12 @@ export function Sidebar(props: SidebarProps) {
               <PixelIcon name="extensions" />
               <span className="min-w-0 flex-1 truncate">{tr('Extensiones', 'Extensions')}</span>
             </button>
+            <UpdatesRow
+              onShow={() => {
+                hide();
+                props.onShowUpdates();
+              }}
+            />
           </>
         )}
       </SettingsCard>

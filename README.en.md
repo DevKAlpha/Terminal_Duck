@@ -105,19 +105,21 @@ Running a command downloaded from the internet deserves distrust, this one too. 
 The terminal updates itself from the releases of this repository: there is no need to install it again.
 
 1. When it opens, and every 6 hours, it looks whether the latest release brings a new version.
-2. If there is one, it downloads it in the background and checks its signature. A file without the signature of Terminal_Duck is thrown away.
-3. When it is ready, an icon with a blue dot shows at the top right, next to the help button («?»).
-4. From that icon you can install it now or leave it for later. «Install now» closes the open terminals and opens the application again with your projects.
+2. If there is one, an icon with a blue dot shows at once at the top right, next to the help button («?»).
+3. It downloads in the background, with its progress in that icon, and its signature is checked. A file without the signature of Terminal_Duck is thrown away.
+4. When it is ready, from that icon you can install it now or leave it for later. «Install now» closes the open terminals and opens the application again with your projects.
 5. If you do nothing, it installs by itself when the terminal closes: the next time you open it, it is already the new version.
 6. The first time you open the new version, the «What's new» window explains each addition, change and fix, and what you should know if you come from the previous one.
 
+- **«Updates»**, in «Settings» of the sidebar, shows the installed version, whether there is a new one and how its download goes. «Check now» looks at once, and says why when something fails.
 - The same icon tells you about new versions of [BrowserSkynnet](https://github.com/DevKAlpha/BrowserSkynnet_MCP), if it is installed. «Update BrowserSkynnet» changes it without closing terminals or stopping agents, and it is never installed unless you press it. That program does the search, the signature check and the change, with `browser-skynnet update`.
 - Your settings, your projects and your history are not touched.
 - «What's new» comes inside the app, with the notes of the installed version, in the language of the app: it needs no internet. It shows only once per version, and never the first time you open the app on a computer. «What's new», at the foot of the guide (`?`), opens it again with every version since 0.3A, and «More in the help» takes you from each change to its topic of the guide.
 - On Windows the installer asks for administrator permission, because the program is in a folder only an administrator can change. On Linux, with `.deb` or `.rpm`, it asks for your password with the window of the system; the AppImage is replaced without asking anything.
 - Only the release marked as «Latest» counts. A draft or a pre-release reaches nobody.
 - 0.1A does not bring the updater: from it, the next version is installed by hand once.
-- So that the terminal never connects to GitHub by itself, write `check = false` in the `[updates]` section of the settings.
+- So that the terminal never connects to GitHub by itself, turn off «Look automatically» in «Updates», or write `check = false` in the `[updates]` section of the settings. «Check now» still works.
+- The copy for tests (built with `--features qa`) only tells: it neither downloads nor installs, because what is published is the real application.
 
 ## What it does
 
@@ -143,7 +145,7 @@ The terminal updates itself from the releases of this repository: there is no ne
 - **Log and faults:** the terminal writes down its faults and what is slow, and a red dot on `?` tells about new ones. From the guide you check it with a click and prepare a GitHub issue with the report.
 - **What's new:** when a new version opens, a window explains each addition, change and fix, with its shortcuts and its lines of settings.
 - **Your shell:** the first time, the terminal asks which shell to open by default. «Default shell», in «Settings» of the sidebar, changes it.
-- **Settings in one button:** at the foot of the sidebar, «Settings» gathers templates, shell, language, start folder, shortcuts and extensions, with the switch «Agents» at the top of these, in «For your agents». The bar writes with a smaller letter, so that more rows fit.
+- **Settings in one button:** at the foot of the sidebar, «Settings» gathers templates, shell, language, start folder, shortcuts, extensions and updates, with the switch «Agents» at the top of the extensions, in «For your agents». The bar writes with a smaller letter, so that more rows fit.
 
 ### For working with AI agents
 
@@ -1137,7 +1139,9 @@ The window can only call these commands. The common rule: it sends identifiers, 
 | `internet_online`                                                                                 | Whether there is internet, as Windows says: `null` where it does not say                            | It only reads; the app sends nothing to the network to find out                                                                                           |
 | `autopilot_rules`, `autopilot_choose`, `autopilot_create`, `autopilot_open`, `autopilot_add_rule` | The autopilot rules file of a project                                                               | The window names a project, never a file; a rule is written only if the user approves it                                                                  |
 | `autopilot_plan(tail)`                                                                            | The plan Claude Code asks to approve, to take its rules                                             | Only a recent `.md` of the plans folder of Claude Code whose name ends that way                                                                           |
-| `update_status`, `update_install_now`                                                             | The new version ready to install, and installing it now                                             | Only installs a file with the signature of Terminal_Duck, and only if you ask or on closing                                                               |
+| `update_status`, `update_install_now`                                                             | The new version and how its download goes, and installing it now                                    | Only installs a file with the signature of Terminal_Duck, and only if you ask or on closing                                                               |
+| `update_look`                                                                                     | Looks now for new versions of the application and of BrowserSkynnet                                 | The button «Check now» asks for it; the address is fixed                                                                                                  |
+| `set_update_check(on)`                                                                            | Writes `check` in `[updates]`                                                                       | Only `true` or `false`                                                                                                                                    |
 | `set_start_folder(path)`                                                                          | Writes `start_folder` in the settings file, or removes it                                           | Only a folder that exists                                                                                                                                 |
 | `set_default_shell(id)`                                                                           | Writes `default_shell` in the settings file                                                         | Only a shell found on the computer                                                                                                                        |
 | `set_language(code)`, `system_language`                                                           | Writes `language` in the settings file and changes the language at once; the language of the system | Only `es` or `en`. The comments are written again only if the file is the factory one                                                                     |
@@ -1167,7 +1171,7 @@ The window can only call these commands. The common rule: it sends identifiers, 
 | `diag_issue(fault)`                                                                               | Opens a new issue of Terminal_Duck with a summary                                                   | The address is fixed; the window names a fault by its area, its code and its first time                                                                   |
 | `diag_reveal`                                                                                     | Shows the log in the explorer                                                                       | Never a path the window sends                                                                                                                             |
 
-Events towards the window: `config-changed`, with the new settings after the file is saved; `config-error`, with the reason if the file has an error; `update-ready`, when a new version is downloaded and checked; `code-changed`, with each file that changes in the watched folder; `browser-tabs` and `browser-reveal`, with the tabs of the browser and the one an agent has just opened; and `diag-fault`, with each fault or warning written down.
+Events towards the window: `config-changed`, with the new settings after the file is saved; `config-error`, with the reason if the file has an error; `update-changed`, with each step of a new version, from the moment it is known until it is ready; `code-changed`, with each file that changes in the watched folder; `browser-tabs` and `browser-reveal`, with the tabs of the browser and the one an agent has just opened; and `diag-fault`, with each fault or warning written down.
 
 #### Configuration
 
@@ -1260,7 +1264,7 @@ The data is in the local folder of the computer, not in the one synced with the 
 | `stores/planning`                                                                    | From the plan to the pilot: the plan mode of Claude Code on screen and the rules a plan suggests                                                                                                             |
 | `stores/team`, `components/TeamFlight`                                               | Terminals that work together: the list the agents see, the queue of each terminal and when a message is delivered, the messenger duck, the marks of the pairs and the line between their cards               |
 | `stores/attention`, `duckSound`, `components/AttentionMarks`                         | Which terminals wait, the sound of the duck (Web Audio) and the yellow numbers                                                                                                                               |
-| `stores/update`, `components/UpdateButton`                                           | The new version ready to install, its icon with a blue dot and the version said with a letter (0.3.0 is 0.3A)                                                                                                |
+| `stores/update`, `components/UpdateButton`, `components/UpdatesPanel`                | The new version and its download, its icon with a blue dot, «Updates» and the version said with a letter (0.3.0 is 0.3A)                                                                                     |
 | `stores/extensions`, `components/ExtensionsView`, `ExtensionsPanel`                  | «Extensions», in «Settings»: what was installed from third parties, what each warning says and the result of trying a server or searching vulnerabilities                                                    |
 | `stores/helpTopics`, `agentCommands`, `components/HelpPanel`, `HelpCommands`         | The guide of the `?` button: topics, their shortcuts, the reach of the terminal and the skill and MCP commands of each agent, with those of this computer                                                    |
 | `stores/releaseNotes`, `stores/news`, `components/NewsPanel`                         | «What's new»: what each version brings, written by hand next to the code in both languages, which versions you have not seen and the window that tells them, drawn like the menus                            |

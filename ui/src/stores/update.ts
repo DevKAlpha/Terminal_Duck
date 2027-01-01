@@ -2,11 +2,13 @@ import { create } from 'zustand';
 import {
   installSkynnetUpdate,
   installUpdateNow,
+  lookForUpdates,
   onSkynnetUpdate,
-  onUpdateReady,
+  onUpdateChanged,
   skynnetUpdateStatus,
   updateStatus,
   type UpdateInfo,
+  type UpdateStatus,
 } from '../ipc';
 
 /**
@@ -40,15 +42,25 @@ export const NO_BROWSER_UPDATE: BrowserUpdate = {
   error: null,
 };
 
+export const NOTHING_KNOWN: UpdateStatus = {
+  stage: 'idle',
+  new: null,
+  percent: 0,
+  looked_at: null,
+  error: null,
+};
+
 interface UpdateState {
-  /** A new version, downloaded and checked, waiting to be installed. */
-  ready: UpdateInfo | null;
-  /** Why installing it now did not work, if it did not. */
-  error: string | null;
+  /** What is known of the next version of the app. */
+  status: UpdateStatus;
+  /** The user asked to look for new versions, and the answer is on its way. */
+  looking: boolean;
   /** The browser agents use in the background, a program of its own. */
   browser: BrowserUpdate;
-  /** Asks the Rust side what is waiting, and listens for what comes next. */
+  /** Asks the Rust side what is known, and listens for what comes next. */
   load: () => Promise<void>;
+  /** Looks for new versions of the app and of the browser, now. */
+  look: () => Promise<void>;
   /** Installs the waiting version and starts it again. Every terminal closes. */
   installNow: () => Promise<void>;
   /** Installs the new version of the browser. Nothing closes. */
@@ -58,15 +70,20 @@ interface UpdateState {
 }
 
 export const useUpdate = create<UpdateState>((set, get) => ({
-  ready: null,
-  error: null,
+  status: NOTHING_KNOWN,
+  looking: false,
   browser: NO_BROWSER_UPDATE,
 
   load: async () => {
     try {
-      await onUpdateReady((ready) => set({ ready, error: null }));
-      const ready = await updateStatus();
-      if (ready) set({ ready });
+      let told = false;
+      await onUpdateChanged((status) => {
+        told = true;
+        set({ status });
+      });
+      const status = await updateStatus();
+      // A change that arrived meanwhile is newer than this answer.
+      if (!told) set({ status });
     } catch {
       // Updates are a convenience: the terminal works without them.
     }
@@ -81,12 +98,20 @@ export const useUpdate = create<UpdateState>((set, get) => ({
     }
   },
 
+  look: async () => {
+    if (get().looking) return;
+    set({ looking: true });
+    // Why it failed, if it did, comes in the status.
+    await lookForUpdates().catch(() => undefined);
+    set({ looking: false });
+  },
+
   installNow: async () => {
     try {
       // On success the app closes, or starts again as the new version.
       await installUpdateNow();
     } catch (error) {
-      set({ error: String(error) });
+      set(({ status }) => ({ status: { ...status, error: String(error) } }));
     }
   },
 

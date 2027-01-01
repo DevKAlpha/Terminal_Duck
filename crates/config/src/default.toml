@@ -102,11 +102,12 @@ history_size = 1000
 select_with = "shift"
 
 [updates]
-# Busca versiones nuevas en GitHub al abrir la terminal y cada 6 horas. La
-# nueva se descarga sola y solo se acepta si lleva la firma de Terminal_Duck.
-# Un icono con un punto azul, arriba a la derecha, avisa de que está lista:
-# se instala al cerrar la terminal, o antes si lo pides desde ese icono.
-# false = la terminal nunca se conecta a GitHub por su cuenta.
+# Busca versiones nuevas en GitHub al abrir la terminal y cada 6 horas. Un
+# icono con un punto azul, arriba a la derecha, avisa en cuanto hay una. Se
+# descarga sola y solo se acepta si lleva la firma de Terminal_Duck: se
+# instala al cerrar la terminal, o antes si lo pides desde ese icono.
+# false = la terminal nunca se conecta a GitHub por su cuenta, solo cuando
+# pulsas «Buscar ahora» en «Configuración» > «Actualizaciones».
 check = true
 
 [notifications]
