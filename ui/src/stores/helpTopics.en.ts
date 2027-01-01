@@ -105,10 +105,10 @@ export const HELP_TOPICS_EN: HelpTopic[] = [
         text: 'The saved text may hold secrets: it stays only on this computer and is deleted when the terminal is closed with its ×. restore_screen = false, in [session] of the settings file, turns it off.',
       },
       {
-        text: '«Default folder», in «Settings» of the sidebar, chooses the folder where the terminals of General start. The folder button of the row of a project chooses where its own start.',
+        text: '«Start folder», in «Settings» of the sidebar, chooses the folder where the new terminals of General open, with no need to type cd. The row shows the one chosen; ~ is your user folder. The folder button of the row of a project chooses where its own start.',
       },
       {
-        text: 'When the app closes, the session saves the folder of each terminal. Only if it cannot be saved, and some terminal is in another folder, the app asks whether to save that folder for next time. «Do not ask again» turns it off; «Default folder» turns it on again.',
+        text: 'When the app closes, the session saves the folder of each terminal. Only if it cannot be saved, and some terminal is in another folder, the app asks whether to save that folder for next time. «Do not ask again» turns it off; «Start folder», in its part «On closing the app», turns it on again.',
       },
     ],
   },

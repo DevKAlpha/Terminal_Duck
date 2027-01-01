@@ -158,7 +158,7 @@ export const RELEASES_EN: Release[] = [
           {
             kind: 'added',
             title: 'Each terminal starts right in its folder',
-            text: 'Those of General, in the default folder, which you choose in the sidebar («Default folder») or with start_folder. Those of a project, in its folder or in another one you choose for it with the folder button of its row. A terminal of a project never starts in your user folder: if the folder of the project no longer exists, it says so.',
+            text: 'Those of General, in the start folder, which you choose in the sidebar («Start folder») or with start_folder. Those of a project, in its folder or in another one you choose for it with the folder button of its row. A terminal of a project never starts in your user folder: if the folder of the project no longer exists, it says so.',
             config: "start_folder = 'C:\\projects'",
             topic: 'projects',
           },
@@ -223,6 +223,12 @@ export const RELEASES_EN: Release[] = [
             title: 'No split view button',
             text: 'The tab bar no longer has the split view button, and its room is for the tabs. The split view stays with Ctrl+Shift+D.',
             topic: 'window',
+          },
+          {
+            kind: 'changed',
+            title: '«Start folder», clearer',
+            text: '«Default folder» is now called «Start folder» and shows the folder chosen (~ is your user folder). Its menu says what it chooses: where the new terminals of General open and, apart, whether the app asks on closing whether to keep the folder each terminal was left in.',
+            topic: 'projects',
           },
           {
             kind: 'changed',
@@ -417,7 +423,7 @@ export const RELEASES_EN: Release[] = [
           {
             kind: 'changed',
             title: 'A more compact sidebar, with «Settings» in one button',
-            text: 'The sidebar writes with a smaller letter (14 px with the default letter), with lower rows and cards, so that more terminals fit. Templates, default shell, language, default folder, shortcuts and extensions are in «Settings», at the foot of the bar.',
+            text: 'The sidebar writes with a smaller letter (14 px with the default letter), with lower rows and cards, so that more terminals fit. Templates, default shell, language, start folder, shortcuts and extensions are in «Settings», at the foot of the bar.',
             topic: 'look',
           },
           {
@@ -460,7 +466,7 @@ export const RELEASES_EN: Release[] = [
           {
             kind: 'changed',
             title: 'The app changes only one line of config.toml',
-            text: 'Choosing the default shell, the default folder or a shortcut from the window changes that line and leaves your comments and the rest untouched.',
+            text: 'Choosing the default shell, the start folder or a shortcut from the window changes that line and leaves your comments and the rest untouched.',
             shortcuts: ['open-config'],
           },
           {

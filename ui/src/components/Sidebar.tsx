@@ -33,7 +33,7 @@ import { DuckMark } from './DuckMark';
 import { NameInput } from './NameInput';
 import { TINT, tintStyle } from '../stores/agentTint';
 import { NewTabMenu } from './NewTabMenu';
-import { PopupMenu, type PopupItem } from './PopupMenu';
+import { PopupMenu, type PopupGroup, type PopupItem } from './PopupMenu';
 import { LANG_NAMES, LANGS, tr, type Lang } from '../i18n';
 import { ScrollArea } from './ScrollArea';
 import { reveal } from './scrollbar';
@@ -177,17 +177,19 @@ interface MenuProps {
   /** Name the keyboard shortcuts find this menu by. */
   menu: string;
   title: string;
-  items: PopupItem[];
+  /** The choices, as one plain list; or `groups`, under headings that say what each chooses. */
+  items?: PopupItem[];
+  groups?: PopupGroup[];
   onPick: (key: string) => void;
   /** The menu closed, chosen or not: the keyboard goes back to the terminal. */
   onDone: () => void;
 }
 
 /** A row that opens a list of choices, above it: the row sits at the bottom of the sidebar. */
-function Menu({ icon, label, menu, title, items, onPick, onDone }: MenuProps) {
+function Menu({ icon, label, menu, title, items = [], groups, onPick, onDone }: MenuProps) {
   return (
     <PopupMenu
-      groups={[{ items }]}
+      groups={groups ?? [{ items }]}
       onPick={(key) => {
         onPick(key);
         onDone();
@@ -287,7 +289,7 @@ function SettingsCard({ onMenuDone, children }: SettingsCardProps) {
         aria-haspopup="dialog"
         aria-expanded={open}
         title={tr(
-          'Plantillas, shell e idioma por defecto, ruta de inicio, atajos y extensiones',
+          'Plantillas, shell e idioma por defecto, carpeta de inicio, atajos y extensiones',
           'Templates, default shell and language, start folder, shortcuts and extensions',
         )}
         onClick={() => setOpen((was) => !was)}
@@ -930,30 +932,46 @@ export function Sidebar(props: SidebarProps) {
               onDone={done}
             />
             <Menu
-              icon="start"
-              label={tr('Ruta por defecto', 'Default folder')}
+              icon="folder"
+              label={tr(
+                `Carpeta de inicio: ${props.startFolder ? folderName(props.startFolder) : '~'}`,
+                `Start folder: ${props.startFolder ? folderName(props.startFolder) : '~'}`,
+              )}
               menu="start-folder"
               title={tr(
-                `Ruta por defecto: ${props.startFolder ?? 'tu carpeta de usuario'}. Es donde arrancan las terminales de General; las de un proyecto arrancan en su ruta.`,
-                `Default folder: ${props.startFolder ?? 'your user folder'}. It is where the terminals of General start; those of a project start in its folder.`,
+                `Carpeta de inicio: ${props.startFolder ?? 'tu carpeta de usuario (~)'}. Las terminales nuevas de General abren en ella, sin tener que escribir cd; las de un proyecto abren en la carpeta del proyecto.`,
+                `Start folder: ${props.startFolder ?? 'your user folder (~)'}. The new terminals of General open in it, with no need to type cd; those of a project open in the folder of the project.`,
               )}
-              items={[
+              groups={[
                 {
-                  key: 'home',
-                  label: tr('Carpeta de usuario', 'User folder'),
-                  checked: !props.startFolder,
-                },
-                ...(props.startFolder
-                  ? [{ key: 'current', label: folderName(props.startFolder), checked: true }]
-                  : []),
-                { key: 'pick', label: tr('Elegir carpeta…', 'Choose folder…') },
-                {
-                  key: 'ask',
                   label: tr(
-                    'Al cerrar, preguntar si guardar las rutas',
-                    'On closing, ask whether to save the folders',
+                    'Las terminales nuevas de General abren en',
+                    'The new terminals of General open in',
                   ),
-                  checked: props.askOnClose,
+                  items: [
+                    {
+                      key: 'home',
+                      label: tr('Tu carpeta de usuario (~)', 'Your user folder (~)'),
+                      checked: !props.startFolder,
+                    },
+                    ...(props.startFolder
+                      ? [{ key: 'current', label: folderName(props.startFolder), checked: true }]
+                      : []),
+                    { key: 'pick', label: tr('Elegir otra carpeta…', 'Choose another folder…') },
+                  ],
+                },
+                {
+                  label: tr('Al cerrar la app', 'On closing the app'),
+                  items: [
+                    {
+                      key: 'ask',
+                      label: tr(
+                        'Preguntar si guardar la carpeta donde quedó cada terminal',
+                        'Ask whether to keep the folder each terminal was left in',
+                      ),
+                      checked: props.askOnClose,
+                    },
+                  ],
                 },
               ]}
               onPick={(key) => {
