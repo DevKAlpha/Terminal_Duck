@@ -1,6 +1,6 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import type { Place, SshHost } from '../ipc';
-import { sshCommand } from '../stores/remote';
+import { CINEMA_DUCK_ON, sshCommand } from '../stores/remote';
 import { AutopilotMark } from './AttentionMarks';
 import { PixelIcon } from './PixelIcon';
 import { PopupMenu } from './PopupMenu';
@@ -78,6 +78,24 @@ function RemoteControl({ available, hosts, onConnect, onCancel }: RemoteControlP
   const keysOf = useShortcutKeys();
   // `null` while the menu is shown; the text being typed while asking for a machine.
   const [typed, setTyped] = useState<string | null>(null);
+
+  if (!CINEMA_DUCK_ON) {
+    // Not `disabled`: a disabled button shows no tooltip, and this one says why.
+    return (
+      <button
+        type="button"
+        aria-disabled
+        title={tr(
+          'Cinema Duck está en pausa: será una app aparte. Mientras, escribe ssh y el equipo en la terminal.',
+          'Cinema Duck is paused: it is to become an app of its own. Meanwhile, type ssh and the computer in the terminal.',
+        )}
+        className="flex shrink-0 cursor-default items-center gap-1 rounded px-1 py-px opacity-40 outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      >
+        <CinemaIcon />
+        <Label full="Cinema Duck" />
+      </button>
+    );
+  }
 
   if (!available) {
     return (
